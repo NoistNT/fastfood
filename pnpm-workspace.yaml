@@ -18,7 +18,7 @@ overrides:
   fast-uri: ^3.1.6
   joi: ^18.2.5
   '@humanfs/node': ^0.16.8
-  tsx: ^4.23.1
+  tsx: ^4.23.15
   typescript-eslint: ^8.75.0
   uuid: ^11.1.1
   esbuild: ^0.28.1
