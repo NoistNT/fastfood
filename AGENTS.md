@@ -2,7 +2,7 @@
 
 ## Stack
 
-Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 24
+Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 26
 PostgreSQL + Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui (new-york, lucide icons)
 next-intl · Zustand · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
 Upstash Redis · MercadoPago · Resend
@@ -72,7 +72,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 - Security/transitive pins live in `pnpm-workspace.yaml` `overrides:` — never package.json
 - Never hand-edit `pnpm-lock.yaml`; regenerate via `pnpm install`
-- `@types/node` tracks the runtime major (Node 24 = current Vercel max)
+- `@types/node` tracks the runtime major (Node 26 = current Vercel default/LTS)
 - Dependabot PRs merge as-is or get closed — any bump needing rework moves to
   our own branch (`chore/deps-<pkg>`) referencing the PR. Major upgrades must
   run the full local validation suite first (E2E + visual): Dependabot CI
