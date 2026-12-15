@@ -27,7 +27,7 @@
     "test:performance:local": "lighthouse http://localhost:3000 --output=json --output-path=./performance-report.json"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.14",
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "@upstash/ratelimit": "^2.2.4",
