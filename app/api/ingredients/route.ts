@@ -10,6 +10,7 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { errorMessage, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 export async function GET(_request: NextRequest) {
   try {
@@ -56,6 +57,8 @@ const createIngredientSchema = z.object({
  */
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const guard = await requireAdmin();
     if (!guard.ok) {
       return apiError(

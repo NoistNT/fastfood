@@ -7,6 +7,7 @@ import { db } from '@/db/drizzle';
 import { users, passwordResetTokens } from '@/db/schema';
 import { hashPassword } from '@/lib/auth/password';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const resetPasswordSchema = z
   .object({
@@ -28,6 +29,8 @@ const resetPasswordSchema = z
 
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const body = await request.json();
     const { token, password } = resetPasswordSchema.parse(body);
 

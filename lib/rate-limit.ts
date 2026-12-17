@@ -118,6 +118,7 @@ class RateLimiter {
 export const authRateLimit = new RateLimiter(5, '10 m', 'ratelimit:auth');
 export const authIpRateLimit = new RateLimiter(10, '10 m', 'ratelimit:auth-ip');
 export const passwordResetRateLimit = new RateLimiter(3, '60 m', 'ratelimit:password-reset');
+export const demoMutationRateLimit = new RateLimiter(60, '10 m', 'ratelimit:demo-mutation');
 
 export function createUserRateLimiter(userId: string, requests = 10, window: Duration) {
   return new RateLimiter(requests, window, `ratelimit:user:${userId}`);
