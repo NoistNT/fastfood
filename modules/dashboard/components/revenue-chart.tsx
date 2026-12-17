@@ -21,7 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
-import { useDashboardCharts } from '@/modules/core/hooks/use-api-cache';
+import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
 interface ChartData {
   date: string;

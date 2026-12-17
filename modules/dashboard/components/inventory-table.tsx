@@ -1,10 +1,11 @@
 'use client';
 
+import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { Plus, Search, MoreHorizontal, Edit, Trash2, Download } from 'lucide-react';
 
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import {
@@ -23,31 +24,25 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { useInventory } from '@/modules/core/hooks/use-api-cache';
 import { formatDate } from '@/lib/dates';
 import { exportToCSV } from '@/lib/utils';
 import { IngredientFormDialog } from '@/modules/dashboard/components/ingredient-form-dialog';
 
-interface InventoryItem {
-  id: string;
-  ingredientName: string;
-  quantity: number;
-  minThreshold: number;
-  unit: string;
-  lastUpdated: string;
-  status: 'normal' | 'low' | 'out';
+type InventoryTableItem = InventoryItem & { status: 'normal' | 'low' | 'out' };
+
+interface InventoryTableProps {
+  initialItems: InventoryItem[];
 }
 
-export function InventoryTable() {
+export function InventoryTable({ initialItems }: InventoryTableProps) {
   const t = useTranslations('Features.dashboard.inventory');
   const locale = useLocale();
-  const { data, isPending, isError } = useInventory();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState('');
 
-  const items: InventoryItem[] = useMemo(
+  const items: InventoryTableItem[] = useMemo(
     () =>
-      ((data?.data ?? []) as InventoryItem[]).map((item) => {
+      initialItems.map((item) => {
         let status: 'normal' | 'low' | 'out' = 'normal';
         if (item.quantity === 0) {
           status = 'out';
@@ -56,7 +51,7 @@ export function InventoryTable() {
         }
         return { ...item, status };
       }),
-    [data]
+    [initialItems]
   );
 
   const filteredItems = useMemo(() => {
@@ -68,48 +63,21 @@ export function InventoryTable() {
     );
   }, [items, search]);
 
-  const statusLabel = (status: InventoryItem['status']) =>
+  const statusLabel = (status: InventoryTableItem['status']) =>
     status === 'out'
       ? t('inventoryTable.status.outOfStock')
       : status === 'low'
         ? t('inventoryTable.status.lowStock')
         : t('inventoryTable.status.inStock');
 
-  const statusVariant = (status: InventoryItem['status']) =>
+  const statusVariant = (status: InventoryTableItem['status']) =>
     status === 'out' ? 'destructive' : status === 'low' ? 'warning' : 'success';
 
   const handleExportCSV = () => {
     exportToCSV(filteredItems, 'inventory.csv');
   };
 
-  if (isPending) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('inventoryTable.title')}</CardTitle>
-          <CardDescription>{t('inventoryTable.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TableSkeleton
-            rows={5}
-            columns={4}
-          />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (isError) {
-    return (
-      <Card>
-        <CardContent className="pt-6 text-muted-foreground">
-          {t('inventoryTable.loadFailed')}
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const renderActions = (item: InventoryItem) => (
+  const renderActions = (item: InventoryTableItem) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button

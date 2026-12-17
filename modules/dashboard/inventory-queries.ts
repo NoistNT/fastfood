@@ -1,8 +1,18 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
 import { errorMessage, logError } from '@/lib/log-error';
+
+export interface InventoryItem {
+  id: string;
+  ingredientId: number;
+  ingredientName: string;
+  quantity: number;
+  minThreshold: number;
+  unit: string;
+  lastUpdated: Date;
+}
 
 export interface InventoryStatsData {
   totalItems: number;
@@ -60,6 +70,25 @@ export async function getInventoryStats(): Promise<InventoryStatsData> {
     logError('inventory', 'Inventory stats query failed', { cause: errorMessage(error) });
     return { totalItems: 0, lowStockItems: 0, totalValue: 0, outOfStockItems: 0 };
   }
+}
+
+/**
+ * Inventory rows for the management table, most recently updated first.
+ */
+export async function getInventoryItems(): Promise<InventoryItem[]> {
+  return await db
+    .select({
+      id: inventory.id,
+      ingredientId: inventory.ingredientId,
+      ingredientName: ingredients.name,
+      quantity: inventory.quantity,
+      minThreshold: inventory.minThreshold,
+      unit: inventory.unit,
+      lastUpdated: inventory.lastUpdated,
+    })
+    .from(inventory)
+    .innerJoin(ingredients, eq(inventory.ingredientId, ingredients.id))
+    .orderBy(desc(inventory.lastUpdated));
 }
 
 /**

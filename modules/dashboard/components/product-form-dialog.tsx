@@ -1,7 +1,6 @@
 'use client';
 
-import type { IngredientOption } from '@/modules/core/hooks/use-api-cache';
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
 
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';

@@ -1,27 +1,19 @@
-import { Suspense, lazy } from 'react';
 import Link from 'next/link';
 import { ClipboardList, Package, Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
-import { DashboardCardSkeleton, TableSkeleton } from '@/modules/core/ui/skeleton-components';
-
-// Lazy load heavy components
-const OverviewCards = lazy(() =>
-  import('@/modules/dashboard/components/overview-cards').then((mod) => ({
-    default: mod.OverviewCards,
-  }))
-);
-const RecentOrders = lazy(() =>
-  import('@/modules/dashboard/components/recent-orders').then((mod) => ({
-    default: mod.RecentOrders,
-  }))
-);
+import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
+import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
+import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
 
 export default async function DashboardOverview() {
-  const t = await getTranslations('Features.dashboard.overview');
-  const session = await getSession();
+  const [t, session, summary] = await Promise.all([
+    getTranslations('Features.dashboard.overview'),
+    getSession(),
+    getDashboardSummary(),
+  ]);
   const isAdmin = session?.roles.some((role) => role.name === 'admin') ?? false;
 
   return (
@@ -31,17 +23,7 @@ export default async function DashboardOverview() {
         <p className="text-muted-foreground">{t('description')}</p>
       </div>
 
-      <Suspense
-        fallback={
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {[...Array(4)].map((_, i) => (
-              <DashboardCardSkeleton key={i} />
-            ))}
-          </div>
-        }
-      >
-        <OverviewCards />
-      </Suspense>
+      <OverviewCards summary={summary} />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -50,16 +32,7 @@ export default async function DashboardOverview() {
             <CardDescription>{t('recentOrders.description')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Suspense
-              fallback={
-                <TableSkeleton
-                  rows={5}
-                  columns={3}
-                />
-              }
-            >
-              <RecentOrders />
-            </Suspense>
+            <RecentOrders orders={summary.recentOrders} />
           </CardContent>
         </Card>
 

@@ -61,14 +61,6 @@ function jsonResponse(payload: unknown, ok = true) {
 function setupFetch() {
   global.fetch = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('/api/products')) {
-      return jsonResponse({
-        data: [
-          { id: 1, name: 'Burger', price: '10.00', available: true },
-          { id: 2, name: 'Fries', price: '5.50', available: true },
-        ],
-      });
-    }
     if (url.startsWith('/api/customers/search')) {
       return jsonResponse({ data: { customers: searchCustomers } });
     }
@@ -79,8 +71,13 @@ function setupFetch() {
   }) as unknown as typeof fetch;
 }
 
+const productOptions = [
+  { id: 1, name: 'Burger', price: '10.00' },
+  { id: 2, name: 'Fries', price: '5.50' },
+];
+
 async function renderReadyForm() {
-  render(<OrderIntakeForm />);
+  render(<OrderIntakeForm products={productOptions} />);
   await screen.findByPlaceholderText('searchPlaceholder');
   await waitFor(() => expect(screen.getByRole('button', { name: 'addItem' })).toBeEnabled());
   const user = userEvent.setup();
