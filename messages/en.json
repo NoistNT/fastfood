@@ -421,7 +421,36 @@
           "exportCsv": "Export CSV",
           "loadFailed": "Failed to load inventory",
           "noResults": "No ingredients match your search.",
-          "openMenu": "Open actions for {name}"
+          "openMenu": "Open actions for {name}",
+          "adjust": {
+            "title": "Adjust stock",
+            "description": "Record a stock movement for {name}.",
+            "type": "Movement",
+            "typeIn": "Restock (+ quantity)",
+            "typeOut": "Remove (− quantity)",
+            "typeAdjustment": "Correction (signed quantity)",
+            "quantity": "Quantity",
+            "quantityInvalid": "Quantity must be a non-zero number",
+            "reason": "Reason",
+            "reasonPlaceholder": "Delivery, waste, stock count…",
+            "save": "Save movement",
+            "saving": "Saving…",
+            "failed": "Could not adjust stock.",
+            "cancel": "Cancel"
+          },
+          "edit": {
+            "title": "Edit ingredient",
+            "description": "Update ingredient details and minimum stock threshold.",
+            "save": "Save changes",
+            "failed": "Could not update the ingredient."
+          },
+          "deleteIngredient": {
+            "title": "Delete ingredient?",
+            "description": "Delete {name} and its inventory history? Products using it must drop it first.",
+            "confirm": "Delete",
+            "cancel": "Cancel",
+            "failed": "Could not delete the ingredient."
+          }
         }
       },
       "orders": {

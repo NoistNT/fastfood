@@ -3,10 +3,13 @@
 import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Plus, Search, MoreHorizontal, Edit, Trash2, Download } from 'lucide-react';
 
+import { useAuth } from '@/modules/auth/context/auth-context';
 import { Button } from '@/modules/core/ui/button';
+import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { Input } from '@/modules/core/ui/input';
 import {
   Table,
@@ -24,8 +27,11 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { formatDate } from '@/lib/dates';
+import { toastNotifications } from '@/lib/toast-notifications';
 import { exportToCSV } from '@/lib/utils';
+import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
 import { IngredientFormDialog } from '@/modules/dashboard/components/ingredient-form-dialog';
 
 type InventoryTableItem = InventoryItem & { status: 'normal' | 'low' | 'out' };
@@ -37,7 +43,15 @@ interface InventoryTableProps {
 export function InventoryTable({ initialItems }: InventoryTableProps) {
   const t = useTranslations('Features.dashboard.inventory');
   const locale = useLocale();
+  const router = useRouter();
+  const { getToken } = useCSRFToken();
+  const { user } = useAuth();
+  const isAdmin = user?.roles.some((role) => role.name === 'admin') ?? false;
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<InventoryItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [search, setSearch] = useState('');
 
   const items: InventoryTableItem[] = useMemo(
@@ -77,6 +91,33 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     exportToCSV(filteredItems, 'inventory.csv');
   };
 
+  const handleDelete = async () => {
+    if (!deletingItem) return;
+    setIsDeleting(true);
+    try {
+      const csrfToken = await getToken();
+      const response = await fetch(`/api/ingredients/${deletingItem.ingredientId}`, {
+        method: 'DELETE',
+        headers: {
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+        },
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error?.message ?? t('inventoryTable.deleteIngredient.failed'));
+      }
+      toastNotifications.success.inventoryUpdated();
+      setDeletingItem(null);
+      router.refresh();
+    } catch (error) {
+      toastNotifications.error.genericError(
+        error instanceof Error ? error.message : t('inventoryTable.deleteIngredient.failed')
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const renderActions = (item: InventoryTableItem) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -92,18 +133,30 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem>
-          <Edit className="h-4 w-4" />
-          {t('inventoryTable.actions.edit')}
-        </DropdownMenuItem>
-        <DropdownMenuItem>
+        {isAdmin && (
+          <DropdownMenuItem
+            onSelect={() => {
+              setEditingItem(item);
+              setDialogOpen(true);
+            }}
+          >
+            <Edit className="h-4 w-4" />
+            {t('inventoryTable.actions.edit')}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => setAdjustingItem(item)}>
           <Plus className="h-4 w-4" />
           {t('inventoryTable.actions.adjustStock')}
         </DropdownMenuItem>
-        <DropdownMenuItem className="text-destructive focus:text-destructive">
-          <Trash2 className="h-4 w-4" />
-          {t('inventoryTable.actions.delete')}
-        </DropdownMenuItem>
+        {isAdmin && (
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            onSelect={() => setDeletingItem(item)}
+          >
+            <Trash2 className="h-4 w-4" />
+            {t('inventoryTable.actions.delete')}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -139,13 +192,20 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
                 />
                 {t('inventoryTable.exportCsv')}
               </Button>
-              <Button onClick={() => setDialogOpen(true)}>
-                <Plus
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                />
-                {t('inventoryTable.addItem')}
-              </Button>
+              {isAdmin && (
+                <Button
+                  onClick={() => {
+                    setEditingItem(null);
+                    setDialogOpen(true);
+                  }}
+                >
+                  <Plus
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                  {t('inventoryTable.addItem')}
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -244,8 +304,33 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         )}
       </CardContent>
       <IngredientFormDialog
+        key={editingItem?.ingredientId ?? 'create'}
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setEditingItem(null);
+        }}
+        item={editingItem}
+      />
+      <AdjustStockDialog
+        item={adjustingItem}
+        onOpenChange={(open) => {
+          if (!open) setAdjustingItem(null);
+        }}
+      />
+      <ConfirmationDialog
+        open={!!deletingItem}
+        onOpenChange={(open) => {
+          if (!open) setDeletingItem(null);
+        }}
+        title={t('inventoryTable.deleteIngredient.title')}
+        description={t('inventoryTable.deleteIngredient.description', {
+          name: deletingItem?.ingredientName ?? '',
+        })}
+        confirmText={t('inventoryTable.deleteIngredient.confirm')}
+        cancelText={t('inventoryTable.deleteIngredient.cancel')}
+        onConfirm={() => void handleDelete()}
+        isLoading={isDeleting}
       />
     </Card>
   );

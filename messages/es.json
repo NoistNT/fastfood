@@ -421,7 +421,36 @@
           "exportCsv": "Exportar CSV",
           "loadFailed": "No se pudo cargar el inventario",
           "noResults": "Ningún ingrediente coincide con tu búsqueda.",
-          "openMenu": "Abrir acciones para {name}"
+          "openMenu": "Abrir acciones para {name}",
+          "adjust": {
+            "title": "Ajustar stock",
+            "description": "Registrá un movimiento de stock para {name}.",
+            "type": "Movimiento",
+            "typeIn": "Reponer (+ cantidad)",
+            "typeOut": "Quitar (− cantidad)",
+            "typeAdjustment": "Corrección (cantidad con signo)",
+            "quantity": "Cantidad",
+            "quantityInvalid": "La cantidad debe ser un número distinto de cero",
+            "reason": "Motivo",
+            "reasonPlaceholder": "Entrega, desperdicio, conteo…",
+            "save": "Guardar movimiento",
+            "saving": "Guardando…",
+            "failed": "No se pudo ajustar el stock.",
+            "cancel": "Cancelar"
+          },
+          "edit": {
+            "title": "Editar ingrediente",
+            "description": "Actualizá los datos del ingrediente y el umbral mínimo de stock.",
+            "save": "Guardar cambios",
+            "failed": "No se pudo actualizar el ingrediente."
+          },
+          "deleteIngredient": {
+            "title": "¿Eliminar ingrediente?",
+            "description": "¿Eliminar {name} y su historial de inventario? Los productos que lo usan deben quitarlo primero.",
+            "confirm": "Eliminar",
+            "cancel": "Cancelar",
+            "failed": "No se pudo eliminar el ingrediente."
+          }
         }
       },
       "orders": {

@@ -1,10 +1,12 @@
 'use client';
 
+import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 
@@ -32,10 +34,12 @@ import { toastNotifications } from '@/lib/toast-notifications';
 interface IngredientFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  item?: InventoryItem | null;
 }
 
-export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialogProps) {
+export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFormDialogProps) {
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.form');
+  const tEdit = useTranslations('Features.dashboard.inventory.inventoryTable.edit');
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
@@ -57,6 +61,17 @@ export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialo
     defaultValues: { name: '', unit: '', price: '', minThreshold: '' },
   });
 
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: item?.ingredientName ?? '',
+        unit: item?.unit ?? '',
+        price: item?.price ?? '',
+        minThreshold: item ? String(item.minThreshold) : '',
+      });
+    }
+  }, [open, item, form]);
+
   const handleOpenChange = (next: boolean) => {
     // A pending save owns this session: ignore dismissals until it
     // settles, otherwise a late resolve would close a reopened form.
@@ -68,28 +83,31 @@ export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialo
     setIsSaving(true);
     try {
       const csrfToken = await getToken();
-      const response = await fetch('/api/ingredients', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
-          name: values.name,
-          unit: values.unit,
-          price: values.price,
-          ...(values.minThreshold?.trim()
-            ? { minThreshold: parseInt(values.minThreshold, 10) }
-            : {}),
-        }),
-      });
+      const response = await fetch(
+        item ? `/api/ingredients/${item.ingredientId}` : '/api/ingredients',
+        {
+          method: item ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+          },
+          body: JSON.stringify({
+            name: values.name,
+            unit: values.unit,
+            price: values.price,
+            ...(values.minThreshold?.trim()
+              ? { minThreshold: parseInt(values.minThreshold, 10) }
+              : {}),
+          }),
+        }
+      );
 
       if (!response.ok) {
         const error = await response.json();
         throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      toastNotifications.success.ingredientCreated();
+      toastNotifications.success.inventoryUpdated();
       onOpenChange(false);
       form.reset();
       router.refresh();
@@ -109,8 +127,8 @@ export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialo
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('titleCreate')}</DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogTitle>{item ? tEdit('title') : t('titleCreate')}</DialogTitle>
+          <DialogDescription>{item ? tEdit('description') : t('description')}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form
@@ -209,6 +227,8 @@ export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialo
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('saving')}
                   </>
+                ) : item ? (
+                  tEdit('save')
                 ) : (
                   t('save')
                 )}
