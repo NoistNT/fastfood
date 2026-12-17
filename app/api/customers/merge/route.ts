@@ -10,6 +10,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { errorMessage, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/modules/customers/validation';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const mergeIdsSchema = z.object({
   winnerId: z.uuid('Invalid winner ID'),
@@ -124,6 +125,8 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const guard = await requireAdmin();
     const denied = checkAdminGuard(guard);
     if (denied) {

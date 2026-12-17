@@ -8,6 +8,7 @@ import { db } from '@/db/drizzle';
 import { orders, orderStatusHistory } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
 import { requireOperationalRole } from '@/lib/auth/guards';
+import { assertDemoActionLimit } from '@/lib/demo-guard';
 import { canTransition, isValidStatus } from '@/modules/orders/helpers';
 import { mapOrder } from '@/modules/orders/mappers';
 import {
@@ -76,6 +77,7 @@ const cachedFindAll = cache(
 
 export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   await assertOperational();
+  await assertDemoActionLimit();
   const t = await getTranslations('Features.orders.errors');
   if (!isValidStatus(newStatus)) throw new Error(t('invalidStatus'));
 
@@ -105,6 +107,7 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
 
 export const updatePaymentStatus = async (orderId: string, paymentStatus: PaymentStatus) => {
   await assertOperational();
+  await assertDemoActionLimit();
   const t = await getTranslations('Features.orders.errors');
   if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
     throw new Error(t('invalidPaymentStatus'));

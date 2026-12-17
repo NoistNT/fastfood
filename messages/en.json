@@ -711,7 +711,7 @@
     "skipToContent": "Skip to main content",
     "demoBanner": {
       "title": "Demo environment",
-      "description": "Data resets daily — feel free to click around"
+      "description": "Data resets every 6 hours · Changes are shared — please don't enter real customer details"
     },
     "main": {
       "landmark": "Main content"

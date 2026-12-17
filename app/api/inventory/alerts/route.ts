@@ -6,6 +6,7 @@ import { db } from '@/db/drizzle';
 import { inventoryAlerts, inventory, ingredients } from '@/db/schema';
 import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 export async function GET() {
   try {
@@ -42,6 +43,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     // Check authentication
     const user = await getSession();
     if (!user) {

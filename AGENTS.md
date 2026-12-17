@@ -111,6 +111,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   `orders.status` is authoritative; status history is the timeline only.
   Every intake records the staff member who took it (`orders.taken_by_id`).
   No public checkout, cart, customer self-registration, or online payment flow
+- Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml` (showcase only; forks leave it unset)
 - Customers are contacts in the separate `customers` table (`name`, normalized
   digits-only `phone_number` optional but unique among live customers,
   `address`, `notes`); staff accounts stay in `users` (`name`, `email`,

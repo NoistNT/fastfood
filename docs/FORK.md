@@ -9,11 +9,13 @@ recruiters and curious visitors can click through a working product.
 
 - **Database**: an isolated Neon branch containing only demo seed data.
   Nothing real ever lives there.
-- **Daily reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds at
-  04:00 America/Argentina/Buenos_Aires, and can be triggered manually from
-  the Actions tab when the showcase is defaced mid-day (`workflow_dispatch`).
-- **Rate limits**: the app's standard per-IP limits slow bulk vandalism
-  between reseeds.
+- **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
+  every 6 hours, and can be triggered manually from the Actions tab when the
+  showcase is defaced mid-cycle (`workflow_dispatch`).
+- **Mutations allowed, bounded**: visitors can try real workflows; demo mode
+  enforces a per-IP mutation budget, disables outbound email (password reset and
+  staff setup-link emails are skipped; setup links stay copyable), and the
+  banner warns that changes are shared and reset every 6 hours.
 - **Payments**: payment methods are recorded manually (cash/transfer) — the
   app never processes online payments or moves real money.
 

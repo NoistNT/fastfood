@@ -5,6 +5,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { users, passwordResetTokens } from '@/db/schema';
+import { isDemoMode } from '@/lib/demo';
 import { passwordResetRateLimit } from '@/lib/rate-limit';
 import { sendPasswordResetEmail } from '@/lib/mail';
 import { sanitizeInput } from '@/lib/sanitize';
@@ -35,6 +36,12 @@ export async function POST(req: Request) {
     };
 
     const { email } = requestPasswordResetSchema.parse(sanitizedBody);
+
+    if (isDemoMode()) {
+      return apiSuccess({
+        message: 'If your email is in our system, you will receive a password reset link.',
+      });
+    }
 
     const user = await db.query.users.findFirst({
       where: and(eq(users.email, email.toLowerCase()), isNull(users.deletedAt)),

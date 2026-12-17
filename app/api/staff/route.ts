@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { errorMessage, logError } from '@/lib/log-error';
 import { createStaffSetupLink } from '@/modules/staff/setup';
 import {
@@ -22,6 +23,8 @@ const createStaffSchema = z.object({
 /** POST /api/staff — adds a staff account and returns its setup link. ADMIN only. */
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const guard = await requireAdmin();
     if (!guard.ok) {
       return apiError(
