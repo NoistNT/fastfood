@@ -21,7 +21,7 @@ const createPersonSchema = z.object({
 /**
  * POST /api/customers — manually adds a person to the directory.
  * Reuses the shared dedupe service so console-created people converge with
- * intake/checkout identities instead of duplicating them. ADMIN only.
+ * staff intake/customer creation identities instead of duplicating them. ADMIN only.
  */
 export async function POST(request: Request) {
   try {

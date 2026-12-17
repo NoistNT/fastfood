@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { claimTokens, orders, roles, userRoles, users } from '@/db/schema';
+import { orders, roles, userRoles, users } from '@/db/schema';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
@@ -99,11 +99,10 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const [winnerRoles, loserRoles, orderRows, tokenRows] = await Promise.all([
+    const [winnerRoles, loserRoles, orderRows] = await Promise.all([
       roleIdsOf(winnerId),
       roleIdsOf(loserId),
       db.select({ value: count() }).from(orders).where(eq(orders.userId, loserId)),
-      db.select({ value: count() }).from(claimTokens).where(eq(claimTokens.personId, loserId)),
     ]);
     const grantingIds = loserRoles.filter((roleId) => !winnerRoles.includes(roleId));
     const grantingNames =
@@ -118,7 +117,6 @@ export async function GET(request: NextRequest) {
       loser: { id: loser.id, name: loser.name },
       ordersMoving: orderRows[0]?.value ?? 0,
       rolesGranting: grantingNames,
-      tokensInvalidated: tokenRows[0]?.value ?? 0,
       fieldsFilling: [
         ...(!winner.email && loser.email ? (['email'] as const) : []),
         ...(!winner.phoneNumber && loser.phoneNumber ? (['phoneNumber'] as const) : []),
@@ -136,8 +134,7 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/customers/merge — merges a duplicate (loser) into the surviving
  * identity (winner) in one atomic batch: orders repointed, roles unioned,
- * empty contact fields filled, loser claim tokens invalidated (soft-delete
- * does not cascade), loser soft-deleted. Loser must be record-only and
+ * empty contact fields filled, loser soft-deleted. Loser must be record-only and
  * alive; duplicating credentials across identities is never allowed.
  * ADMIN only.
  */
@@ -198,7 +195,6 @@ export async function POST(request: NextRequest) {
               .where(eq(users.id, winnerId)),
           ]
         : []),
-      db.delete(claimTokens).where(eq(claimTokens.personId, loserId)),
       db.update(users).set({ deletedAt: new Date() }).where(eq(users.id, loserId)),
     ]);
 

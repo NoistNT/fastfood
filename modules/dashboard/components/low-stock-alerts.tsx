@@ -2,7 +2,6 @@ import { useTranslations } from 'next-intl';
 import { AlertTriangle, Package } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { Button } from '@/modules/core/ui/button';
 import { Badge } from '@/modules/core/ui/badge';
 
 interface LowStockAlert {
@@ -55,30 +54,31 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
         <CardDescription>{t('alerts.description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <div className="space-y-3">
           {alerts.map((alert) => (
             <div
               key={alert.id}
-              className="flex items-center justify-between p-4 border rounded-lg bg-destructive/5 border-destructive/20"
+              className="flex flex-col gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
             >
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <p className="font-medium">{alert.ingredientName}</p>
                 <p className="text-sm text-muted-foreground">
-                  {t('alerts.currentStock')}: {alert.currentStock} {alert.unit} •
-                  {t('alerts.minThreshold')}: {alert.minThreshold} {alert.unit}
+                  {t('alerts.currentStock')}:{' '}
+                  <span className="font-mono">
+                    {alert.currentStock} {alert.unit}
+                  </span>{' '}
+                  • {t('alerts.minThreshold')}:{' '}
+                  <span className="font-mono">
+                    {alert.minThreshold} {alert.unit}
+                  </span>
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={alert.currentStock === 0 ? 'destructive' : 'secondary'}>
-                  {alert.currentStock === 0 ? t('alerts.outOfStock') : t('alerts.lowStock')}
-                </Badge>
-                <Button
-                  size="sm"
-                  variant="outline"
-                >
-                  {t('alerts.restock')}
-                </Button>
-              </div>
+              <Badge
+                variant={alert.currentStock === 0 ? 'destructive' : 'warning'}
+                className="w-fit"
+              >
+                {alert.currentStock === 0 ? t('alerts.outOfStock') : t('alerts.lowStock')}
+              </Badge>
             </div>
           ))}
         </div>

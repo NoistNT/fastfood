@@ -26,7 +26,6 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
     id: 'u1',
     name: 'Sam',
     email: null,
-    passwordHash: null,
     phoneNumber: null,
     lastLoginAt: null,
     deletedAt: null,
@@ -88,7 +87,13 @@ describe('GET /api/customers/search', () => {
   it('returns client-safe people for operational roles', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     mockSearchResult([
-      { id: 'p1', name: 'Ana', email: null, phoneNumber: '5491123456789', passwordHash: null },
+      {
+        id: 'p1',
+        name: 'Ana',
+        email: null,
+        phoneNumber: '5491123456789',
+        passwordHash: null,
+      },
       {
         id: 'p2',
         name: 'Ana Belén',

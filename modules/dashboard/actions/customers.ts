@@ -6,11 +6,21 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { users, userRoles, roles } from '@/db/schema';
+import { requireAdmin } from '@/lib/auth/guards';
+
+async function assertAdmin() {
+  const guard = await requireAdmin();
+  if (!guard.ok) {
+    const t = await getTranslations('Features.dashboard.customers');
+    throw new Error(t('unauthorized'));
+  }
+}
 
 export async function updateUserRole(formData: FormData) {
+  await assertAdmin();
   const userId = formData.get('userId') as string;
   const roleName = formData.get('roleName') as string;
-  const t = await getTranslations('Dashboard.customers');
+  const t = await getTranslations('Features.dashboard.customers');
 
   try {
     // Find role
@@ -33,8 +43,9 @@ export async function updateUserRole(formData: FormData) {
 }
 
 export async function deleteUser(formData: FormData) {
+  await assertAdmin();
   const userId = formData.get('userId') as string;
-  const t = await getTranslations('Dashboard.customers');
+  const t = await getTranslations('Features.dashboard.customers');
 
   try {
     // Soft delete

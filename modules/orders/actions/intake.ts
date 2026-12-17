@@ -1,14 +1,14 @@
 import { db } from '@/db/drizzle';
 import { orderItem, orderStatusHistory, orders } from '@/db/schema';
-import { isUniqueViolation } from '@/lib/db-errors';
-import { generateTrackingCode } from '@/lib/tracking-code';
 import { findOrCreatePerson } from '@/modules/users/persons';
 import { computeOrderTotal } from '@/modules/orders/pricing';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
+  type OrderSource,
   type OrderType,
   type PaymentMethod,
+  type PaymentStatus,
 } from '@/modules/orders/types';
 
 export interface IntakePersonInput {
@@ -25,9 +25,13 @@ export interface IntakeOrderInput {
   person: IntakePersonInput;
   items: IntakeItemInput[];
   orderType: OrderType;
+  source: OrderSource;
   paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
   deliveryAddress?: string | null;
-  deliveryNotes?: string | null;
+  notes?: string | null;
+  /** Staff account transcribing the order; set server-side from the session. */
+  takenById?: string | null;
 }
 
 export interface IntakeOrderResult {
@@ -36,72 +40,63 @@ export interface IntakeOrderResult {
   total: string;
   status: typeof ORDER_STATUS.PENDING;
   orderType: OrderType;
+  source: OrderSource;
   paymentMethod: PaymentMethod;
-  trackingCode: string;
+  paymentStatus: PaymentStatus;
 }
 
-const MAX_TRACKING_ATTEMPTS = 5;
-
 /**
- * Creates an order transcribed by operational staff (WhatsApp intake):
+ * Creates an order transcribed by operational staff (phone, text, walk-in):
  * resolves/creates the customer through the shared dedupe path, computes the
  * total server-side from catalog prices (never trusting the client), stamps
- * the immutable contact snapshot, and generates a collision-safe tracking
- * code.
+ * the immutable contact snapshot, and records the kitchen status history.
  */
 export async function createIntakeOrder(input: IntakeOrderInput): Promise<IntakeOrderResult> {
   const person = await findOrCreatePerson(input.person);
   const total = await computeOrderTotal(input.items);
 
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
+  // neon-http has no interactive transactions; db.batch() is the atomic
+  // unit — all three statements succeed together or none do. The order id
+  // is pre-generated so dependents can be built in the same batch.
+  const orderId = crypto.randomUUID();
 
-  for (let attempt = 0; attempt < MAX_TRACKING_ATTEMPTS; attempt += 1) {
-    const trackingCode = generateTrackingCode();
-    // neon-http has no interactive transactions; db.batch() is the atomic
-    // unit — all three statements succeed together or none do. The order id
-    // is pre-generated so dependents can be built in the same batch.
-    const orderId = crypto.randomUUID();
-    try {
-      await db.batch([
-        db.insert(orders).values({
-          id: orderId,
-          userId: person.id,
-          total,
-          orderType: input.orderType,
-          paymentMethod: input.paymentMethod,
-          contactName: person.name,
-          contactPhone: person.phoneNumber ?? '',
-          deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
-          deliveryNotes: isDelivery ? (input.deliveryNotes?.trim() ?? '') : '',
-          trackingCode,
-        }),
-        db.insert(orderStatusHistory).values({
-          orderId,
-          status: ORDER_STATUS.PENDING,
-        }),
-        db.insert(orderItem).values(
-          input.items.map(({ productId, quantity }) => ({
-            orderId,
-            productId,
-            quantity,
-          }))
-        ),
-      ]);
+  await db.batch([
+    db.insert(orders).values({
+      id: orderId,
+      userId: person.id,
+      takenById: input.takenById ?? null,
+      total,
+      orderType: input.orderType,
+      source: input.source,
+      paymentMethod: input.paymentMethod,
+      paymentStatus: input.paymentStatus,
+      contactName: person.name,
+      contactPhone: person.phoneNumber ?? '',
+      deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
+      notes: input.notes?.trim() ?? '',
+    }),
+    db.insert(orderStatusHistory).values({
+      orderId,
+      status: ORDER_STATUS.PENDING,
+    }),
+    db.insert(orderItem).values(
+      input.items.map(({ productId, quantity }) => ({
+        orderId,
+        productId,
+        quantity,
+      }))
+    ),
+  ]);
 
-      return {
-        id: orderId,
-        userId: person.id,
-        total,
-        status: ORDER_STATUS.PENDING,
-        orderType: input.orderType,
-        paymentMethod: input.paymentMethod,
-        trackingCode,
-      };
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-    }
-  }
-
-  console.error(`Tracking code allocation collided after ${MAX_TRACKING_ATTEMPTS} attempts`);
-  throw new Error('Could not allocate a tracking code');
+  return {
+    id: orderId,
+    userId: person.id,
+    total,
+    status: ORDER_STATUS.PENDING,
+    orderType: input.orderType,
+    source: input.source,
+    paymentMethod: input.paymentMethod,
+    paymentStatus: input.paymentStatus,
+  };
 }

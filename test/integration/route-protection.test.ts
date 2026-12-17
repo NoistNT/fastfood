@@ -53,17 +53,19 @@ describe('route protection matrix', () => {
     vi.clearAllMocks();
   });
 
-  it('sends unauthenticated visitors to login on protected routes', async () => {
+  it('sends unauthenticated visitors to login on every non-auth route', async () => {
     await expectRedirect('/dashboard', null, '/login');
+    await expectRedirect('/', null, '/login');
+    await expectRedirect('/products', null, '/login');
+    await expectRedirect('/order', null, '/login');
+    await expectRedirect('/register', null, '/login');
     await expectRedirect('/profile', null, '/login');
   });
 
-  it('lets anyone through public routes without a session', async () => {
-    await expectPassThrough('/', null);
+  it('lets anyone through the sign-in and recovery routes', async () => {
     await expectPassThrough('/login', null);
-    await expectPassThrough('/order', null);
-    await expectPassThrough('/products', null);
-    await expectPassThrough('/products/1', null);
+    await expectPassThrough('/forgot-password', null);
+    await expectPassThrough('/reset-password', null);
   });
 
   it('fences civilians out of the dashboard', async () => {

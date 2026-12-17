@@ -81,8 +81,9 @@ export async function POST(request: NextRequest) {
     // Update lastLoginAt
     await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
 
-    // Prepare user data for session
-    const userWithRoles: UserWithRoles = { ...user, roles: rolesData };
+    // Prepare client/session-safe user data (never expose the password hash)
+    const { passwordHash: _passwordHash, ...safeUser } = user;
+    const userWithRoles: UserWithRoles = { ...safeUser, roles: rolesData };
 
     await login(userWithRoles);
 

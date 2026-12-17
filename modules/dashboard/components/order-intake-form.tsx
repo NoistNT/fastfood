@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import { ArrowLeft, Loader2, Plus, Search, X } from 'lucide-react';
+import { Loader2, Plus, Search, X } from 'lucide-react';
 import { z } from 'zod';
 
 import { Button } from '@/modules/core/ui/button';
@@ -42,7 +41,7 @@ const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function OrderIntakeForm() {
-  const t = useTranslations('Features.dashboard.orders.intake');
+  const t = useTranslations('Features.dashboard.intake');
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
@@ -74,9 +73,11 @@ export default function OrderIntakeForm() {
             )
             .min(1, t('itemsRequired')),
           orderType: z.enum(['pickup', 'delivery']),
-          paymentMethod: z.enum(['cash', 'card', 'online']),
+          source: z.enum(['phone', 'text', 'walk_in', 'other']),
+          paymentMethod: z.enum(['cash', 'transfer']),
+          paymentStatus: z.enum(['unpaid', 'paid']),
           deliveryAddress: z.string().trim().max(500).optional(),
-          deliveryNotes: z.string().trim().max(500).optional(),
+          notes: z.string().trim().max(500).optional(),
         })
         .superRefine((value, ctx) => {
           if (value.orderType === 'delivery' && !value.deliveryAddress?.trim()) {
@@ -99,9 +100,11 @@ export default function OrderIntakeForm() {
       personPhone: '',
       items: [],
       orderType: 'pickup',
+      source: 'phone',
       paymentMethod: 'cash',
+      paymentStatus: 'unpaid',
       deliveryAddress: '',
-      deliveryNotes: '',
+      notes: '',
     },
   });
 
@@ -234,9 +237,11 @@ export default function OrderIntakeForm() {
           },
           items: values.items,
           orderType: values.orderType,
+          source: values.source,
           paymentMethod: values.paymentMethod,
+          paymentStatus: values.paymentStatus,
           deliveryAddress: orderType === 'delivery' ? values.deliveryAddress : null,
-          deliveryNotes: orderType === 'delivery' ? values.deliveryNotes : null,
+          notes: values.notes ?? null,
         }),
       });
 
@@ -268,17 +273,6 @@ export default function OrderIntakeForm() {
 
   return (
     <div className="space-y-6">
-      <Button
-        asChild
-        variant="ghost"
-        size="sm"
-      >
-        <Link href="/dashboard/orders">
-          <ArrowLeft className="mr-1 h-4 w-4" />
-          {t('back')}
-        </Link>
-      </Button>
-
       <Form {...form}>
         <form
           onSubmit={handleSubmit}
@@ -491,7 +485,7 @@ export default function OrderIntakeForm() {
                 <Plus className="mr-1 h-4 w-4" />
                 {t('addItem')}
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="font-mono text-sm text-muted-foreground">
                 {t('estimatedTotal')}: ${estimatedTotal.toFixed(2)}
               </span>
             </div>
@@ -500,6 +494,47 @@ export default function OrderIntakeForm() {
               name="items"
               render={() => (
                 <FormItem>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </fieldset>
+
+          <fieldset className="space-y-3 rounded-md border p-4">
+            <legend className="px-1 text-sm font-medium">{t('source')}</legend>
+            <FormField
+              control={form.control}
+              name="source"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <div className="flex flex-wrap gap-4">
+                      {(['phone', 'text', 'walk_in', 'other'] as const).map((source) => (
+                        <label
+                          key={source}
+                          className={radioLabelClass}
+                        >
+                          <input
+                            type="radio"
+                            name={field.name}
+                            value={source}
+                            checked={field.value === source}
+                            onChange={() => field.onChange(source)}
+                            className="accent-primary"
+                          />
+                          {t(
+                            source === 'phone'
+                              ? 'sourcePhone'
+                              : source === 'text'
+                                ? 'sourceText'
+                                : source === 'walk_in'
+                                  ? 'sourceWalkIn'
+                                  : 'sourceOther'
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -564,24 +599,26 @@ export default function OrderIntakeForm() {
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="deliveryNotes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel htmlFor="intake-notes">{t('notes')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            id="intake-notes"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
                 </div>
               )}
+
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel htmlFor="intake-notes">{t('notes')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        id="intake-notes"
+                        placeholder={t('notesPlaceholder')}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </fieldset>
 
             <fieldset className="space-y-3 rounded-md border p-4">
@@ -593,7 +630,7 @@ export default function OrderIntakeForm() {
                   <FormItem>
                     <FormControl>
                       <div className="flex gap-4">
-                        {(['cash', 'card', 'online'] as const).map((method) => (
+                        {(['cash', 'transfer'] as const).map((method) => (
                           <label
                             key={method}
                             className={radioLabelClass}
@@ -607,6 +644,36 @@ export default function OrderIntakeForm() {
                               className="accent-primary"
                             />
                             {t(method)}
+                          </label>
+                        ))}
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="paymentStatus"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('paymentStatus')}</FormLabel>
+                    <FormControl>
+                      <div className="flex gap-4">
+                        {(['unpaid', 'paid'] as const).map((status) => (
+                          <label
+                            key={status}
+                            className={radioLabelClass}
+                          >
+                            <input
+                              type="radio"
+                              name={field.name}
+                              value={status}
+                              checked={field.value === status}
+                              onChange={() => field.onChange(status)}
+                              className="accent-primary"
+                            />
+                            {t(status)}
                           </label>
                         ))}
                       </div>

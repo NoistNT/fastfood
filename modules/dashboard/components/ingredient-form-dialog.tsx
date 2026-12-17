@@ -36,7 +36,7 @@ interface IngredientFormDialogProps {
 }
 
 export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialogProps) {
-  const t = useTranslations('Features.dashboard.inventory.form');
+  const t = useTranslations('Features.dashboard.inventory.inventoryTable.form');
   const { getToken } = useCSRFToken();
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);

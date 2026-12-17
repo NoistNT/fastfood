@@ -110,7 +110,7 @@ export async function searchPersons(query: string, limit = 8): Promise<PersonRec
 }
 
 /**
- * Single dedupe entry point shared by staff intake and checkout.
+ * Single dedupe entry point for staff order intake and customer creation.
  *
  * Precedence: a provided email is the strongest key — an email hit wins,
  * and an email miss creates a fresh identity WITHOUT falling back to phone

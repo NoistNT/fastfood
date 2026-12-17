@@ -21,69 +21,6 @@
   },
   "Features": {
     "orders": {
-      "emptyOrder": "You don't have any products in your order",
-      "addProducts": "Add products",
-      "table": {
-        "header": "Orders List",
-        "columns": {
-          "product": "Product",
-          "price": "Price",
-          "quantity": "Quantity",
-          "subtotal": "Subtotal",
-          "remove": "Remove"
-        },
-        "footer": {
-          "total": "Total"
-        }
-      },
-      "submitOrder": {
-        "checkout": "Checkout",
-        "cancel": "Cancel order",
-        "addMore": "Add more products",
-        "registering": "Registering...",
-        "confirm": "Confirm order"
-      },
-      "submitToast": {
-        "successTitle": "Done!",
-        "successDescription": "Your order has been registered successfully.",
-        "errorTitle": "Something went wrong",
-        "errorDescription": "Your order could not be registered.",
-        "actionText": "Try again"
-      },
-      "checkout": {
-        "title": "Contact & delivery details",
-        "orderType": "How do you want your order?",
-        "pickup": "Pickup at the shop",
-        "delivery": "Delivery",
-        "fullName": "Full name",
-        "fullNamePlaceholder": "Jane Doe",
-        "phone": "Phone number",
-        "phonePlaceholder": "+54 9 11 555-0100",
-        "email": "Email",
-        "emailOptional": "Email (optional)",
-        "emailPlaceholder": "jane@example.com",
-        "address": "Delivery address",
-        "addressPlaceholder": "123 Main St, Apt 4B",
-        "notes": "Delivery notes",
-        "notesPlaceholder": "No onions, please"
-      },
-      "accountNudge": {
-        "title": "Want to track this order?",
-        "description": "Create an account — your details are already loaded, just add a password.",
-        "cta": "Create account"
-      },
-      "handlePayToast": {
-        "errorTitle": "Payment Error",
-        "errorDescription": "There was an error processing your payment."
-      },
-      "helpers": {
-        "invalidId": "Invalid order ID",
-        "invalidQuantity": "Quantity must be at least 1",
-        "orderNonEmpty": "Order must have at least one item",
-        "statusNonEmpty": "Status history must not be empty",
-        "invalidUserId": "Invalid user ID",
-        "totalNonEmpty": "Total must not be empty"
-      },
       "errors": {
         "createItemError": "Error creating item for order {orderId}.",
         "noUsers": "No users found in the database.",
@@ -92,45 +29,21 @@
         "noOrders": "No orders found. Please try again later or contact support.",
         "orderNotFound": "Order not found",
         "invalidTransition": "Invalid transition",
-        "updateStatusError": "Error updating status for order {orderId}"
-      },
-      "cartSync": {
-        "title": "Cart updated",
-        "description": "Some items were unavailable and were removed from your order."
+        "updateStatusError": "Error updating status for order {orderId}",
+        "invalidPaymentStatus": "Invalid payment status",
+        "updatePaymentError": "Error updating payment for order {orderId}",
+        "unauthorized": "Please sign in to continue."
       }
-    },
-    "profile": {
-      "myProfile": "My Profile",
-      "userProfile": "User Profile",
-      "myProfileDescription": "Your account information and settings",
-      "userProfileDescription": "User account information",
-      "personalInformation": "Personal Information",
-      "accountActions": "Account Actions",
-      "accountInfo": "Account Info",
-      "editProfile": "Edit Profile",
-      "changePassword": "Change Password",
-      "deleteAccount": "Delete Account",
-      "memberSince": "Member since",
-      "lastUpdated": "Last updated",
-      "fullName": "Full Name",
-      "emailAddress": "Email Address"
     },
     "dashboard": {
       "title": "Orders Dashboard",
       "overview": {
         "title": "Dashboard",
-        "description": "Welcome back! Here's what's happening with your business.",
-        "revenueChart": {
-          "title": "Revenue Overview",
-          "description": "Monthly revenue trends"
-        },
+        "description": "What is happening across orders and the shop today.",
         "recentOrders": {
           "title": "Recent Orders",
-          "description": "Latest order activity"
-        },
-        "statusChart": {
-          "title": "Orders by Status",
-          "description": "Current order distribution"
+          "description": "Latest order activity",
+          "empty": "No recent orders"
         },
         "quickActions": {
           "title": "Quick Actions",
@@ -147,6 +60,13 @@
             "title": "Products",
             "description": "Manage your products"
           }
+        },
+        "cards": {
+          "ordersToday": "Today's orders",
+          "pending": "Pending",
+          "preparing": "Preparing",
+          "ready": "Ready",
+          "loadFailed": "Could not load dashboard data."
         }
       },
       "reports": {
@@ -154,11 +74,39 @@
         "description": "Comprehensive business insights and performance metrics",
         "revenueChart": {
           "title": "Revenue Overview",
-          "description": "Monthly revenue trends"
+          "description": "Monthly revenue trends",
+          "loadFailed": "Could not load revenue chart.",
+          "revenue": "Revenue",
+          "empty": "No orders in this period.",
+          "periods": {
+            "1w": "1 Week",
+            "2w": "2 Weeks",
+            "30d": "30 Days",
+            "6m": "6 Months",
+            "1y": "1 Year",
+            "all": "All Time"
+          }
         },
         "statusChart": {
           "title": "Orders by Status",
-          "description": "Current order distribution"
+          "description": "Current order distribution",
+          "loadFailed": "Could not load status data.",
+          "empty": "No orders in this period."
+        },
+        "forecast": {
+          "title": "Revenue Forecast",
+          "description": "Projected from the last two 30-day periods.",
+          "loadFailed": "Could not load revenue forecast.",
+          "current": "Current Revenue",
+          "projected": "Projected next 30 days",
+          "growthRate": "Growth Rate",
+          "trend": "Trend",
+          "growing": "Growing",
+          "declining": "Declining",
+          "stable": "Stable",
+          "previous": "Previous 30 days",
+          "noBaseline": "No prior period to compare",
+          "noBaselineHint": "A forecast needs revenue from the 30 days before the current period."
         }
       },
       "totalSales": "Total Sales",
@@ -174,11 +122,38 @@
         "row": {
           "viewDetails": "View Details",
           "status": {
-            "PENDING": "Pending",
-            "PROCESSING": "Processing",
-            "SHIPPED": "Shipped",
-            "DELIVERED": "Delivered"
-          }
+            "pending": "Pending",
+            "preparing": "Preparing",
+            "ready": "Ready",
+            "completed": "Completed",
+            "cancelled": "Cancelled"
+          },
+          "actions": {
+            "preparing": "Start preparing",
+            "ready": "Mark ready",
+            "completed": "Mark completed",
+            "cancelled": "Cancel order"
+          },
+          "source": {
+            "phone": "Phone",
+            "text": "Text",
+            "walk_in": "Walk-in",
+            "other": "Other"
+          },
+          "type": {
+            "pickup": "Pickup",
+            "delivery": "Delivery"
+          },
+          "paymentMethod": {
+            "cash": "Cash",
+            "transfer": "Transfer"
+          },
+          "paymentStatus": {
+            "unpaid": "Unpaid",
+            "paid": "Paid"
+          },
+          "total": "Total",
+          "takenBy": "Taken by {name}"
         },
         "empty": "There are no registered sales for this period."
       },
@@ -187,7 +162,6 @@
       },
       "intake": {
         "title": "New order",
-        "back": "Back to orders",
         "customer": "Customer",
         "customerExisting": "Existing customer",
         "customerNew": "New customer",
@@ -213,17 +187,25 @@
         "address": "Delivery address",
         "addressPlaceholder": "123 Main St, Apt 4B",
         "addressRequired": "Delivery address is required for delivery orders",
-        "notes": "Delivery notes",
+        "notes": "Order notes",
         "payment": "Payment method",
         "cash": "Cash",
-        "card": "Card",
-        "online": "Online (prepaid)",
         "submit": "Create order",
         "submitting": "Creating…",
         "successToast": "Order created successfully",
         "loadingMessage": "Loading order form…",
         "productsLoadFailed": "Couldn't load the product catalog.",
-        "retry": "Retry"
+        "retry": "Retry",
+        "source": "Order channel",
+        "sourcePhone": "Phone",
+        "sourceText": "Text",
+        "sourceWalkIn": "Walk-in",
+        "sourceOther": "Other",
+        "paymentStatus": "Payment status",
+        "transfer": "Transfer",
+        "unpaid": "Unpaid",
+        "paid": "Paid",
+        "notesPlaceholder": "No onions, leave at door…"
       },
       "details": {
         "title": "Order Details",
@@ -236,7 +218,20 @@
           "cancel": "Cancel",
           "updating": "Updating...",
           "confirm": "Confirm"
-        }
+        },
+        "customer": "Customer",
+        "phone": "Phone",
+        "deliveryAddress": "Delivery address",
+        "notes": "Notes",
+        "paymentMethod": "Payment",
+        "total": "Total",
+        "markPaid": "Mark paid",
+        "markUnpaid": "Mark unpaid",
+        "errors": {
+          "updateStatus": "Could not update status",
+          "updatePayment": "Could not update payment status"
+        },
+        "takenBy": "Taken by"
       },
       "customers": {
         "title": "Customers",
@@ -273,7 +268,6 @@
           "loser": "Duplicate to retire",
           "ordersMoving": "Orders moving",
           "rolesGranting": "Roles granted",
-          "tokensInvalidated": "Claim links retired",
           "fieldsFilling": "Fields filled",
           "none": "None",
           "confirm": "Merge duplicate",
@@ -311,11 +305,11 @@
         "roleBadges": {
           "admin": "Admin",
           "staff": "Staff"
-        }
+        },
+        "unauthorized": "Administrator access required."
       },
       "products": {
         "title": "Products",
-        "inventoryTitle": "Inventory Management",
         "addProduct": "Add Product",
         "editProduct": "Edit Product",
         "addProductDescription": "Fill in the details to add a new product to your menu.",
@@ -325,8 +319,6 @@
         "updateFailed": "Failed to update product",
         "deleteFailed": "Failed to delete product",
         "invalidIngredients": "One or more ingredients are invalid",
-        "productsTab": "Products",
-        "inventoryTab": "Inventory",
         "form": {
           "addProductTitle": "Add Product",
           "editProductTitle": "Edit Product",
@@ -338,16 +330,15 @@
           "priceInvalid": "Price must be a valid positive number",
           "description": "Description",
           "descriptionPlaceholder": "Crispy chicken with house sauce",
-          "imageUrl": "Image URL",
-          "imageUrlPlaceholder": "https://example.com/photo.jpg",
-          "imageUrlInvalid": "Please enter a valid URL",
           "available": "Available",
           "ingredients": "Ingredients",
           "ingredientsHint": "Select the ingredients that make up this product",
           "ingredientsEmpty": "No ingredients available",
           "cancel": "Cancel",
           "save": "Save product",
-          "saving": "Saving..."
+          "saving": "Saving...",
+          "ingredientsSearch": "Search ingredients...",
+          "ingredientsNoMatches": "No ingredients match your search."
         },
         "archive": {
           "title": "Archive product?",
@@ -356,7 +347,9 @@
           "cancel": "Cancel",
           "success": "Product archived successfully",
           "failed": "Failed to archive product"
-        }
+        },
+        "viewDescription": "View full description",
+        "ingredientsOverflow": "Show all ingredients ({count} more)"
       },
       "inventory": {
         "title": "Inventory Management",
@@ -424,30 +417,40 @@
             "saving": "Saving…",
             "cancel": "Cancel",
             "saveFailed": "Could not save the ingredient."
-          }
+          },
+          "exportCsv": "Export CSV",
+          "loadFailed": "Failed to load inventory",
+          "noResults": "No ingredients match your search.",
+          "openMenu": "Open actions for {name}"
         }
+      },
+      "orders": {
+        "title": "Orders",
+        "subtitle": "{count} orders in view",
+        "newOrder": "New order",
+        "searchPlaceholder": "Search orders, customers, phone…",
+        "statusFilter": "Filter by status",
+        "sourceFilter": "Filter by channel",
+        "allStatuses": "All statuses",
+        "allSources": "All channels",
+        "clearFilters": "Clear filters",
+        "noMatches": "No orders match these filters.",
+        "empty": "No orders yet. Take the first order by phone, text, or walk-in.",
+        "details": "Details",
+        "unnamedCustomer": "Unnamed customer",
+        "updateFailed": "Could not update order",
+        "orderActions": "Order actions"
+      },
+      "loading": {
+        "dashboard": "Loading dashboard",
+        "orders": "Loading orders",
+        "customers": "Loading customers",
+        "products": "Loading products",
+        "inventory": "Loading inventory",
+        "reports": "Loading reports"
       }
     },
     "auth": {
-      "register": {
-        "title": "Sign Up",
-        "namePlaceholder": "Jane Doe",
-        "emailPlaceholder": "jane@example.com",
-        "phonePlaceholder": "+54 9 11 555-0100",
-        "passwordPlaceholder": "Minimum 8 characters",
-        "confirmPasswordPlaceholder": "Repeat the password",
-        "toast": {
-          "success": {
-            "title": "Sign Up Successful",
-            "description": "You have been registered successfully."
-          },
-          "error": {
-            "title": "Sign Up Failed",
-            "description": "An error occurred while registering.",
-            "passwordConfirm": "Password does not match."
-          }
-        }
-      },
       "login": {
         "title": "Sign In",
         "emailPlaceholder": "jane@example.com",
@@ -464,7 +467,14 @@
             "title": "Login Failed",
             "description": "Invalid email or password."
           }
-        }
+        },
+        "brand": "FastFood Operations",
+        "checkingSession": "Checking session...",
+        "description": "Enter your staff credentials to access the operations dashboard",
+        "emailLabel": "Email",
+        "passwordLabel": "Password",
+        "submit": "Sign In",
+        "submitting": "Signing In..."
       },
       "forgotPassword": {
         "title": "Forgot Password?",
@@ -526,35 +536,6 @@
           "description": "Are you sure you want to logout?"
         }
       },
-      "email": {
-        "label": "Email",
-        "placeholder": "johndoe@example.com"
-      },
-      "password": {
-        "label": "Password",
-        "placeholder": "*************",
-        "confirm": "Confirm Password",
-        "change": "Change Password",
-        "forgot": "Forgot Password",
-        "reset": "Reset Password"
-      },
-      "user": {
-        "name": {
-          "label": "Name",
-          "placeholder": "John Doe"
-        },
-        "phone": {
-          "label": "Phone",
-          "placeholder": "(123) 456-7890"
-        },
-        "address": {
-          "label": "Address",
-          "placeholder": "123 Main St"
-        }
-      },
-      "resendVerificationEmail": "Resend Verification Email",
-      "updateProfile": "Update Profile",
-      "deleteAccount": "Delete Account",
       "navigation": {
         "register": "Sign Up",
         "login": "Sign In",
@@ -611,8 +592,16 @@
         "email": "Email",
         "phone": "Phone",
         "role": "Role",
-        "actions": "Actions"
-      }
+        "actions": "Actions",
+        "ingredients": "Ingredients"
+      },
+      "filterPlaceholder": "Filter {column}...",
+      "exportCsv": "Export CSV",
+      "exportPdf": "Export PDF",
+      "columnsToggle": "Columns",
+      "noResults": "No results.",
+      "previous": "Previous",
+      "next": "Next"
     },
     "dialog": {
       "title": "Remove Item",
@@ -650,41 +639,9 @@
       "landmark": "Main content"
     },
     "header": {
-      "title": "FastFood",
-      "menu": "Menu",
-      "cart": "Cart",
-      "order": "Order",
-      "dashboard": "Dashboard",
-      "profile": "Profile",
-      "siteHeader": "Site header",
-      "homeLink": "FastFood home",
-      "mainNavigation": "Main navigation",
-      "userNavigation": "User account navigation",
-      "viewCart": "View your order",
       "userMenu": "User menu",
-      "openMenu": "Open navigation menu",
-      "avatarAlt": "User avatar"
-    },
-    "footer": {
-      "title": "FastFood",
-      "description": "Serving the best fast food in town!",
-      "exploreHeading": "Explore",
-      "visitUsHeading": "Visit Us",
-      "legalHeading": "Legal",
-      "address": {
-        "street": "123 Fast Food Lane",
-        "city": "Food City, FC 12345"
-      },
-      "phone": "(123) 456-7890",
-      "landmark": "Site footer",
-      "navigation": {
-        "home": "Home",
-        "menu": "Menu",
-        "order": "Your Order",
-        "landmark": "Footer navigation"
-      },
-      "tos": "Terms of Service",
-      "privacyPolicy": "Privacy Policy"
+      "avatarAlt": "User avatar",
+      "backTo": "Back to {section}"
     },
     "errors": {
       "general": {
@@ -698,10 +655,12 @@
         "goBack": "Go Back"
       },
       "forbidden": {
-        "title": "ACCESS DENIED",
-        "idiom": "Curiosity killed the cat.",
-        "description": "You do not have the necessary permissions to access this page.",
-        "goHome": "Go Home"
+        "title": "You can't open this page",
+        "description": "Your account doesn't have access to this area. Head back to orders, or sign out to switch accounts.",
+        "descriptionNoRole": "Your account isn't assigned an operational role yet. Sign out and ask an owner to grant access.",
+        "backToOrders": "Back to orders",
+        "signOut": "Sign out",
+        "signingOut": "Signing out…"
       },
       "network": {
         "title": "Connection Error",
@@ -725,7 +684,24 @@
       "products": "Products",
       "inventory": "Inventory",
       "reports": "Reports",
-      "toggle": "Toggle navigation"
+      "toggle": "Toggle navigation",
+      "brand": "FastFood",
+      "brandSubtitle": "Operations",
+      "home": "FastFood dashboard",
+      "navigation": "Dashboard navigation",
+      "collapseSidebar": "Collapse sidebar",
+      "expandSidebar": "Expand sidebar"
     }
+  },
+  "CustomerDetail": {
+    "description": "Directory record for this customer.",
+    "contact": "Contact",
+    "account": "Account",
+    "email": "Email",
+    "phone": "Phone",
+    "notProvided": "Not provided",
+    "memberSince": "Member since",
+    "lastLogin": "Last login",
+    "never": "Never"
   }
 }

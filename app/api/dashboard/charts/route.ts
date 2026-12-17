@@ -1,11 +1,13 @@
-import { sql } from 'drizzle-orm';
+import { and, gte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
-import { requireOperationalRole } from '@/lib/auth/guards';
+import { requireAdmin } from '@/lib/auth/guards';
 import { getBusinessTimeZone } from '@/lib/dates';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import { ORDER_STATUS } from '@/modules/orders/types';
 
 // Helper to handle database errors gracefully
 const handleDatabaseError = (error: unknown, defaultMessage: string) => {
@@ -26,6 +28,7 @@ const handleDatabaseError = (error: unknown, defaultMessage: string) => {
         { status: 'completed', count: 45 },
         { status: 'cancelled', count: 3 },
       ],
+      forecast: buildRevenueForecast(0, 0),
     });
   }
   return apiError(ERROR_CODES.INTERNAL_ERROR, defaultMessage);
@@ -33,9 +36,9 @@ const handleDatabaseError = (error: unknown, defaultMessage: string) => {
 
 export async function GET(request: Request) {
   try {
-    // Staff-visible aggregates (dashboard home + reports share this feed);
-    // operational role required, admin-only pages fence above this layer.
-    const guard = await requireOperationalRole();
+    // Admin-only analytics (Reports page). Revenue and status breakdowns are
+    // never exposed to staff-only sessions.
+    const guard = await requireAdmin();
     if (!guard.ok) {
       return apiError(
         guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
@@ -88,7 +91,11 @@ export async function GET(request: Request) {
     const timeZone = getBusinessTimeZone();
     const businessDay = sql<string>`DATE(${orders.createdAt} AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone})`;
 
-    // Get revenue data grouped by date
+    // Get revenue data grouped by date. GROUP BY/ORDER BY use the select-list
+    // ordinal: repeating the expression would bind the timezone as a different
+    // placeholder than the SELECT one, and Postgres treats them as two
+    // expressions ("column must appear in the GROUP BY clause"). Cancelled
+    // orders never count as revenue.
     const revenueData = await db
       .select({
         date: businessDay,
@@ -96,9 +103,9 @@ export async function GET(request: Request) {
         orderCount: sql<number>`COUNT(*)`,
       })
       .from(orders)
-      .where(sql`${orders.createdAt} >= ${startDate}`)
-      .groupBy(businessDay)
-      .orderBy(businessDay);
+      .where(and(gte(orders.createdAt, startDate), ne(orders.status, ORDER_STATUS.CANCELLED)))
+      .groupBy(sql`1`)
+      .orderBy(sql`1`);
 
     // Get order status breakdown
     const statusData = await db
@@ -107,8 +114,25 @@ export async function GET(request: Request) {
         count: sql<number>`COUNT(*)`,
       })
       .from(orders)
-      .where(sql`${orders.createdAt} >= ${startDate}`)
+      .where(gte(orders.createdAt, startDate))
       .groupBy(orders.status);
+
+    // Forecast baseline: compare the last 30 days with the previous 30 days.
+    const forecastNow = new Date();
+    const windowMs = 30 * 24 * 60 * 60 * 1000;
+    const currentStart = new Date(forecastNow.getTime() - windowMs);
+    const previousStart = new Date(currentStart.getTime() - windowMs);
+    const [forecastRow] = await db
+      .select({
+        current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
+        previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
+      })
+      .from(orders)
+      .where(and(gte(orders.createdAt, previousStart), ne(orders.status, ORDER_STATUS.CANCELLED)));
+    const forecast = buildRevenueForecast(
+      Number(forecastRow?.current ?? 0),
+      Number(forecastRow?.previous ?? 0)
+    );
 
     // Format data for charts
     const chartData = revenueData.map((item) => ({
@@ -125,6 +149,7 @@ export async function GET(request: Request) {
     return apiSuccess({
       revenueData: chartData,
       statusData: statusChartData,
+      forecast,
       period,
     });
   } catch (error) {

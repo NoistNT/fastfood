@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { ZodError } from 'zod';
 
@@ -8,7 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { createIntakeOrder } from '@/modules/orders/actions/intake';
-import { ORDER_TYPE, PAYMENT_METHOD } from '@/modules/orders/types';
+import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
 
 export const intakeOrderSchema = z
   .object({
@@ -26,11 +27,17 @@ export const intakeOrderSchema = z
       .min(1)
       .max(50),
     orderType: z.enum([ORDER_TYPE.PICKUP, ORDER_TYPE.DELIVERY]).default(ORDER_TYPE.PICKUP),
+    source: z
+      .enum([ORDER_SOURCE.PHONE, ORDER_SOURCE.TEXT, ORDER_SOURCE.WALK_IN, ORDER_SOURCE.OTHER])
+      .default(ORDER_SOURCE.PHONE),
     paymentMethod: z
-      .enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.CARD, PAYMENT_METHOD.ONLINE])
+      .enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER])
       .default(PAYMENT_METHOD.CASH),
+    paymentStatus: z
+      .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
+      .default(PAYMENT_STATUS.UNPAID),
     deliveryAddress: z.string().trim().max(500).optional().nullable(),
-    deliveryNotes: z.string().trim().max(500).optional().nullable(),
+    notes: z.string().trim().max(500).optional().nullable(),
   })
   .superRefine((value, ctx) => {
     if (value.orderType === ORDER_TYPE.DELIVERY && !value.deliveryAddress) {
@@ -43,8 +50,8 @@ export const intakeOrderSchema = z
   });
 
 /**
- * POST /api/dashboard/orders — staff-transcribed order intake (WhatsApp and
- * phone orders). Operational roles only; totals are computed server-side.
+ * POST /api/dashboard/orders — staff-transcribed order intake (phone, text,
+ * walk-in). Operational roles only; totals are computed server-side.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -70,7 +77,10 @@ export async function POST(request: NextRequest) {
     }
 
     const input = intakeOrderSchema.parse(payload);
-    const order = await createIntakeOrder(input);
+    const order = await createIntakeOrder({ ...input, takenById: guard.user.id });
+    // The orders board reads from the tagged `unstable_cache`; expire it
+    // immediately so a newly taken order shows up when staff navigate back.
+    revalidateTag('orders', { expire: 0 });
 
     try {
       const { shortfalls } = await deductInventoryForOrder(order.id);

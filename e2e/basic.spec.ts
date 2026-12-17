@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test('homepage loads', async ({ page }) => {
+test('homepage redirects to login', async ({ page }) => {
   await page.goto('/');
+  await expect(page).toHaveURL(/\/login/);
   await expect(page).toHaveTitle(/FastFood/);
 });
 
@@ -12,6 +13,12 @@ test('login page accessible', async ({ page }) => {
 
 test('dashboard requires authentication', async ({ page }) => {
   await page.goto('/dashboard');
-  // Should redirect to login or show unauthorized message
-  await expect(page.url()).not.toContain('/dashboard');
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test('retired customer routes require authentication', async ({ page }) => {
+  for (const path of ['/products', '/order', '/register', '/profile']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login/);
+  }
 });

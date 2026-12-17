@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   LineChart,
   Line,
@@ -29,83 +29,106 @@ interface ChartData {
   orders: number;
 }
 
-const timePeriods = [
-  { value: '1w', label: '1 Week' },
-  { value: '2w', label: '2 Weeks' },
-  { value: '30d', label: '30 Days' },
-  { value: '6m', label: '6 Months' },
-  { value: '1y', label: '1 Year' },
-  { value: 'all', label: 'All Time' },
-];
+const PERIODS = ['1w', '2w', '30d', '6m', '1y', 'all'] as const;
+
+const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
+const AXIS_LINE = { stroke: 'hsl(var(--border))' };
+
+const TOOLTIP_CONTENT_STYLE = {
+  backgroundColor: 'hsl(var(--card))',
+  border: '1px solid hsl(var(--border))',
+  borderRadius: 'var(--radius)',
+  color: 'hsl(var(--card-foreground))',
+};
+const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
+const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
 
 export function RevenueChart() {
-  const [period, setPeriod] = useState('30d');
+  const t = useTranslations('Features.dashboard.reports.revenueChart');
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30d');
   const locale = useLocale();
   const { data, isPending, isError } = useDashboardCharts(period);
   const chartData = (data?.data as { revenueData?: ChartData[] } | undefined)?.revenueData ?? [];
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) return <div>Failed to load chart data</div>;
+  if (isError) return <div className="text-sm text-muted-foreground">{t('loadFailed')}</div>;
 
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              className="w-[140px]"
-            >
-              {timePeriods.find((p) => p.value === period)?.label ?? 'Select period'}
-            </Button>
+            <Button variant="outline">{t(`periods.${period}`)}</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {timePeriods.map((p) => (
+            {PERIODS.map((value) => (
               <DropdownMenuItem
-                key={p.value}
-                onClick={() => setPeriod(p.value)}
-                className={period === p.value ? 'bg-accent' : ''}
+                key={value}
+                onClick={() => setPeriod(value)}
+                className={period === value ? 'bg-accent' : ''}
               >
-                {p.label}
+                {t(`periods.${value}`)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      <ResponsiveContainer
-        width="100%"
-        height={350}
-      >
-        <LineChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" />
-          {/* date values are YYYY-MM-DD calendar keys, not instants: pin UTC
-              so business zones west of it can't shift the label a day back. */}
-          <XAxis
-            dataKey="date"
-            tickFormatter={(value) => formatDate(new Date(value), { locale, timeZone: 'UTC' })}
-          />
-          <YAxis tickFormatter={(value) => `$${value.toFixed(0)}`} />
-          <Tooltip
-            labelFormatter={(value) =>
-              typeof value === 'string' || typeof value === 'number'
-                ? formatDate(new Date(value), { locale, timeZone: 'UTC' })
-                : ''
-            }
-            formatter={(value) =>
-              value ? [`$${Number(value).toFixed(2)}`, 'Revenue'] : ['N/A', 'Revenue']
-            }
-          />
-          <Line
-            type="monotone"
-            dataKey="revenue"
-            stroke="#8884d8"
-            strokeWidth={2}
-            dot={{ fill: '#8884d8' }}
-          />
-        </LineChart>
-      </ResponsiveContainer>
+      {chartData.length === 0 ? (
+        <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+          {t('empty')}
+        </div>
+      ) : (
+        <ResponsiveContainer
+          width="100%"
+          height={350}
+        >
+          <LineChart data={chartData}>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="hsl(var(--border))"
+            />
+            {/* date values are YYYY-MM-DD calendar keys, not instants: pin UTC
+                so business zones west of it can't shift the label a day back. */}
+            <XAxis
+              dataKey="date"
+              stroke="hsl(var(--muted-foreground))"
+              tick={AXIS_TICK}
+              tickLine={AXIS_LINE}
+              axisLine={AXIS_LINE}
+              tickFormatter={(value) => formatDate(new Date(value), { locale, timeZone: 'UTC' })}
+            />
+            <YAxis
+              stroke="hsl(var(--muted-foreground))"
+              tick={AXIS_TICK}
+              tickLine={AXIS_LINE}
+              axisLine={AXIS_LINE}
+              tickFormatter={(value) => `$${value.toFixed(0)}`}
+            />
+            <Tooltip
+              contentStyle={TOOLTIP_CONTENT_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              itemStyle={TOOLTIP_ITEM_STYLE}
+              labelFormatter={(value) =>
+                typeof value === 'string' || typeof value === 'number'
+                  ? formatDate(new Date(value), { locale, timeZone: 'UTC' })
+                  : ''
+              }
+              formatter={(value) =>
+                value ? [`$${Number(value).toFixed(2)}`, t('revenue')] : ['N/A', t('revenue')]
+              }
+            />
+            <Line
+              type="monotone"
+              dataKey="revenue"
+              stroke="hsl(var(--chart-1))"
+              strokeWidth={2}
+              dot={{ fill: 'hsl(var(--chart-1))' }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      )}
     </div>
   );
 }

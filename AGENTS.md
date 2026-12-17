@@ -5,25 +5,25 @@
 Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 26
 PostgreSQL + Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui (new-york, lucide icons)
 next-intl · Zustand · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
-Upstash Redis · MercadoPago · Resend
+Upstash Redis · Resend
 Dev runs Turbopack by default (clear `.next` if it misbehaves); production builds use webpack.
 
 ## Commands
 
-| Command                             | What it does                              |
-| ----------------------------------- | ----------------------------------------- |
-| `pnpm dev`                          | Next.js dev server (Turbopack)            |
-| `pnpm build`                        | Production build                          |
-| `pnpm lint`                         | ESLint **+ `tsc --noEmit`** (both matter) |
-| `pnpm test:run`                     | Vitest suite (`pnpm test` = watcher)      |
-| `pnpm test:coverage`                | Vitest coverage report                    |
-| `pnpm test:e2e`                     | Playwright E2E (server auto-boots)        |
-| `pnpm test:visual`                  | Update visual snapshots                   |
-| `pnpm db:push`                      | Push Drizzle schema to database           |
-| `pnpm db:studio`                    | Drizzle Studio (data browser)             |
-| `pnpm db:generate`                  | Generate Drizzle migrations               |
-| `pnpm i18n:check`                   | Verify en/es locale keys are in sync      |
-| `pnpm format`                       | ESLint --fix + Prettier --write           |
+| Command              | What it does                              |
+| -------------------- | ----------------------------------------- |
+| `pnpm dev`           | Next.js dev server (Turbopack)            |
+| `pnpm build`         | Production build                          |
+| `pnpm lint`          | ESLint **+ `tsc --noEmit`** (both matter) |
+| `pnpm test:run`      | Vitest suite (`pnpm test` = watcher)      |
+| `pnpm test:coverage` | Vitest coverage report                    |
+| `pnpm test:e2e`      | Playwright E2E (server auto-boots)        |
+| `pnpm test:visual`   | Update visual snapshots                   |
+| `pnpm db:push`       | Push Drizzle schema to database           |
+| `pnpm db:studio`     | Drizzle Studio (data browser)             |
+| `pnpm db:generate`   | Generate Drizzle migrations               |
+| `pnpm i18n:check`    | Verify en/es locale keys are in sync      |
+| `pnpm format`        | ESLint --fix + Prettier --write           |
 
 Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
@@ -42,7 +42,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Review checklist: `docs/CODE-REVIEW.md` — run it against every diff.
 - UI workline: `docs/UI-REVIEW.md` — run it against every user-facing diff.
 - **Distill in the resolving PR**: every finding that teaches a durable rule
-  lands its checklist/config line in the *same PR that fixes it* — never a
+  lands its checklist/config line in the _same PR that fixes it_ — never a
   later hygiene PR (deferred documentation is never done).
 - Finish every change with the quality gates before reporting done:
   `pnpm lint` → `pnpm test:run` → `pnpm build`
@@ -96,19 +96,31 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Data fetching: Server Components for reads; TanStack `use-api-cache` hook
   for client-side fetching
 - Money: columns are `numeric(10,2)`, carried as strings end-to-end; display
-  via `toFixed`, cart totals via `calculateTotal`, charges via server-side
+  via `formatMoney` (`lib/money.ts`), order totals via server-side
   `computeOrderTotal` — never trust client-submitted totals
+- Orders (auth-only ops): staff intake supports source `phone`/`text`/`walk_in`/`other`,
+  order type `pickup`/`delivery`, payment method `cash`/`transfer`, payment
+  status `unpaid`/`paid`, and kitchen status
+  `pending → preparing → ready → completed` (cancel from non-terminal).
+  `orders.status` is authoritative; status history is the timeline only.
+  Every intake records the staff member who took it (`orders.taken_by_id`).
+  No public checkout, cart, customer self-registration, or online payment flow
+- Dashboard home (`/dashboard`) shows today's operational counters, active
+  queue, recent orders, and quick actions; admin-only Reports
+  (`/dashboard/reports`) owns revenue trend, status breakdown, and a revenue
+  forecast computed from the last two real 30-day periods (no assumed growth
+  rate; previous-period zero yields a "no baseline" state)
 
 ## Design system & UX rules
 
 ### Color — tokens only
 
-- Semantic tokens exclusively (`primary secondary muted accent destructive success warning info card popover border input ring`) — never raw palette utilities or hex. Values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`); terracotta primary over paper neutrals — keep both modes in sync
+- Semantic tokens exclusively (`primary secondary muted accent destructive success warning info card popover border input ring chart-1..5`) — never raw palette utilities or hex. Values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`); orange-red functional `primary` over warm paper/charcoal neutrals — keep both modes in sync
 - Status mapping green→success amber→warning blue→info red→destructive. Every badge is a neon chip (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`) via built-in variants — chips are tinted, buttons solid; never confusable, never inline classes
 
 ### Typography & icons
 
-- JetBrains Mono is the sole typeface (`--font-sans`) — hierarchy via size/weight/color only, no second font or element-level font overrides
+- Inter is the UI typeface (`--font-sans`); JetBrains Mono (`--font-mono`) is reserved for prices, order IDs, phones, and timestamps — noise via size/weight/color, no third font
 - lucide-react icons only; **never emoji in UI chrome**
 
 ### Visual language
@@ -119,12 +131,15 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 ### Navigation & chrome
 
-- One entry point per destination. Profile lives in the account menu on desktop, as a sheet row on mobile (`UserMenu` shared by both headers); Dashboard is the deliberate exception — admin-only toolbar icon on desktop, sheet row on mobile, never duplicated across surfaces
-- Header: right-anchored toolbar on solid `bg-background`, hairline `border-b`, `h-16`. Catalog + cart are public (`/products` incl. `/products/[id]`, `/order`): Menu icon (`UtensilsCrossed`, tooltip + `aria-current` accent tint) · cart (→ `/order`) render for everyone, guests included. Guests additionally get Login (ghost) + Sign Up (**the one filled-primary CTA**); authed users get Dashboard icon (admin) · avatar instead. Profile/dashboard stay auth-gated
-- Below `md`: logo + hamburger only; every control lives in the right-sliding sheet whose icon rows highlight the current route. No dead ends anywhere
-- Theme: submenu inside the account menu everywhere signed-in (including `/dashboard/*`, which has its own chrome); sheet footer toggle covers all mobile users
-- Avatars: `<UserAvatar>` — a single initial via `getUserInitials` on a filled-primary chip, identical across headers
-- Footer: labeled Explore / Visit Us / Legal columns; Explore is `/order`'s interim home until the cart drawer ships
+- Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
+- Order cards show one status badge, a muted meta line for source → type → payment (`Paid · Cash` / `Unpaid · Transfer`), and a fixed footer with the total on the left plus the primary next-step action and `⋯` menu (View details, Cancel order) on the right; terminal cards keep the same footer with the menu only. The details dialog uses the compact chip row: source → type → payment → status
+- Orders cards and details dialog show the taker; cancel lives in the card action menu and both disappear on terminal states
+- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Products, Inventory, Reports (admin). One entry point per destination; no public storefront, profile page, cart, or footer chrome
+- Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`
+- Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu
+- Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, non-operational roles to `/forbidden` (which offers Back to orders for operational roles and Sign out for everyone, including no-role accounts)
+- Theme: `ThemeSubmenu` inside the account `UserMenu`; both light and dark modes use semantic tokens
+- Avatars: `<UserAvatar>` — a single initial via `getUserInitials` on a filled-primary chip, identical across chrome
 
 ### i18n — every visible string
 
@@ -150,6 +165,9 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 - Mobile-first: base styles target small screens, `sm:`+ breakpoints enhance
   upward — verify below `md` as well as desktop
+- Below `md`, Products and Inventory render compact card rows instead of wide
+  tables; long product descriptions and ingredient `+N` chips open popovers
+  with the full content
 
 ## Testing & tooling
 
@@ -158,7 +176,25 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
 - CI order mirrors gates then E2E: lint → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit, weekly audit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
-  correlation IDs (order/tracking/ingredient) and curated messages required;
+  correlation IDs (order/ingredient) and curated messages required;
   never log PII, bodies, tokens, or user agents
-- Env: production requires `DB_URL` `NEXT_PUBLIC_BASE_URL` `SESSION_SECRET` `MP_ACCESS_TOKEN`; optional Redis/Resend keys. All locations & rotation: [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) — read before any env work
+- Env: production requires `DB_URL` `NEXT_PUBLIC_BASE_URL` `SESSION_SECRET`; optional Redis/Resend keys. All locations & rotation: [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) — read before any env work
 - Deploy: preview on PR, production on push to `main` (install: `pnpm install --frozen-lockfile`); API routes cap at 30s
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

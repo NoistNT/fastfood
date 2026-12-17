@@ -17,7 +17,6 @@ const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
   phoneNumber: null,
   lastLoginAt: null,
   deletedAt: null,

@@ -1,14 +1,16 @@
-import { sql, desc, count } from 'drizzle-orm';
+import { and, count, desc, gte, lt, ne } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { orders, users, products } from '@/db/schema';
+import { orders } from '@/db/schema';
 import { requireOperationalRole } from '@/lib/auth/guards';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { businessDayWindow } from '@/lib/dates';
+import { ORDER_STATUS } from '@/modules/orders/types';
 
 export async function GET() {
   try {
-    // Staff-visible aggregates (dashboard home + reports share this feed);
-    // operational role required, admin-only pages fence above this layer.
+    // Operational snapshot for the dashboard home; admin-only revenue and
+    // analytics live behind /api/dashboard/charts (Reports).
     const guard = await requireOperationalRole();
     if (!guard.ok) {
       return apiError(
@@ -18,26 +20,28 @@ export async function GET() {
       );
     }
 
-    // Get total counts
-    const [orderStats] = await db
-      .select({
-        totalOrders: count(),
-        totalRevenue: sql<number>`COALESCE(SUM(${orders.total}), 0)`,
-      })
-      .from(orders);
+    const today = businessDayWindow(new Date());
+    const [todayStats] = await db
+      .select({ ordersToday: count() })
+      .from(orders)
+      .where(
+        and(
+          gte(orders.createdAt, today.start),
+          lt(orders.createdAt, today.end),
+          ne(orders.status, ORDER_STATUS.CANCELLED)
+        )
+      );
 
-    const [customerStats] = await db
+    const statusCounts = await db
       .select({
-        totalCustomers: count(),
+        status: orders.status,
+        count: count(),
       })
-      .from(users)
-      .where(sql`${users.deletedAt} IS NULL`);
+      .from(orders)
+      .groupBy(orders.status);
 
-    const [productStats] = await db
-      .select({
-        totalProducts: count(),
-      })
-      .from(products);
+    const countStatus = (status: string) =>
+      Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
 
     // Get recent orders for the dashboard
     const recentOrdersData = await db
@@ -58,10 +62,10 @@ export async function GET() {
     }));
 
     return apiSuccess({
-      totalRevenue: Number(orderStats?.totalRevenue) || 0,
-      totalOrders: Number(orderStats?.totalOrders) || 0,
-      totalCustomers: Number(customerStats?.totalCustomers) || 0,
-      totalProducts: Number(productStats?.totalProducts) || 0,
+      ordersToday: Number(todayStats?.ordersToday) || 0,
+      pending: countStatus(ORDER_STATUS.PENDING),
+      preparing: countStatus(ORDER_STATUS.PREPARING),
+      ready: countStatus(ORDER_STATUS.READY),
       recentOrders,
     });
   } catch (error) {

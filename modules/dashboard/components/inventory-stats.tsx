@@ -3,6 +3,7 @@ import { Package, AlertTriangle, TrendingUp, DollarSign } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { Badge } from '@/modules/core/ui/badge';
+import { formatMoney } from '@/lib/money';
 
 interface InventoryStatsData {
   totalItems: number;
@@ -16,15 +17,13 @@ interface InventoryStatsProps {
 }
 
 export function InventoryStats({ stats }: InventoryStatsProps) {
-  // Default data if not provided
-  const defaultStats: InventoryStatsData = {
+  const finalStats: InventoryStatsData = stats ?? {
     totalItems: 0,
     lowStockItems: 0,
     totalValue: 0,
     outOfStockItems: 0,
   };
 
-  const finalStats = stats ?? defaultStats;
   const t = useTranslations('Features.dashboard.inventory');
   const statItems = [
     {
@@ -38,7 +37,7 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
       value: finalStats.lowStockItems.toString(),
       icon: AlertTriangle,
       description: t('stats.lowStockDesc'),
-      variant: 'secondary' as const,
+      variant: 'warning' as const,
     },
     {
       title: t('stats.outOfStock'),
@@ -49,7 +48,7 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
     },
     {
       title: t('stats.totalValue'),
-      value: `$${(finalStats.totalValue || 0).toFixed(2)}`,
+      value: formatMoney(finalStats.totalValue),
       icon: DollarSign,
       description: t('stats.totalValueDesc'),
     },
@@ -64,23 +63,13 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
             <stat.icon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {stat.value}
-              {stat.variant === 'secondary' && (
-                <Badge
-                  variant="secondary"
-                  className="ml-2 text-xs"
-                >
-                  {t('stats.lowStockBadge')}
-                </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-2xl font-bold">{stat.value}</span>
+              {stat.variant === 'warning' && (
+                <Badge variant="warning">{t('stats.lowStockBadge')}</Badge>
               )}
               {stat.variant === 'destructive' && (
-                <Badge
-                  variant="destructive"
-                  className="ml-2 text-xs"
-                >
-                  {t('stats.outOfStockBadge')}
-                </Badge>
+                <Badge variant="destructive">{t('stats.outOfStockBadge')}</Badge>
               )}
             </div>
             <p className="text-xs text-muted-foreground">{stat.description}</p>

@@ -79,7 +79,6 @@ describe('CustomerMergeDialog', () => {
           loser: { id: 'loser-1', name: 'Ana Dupe' },
           ordersMoving: 2,
           rolesGranting: [],
-          tokensInvalidated: 0,
           fieldsFilling: [],
         },
       })
@@ -106,7 +105,6 @@ describe('CustomerMergeDialog', () => {
             loser: { id: 'loser-1', name: 'Ana Dupe' },
             ordersMoving: 0,
             rolesGranting: [],
-            tokensInvalidated: 0,
             fieldsFilling: [],
           },
         });
