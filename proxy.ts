@@ -10,19 +10,9 @@ export const config = {
   ],
 };
 
-const publicRoutes = [
-  '/',
-  '/login',
-  '/register',
-  '/order',
-  '/products',
-  '/password-reset',
-  '/password-reset/confirm',
-  '/password-reset/request',
-  '/api/auth',
-  '/api/payment',
-  '/api/health',
-];
+// Auth-only operations app: the sign-in/recovery pages are the only public
+// surfaces. Everything else requires a staff or owner session.
+const publicRoutes = ['/login', '/forgot-password', '/reset-password'];
 
 // Roles encode powers only. Every non-public route requires a session;
 // /dashboard additionally requires an operational role, except the

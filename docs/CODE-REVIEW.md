@@ -4,19 +4,25 @@ Run this against every diff before presenting a PR. Each item traces to a
 real shipped-or-caught bug; check the file, not the intent.
 
 ## Security
-- Every route: authentication level correct for its consumers? (checkout is
-  public-by-design; dashboard mutations need roles — #35/#56)
+
+- Every route: authentication level correct for its consumers? (only auth
+  recovery routes are public; dashboard mutations need operational roles —
+  #35/#56)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)?
-- Reads scoped by user id — order/profile access must never trust
+- Reads scoped by role/destination — order/customer access must never trust
   client-supplied ids; project safe columns, never spread full rows to
   clients (#90)?
+- Login/session responses and JWT payloads use the `SafeUser` projection —
+  `passwordHash` never leaves the server, including legacy cookies read back
+  through `decrypt` (ops revamp)?
 - No PII in URLs, storage, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60)
 
 ## Correctness
+
 - Empty vs. absent distinguished? (`''` must clear, missing must skip — #76)
 - Numeric validation matches the complete input? (`parseFloat` accepts
   prefixes, `parseInt` truncates — #81)
@@ -32,15 +38,21 @@ real shipped-or-caught bug; check the file, not the intent.
   before session resolves — #60)
 - Effect deps complete? (config enforces error-level, but read the body:
   the `getValues` omission shipped green as a warning — #99)
-- Error paths preserve UX invariants? (invalid payloads never queued
-  offline, never clear the cart — #60)
-- Guest vs. authed derived from server response, not client race state?
-  (`placed.claimUrl` authority — #72)
-- Persisted client state: shape-validate on rehydrate with empty fallback;
-  rehydrate failures must still complete hydration — gate first paints on
-  finish, never on data (#88)
+- Error paths preserve UX invariants? (invalid payloads never mutate local
+  order state or clear the intake form — #60)
+- Auth-derived UI derived from server session, not client race state?
+  (dashboard shell redirects on server session; #72)
+- Persisted state has one authoritative source? (current order state reads
+  `orders.status`, never re-derived from history rows that can share a
+  timestamp; server actions re-check the operational role)
+- Derived metrics use persisted data, not assumed rates? (forecast compares
+  the last two 30-day periods; zero prior period shows "no baseline")
+- SQL expressions with bound parameters grouped by select-list ordinal
+  (`GROUP BY 1`), never a repeated expression that binds another placeholder
+  (timezone chart buckets)?
 
 ## Data integrity
+
 - Every check-then-write atomic or re-guarded at write time? (conditional
   `UPDATE … RETURNING`; liveness predicate in the UPDATE — #40, #76)
 - Destructive scripts: run atomically when the driver supports transactions,
@@ -52,22 +64,22 @@ real shipped-or-caught bug; check the file, not the intent.
 - Case handling consistent between matchers and writers? (lowercase
   everywhere — #76)
 - Deletes: soft or hard, and what cascades (or doesn't) as a consequence?
-  (`claim_tokens` cascade vs. soft-delete non-cascade — #64)
+  (order items/history cascade vs. soft-delete non-cascade — #64)
 - Migrations: `schema.ts` ↔ `dev-reset.sql` ↔ `drizzle/` all three move
   together? (#64)
 
 ## Privacy
+
 - New stored/transmitted fields: personal data minimized? Snapshots exclude
-  credential material? (claim preview projection — #64)
-- Bearer tokens: random, hashed at rest, single-use, short TTL, no
-  failure-mode oracle? (claim tokens — #64)
-- Registration/claim adoption can't bind credentials to an unreachable
-  identity? (email-match guard — #64)
+  credential material? (customer preview projection — #64)
+- Order intake keeps immutable contact snapshots and records no online
+  payment secrets; manual payment status only (#64)
 - The PII ban targets exfiltration surfaces (URLs, logs, payloads,
-  responses). Owner-approved same-device drafts (cart, offline queue) are
-  allowed; never transmit except via the existing submit payload (#88)
+  responses). Same-device staff intake drafts, if added, never transmit
+  except via the existing submit payload (#88)
 
 ## Maintenance
+
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the

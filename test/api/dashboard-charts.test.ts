@@ -21,7 +21,6 @@ const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
   phoneNumber: null,
   lastLoginAt: null,
   deletedAt: null,
@@ -29,6 +28,42 @@ const mockUser: UserWithRoles = {
   updatedAt: new Date(),
   roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
 };
+
+function userWithRole(role: string): UserWithRoles {
+  return {
+    ...mockUser,
+    roles: [{ id: 2, name: role, description: role }],
+  };
+}
+
+function mockChartQueries({
+  revenue = [] as unknown[],
+  status = [] as unknown[],
+  forecast = { current: '0', previous: '0' },
+} = {}) {
+  mockDb.select
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          groupBy: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockResolvedValue(revenue),
+          }),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          groupBy: vi.fn().mockResolvedValue(status),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue([forecast]),
+      }),
+    } as never);
+}
 
 describe('/api/dashboard/charts', () => {
   beforeEach(() => {
@@ -61,19 +96,7 @@ describe('/api/dashboard/charts', () => {
         }) as any
     );
 
-    // Mock authentication
     mockGetSession.mockResolvedValue(mockUser);
-
-    // Mock database operations
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          groupBy: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockResolvedValue([]),
-          }),
-        }),
-      }),
-    } as any);
   });
 
   describe('GET /api/dashboard/charts', () => {
@@ -90,10 +113,19 @@ describe('/api/dashboard/charts', () => {
     });
 
     it('should return 403 for civilians without an operational role', async () => {
-      mockGetSession.mockResolvedValue({
-        ...mockUser,
-        roles: [{ id: 2, name: 'customer', description: 'Customer' }],
-      });
+      mockGetSession.mockResolvedValue(userWithRole('customer'));
+
+      const request = new Request('http://localhost:3000/api/dashboard/charts');
+      const response = await getCharts(request);
+      const result = await response.json();
+
+      expect(response.status).toBe(403);
+      expect(result.success).toBe(false);
+      expect(result.error.code).toBe('FORBIDDEN');
+    });
+
+    it('should keep analytics admin-only for staff sessions', async () => {
+      mockGetSession.mockResolvedValue(userWithRole('staff'));
 
       const request = new Request('http://localhost:3000/api/dashboard/charts');
       const response = await getCharts(request);
@@ -115,23 +147,11 @@ describe('/api/dashboard/charts', () => {
         { status: 'pending', count: 2 },
       ];
 
-      mockDb.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockReturnValue({
-                orderBy: vi.fn().mockResolvedValue(mockRevenueData),
-              }),
-            }),
-          }),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockResolvedValue(mockStatusData),
-            }),
-          }),
-        } as any);
+      mockChartQueries({
+        revenue: mockRevenueData,
+        status: mockStatusData,
+        forecast: { current: '250.00', previous: '200.00' },
+      });
 
       const request = new Request('http://localhost:3000/api/dashboard/charts');
       const response = await getCharts(request);
@@ -147,27 +167,18 @@ describe('/api/dashboard/charts', () => {
         { status: 'completed', count: 5 },
         { status: 'pending', count: 2 },
       ]);
+      expect(result.data.forecast).toEqual({
+        currentRevenue: 250,
+        previousRevenue: 200,
+        growthRate: 0.25,
+        projectedRevenue: 312.5,
+        trend: 'up',
+      });
       expect(result.data.period).toBe('30d');
     });
 
     it('should return chart data for custom period', async () => {
-      mockDb.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockReturnValue({
-                orderBy: vi.fn().mockResolvedValue([]),
-              }),
-            }),
-          }),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        } as any);
+      mockChartQueries();
 
       const request = new Request('http://localhost:3000/api/dashboard/charts?period=1w');
       const response = await getCharts(request);
@@ -179,23 +190,7 @@ describe('/api/dashboard/charts', () => {
     });
 
     it('should handle invalid period gracefully (defaults to 30d)', async () => {
-      mockDb.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockReturnValue({
-                orderBy: vi.fn().mockResolvedValue([]),
-              }),
-            }),
-          }),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        } as any);
+      mockChartQueries();
 
       const request = new Request('http://localhost:3000/api/dashboard/charts?period=invalid');
       const response = await getCharts(request);

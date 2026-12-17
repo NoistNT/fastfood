@@ -2,50 +2,47 @@ import type { Metadata, Viewport } from 'next';
 
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations } from 'next-intl/server';
-import { JetBrains_Mono as FontMono } from 'next/font/google';
+import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
 import { cn } from '@/lib/utils';
-import ConditionalHeader from '@/modules/core/components/conditional-header';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
-import Footer from '@/modules/core/components/footer';
 import { SkipToContent } from '@/modules/core/components/skip-to-content';
 import { PageTransition } from '@/modules/core/components/page-transition';
 import { QueryProvider } from '@/modules/core/components/query-provider';
 import { KeyboardShortcuts } from '@/modules/core/components/keyboard-shortcuts';
-import {
-  PerformanceMonitor,
-  ResourcePreloader,
-} from '@/modules/core/components/performance-monitor';
-import { PushNotificationManager } from '@/modules/core/components/push-notification-manager';
-import { ServiceWorkerRegistration } from '@/modules/core/components/service-worker-registration';
 import { ThemeProvider } from '@/modules/core/theme-provider';
 import { Toaster } from '@/modules/core/ui/toaster';
 import { AuthProvider } from '@/modules/auth/context/auth-context';
 import '@/app/globals.css';
 
+const fontSans = FontSans({
+  subsets: ['latin'],
+  variable: '--font-inter',
+});
+
 const fontMono = FontMono({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-jetbrains-mono',
 });
 
 export const metadata: Metadata = {
   title: {
-    default: 'FastFood',
-    template: '%s | FastFood',
+    default: 'FastFood Operations',
+    template: '%s | FastFood Operations',
   },
-  description: 'Order your favorite fast food, fast.',
+  description: 'Internal operations dashboard for orders, kitchen, and inventory.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'FastFood',
+    title: 'FastFood Ops',
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7f4f2' },
-    { media: '(prefers-color-scheme: dark)', color: '#1f1b1a' },
+    { media: '(prefers-color-scheme: light)', color: '#f2eee9' },
+    { media: '(prefers-color-scheme: dark)', color: '#141210' },
   ],
 };
 
@@ -58,7 +55,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       suppressHydrationWarning
       lang="en"
     >
-      <body className={cn('min-h-screen flex flex-col font-sans antialiased', fontMono.variable)}>
+      <body
+        className={cn(
+          'min-h-screen flex flex-col font-sans antialiased',
+          fontSans.variable,
+          fontMono.variable
+        )}
+      >
         <NextIntlClientProvider messages={messages}>
           <AuthProvider>
             <ThemeProvider
@@ -70,13 +73,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <QueryProvider>
                 <SkipToContent />
                 <KeyboardShortcuts />
-                <ServiceWorkerRegistration />
-                <PerformanceMonitor />
-                <ResourcePreloader />
-                <PushNotificationManager />
                 <Toaster />
                 <DemoBanner />
-                <ConditionalHeader />
                 <main
                   id="main-content"
                   className="grow"
@@ -85,7 +83,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 >
                   <PageTransition>{children}</PageTransition>
                 </main>
-                <Footer />
               </QueryProvider>
             </ThemeProvider>
           </AuthProvider>

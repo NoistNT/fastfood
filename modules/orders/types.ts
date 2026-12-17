@@ -2,10 +2,11 @@ import type { Order, OrderStatusHistory, Product, NewOrder, NewOrderItem } from 
 export type { Order, OrderStatusHistory, Product, NewOrder, NewOrderItem };
 
 export const ORDER_STATUS = {
-  PENDING: 'PENDING',
-  PROCESSING: 'PROCESSING',
-  SHIPPED: 'SHIPPED',
-  DELIVERED: 'DELIVERED',
+  PENDING: 'pending',
+  PREPARING: 'preparing',
+  READY: 'ready',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
 } as const;
 
 export const ORDER_TYPE = {
@@ -13,15 +14,30 @@ export const ORDER_TYPE = {
   DELIVERY: 'delivery',
 } as const;
 
-// 'online' = prepaid via MercadoPago; 'cash'/'card' = collected at handover
+// Payments are collected in person: cash at handover or bank transfer to
+// the business account. Online processing is intentionally not part of the app.
 export const PAYMENT_METHOD = {
-  ONLINE: 'online',
   CASH: 'cash',
-  CARD: 'card',
+  TRANSFER: 'transfer',
 } as const;
 
+export const PAYMENT_STATUS = {
+  UNPAID: 'unpaid',
+  PAID: 'paid',
+} as const;
+
+export const ORDER_SOURCE = {
+  PHONE: 'phone',
+  TEXT: 'text',
+  WALK_IN: 'walk_in',
+  OTHER: 'other',
+} as const;
+
+export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS];
 export type OrderType = (typeof ORDER_TYPE)[keyof typeof ORDER_TYPE];
 export type PaymentMethod = (typeof PAYMENT_METHOD)[keyof typeof PAYMENT_METHOD];
+export type PaymentStatus = (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS];
+export type OrderSource = (typeof ORDER_SOURCE)[keyof typeof ORDER_SOURCE];
 
 // View model for a product in an order context
 export interface OrderProductView {
@@ -34,7 +50,7 @@ export interface OrderProductView {
 // View model for an order
 export interface OrderView extends Order {
   statusHistory: OrderStatusHistory[];
-  userName?: string;
+  takenBy: { id: string; name: string } | null;
 }
 
 // View model for an order with its items (products)
@@ -43,42 +59,13 @@ export interface OrderWithProductsView {
   items: OrderProductView[];
 }
 
-// Type for the status of an order
-export type OrderStatus = keyof typeof ORDER_STATUS;
 export type OrderNextStatus = OrderStatus | undefined;
 
 // Type for the dashboard, which might have some extra properties
 export type DashboardOrderView = OrderWithProductsView;
 
-// Type for the shopping cart
-export interface CartItem {
-  productId: number;
-  name: string;
-  price: string;
-  quantity: number;
-}
-
 // Types for creating new orders
 export interface NewOrderRequestItem {
   productId: NewOrderItem['productId'];
   quantity: NewOrderItem['quantity'];
-}
-export interface NewOrderRequest extends Omit<
-  NewOrder,
-  'id' | 'status' | 'createdAt' | 'updatedAt'
-> {
-  items: NewOrderRequestItem[];
-}
-
-// Guest checkout details collected at the storefront
-export interface CheckoutPerson {
-  fullName: string;
-  phoneNumber: string;
-  email?: string;
-}
-export interface CheckoutDetails {
-  person: CheckoutPerson;
-  orderType: OrderType;
-  deliveryAddress?: string;
-  deliveryNotes?: string;
 }

@@ -32,7 +32,6 @@ interface MergePreview {
   loser: { id: string; name: string };
   ordersMoving: number;
   rolesGranting: string[];
-  tokensInvalidated: number;
   fieldsFilling: string[];
 }
 
@@ -239,10 +238,6 @@ export function CustomerMergeDialog({
                       ? preview.rolesGranting.join(', ')
                       : t('none')}
                   </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t('tokensInvalidated')}</dt>
-                  <dd className="font-medium">{preview.tokensInvalidated}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('fieldsFilling')}</dt>

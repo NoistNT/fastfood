@@ -2,9 +2,9 @@ import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
 import { OrdersStatusChart } from '@/modules/dashboard/components/orders-status-chart';
-import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
 
 export default async function ReportsPage() {
@@ -13,13 +13,9 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('description')}</p>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
       </div>
-
-      <Suspense fallback={<div>Loading metrics...</div>}>
-        <OverviewCards />
-      </Suspense>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
@@ -28,7 +24,7 @@ export default async function ReportsPage() {
             <CardDescription>{t('revenueChart.description')}</CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <Suspense fallback={<div>Loading chart...</div>}>
+            <Suspense fallback={<ChartSkeleton />}>
               <RevenueChart />
             </Suspense>
           </CardContent>
@@ -40,43 +36,16 @@ export default async function ReportsPage() {
             <CardDescription>{t('statusChart.description')}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Suspense fallback={<div>Loading chart...</div>}>
+            <Suspense fallback={<ChartSkeleton />}>
               <OrdersStatusChart />
             </Suspense>
           </CardContent>
         </Card>
       </div>
 
-      <Suspense fallback={<div>Loading revenue forecast...</div>}>
+      <Suspense fallback={<ChartSkeleton />}>
         <RevenueForecast />
       </Suspense>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Metrics</CardTitle>
-          <CardDescription>System performance and KPIs</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">197</p>
-              <p className="text-xs text-muted-foreground">Tests Passing</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">95%</p>
-              <p className="text-xs text-muted-foreground">Lighthouse Score</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">&lt;1s</p>
-              <p className="text-xs text-muted-foreground">Avg Response Time</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">99.9%</p>
-              <p className="text-xs text-muted-foreground">Uptime</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

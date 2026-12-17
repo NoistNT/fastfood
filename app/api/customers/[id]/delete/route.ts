@@ -12,7 +12,7 @@ import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const t = await getTranslations('Dashboard.customers');
+  const t = await getTranslations('Features.dashboard.customers');
 
   try {
     // Authorization first: only administrators delete people

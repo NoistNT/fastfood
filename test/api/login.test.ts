@@ -11,7 +11,7 @@ vi.mock('@/lib/sanitize');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
-import type { UserWithRoles } from '@/types/auth';
+import type { User, UserWithRoles } from '@/types/auth';
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
@@ -33,7 +33,7 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
-const mockUser: UserWithRoles = {
+const dbUser: User = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
@@ -43,7 +43,20 @@ const mockUser: UserWithRoles = {
   deletedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
-  roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+};
+
+const roles = [{ id: 1, name: 'admin', description: 'Administrator' }];
+
+const mockUser: UserWithRoles = {
+  id: dbUser.id,
+  email: dbUser.email,
+  name: dbUser.name,
+  phoneNumber: dbUser.phoneNumber,
+  lastLoginAt: dbUser.lastLoginAt,
+  deletedAt: dbUser.deletedAt,
+  createdAt: dbUser.createdAt,
+  updatedAt: dbUser.updatedAt,
+  roles,
 };
 
 describe('/api/auth/login', () => {
@@ -102,10 +115,10 @@ describe('/api/auth/login', () => {
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([mockUser]),
+          limit: vi.fn().mockResolvedValue([dbUser]),
         }),
         innerJoin: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([{ roles: mockUser.roles[0] }]),
+          where: vi.fn().mockResolvedValue([{ roles: roles[0] }]),
         }),
       }),
     } as any);
@@ -180,6 +193,7 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data.user).toEqual(mockUser);
+      expect(result.data.user).not.toHaveProperty('passwordHash');
       expect(mockLogin).toHaveBeenCalledWith(mockUser);
     });
 

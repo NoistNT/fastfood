@@ -14,21 +14,39 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { ORDER_STATUS, ORDER_TYPE, PAYMENT_METHOD } from '@/modules/orders/types';
+import {
+  ORDER_SOURCE,
+  ORDER_STATUS,
+  ORDER_TYPE,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
+} from '@/modules/orders/types';
 
 export const orderStatusEnum = pgEnum('order_status', [
   ORDER_STATUS.PENDING,
-  ORDER_STATUS.PROCESSING,
-  ORDER_STATUS.SHIPPED,
-  ORDER_STATUS.DELIVERED,
+  ORDER_STATUS.PREPARING,
+  ORDER_STATUS.READY,
+  ORDER_STATUS.COMPLETED,
+  ORDER_STATUS.CANCELLED,
 ]);
 
 export const orderTypeEnum = pgEnum('order_type', [ORDER_TYPE.PICKUP, ORDER_TYPE.DELIVERY]);
 
+export const orderSourceEnum = pgEnum('order_source', [
+  ORDER_SOURCE.PHONE,
+  ORDER_SOURCE.TEXT,
+  ORDER_SOURCE.WALK_IN,
+  ORDER_SOURCE.OTHER,
+]);
+
 export const paymentMethodEnum = pgEnum('payment_method', [
-  PAYMENT_METHOD.ONLINE,
   PAYMENT_METHOD.CASH,
-  PAYMENT_METHOD.CARD,
+  PAYMENT_METHOD.TRANSFER,
+]);
+
+export const paymentStatusEnum = pgEnum('payment_status', [
+  PAYMENT_STATUS.UNPAID,
+  PAYMENT_STATUS.PAID,
 ]);
 
 export const users = pgTable(
@@ -37,8 +55,8 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull(),
     email: text('email').unique(),
-    // Nullable: record-only people (directory entries / guest buyers) have no
-    // credentials until they register and claim their record.
+    // Nullable: record-only customers (directory entries created by staff)
+    // have no credentials and cannot sign in.
     passwordHash: text('password_hash'),
     phoneNumber: text('phone_number'),
     lastLoginAt: timestamp('last_login_at'),
@@ -55,7 +73,8 @@ export const users = pgTable(
 );
 
 export const usersRelations = relations(users, ({ many }) => ({
-  orders: many(orders),
+  orders: many(orders, { relationName: 'orderCustomer' }),
+  ordersTaken: many(orders, { relationName: 'orderTakenBy' }),
   userRoles: many(userRoles),
   addresses: many(addresses),
 }));
@@ -194,27 +213,40 @@ export const orders = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    // Staff account that transcribed the order (server-set from the session).
+    takenById: uuid('taken_by_id').references(() => users.id, { onDelete: 'set null' }),
     total: numeric('total', { precision: 10, scale: 2 }).notNull(),
     status: orderStatusEnum('status').notNull().default(ORDER_STATUS.PENDING),
     orderType: orderTypeEnum('order_type').notNull().default(ORDER_TYPE.PICKUP),
-    paymentMethod: paymentMethodEnum('payment_method').notNull().default(PAYMENT_METHOD.ONLINE),
+    source: orderSourceEnum('source').notNull().default(ORDER_SOURCE.PHONE),
+    paymentMethod: paymentMethodEnum('payment_method').notNull().default(PAYMENT_METHOD.CASH),
+    paymentStatus: paymentStatusEnum('payment_status').notNull().default(PAYMENT_STATUS.UNPAID),
     // Immutable contact snapshot — the person's details may change later,
     // but an order must preserve who it belonged to when placed.
     contactName: text('contact_name').notNull().default(''),
     contactPhone: text('contact_phone').notNull().default(''),
     deliveryAddress: text('delivery_address').notNull().default(''),
-    deliveryNotes: text('delivery_notes').notNull().default(''),
-    trackingCode: text('tracking_code').unique(),
+    notes: text('notes').notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
-  (table) => [index('user_id_idx').on(table.userId), index('created_at_idx').on(table.createdAt)]
+  (table) => [
+    index('user_id_idx').on(table.userId),
+    index('taken_by_id_idx').on(table.takenById),
+    index('created_at_idx').on(table.createdAt),
+  ]
 );
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({
   user: one(users, {
     fields: [orders.userId],
     references: [users.id],
+    relationName: 'orderCustomer',
+  }),
+  takenBy: one(users, {
+    fields: [orders.takenById],
+    references: [users.id],
+    relationName: 'orderTakenBy',
   }),
   orderItems: many(orderItem),
   statusHistory: many(orderStatusHistory),
@@ -360,30 +392,4 @@ export const inventoryAlertsRelations = relations(inventoryAlerts, ({ one }) => 
     fields: [inventoryAlerts.inventoryId],
     references: [inventory.id],
   }),
-}));
-
-// Claim tokens for cross-device guest → account adoption: opaque bearer
-// tokens minted at guest order time. Token hashes only at rest; single-use
-// with a short TTL. personId cascades so a directory merge that deletes a
-// person invalidates its outstanding tokens automatically.
-export const claimTokens = pgTable(
-  'claim_tokens',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    tokenHash: text('token_hash').notNull().unique(),
-    personId: uuid('person_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    expiresAt: timestamp('expires_at').notNull(),
-    usedAt: timestamp('used_at'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-  },
-  (table) => [
-    index('claim_tokens_person_id_idx').on(table.personId),
-    index('claim_tokens_expires_at_idx').on(table.expiresAt),
-  ]
-);
-
-export const claimTokensRelations = relations(claimTokens, ({ one }) => ({
-  person: one(users, { fields: [claimTokens.personId], references: [users.id] }),
 }));

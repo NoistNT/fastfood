@@ -1,7 +1,9 @@
 # FastFood — Restaurant Management System
 
-A Next.js 16 (App Router) restaurant management app: admin dashboard, ordering,
-products/inventory, customers, and role-based auth.
+A Next.js 16 (App Router) auth-only operations dashboard for food shops: staff
+take phone, text, and walk-in orders, move them through the kitchen workflow,
+record cash/transfer payments manually, and manage customers, products, and
+inventory. Public storefront and online payments are intentionally out of scope.
 
 Built as a reusable template for small local food shops: one codebase, one
 fork per business (isolated DB + env), demo deployment included. See
@@ -10,7 +12,7 @@ fork per business (isolated DB + env), demo deployment included. See
 **Stack:** Next.js 16 · TypeScript (strict) · pnpm 11 · Node 26 · PostgreSQL +
 Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui · next-intl ·
 Zustand · TanStack React Query + Table · Vitest + jsdom · Playwright · Upstash
-Redis · MercadoPago · Resend
+Redis · Resend
 
 ---
 
@@ -46,24 +48,24 @@ Seeded logins (demo only — reseeded regularly): admin
 
 ## Commands
 
-| Command                 | What it does                                           |
-| ----------------------- | ------------------------------------------------------ |
-| `pnpm dev`              | Next.js dev server                                     |
-| `pnpm build`            | Production build                                       |
-| `pnpm start`            | Start production build                                 |
-| `pnpm lint`             | ESLint + `tsc --noEmit` (both must pass)               |
-| `pnpm type-check`       | `tsc --noEmit`                                         |
-| `pnpm format`           | ESLint --fix + Prettier --write                        |
-| `pnpm test`             | Vitest watcher (uses `.env.test` if present)           |
-| `pnpm test:run`         | Vitest, single run                                     |
-| `pnpm test:e2e`         | Playwright E2E (server auto-boots via config)          |
-| `pnpm test:visual`      | Update Playwright visual snapshots                     |
-| `pnpm test:visual:ci`   | Run visual tests without updating                      |
-| `pnpm db:push`          | Push Drizzle schema to DB                              |
-| `pnpm db:studio`        | Drizzle Kit Studio                                     |
-| `pnpm db:generate`      | Generate Drizzle migrations                            |
-| `pnpm i18n:check`       | Verify en/es locale keys are in sync                   |
-| `pnpm test:performance` | Lighthouse CI audit                                    |
+| Command                 | What it does                                  |
+| ----------------------- | --------------------------------------------- |
+| `pnpm dev`              | Next.js dev server                            |
+| `pnpm build`            | Production build                              |
+| `pnpm start`            | Start production build                        |
+| `pnpm lint`             | ESLint + `tsc --noEmit` (both must pass)      |
+| `pnpm type-check`       | `tsc --noEmit`                                |
+| `pnpm format`           | ESLint --fix + Prettier --write               |
+| `pnpm test`             | Vitest watcher (uses `.env.test` if present)  |
+| `pnpm test:run`         | Vitest, single run                            |
+| `pnpm test:e2e`         | Playwright E2E (server auto-boots via config) |
+| `pnpm test:visual`      | Update Playwright visual snapshots            |
+| `pnpm test:visual:ci`   | Run visual tests without updating             |
+| `pnpm db:push`          | Push Drizzle schema to DB                     |
+| `pnpm db:studio`        | Drizzle Kit Studio                            |
+| `pnpm db:generate`      | Generate Drizzle migrations                   |
+| `pnpm i18n:check`       | Verify en/es locale keys are in sync          |
+| `pnpm test:performance` | Lighthouse CI audit                           |
 
 ---
 
@@ -74,7 +76,6 @@ Required in production:
 - `DB_URL` — PostgreSQL/Neon connection string
 - `NEXT_PUBLIC_BASE_URL` — app base URL (with scheme)
 - `SESSION_SECRET` — JWT session signing key (`openssl rand -base64 32`)
-- `MP_ACCESS_TOKEN` — MercadoPago token (`TEST-` dev, `APP_USR-` prod)
 
 Optional:
 
@@ -93,22 +94,21 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ```text
 .
 ├── app/                          # Pages + API routes
-│   ├── api/                      #   auth, products, orders, payment, customers…
-│   ├── dashboard/                #   Admin console (customers, inventory, orders, reports)
-│   ├── order/ products/          #   Storefront: cart + catalog (no account needed)
-│   ├── login/ register/          #   Auth (+ forgot/reset password)
+│   ├── api/                      #   auth, dashboard orders, products, customers…
+│   ├── dashboard/                #   Operations board + admin console
+│   ├── login/                    #   Staff auth (+ forgot/reset password)
 │   └── components-test/          #   Living style fixture (visual regression)
 │
 ├── modules/                      # Domain logic by feature
 │   ├── core/                     #   Shared UI (shadcn/ui), hooks, components
 │   ├── auth/ orders/ products/   #   Feature modules (actions + components)
-│   ├── dashboard/ users/         #   Console + identity (persons, claim tokens)
+│   ├── dashboard/ users/         #   Console + identity (persons, duplicate merge)
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
 ├── drizzle/                      #   Tracked migrations (baseline + diffs)
 ├── lib/                          # Utilities: session (jose JWT), CSRF, rate limit, log-error
-├── store/                        # Zustand stores (cart, dashboard state)
+├── store/                        # Zustand store (dashboard state)
 ├── types/                        # Shared TS types (auth, db)
 ├── messages/                     # next-intl translations (en.json, es.json)
 ├── i18n/                         # Locale detection / request config
@@ -128,24 +128,33 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ## Design system
 
 The UI follows a token-based design language defined in `app/globals.css`:
-paper-warm light / charcoal dark surfaces, ink primary CTAs, JetBrains Mono as
-the sole typeface, and neon status badges (tinted outline chips). The full
-rules live in **[`AGENTS.md`](AGENTS.md)** → _Design system & UX rules_;
-`app/components-test` renders every primitive and doubles as the Playwright
-visual-regression fixture.
+warm paper light / charcoal dark surfaces, an orange-red functional `primary`
+for CTAs and active navigation, border-first rounded panels/cards, Inter for UI
+copy plus JetBrains Mono for prices, order IDs, and timestamps, and tinted
+status chips. The full rules live in **[`AGENTS.md`](AGENTS.md)** → _Design
+system & UX rules_; `app/components-test` renders every primitive and doubles
+as the Playwright visual-regression fixture.
 
 ---
 
 ## Auth & security
 
 - JWT session cookie (`jose`, HS256, 1-day expiry) via `lib/auth/session.ts`
-- Roles encode powers: `ADMIN`/`STAFF` only — customers carry zero roles.
-  `proxy.ts` + `requireAdmin`/`requireOperationalRole()` guards enforce it:
-  `/dashboard` needs an operational role, `reports`/`customers` need ADMIN
-- Guest checkout: anyone can order (name+phone), identity deduped into
-  passwordless person records; claim-link tokens adopt them cross-device.
-  Cart + typed contact survive a refresh (same-device storage only);
-  display prices re-sync from the catalog, charges stay server-computed
+- Auth-only operations app: only `/login`, `/forgot-password`, and
+  `/reset-password` are public; every other route requires a signed-in session.
+  Roles encode powers: `ADMIN`/`STAFF` operational roles. `proxy.ts` +
+  `requireAdmin`/`requireOperationalRole()` guards enforce it: `/dashboard`
+  needs an operational role, `reports`/`customers` need ADMIN.
+- Staff register orders from phone/text/walk-in with server-computed totals.
+  Kitchen status flow is `pending → preparing → ready → completed` (plus
+  `cancelled`); payment method is `cash` or `transfer` with a manual
+  `unpaid`/`paid` toggle. No online payment processing is integrated.
+- Roster management is ADMIN-only via the Staff page; the dashboard lists
+  customers as contacts/order history, never as staff accounts
+- The dashboard home shows today's operational counters, active queue, recent
+  orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
+  guarded by `requireAdmin`) holds revenue/status charts and a forecast
+  computed from the last two real 30-day periods.
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)
@@ -201,5 +210,4 @@ and environment configuration reference.
 
 - [Next.js docs](https://nextjs.org/docs)
 - [Drizzle ORM](https://orm.drizzle.team)
-- [MercadoPago developers](https://www.mercadopago.com/developers)
 - [Neon docs](https://neon.tech/docs)

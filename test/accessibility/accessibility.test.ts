@@ -51,14 +51,12 @@ describe('Accessibility Features - Phase 3.2', () => {
     it('should define keyboard shortcuts', () => {
       const shortcuts = {
         'Ctrl+K': 'search/navigation',
-        'Alt+H': 'home',
-        'Alt+O': 'order',
+        'Alt+O': 'orders',
         'Alt+D': 'dashboard',
-        'Alt+P': 'profile',
         'Escape': 'close modals',
       };
 
-      expect(Object.keys(shortcuts)).toHaveLength(6);
+      expect(Object.keys(shortcuts)).toHaveLength(4);
       expect(shortcuts['Ctrl+K']).toBe('search/navigation');
     });
 

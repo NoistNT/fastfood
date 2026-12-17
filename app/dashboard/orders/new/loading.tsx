@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
 
 export default async function NewOrderLoading() {
-  const t = await getTranslations('Features.dashboard.orders.intake');
+  const t = await getTranslations('Features.dashboard.intake');
 
   return (
     <div

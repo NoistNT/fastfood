@@ -29,7 +29,6 @@ auth:
           - 'app/api/auth/**'
           - 'proxy.ts'
           - 'app/login/**'
-          - 'app/register/**'
           - 'app/forgot-password/**'
           - 'app/reset-password/**'
 

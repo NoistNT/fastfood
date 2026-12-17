@@ -93,7 +93,7 @@ export default function ErrorPage({
               asChild
               variant="outline"
             >
-              <Link href="/">
+              <Link href="/dashboard">
                 <Home className="h-4 w-4 mr-2" />
                 Go Home
               </Link>

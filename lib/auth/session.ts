@@ -23,7 +23,16 @@ export async function decrypt(
     const { payload } = await jwtVerify(input, key, {
       algorithms: ['HS256'],
     });
-    return payload as { user: UserWithRoles; expires: Date };
+    const session = payload as { user: UserWithRoles; expires: Date };
+    // Legacy cookies issued before the safe projection may still carry the
+    // hash; strip it on read so it never reaches clients or refreshed tokens.
+    if (session.user && 'passwordHash' in session.user) {
+      const { passwordHash: _passwordHash, ...safeUser } = session.user as UserWithRoles & {
+        passwordHash?: string;
+      };
+      return { ...session, user: safeUser };
+    }
+    return session;
   } catch {
     return null;
   }

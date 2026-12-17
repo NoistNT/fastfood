@@ -1,7 +1,10 @@
+import type { USER_ROLES } from '@/types/auth';
+
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { formatDate, formatDateTime } from '@/lib/dates';
+import { UserRoleBadge } from '@/modules/dashboard/components/user-role-badge';
 import { getCustomerById } from '@/app/dashboard/customers/page';
 
 interface Props {
@@ -19,71 +22,55 @@ export default async function CustomerDetailPage({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Customer Details</h1>
-          <p className="text-muted-foreground">View and manage customer information</p>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{customer.name}</h1>
+        <p className="text-sm text-muted-foreground">{t('description')}</p>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {customer.roles.map((role) => (
+            <UserRoleBadge
+              key={role}
+              role={role as USER_ROLES}
+            />
+          ))}
         </div>
-      </div>
+      </header>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-6">
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Basic Information</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="text-sm font-medium">{customer.name}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Email</dt>
-                <dd className="text-sm font-medium">{customer.email}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Phone</dt>
-                <dd className="text-sm font-medium">{customer.phoneNumber ?? 'Not provided'}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Role</dt>
-                <dd className="text-sm font-medium capitalize">{customer.roles.join(', ')}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Account Information</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Member Since</dt>
-                <dd className="text-sm font-medium">
-                  {formatDate(new Date(customer.createdAt), { locale })}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Last Login</dt>
-                <dd className="text-sm font-medium">
-                  {customer.lastLoginAt
-                    ? formatDateTime(new Date(customer.lastLoginAt), { locale })
-                    : 'Never'}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Actions</h2>
-            <div className="space-y-3">
-              <button className="w-full text-left px-4 py-2 text-sm bg-muted rounded-md hover:bg-muted/80 transition-colors">
-                {t('editCustomer')}
-              </button>
-              <button className="w-full text-left px-4 py-2 text-sm bg-destructive/10 text-destructive border border-destructive/30 rounded-md hover:bg-destructive/20 transition-colors">
-                {t('deleteCustomer')}
-              </button>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-base font-semibold">{t('contact')}</h2>
+          <dl className="space-y-3">
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('email')}</dt>
+              <dd className="text-sm font-medium">{customer.email}</dd>
             </div>
-          </div>
-        </div>
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('phone')}</dt>
+              <dd className="font-mono text-sm font-medium">
+                {customer.phoneNumber ?? t('notProvided')}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-base font-semibold">{t('account')}</h2>
+          <dl className="space-y-3">
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('memberSince')}</dt>
+              <dd className="font-mono text-sm font-medium">
+                {formatDate(new Date(customer.createdAt), { locale })}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('lastLogin')}</dt>
+              <dd className="font-mono text-sm font-medium">
+                {customer.lastLoginAt
+                  ? formatDateTime(new Date(customer.lastLoginAt), { locale })
+                  : t('never')}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
     </div>
   );

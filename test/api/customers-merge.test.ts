@@ -42,7 +42,7 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-import { orders, users, userRoles, claimTokens } from '@/db/schema';
+import { orders, users, userRoles } from '@/db/schema';
 
 import { GET as previewMerge, POST as executeMerge } from '@/app/api/customers/merge/route';
 import { requireAdmin } from '@/lib/auth/guards';
@@ -168,14 +168,13 @@ describe('/api/customers/merge', () => {
       expect(result.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('previews orders, roles, tokens, and fields without writing', async () => {
+    it('previews orders, roles, and fields without writing', async () => {
       selectQueues.push(
         [winnerRow],
         [loserRow],
         [{ roleId: 1 }],
         [{ roleId: 1 }, { roleId: 2 }],
         [{ value: 3 }],
-        [{ value: 2 }],
         [{ name: 'staff' }]
       );
 
@@ -188,7 +187,6 @@ describe('/api/customers/merge', () => {
         loser: { id: LOSER_ID, name: 'Ana Dupe' },
         ordersMoving: 3,
         rolesGranting: ['staff'],
-        tokensInvalidated: 2,
         fieldsFilling: ['email', 'phoneNumber'],
       });
       expect(batchedStatements).toHaveLength(0);
@@ -271,14 +269,13 @@ describe('/api/customers/merge', () => {
           fieldsFilled: ['email', 'phoneNumber'],
         },
       });
-      // Orders repoint + roles union + field fill + token invalidation +
-      // soft-delete — a single atomic batch, in dependency order.
+      // Orders repoint + roles union + field fill + soft-delete — a single
+      // atomic batch, in dependency order.
       expect(batchedStatements).toHaveLength(1);
       expect(batchedStatements[0]).toEqual([
         { table: orders, op: 'update' },
         { table: userRoles, op: 'insert' },
         { table: users, op: 'update' },
-        { table: claimTokens, op: 'delete' },
         { table: users, op: 'update' },
       ]);
     });
@@ -304,7 +301,6 @@ describe('/api/customers/merge', () => {
       expect(batchedStatements).toHaveLength(1);
       expect(batchedStatements[0]).toEqual([
         { table: orders, op: 'update' },
-        { table: claimTokens, op: 'delete' },
         { table: users, op: 'update' },
       ]);
     });

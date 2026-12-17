@@ -4,54 +4,57 @@ import { canTransition, isValidStatus, validateData } from '@/modules/orders/hel
 import { ORDER_STATUS } from '@/modules/orders/types';
 
 describe('canTransition', () => {
-  it('allows valid status transitions', () => {
-    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.PROCESSING)).toBe(true);
-    expect(canTransition(ORDER_STATUS.PROCESSING, ORDER_STATUS.SHIPPED)).toBe(true);
-    expect(canTransition(ORDER_STATUS.SHIPPED, ORDER_STATUS.DELIVERED)).toBe(true);
+  it('allows the kitchen progression', () => {
+    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.PREPARING)).toBe(true);
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.READY)).toBe(true);
+    expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.COMPLETED)).toBe(true);
   });
 
-  it('prevents invalid status transitions', () => {
-    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.SHIPPED)).toBe(false);
-    expect(canTransition(ORDER_STATUS.DELIVERED, ORDER_STATUS.PENDING)).toBe(false);
-    expect(canTransition(ORDER_STATUS.SHIPPED, ORDER_STATUS.PROCESSING)).toBe(false);
+  it('allows cancelling before completion', () => {
+    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.CANCELLED)).toBe(true);
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED)).toBe(true);
+    expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
-  it('prevents transitions from delivered status', () => {
-    expect(canTransition(ORDER_STATUS.DELIVERED, ORDER_STATUS.PENDING)).toBe(false);
-    expect(canTransition(ORDER_STATUS.DELIVERED, ORDER_STATUS.PROCESSING)).toBe(false);
-    expect(canTransition(ORDER_STATUS.DELIVERED, ORDER_STATUS.SHIPPED)).toBe(false);
-    expect(canTransition(ORDER_STATUS.DELIVERED, ORDER_STATUS.DELIVERED)).toBe(false);
+  it('prevents skipping steps and leaving terminal states', () => {
+    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.READY)).toBe(false);
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.COMPLETED)).toBe(false);
+    expect(canTransition(ORDER_STATUS.COMPLETED, ORDER_STATUS.PENDING)).toBe(false);
+    expect(canTransition(ORDER_STATUS.CANCELLED, ORDER_STATUS.PREPARING)).toBe(false);
+    expect(canTransition(ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED)).toBe(false);
   });
 
   it('handles same status transition', () => {
     expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.PENDING)).toBe(false);
-    expect(canTransition(ORDER_STATUS.PROCESSING, ORDER_STATUS.PROCESSING)).toBe(false);
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.PREPARING)).toBe(false);
   });
 });
 
 describe('isValidStatus', () => {
   it('returns true for valid order statuses', () => {
     expect(isValidStatus(ORDER_STATUS.PENDING)).toBe(true);
-    expect(isValidStatus(ORDER_STATUS.PROCESSING)).toBe(true);
-    expect(isValidStatus(ORDER_STATUS.SHIPPED)).toBe(true);
-    expect(isValidStatus(ORDER_STATUS.DELIVERED)).toBe(true);
+    expect(isValidStatus(ORDER_STATUS.PREPARING)).toBe(true);
+    expect(isValidStatus(ORDER_STATUS.READY)).toBe(true);
+    expect(isValidStatus(ORDER_STATUS.COMPLETED)).toBe(true);
+    expect(isValidStatus(ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
-  it('returns false for invalid statuses', () => {
+  it('returns false for legacy and unknown statuses', () => {
+    expect(isValidStatus('PROCESSING')).toBe(false);
+    expect(isValidStatus('shipped')).toBe(false);
+    expect(isValidStatus('delivered')).toBe(false);
     expect(isValidStatus('invalid')).toBe(false);
     expect(isValidStatus('')).toBe(false);
-    expect(isValidStatus('cancelled')).toBe(false);
-    expect(isValidStatus('refunded')).toBe(false);
   });
 
   it('returns false for partial matches', () => {
     expect(isValidStatus('pend')).toBe(false);
-    expect(isValidStatus('processing_')).toBe(false);
+    expect(isValidStatus('preparing_')).toBe(false);
   });
 
   it('is case sensitive', () => {
-    expect(isValidStatus('PENDING')).toBe(true); // ORDER_STATUS.PENDING is uppercase
-    expect(isValidStatus('pending')).toBe(false);
+    expect(isValidStatus('PENDING')).toBe(false);
+    expect(isValidStatus('pending')).toBe(true);
   });
 });
 

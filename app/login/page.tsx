@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Loader2 } from 'lucide-react';
+import { Loader2, UtensilsCrossed } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
@@ -46,8 +46,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated && !loading && user) {
-      const hasAdminAccess = user.roles?.some((role) => role.name === 'admin') ?? false;
-      router.push(hasAdminAccess ? '/dashboard' : '/');
+      router.push('/dashboard');
     }
   }, [isAuthenticated, loading, router, user]);
 
@@ -70,28 +69,36 @@ export default function LoginPage() {
   const isFormDisabled = loading || isSubmitting;
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-background py-8">
+    <div className="flex min-h-full items-center justify-center bg-background px-4 py-10">
       <div
-        className="relative w-full max-w-md space-y-8 rounded-lg border bg-card p-8"
+        className="relative w-full max-w-md space-y-8 rounded-2xl border bg-card p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
         role="main"
         aria-labelledby="login-heading"
       >
         {loading && (
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-lg z-10">
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-2xl z-10">
             <div className="flex flex-col items-center space-y-2">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Checking session...</p>
+              <p className="text-sm text-muted-foreground">{t('checkingSession')}</p>
             </div>
           </div>
         )}
-        <header className="text-center">
-          <h1
-            id="login-heading"
-            className="text-2xl font-bold"
-          >
-            Sign In
-          </h1>
-          <p className="text-muted-foreground">Enter your credentials to access your account</p>
+        <header className="space-y-3 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+            <UtensilsCrossed className="size-6" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              {t('brand')}
+            </p>
+            <h1
+              id="login-heading"
+              className="text-2xl font-semibold tracking-tight"
+            >
+              {t('title')}
+            </h1>
+            <p className="text-muted-foreground">{t('description')}</p>
+          </div>
         </header>
         <form
           onSubmit={handleSubmit(onSubmit)}
@@ -102,14 +109,14 @@ export default function LoginPage() {
           <EnhancedInput
             {...register('email')}
             type="email"
-            label="Email"
+            label={t('emailLabel')}
             placeholder={t('emailPlaceholder')}
             error={errors.email}
           />
           <EnhancedInput
             {...register('password')}
             type="password"
-            label="Password"
+            label={t('passwordLabel')}
             placeholder={t('passwordPlaceholder')}
             error={errors.password}
           />
@@ -122,10 +129,10 @@ export default function LoginPage() {
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Signing In...
+                {t('submitting')}
               </>
             ) : (
-              'Sign In'
+              t('submit')
             )}
           </Button>
         </form>
@@ -160,18 +167,6 @@ export default function LoginPage() {
             >
               {t('forgotPasswordLink')}
             </Link>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
-              <Link
-                href="/register"
-                className="font-medium text-primary hover:text-primary/80 transition-colors"
-                tabIndex={isFormDisabled ? -1 : undefined}
-              >
-                Sign up
-              </Link>
-            </p>
           </div>
         </div>
       </div>

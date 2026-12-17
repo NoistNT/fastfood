@@ -52,10 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await response.json();
         setUser(data.data?.user ?? null);
 
-        // Redirect based on user role
-        const hasAdminAccess =
-          data.data?.user?.roles?.some((role: { name: string }) => role.name === 'admin') ?? false;
-        router.push(hasAdminAccess ? '/dashboard' : '/');
+        // Auth-only operations app: every operational session lands on the dashboard.
+        router.push('/dashboard');
 
         return true;
       } else {

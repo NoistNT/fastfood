@@ -20,6 +20,12 @@ vi.mock('@/modules/orders/actions/intake', () => ({
   createIntakeOrder: vi.fn(),
 }));
 
+vi.mock('next/cache', () => ({
+  revalidateTag: vi.fn(),
+}));
+
+import { revalidateTag } from 'next/cache';
+
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
@@ -31,13 +37,13 @@ const getCSRFMock = vi.mocked(getCSRFTokenFromRequest);
 const verifyCSRFPass = vi.mocked(verifyCSRFToken);
 const createIntakeOrderMock = vi.mocked(createIntakeOrder);
 const deductInventoryMock = vi.mocked(deductInventoryForOrder);
+const revalidateTagMock = vi.mocked(revalidateTag);
 
 function sessionWith(...roleNames: string[]): UserWithRoles {
   return {
     id: 'u1',
     name: 'Sam',
     email: null,
-    passwordHash: null,
     phoneNumber: null,
     lastLoginAt: null,
     deletedAt: null,
@@ -51,10 +57,11 @@ const createdResult = {
   id: 'o1',
   userId: 'p1',
   total: '25.00',
-  status: 'PENDING' as const,
+  status: 'pending' as const,
   orderType: 'pickup' as const,
+  source: 'phone' as const,
   paymentMethod: 'cash' as const,
-  trackingCode: 'FF-ABC23456',
+  paymentStatus: 'unpaid' as const,
 };
 
 function validBody(overrides: Record<string, unknown> = {}) {
@@ -129,22 +136,38 @@ describe('POST /api/dashboard/orders', () => {
 
     const response = await POST(
       requestWith(
-        validBody({ orderType: 'delivery', deliveryAddress: 'Calle 1', deliveryNotes: ' ' })
+        validBody({
+          orderType: 'delivery',
+          source: 'text',
+          paymentMethod: 'transfer',
+          paymentStatus: 'paid',
+          deliveryAddress: 'Calle 1',
+          notes: ' leave at door ',
+        })
       )
     );
     const body = await response.json();
 
     expect(response.status).toBe(201);
-    expect(body.data.trackingCode).toBe(createdResult.trackingCode);
+    expect(body.data).toMatchObject({
+      id: 'o1',
+      source: 'phone',
+      paymentStatus: 'unpaid',
+    });
     expect(createIntakeOrderMock).toHaveBeenCalledWith(
       expect.objectContaining({
         person: { name: 'Ana', phoneNumber: '+54 9 11 2345-6789' },
         orderType: 'delivery',
-        paymentMethod: 'cash',
+        source: 'text',
+        paymentMethod: 'transfer',
+        paymentStatus: 'paid',
         deliveryAddress: 'Calle 1',
+        notes: 'leave at door',
+        takenById: 'u1',
       })
     );
     expect(deductInventoryMock).toHaveBeenCalledWith(createdResult.id);
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('still answers 201 when inventory bookkeeping explodes', async () => {

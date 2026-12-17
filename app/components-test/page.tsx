@@ -16,6 +16,16 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { Switch } from '@/modules/core/ui/switch';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
+import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
+import {
+  ORDER_SOURCE,
+  ORDER_STATUS,
+  ORDER_TYPE,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
+} from '@/modules/orders/types';
 
 export default function ComponentsTestPage() {
   return (
@@ -51,6 +61,46 @@ export default function ComponentsTestPage() {
           <Badge variant="success">Success</Badge>
           <Badge variant="warning">Warning</Badge>
           <Badge variant="info">Info</Badge>
+        </div>
+      </section>
+
+      <section
+        data-testid="order-badges"
+        className="space-y-4"
+      >
+        <h2 className="text-xl font-semibold">Order badges</h2>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(ORDER_STATUS).map((status) => (
+            <OrderStatusBadge
+              key={status}
+              status={status}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(PAYMENT_STATUS).map((status) =>
+            Object.values(PAYMENT_METHOD).map((method) => (
+              <PaymentStatusBadge
+                key={`${status}-${method}`}
+                status={status}
+                method={method}
+              />
+            ))
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Object.values(ORDER_SOURCE).map((source) => (
+            <OrderSourceBadge
+              key={source}
+              source={source}
+            />
+          ))}
+          {Object.values(ORDER_TYPE).map((orderType) => (
+            <OrderTypeBadge
+              key={orderType}
+              orderType={orderType}
+            />
+          ))}
         </div>
       </section>
 

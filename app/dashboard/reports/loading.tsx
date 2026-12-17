@@ -1,11 +1,14 @@
+import { getTranslations } from 'next-intl/server';
+
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
 
-export default function ReportsLoading() {
+export default async function ReportsLoading() {
+  const t = await getTranslations('Features.dashboard.loading');
   return (
     <div
       role="status"
       aria-busy="true"
-      aria-label="Loading reports"
+      aria-label={t('reports')}
     >
       <TableSkeleton
         rows={8}

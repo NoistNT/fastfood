@@ -1,0 +1,235 @@
+'use client';
+
+import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
+import {
+  Clock,
+  Eye,
+  Loader2,
+  MessageSquareText,
+  MoreHorizontal,
+  Phone,
+  Store,
+  User,
+  X,
+} from 'lucide-react';
+
+import { toast } from '@/modules/core/hooks/use-toast';
+import { formatDateTime } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { Button } from '@/modules/core/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/modules/core/ui/dropdown-menu';
+import {
+  OrderDetailsDialog,
+  type OrderDetailsData,
+} from '@/modules/orders/components/order-details-dialog';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { updateStatus } from '@/modules/orders/actions/actions';
+import { NEXT_STATUS, canCancel } from '@/modules/orders/helpers';
+import {
+  ORDER_SOURCE,
+  ORDER_STATUS,
+  type DashboardOrderView,
+  type OrderStatus,
+} from '@/modules/orders/types';
+
+const sourceIcons = {
+  [ORDER_SOURCE.PHONE]: Phone,
+  [ORDER_SOURCE.TEXT]: MessageSquareText,
+  [ORDER_SOURCE.WALK_IN]: Store,
+  [ORDER_SOURCE.OTHER]: MoreHorizontal,
+} as const;
+
+interface Props {
+  view: DashboardOrderView;
+  onUpdated: (
+    id: string,
+    patch: Partial<Pick<OrderDetailsData, 'status' | 'paymentStatus'>>
+  ) => void;
+}
+
+export function OrderCard({ view, onUpdated }: Props) {
+  const { order, items } = view;
+  const t = useTranslations('Features.dashboard.orders');
+  const tRow = useTranslations('Features.dashboard.table.row');
+  const tSource = useTranslations('Features.dashboard.table.row.source');
+  const tType = useTranslations('Features.dashboard.table.row.type');
+  const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
+  const tPaymentMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
+  const locale = useLocale();
+  const router = useRouter();
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  const status = order.status;
+  const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
+  const nextStatus = NEXT_STATUS[status];
+  const itemsSummary = items.map((item) => `${item.quantity}× ${item.name}`).join(' · ');
+
+  const quickChange = async (newStatus: OrderStatus) => {
+    try {
+      setIsUpdating(true);
+      await updateStatus(order.id, newStatus);
+      onUpdated(order.id, { status: newStatus });
+      router.refresh();
+    } catch (error) {
+      toast({
+        title: t('updateFailed'),
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  return (
+    <article className="flex flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80">
+      <div className="flex items-start gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <SourceIcon
+            className="size-4"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="min-w-0 truncate text-sm font-semibold">
+              {order.contactName || t('unnamedCustomer')}
+            </h2>
+            <OrderStatusBadge status={status} />
+          </div>
+          <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+            <Clock
+              className="size-3"
+              aria-hidden="true"
+            />
+            {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
+            <span aria-hidden="true">·</span>#{order.id.slice(0, 6).toUpperCase()}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+        <span>{tSource(order.source)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{tType(order.orderType)}</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
+        </span>
+      </p>
+
+      <p className="mt-3 min-h-10 flex-1 text-xs leading-relaxed text-muted-foreground">
+        {itemsSummary}
+      </p>
+
+      {order.notes && (
+        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">“{order.notes}”</p>
+      )}
+
+      {order.takenBy && (
+        <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <User
+            className="size-3"
+            aria-hidden="true"
+          />
+          {tRow('takenBy', { name: order.takenBy.name })}
+        </p>
+      )}
+
+      <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+            {tRow('total')}
+          </p>
+          <p className="font-mono text-base font-semibold">{formatMoney(order.total)}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {nextStatus && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={isUpdating}
+              onClick={() => void quickChange(nextStatus)}
+            >
+              {isUpdating && (
+                <Loader2
+                  className="size-3 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              {tRow(`actions.${nextStatus}`)}
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={t('orderActions')}
+              >
+                <MoreHorizontal
+                  className="size-4"
+                  aria-hidden="true"
+                />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
+                <Eye
+                  className="size-4"
+                  aria-hidden="true"
+                />
+                {tRow('viewDetails')}
+              </DropdownMenuItem>
+              {canCancel(status) && (
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  disabled={isUpdating}
+                  onSelect={() => void quickChange(ORDER_STATUS.CANCELLED)}
+                >
+                  <X
+                    className="size-4"
+                    aria-hidden="true"
+                  />
+                  {tRow('actions.cancelled')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <OrderDetailsDialog
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        order={{
+          id: order.id,
+          total: order.total,
+          status,
+          source: order.source,
+          orderType: order.orderType,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          contactName: order.contactName,
+          contactPhone: order.contactPhone,
+          deliveryAddress: order.deliveryAddress,
+          notes: order.notes,
+          createdAt: order.createdAt,
+          takenBy: order.takenBy,
+        }}
+        items={items}
+        statusHistory={order.statusHistory}
+        onUpdated={onUpdated}
+      />
+    </article>
+  );
+}

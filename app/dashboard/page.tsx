@@ -5,26 +5,12 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
-import {
-  DashboardCardSkeleton,
-  ChartSkeleton,
-  TableSkeleton,
-} from '@/modules/core/ui/skeleton-components';
+import { DashboardCardSkeleton, TableSkeleton } from '@/modules/core/ui/skeleton-components';
 
 // Lazy load heavy components
 const OverviewCards = lazy(() =>
   import('@/modules/dashboard/components/overview-cards').then((mod) => ({
     default: mod.OverviewCards,
-  }))
-);
-const RevenueChart = lazy(() =>
-  import('@/modules/dashboard/components/revenue-chart').then((mod) => ({
-    default: mod.RevenueChart,
-  }))
-);
-const OrdersStatusChart = lazy(() =>
-  import('@/modules/dashboard/components/orders-status-chart').then((mod) => ({
-    default: mod.OrdersStatusChart,
   }))
 );
 const RecentOrders = lazy(() =>
@@ -57,20 +43,8 @@ export default async function DashboardOverview() {
         <OverviewCards />
       </Suspense>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-4">
-          <CardHeader>
-            <CardTitle>{t('revenueChart.title')}</CardTitle>
-            <CardDescription>{t('revenueChart.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="pl-2">
-            <Suspense fallback={<ChartSkeleton />}>
-              <RevenueChart />
-            </Suspense>
-          </CardContent>
-        </Card>
-
-        <Card className="col-span-3">
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>{t('recentOrders.title')}</CardTitle>
             <CardDescription>{t('recentOrders.description')}</CardDescription>
@@ -88,30 +62,16 @@ export default async function DashboardOverview() {
             </Suspense>
           </CardContent>
         </Card>
-      </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('statusChart.title')}</CardTitle>
-            <CardDescription>{t('statusChart.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={<ChartSkeleton />}>
-              <OrdersStatusChart />
-            </Suspense>
-          </CardContent>
-        </Card>
-
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>{t('quickActions.title')}</CardTitle>
             <CardDescription>{t('quickActions.description')}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <Link
               href="/dashboard/orders"
-              className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent transition-colors"
+              className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
             >
               <div>
                 <h3 className="font-medium">{t('quickActions.orders.title')}</h3>
@@ -119,12 +79,15 @@ export default async function DashboardOverview() {
                   {t('quickActions.orders.description')}
                 </p>
               </div>
-              <ClipboardList className="h-6 w-6 text-primary" />
+              <ClipboardList
+                className="h-6 w-6 text-primary"
+                aria-hidden="true"
+              />
             </Link>
             {isAdmin && (
               <Link
                 href="/dashboard/customers"
-                className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent transition-colors"
+                className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
               >
                 <div>
                   <h3 className="font-medium">{t('quickActions.customers.title')}</h3>
@@ -132,12 +95,15 @@ export default async function DashboardOverview() {
                     {t('quickActions.customers.description')}
                   </p>
                 </div>
-                <Users className="h-6 w-6 text-primary" />
+                <Users
+                  className="h-6 w-6 text-primary"
+                  aria-hidden="true"
+                />
               </Link>
             )}
             <Link
               href="/dashboard/products"
-              className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent transition-colors"
+              className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
             >
               <div>
                 <h3 className="font-medium">{t('quickActions.products.title')}</h3>
@@ -145,7 +111,10 @@ export default async function DashboardOverview() {
                   {t('quickActions.products.description')}
                 </p>
               </div>
-              <Package className="h-6 w-6 text-primary" />
+              <Package
+                className="h-6 w-6 text-primary"
+                aria-hidden="true"
+              />
             </Link>
           </CardContent>
         </Card>

@@ -21,69 +21,6 @@
   },
   "Features": {
     "orders": {
-      "emptyOrder": "No tienes productos en tu pedido",
-      "addProducts": "Agregar productos",
-      "table": {
-        "header": "Lista de Pedidos",
-        "columns": {
-          "product": "Producto",
-          "price": "Precio",
-          "quantity": "Cantidad",
-          "subtotal": "Subtotal",
-          "remove": "Eliminar"
-        },
-        "footer": {
-          "total": "Total"
-        }
-      },
-      "submitOrder": {
-        "checkout": "Pagar",
-        "cancel": "Cancelar pedido",
-        "addMore": "Agregar más productos",
-        "registering": "Registrando...",
-        "confirm": "Confirmar pedido"
-      },
-      "submitToast": {
-        "successTitle": "Listo!",
-        "successDescription": "Tu pedido ha sido registrado exitosamente.",
-        "errorTitle": "Algo salió mal",
-        "errorDescription": "No se pudo registrar tu pedido.",
-        "actionText": "Reintentar"
-      },
-      "checkout": {
-        "title": "Datos de contacto y entrega",
-        "orderType": "¿Cómo querés tu pedido?",
-        "pickup": "Retiro en el local",
-        "delivery": "Envío a domicilio",
-        "fullName": "Nombre y Apellido",
-        "fullNamePlaceholder": "María García",
-        "phone": "Teléfono",
-        "phonePlaceholder": "+54 9 11 555-0100",
-        "email": "Email",
-        "emailOptional": "Email (opcional)",
-        "emailPlaceholder": "juana@example.com",
-        "address": "Dirección de envío",
-        "addressPlaceholder": "Calle Falsa 123, Depto. 4",
-        "notes": "Notas del envío",
-        "notesPlaceholder": "Sin cebolla, por favor"
-      },
-      "accountNudge": {
-        "title": "¿Querés seguir este pedido?",
-        "description": "Creá tu cuenta — tus datos ya están cargados, solo falta la contraseña.",
-        "cta": "Crear cuenta"
-      },
-      "handlePayToast": {
-        "errorTitle": "Error de Pago",
-        "errorDescription": "Hubo un error al procesar el pago"
-      },
-      "helpers": {
-        "invalidId": "ID del pedido inválido",
-        "invalidQuantity": "La cantidad debe ser al menos 1",
-        "orderNonEmpty": "El pedido debe tener al menos un artículo",
-        "statusNonEmpty": "El historial de estado no puede estar vacío",
-        "invalidUserId": "ID de usuario inválido",
-        "totalNonEmpty": "El total no puede estar vacío"
-      },
       "errors": {
         "createItemError": "Error al crear el ítem para el pedido {orderId}.",
         "noUsers": "No se encontraron usuarios en la base de datos.",
@@ -92,45 +29,21 @@
         "noOrders": "No se encontraron pedidos. Por favor, inténtalo de nuevo más tarde o contacta a soporte.",
         "orderNotFound": "Pedido no encontrado",
         "invalidTransition": "Transición inválida",
-        "updateStatusError": "Error al actualizar el estado para el pedido {orderId}"
-      },
-      "cartSync": {
-        "title": "Carrito actualizado",
-        "description": "Algunos productos no estaban disponibles y fueron removidos de tu pedido."
+        "updateStatusError": "Error al actualizar el estado para el pedido {orderId}",
+        "invalidPaymentStatus": "Estado de pago inválido",
+        "updatePaymentError": "Error al actualizar el pago para el pedido {orderId}",
+        "unauthorized": "Inicia sesión para continuar."
       }
-    },
-    "profile": {
-      "myProfile": "Mi Perfil",
-      "userProfile": "Perfil del Usuario",
-      "myProfileDescription": "Tu información de cuenta y configuraciones",
-      "userProfileDescription": "Información de cuenta del usuario",
-      "personalInformation": "Información Personal",
-      "accountActions": "Acciones de Cuenta",
-      "accountInfo": "Información de Cuenta",
-      "editProfile": "Editar Perfil",
-      "changePassword": "Cambiar Contraseña",
-      "deleteAccount": "Eliminar Cuenta",
-      "memberSince": "Miembro desde",
-      "lastUpdated": "Última actualización",
-      "fullName": "Nombre Completo",
-      "emailAddress": "Dirección de Email"
     },
     "dashboard": {
       "title": "Dashboard de Pedidos",
       "overview": {
         "title": "Dashboard",
-        "description": "¡Bienvenido de vuelta! Aquí está lo que está pasando con tu negocio.",
-        "revenueChart": {
-          "title": "Resumen de Ingresos",
-          "description": "Tendencias de ingresos mensuales"
-        },
+        "description": "Lo que está pasando hoy en los pedidos y el local.",
         "recentOrders": {
           "title": "Pedidos Recientes",
-          "description": "Actividad de pedidos más reciente"
-        },
-        "statusChart": {
-          "title": "Pedidos por Estado",
-          "description": "Distribución actual de pedidos"
+          "description": "Actividad de pedidos más reciente",
+          "empty": "No hay pedidos recientes"
         },
         "quickActions": {
           "title": "Acciones Rápidas",
@@ -147,6 +60,13 @@
             "title": "Productos",
             "description": "Administrar tus productos"
           }
+        },
+        "cards": {
+          "ordersToday": "Pedidos de hoy",
+          "pending": "Pendientes",
+          "preparing": "En preparación",
+          "ready": "Listos",
+          "loadFailed": "No se pudieron cargar los datos del panel."
         }
       },
       "reports": {
@@ -154,11 +74,39 @@
         "description": "Información completa del negocio y métricas de rendimiento",
         "revenueChart": {
           "title": "Resumen de Ingresos",
-          "description": "Tendencias de ingresos mensuales"
+          "description": "Tendencias de ingresos mensuales",
+          "loadFailed": "No se pudo cargar el gráfico de ingresos.",
+          "revenue": "Ingresos",
+          "empty": "No hay pedidos en este período.",
+          "periods": {
+            "1w": "1 semana",
+            "2w": "2 semanas",
+            "30d": "30 días",
+            "6m": "6 meses",
+            "1y": "1 año",
+            "all": "Todo"
+          }
         },
         "statusChart": {
           "title": "Pedidos por Estado",
-          "description": "Distribución actual de pedidos"
+          "description": "Distribución actual de pedidos",
+          "loadFailed": "No se pudo cargar la distribución de estados.",
+          "empty": "No hay pedidos en este período."
+        },
+        "forecast": {
+          "title": "Pronóstico de ingresos",
+          "description": "Proyectado a partir de los dos últimos períodos de 30 días.",
+          "loadFailed": "No se pudo cargar el pronóstico de ingresos.",
+          "current": "Ingresos actuales",
+          "projected": "Proyección próximos 30 días",
+          "growthRate": "Tasa de crecimiento",
+          "trend": "Tendencia",
+          "growing": "En crecimiento",
+          "declining": "En descenso",
+          "stable": "Estable",
+          "previous": "30 días anteriores",
+          "noBaseline": "No hay período anterior para comparar",
+          "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores al período actual."
         }
       },
       "totalSales": "Ventas Totales",
@@ -174,11 +122,38 @@
         "row": {
           "viewDetails": "Ver Detalles",
           "status": {
-            "PENDING": "Pendiente",
-            "PROCESSING": "Procesando",
-            "SHIPPED": "Enviado",
-            "DELIVERED": "Entregado"
-          }
+            "pending": "Pendiente",
+            "preparing": "En preparación",
+            "ready": "Listo",
+            "completed": "Completado",
+            "cancelled": "Cancelado"
+          },
+          "actions": {
+            "preparing": "Empezar preparación",
+            "ready": "Marcar listo",
+            "completed": "Marcar completado",
+            "cancelled": "Cancelar pedido"
+          },
+          "source": {
+            "phone": "Teléfono",
+            "text": "Mensaje",
+            "walk_in": "Mostrador",
+            "other": "Otro"
+          },
+          "type": {
+            "pickup": "Retiro",
+            "delivery": "Envío"
+          },
+          "paymentMethod": {
+            "cash": "Efectivo",
+            "transfer": "Transferencia"
+          },
+          "paymentStatus": {
+            "unpaid": "Sin pagar",
+            "paid": "Pagado"
+          },
+          "total": "Total",
+          "takenBy": "Tomado por {name}"
         },
         "empty": "No hay ventas registradas para este período."
       },
@@ -187,7 +162,6 @@
       },
       "intake": {
         "title": "Nuevo pedido",
-        "back": "Volver a pedidos",
         "customer": "Cliente",
         "customerExisting": "Cliente existente",
         "customerNew": "Cliente nuevo",
@@ -213,17 +187,25 @@
         "address": "Dirección de entrega",
         "addressPlaceholder": "Calle Falsa 123, Depto. 4",
         "addressRequired": "La dirección de entrega es obligatoria para entregas",
-        "notes": "Notas de entrega",
+        "notes": "Notas del pedido",
         "payment": "Método de pago",
         "cash": "Efectivo",
-        "card": "Tarjeta",
-        "online": "En línea (prepago)",
         "submit": "Crear pedido",
         "submitting": "Creando…",
         "successToast": "Pedido creado correctamente",
         "loadingMessage": "Cargando el formulario de pedido…",
         "productsLoadFailed": "No se pudo cargar el catálogo de productos.",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "source": "Canal del pedido",
+        "sourcePhone": "Teléfono",
+        "sourceText": "Mensaje",
+        "sourceWalkIn": "Mostrador",
+        "sourceOther": "Otro",
+        "paymentStatus": "Estado del pago",
+        "transfer": "Transferencia",
+        "unpaid": "Sin pagar",
+        "paid": "Pagado",
+        "notesPlaceholder": "Sin cebolla, dejar en la puerta…"
       },
       "details": {
         "title": "Detalles del pedido",
@@ -236,7 +218,20 @@
           "cancel": "Cancelar",
           "updating": "Actualizando...",
           "confirm": "Confirmar"
-        }
+        },
+        "customer": "Cliente",
+        "phone": "Teléfono",
+        "deliveryAddress": "Dirección de envío",
+        "notes": "Notas",
+        "paymentMethod": "Pago",
+        "total": "Total",
+        "markPaid": "Marcar pagado",
+        "markUnpaid": "Marcar sin pagar",
+        "errors": {
+          "updateStatus": "No se pudo actualizar el estado",
+          "updatePayment": "No se pudo actualizar el pago"
+        },
+        "takenBy": "Tomado por"
       },
       "customers": {
         "title": "Clientes",
@@ -273,7 +268,6 @@
           "loser": "Duplicado a retirar",
           "ordersMoving": "Pedidos que se mueven",
           "rolesGranting": "Roles otorgados",
-          "tokensInvalidated": "Enlaces retirados",
           "fieldsFilling": "Campos completados",
           "none": "Ninguno",
           "confirm": "Unificar duplicado",
@@ -311,11 +305,11 @@
         "roleBadges": {
           "admin": "Admin",
           "staff": "Staff"
-        }
+        },
+        "unauthorized": "Se requiere acceso de administrador."
       },
       "products": {
         "title": "Productos",
-        "inventoryTitle": "Gestión de Inventario",
         "addProduct": "Agregar Producto",
         "editProduct": "Editar Producto",
         "addProductDescription": "Completa los detalles para agregar un nuevo producto a tu menú.",
@@ -325,8 +319,6 @@
         "updateFailed": "Error al actualizar el producto",
         "deleteFailed": "Error al eliminar el producto",
         "invalidIngredients": "Uno o más ingredientes son inválidos",
-        "productsTab": "Productos",
-        "inventoryTab": "Inventario",
         "form": {
           "addProductTitle": "Agregar Producto",
           "editProductTitle": "Editar Producto",
@@ -338,16 +330,15 @@
           "priceInvalid": "El precio debe ser un número positivo válido",
           "description": "Descripción",
           "descriptionPlaceholder": "Pollo crispy con salsa de la casa",
-          "imageUrl": "URL de la imagen",
-          "imageUrlPlaceholder": "https://ejemplo.com/foto.jpg",
-          "imageUrlInvalid": "Por favor ingresa una URL válida",
           "available": "Disponible",
           "ingredients": "Ingredientes",
           "ingredientsHint": "Selecciona los ingredientes que componen este producto",
           "ingredientsEmpty": "No hay ingredientes disponibles",
           "cancel": "Cancelar",
           "save": "Guardar producto",
-          "saving": "Guardando..."
+          "saving": "Guardando...",
+          "ingredientsSearch": "Buscar ingredientes...",
+          "ingredientsNoMatches": "Ningún ingrediente coincide con tu búsqueda."
         },
         "archive": {
           "title": "¿Archivar producto?",
@@ -356,7 +347,9 @@
           "cancel": "Cancelar",
           "success": "Producto archivado correctamente",
           "failed": "Error al archivar el producto"
-        }
+        },
+        "viewDescription": "Ver descripción completa",
+        "ingredientsOverflow": "Ver todos los ingredientes ({count} más)"
       },
       "inventory": {
         "title": "Gestión de Inventario",
@@ -424,30 +417,40 @@
             "saving": "Guardando…",
             "cancel": "Cancelar",
             "saveFailed": "No se pudo guardar el ingrediente."
-          }
+          },
+          "exportCsv": "Exportar CSV",
+          "loadFailed": "No se pudo cargar el inventario",
+          "noResults": "Ningún ingrediente coincide con tu búsqueda.",
+          "openMenu": "Abrir acciones para {name}"
         }
+      },
+      "orders": {
+        "title": "Pedidos",
+        "subtitle": "{count} pedidos en vista",
+        "newOrder": "Nuevo pedido",
+        "searchPlaceholder": "Buscar pedidos, clientes, teléfono…",
+        "statusFilter": "Filtrar por estado",
+        "sourceFilter": "Filtrar por canal",
+        "allStatuses": "Todos los estados",
+        "allSources": "Todos los canales",
+        "clearFilters": "Limpiar filtros",
+        "noMatches": "Ningún pedido coincide con estos filtros.",
+        "empty": "Aún no hay pedidos. Tomá el primero por teléfono, mensaje o mostrador.",
+        "details": "Detalles",
+        "unnamedCustomer": "Cliente sin nombre",
+        "updateFailed": "No se pudo actualizar el pedido",
+        "orderActions": "Acciones del pedido"
+      },
+      "loading": {
+        "dashboard": "Cargando panel",
+        "orders": "Cargando pedidos",
+        "customers": "Cargando clientes",
+        "products": "Cargando productos",
+        "inventory": "Cargando inventario",
+        "reports": "Cargando reportes"
       }
     },
     "auth": {
-      "register": {
-        "title": "Registrarse",
-        "namePlaceholder": "María García",
-        "emailPlaceholder": "juana@example.com",
-        "phonePlaceholder": "+54 9 11 555-0100",
-        "passwordPlaceholder": "Mínimo 8 caracteres",
-        "confirmPasswordPlaceholder": "Repite la contraseña",
-        "toast": {
-          "success": {
-            "title": "Registro Exitoso",
-            "description": "Te has registrado correctamente."
-          },
-          "error": {
-            "title": "Error en el Registro",
-            "description": "La contraseña no coincide.",
-            "passwordConfirm": "Las contraseñas no coinciden."
-          }
-        }
-      },
       "login": {
         "title": "Iniciar Sesión",
         "emailPlaceholder": "juana@example.com",
@@ -464,7 +467,14 @@
             "title": "Error en el Inicio de Sesión",
             "description": "Hubo un error al intentar iniciar sesión."
           }
-        }
+        },
+        "brand": "FastFood Operaciones",
+        "checkingSession": "Verificando sesión...",
+        "description": "Ingresá tus credenciales de personal para acceder al panel de operaciones",
+        "emailLabel": "Email",
+        "passwordLabel": "Contraseña",
+        "submit": "Iniciar sesión",
+        "submitting": "Iniciando sesión..."
       },
       "forgotPassword": {
         "title": "¿Olvidaste tu Contraseña?",
@@ -526,35 +536,6 @@
           "description": "Estás seguro que querés cerrar sesión?"
         }
       },
-      "email": {
-        "label": "Email",
-        "placeholder": "johndoe@example.com"
-      },
-      "password": {
-        "label": "Contraseña",
-        "placeholder": "*************",
-        "confirm": "Confirmar Contraseña",
-        "change": "Cambiar Contraseña",
-        "forgot": "Olvidé mi Contraseña",
-        "reset": "Reset Contraseña"
-      },
-      "user": {
-        "name": {
-          "label": "Nombre",
-          "placeholder": "John Doe"
-        },
-        "phone": {
-          "label": "Teléfono",
-          "placeholder": "(123) 456-7890"
-        },
-        "address": {
-          "label": "Dirección",
-          "placeholder": "123 Main St"
-        }
-      },
-      "resendVerificationEmail": "Resend Verification Email",
-      "updateProfile": "Update Profile",
-      "deleteAccount": "Delete Account",
       "navigation": {
         "register": "Registrarse",
         "login": "Iniciar Sesión",
@@ -611,8 +592,16 @@
         "email": "Email",
         "phone": "Teléfono",
         "role": "Rol",
-        "actions": "Acciones"
-      }
+        "actions": "Acciones",
+        "ingredients": "Ingredientes"
+      },
+      "filterPlaceholder": "Filtrar {column}...",
+      "exportCsv": "Exportar CSV",
+      "exportPdf": "Exportar PDF",
+      "columnsToggle": "Columnas",
+      "noResults": "Sin resultados.",
+      "previous": "Anterior",
+      "next": "Siguiente"
     },
     "dialog": {
       "title": "Eliminar Item",
@@ -631,41 +620,9 @@
       "landmark": "Contenido principal"
     },
     "header": {
-      "title": "QVC",
-      "menu": "Menú",
-      "cart": "Carrito",
-      "order": "Pedido",
-      "dashboard": "Panel de Control",
-      "profile": "Perfil",
-      "siteHeader": "Encabezado del sitio",
-      "homeLink": "Inicio de FastFood",
-      "mainNavigation": "Navegación principal",
-      "userNavigation": "Navegación de cuenta de usuario",
-      "viewCart": "Ver tu pedido",
       "userMenu": "Menú de usuario",
-      "openMenu": "Abrir menú de navegación",
-      "avatarAlt": "Avatar del usuario"
-    },
-    "footer": {
-      "title": "FastFood",
-      "description": "¡Sirviendo la mejor comida rápida de la ciudad!",
-      "exploreHeading": "Explorar",
-      "visitUsHeading": "Visítanos",
-      "legalHeading": "Legal",
-      "address": {
-        "street": "Calle Comida Rápida 123",
-        "city": "Ciudad Food, FC 12345"
-      },
-      "phone": "(123) 456-7890",
-      "landmark": "Pie de página",
-      "navigation": {
-        "home": "Inicio",
-        "menu": "Menú",
-        "order": "Tu pedido",
-        "landmark": "Navegación del pie de página"
-      },
-      "tos": "Términos del Servicio",
-      "privacyPolicy": "Política de Privacidad"
+      "avatarAlt": "Avatar del usuario",
+      "backTo": "Volver a {section}"
     },
     "errors": {
       "general": {
@@ -679,10 +636,12 @@
         "goBack": "Volver atrás"
       },
       "forbidden": {
-        "title": "ACCESO DENEGADO",
-        "idiom": "La curiosidad mató al gato.",
-        "description": "No tienes los permisos necesarios para acceder a esta página.",
-        "goHome": "Ir a Inicio"
+        "title": "No puedes abrir esta página",
+        "description": "Tu cuenta no tiene acceso a esta sección. Vuelve a pedidos o cierra sesión para cambiar de cuenta.",
+        "descriptionNoRole": "Tu cuenta todavía no tiene un rol operativo asignado. Cierra sesión y pide a un dueño que te dé acceso.",
+        "backToOrders": "Volver a pedidos",
+        "signOut": "Cerrar sesión",
+        "signingOut": "Cerrando sesión…"
       },
       "network": {
         "title": "Error de Conexión",
@@ -706,7 +665,13 @@
       "products": "Productos",
       "inventory": "Inventario",
       "reports": "Reportes",
-      "toggle": "Alternar navegación"
+      "toggle": "Alternar navegación",
+      "brand": "FastFood",
+      "brandSubtitle": "Operaciones",
+      "home": "Panel de FastFood",
+      "navigation": "Navegación del panel",
+      "collapseSidebar": "Contraer barra lateral",
+      "expandSidebar": "Expandir barra lateral"
     }
   },
   "Orders": {
@@ -727,5 +692,16 @@
       "deliveryAddressRequired": "La dirección de envío es obligatoria para pedidos con entrega",
       "itemsRequired": "El pedido debe contener al menos un producto"
     }
+  },
+  "CustomerDetail": {
+    "description": "Registro de directorio de este cliente.",
+    "contact": "Contacto",
+    "account": "Cuenta",
+    "email": "Email",
+    "phone": "Teléfono",
+    "notProvided": "No informado",
+    "memberSince": "Miembro desde",
+    "lastLogin": "Último acceso",
+    "never": "Nunca"
   }
 }

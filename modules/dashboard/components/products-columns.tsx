@@ -4,11 +4,12 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { ProductWithIngredients } from '@/modules/products/types';
 import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
 
-import Link from 'next/link';
-
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
+import { formatMoney } from '@/lib/money';
 import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
 import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
+import { ProductDescription } from '@/modules/dashboard/components/product-description';
+import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
 export const createColumns = (
   onEdit: (product: ProductWithIngredients) => void,
@@ -24,15 +25,7 @@ export const createColumns = (
     ),
     cell: ({ row }) => {
       const name: string = row.getValue('name');
-      const productId = row.original.id;
-      return (
-        <Link
-          href={`/products/${productId}`}
-          className="font-medium text-primary hover:text-primary/80 hover:underline"
-        >
-          {name}
-        </Link>
-      );
+      return <span className="font-medium">{name}</span>;
     },
   },
   {
@@ -45,7 +38,7 @@ export const createColumns = (
     ),
     cell: ({ row }) => {
       const description: string = row.getValue('description');
-      return <span className="text-muted-foreground text-sm max-w-xs truncate">{description}</span>;
+      return <ProductDescription description={description} />;
     },
   },
   {
@@ -58,31 +51,15 @@ export const createColumns = (
     ),
     cell: ({ row }) => {
       const price: string = row.getValue('price');
-      return <span className="font-medium">${price}</span>;
+      return <span className="font-mono font-medium">{formatMoney(price)}</span>;
     },
   },
   {
     accessorKey: 'ingredients',
-    header: 'Ingredients',
+    header: tTable ? tTable('columns.ingredients') : 'Ingredients',
     cell: ({ row }) => {
       const ingredients: string[] = row.getValue('ingredients');
-      return (
-        <div className="flex flex-wrap gap-1">
-          {ingredients.slice(0, 2).map((ingredient, index) => (
-            <span
-              key={index}
-              className="inline-flex items-center rounded-full bg-secondary px-2 py-1 text-xs"
-            >
-              {ingredient}
-            </span>
-          ))}
-          {ingredients.length > 2 && (
-            <span className="inline-flex items-center rounded-full bg-secondary px-2 py-1 text-xs">
-              +{ingredients.length - 2}
-            </span>
-          )}
-        </div>
-      );
+      return <ProductIngredients ingredients={ingredients} />;
     },
   },
   {

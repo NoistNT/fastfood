@@ -16,7 +16,7 @@ const roleUpdateSchema = z.object({ roleName: z.string().min(1).optional() });
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const t = await getTranslations('Dashboard.customers');
+  const t = await getTranslations('Features.dashboard.customers');
 
   try {
     // Authorization first: only administrators mutate roles
