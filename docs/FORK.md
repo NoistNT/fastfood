@@ -78,8 +78,8 @@ INSERT INTO roles (name, description) VALUES
 ON CONFLICT DO NOTHING;
 
 WITH new_owner AS (
-  INSERT INTO users (name, email, password_hash, phone_number)
-  VALUES ('Owner Name', 'owner@shop.com', '<bcrypt-hash>', '+54 9 11 0000 0000')
+  INSERT INTO users (name, email, password_hash)
+  VALUES ('Owner Name', 'owner@shop.com', '<bcrypt-hash>')
   RETURNING id
 )
 INSERT INTO user_roles (user_id, role_id)
@@ -102,5 +102,5 @@ neither. The `ON CONFLICT` guard makes the step safely re-runnable.)
 
 Login → take a phone/text/walk-in order (pickup + delivery, cash/transfer,
 paid/unpaid) → advance status through the kitchen flow → toggle payment status
-→ dashboard as admin (reports, customers, merge tool) and as staff (orders,
-intake, products, inventory; confirm `/forbidden` on admin surfaces).
+→ dashboard as admin (reports, customers, merge tool, staff management) and as
+staff (orders, intake, products, inventory; confirm `/forbidden` on admin surfaces).

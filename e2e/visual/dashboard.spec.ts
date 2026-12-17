@@ -26,6 +26,8 @@ test.describe('Dashboard Visual Regression', () => {
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-page.png'],
       ['/dashboard/products', 'products-page.png'],
+      ['/dashboard/customers', 'customers-page.png'],
+      ['/dashboard/staff', 'staff-page.png'],
     ] as const) {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });
@@ -50,6 +52,8 @@ test.describe('Dashboard Visual Regression', () => {
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],
       ['/dashboard/products', 'products-mobile.png'],
+      ['/dashboard/customers', 'customers-mobile.png'],
+      ['/dashboard/staff', 'staff-mobile.png'],
     ] as const) {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });

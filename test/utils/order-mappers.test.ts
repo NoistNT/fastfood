@@ -9,7 +9,7 @@ const createdAt = new Date('2026-12-16T10:00:00Z');
 function makeOrder(status: OrderStatus, history: { status: OrderStatus; createdAt: Date }[]) {
   return {
     id: 'o1',
-    userId: 'p1',
+    customerId: 'c1',
     takenById: 'u1',
     total: '21.97',
     status,

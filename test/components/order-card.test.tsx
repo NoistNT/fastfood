@@ -32,7 +32,7 @@ function makeView(status: OrderStatus): DashboardOrderView {
   return {
     order: {
       id: 'order-123456',
-      userId: 'p1',
+      customerId: 'c1',
       takenById: 'u1',
       total: '21.97',
       status,

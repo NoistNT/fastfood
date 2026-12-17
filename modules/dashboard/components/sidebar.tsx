@@ -12,6 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Sandwich,
+  UserCog,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
@@ -61,6 +62,7 @@ const navigation = [
   { labelKey: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
   { labelKey: 'orders', href: '/dashboard/orders', icon: ClipboardList },
   { labelKey: 'customers', href: '/dashboard/customers', icon: Users, adminOnly: true },
+  { labelKey: 'staff', href: '/dashboard/staff', icon: UserCog, adminOnly: true },
   { labelKey: 'products', href: '/dashboard/products', icon: Sandwich },
   { labelKey: 'inventory', href: '/dashboard/inventory', icon: Package },
   { labelKey: 'reports', href: '/dashboard/reports', icon: BarChart3, adminOnly: true },

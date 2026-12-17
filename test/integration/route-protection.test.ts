@@ -84,12 +84,14 @@ describe('route protection matrix', () => {
     await expectPassThrough('/dashboard/inventory', sessionWith('staff'));
   });
 
-  it('reserves reports and customers for admin', async () => {
+  it('reserves reports, customers, and staff for admin', async () => {
     await expectPassThrough('/dashboard/reports', sessionWith('admin'));
     await expectPassThrough('/dashboard/customers', sessionWith('admin'));
     await expectPassThrough('/dashboard/customers/abc', sessionWith('admin'));
+    await expectPassThrough('/dashboard/staff', sessionWith('admin'));
     await expectRedirect('/dashboard/reports', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/customers', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/customers/abc', sessionWith('staff'), '/forbidden');
+    await expectRedirect('/dashboard/staff', sessionWith('staff'), '/forbidden');
   });
 });

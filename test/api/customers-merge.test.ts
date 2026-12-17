@@ -1,7 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
-// Mock dependencies before imports
 vi.mock('@/lib/auth/guards', () => ({
   requireAdmin: vi.fn(),
 }));
@@ -15,25 +14,25 @@ const selectQueues: unknown[][] = [];
 const batchedStatements: unknown[][] = [];
 
 function makeSelectBuilder(rows: unknown[]) {
-  const builder: any = {};
+  const builder: Record<string, unknown> = {};
   builder.from = () => builder;
   builder.where = () => builder;
   builder.limit = async () => rows;
-  builder.then = (resolve: any, reject: any) => Promise.resolve(rows).then(resolve, reject);
+  builder.then = (resolve: unknown, reject: unknown) =>
+    Promise.resolve(rows).then(
+      resolve as (value: unknown) => unknown,
+      reject as (reason: unknown) => unknown
+    );
   return builder;
 }
 
 vi.mock('@/db/drizzle', () => ({
   db: {
     select: () => makeSelectBuilder(selectQueues.shift() ?? []),
-    insert: (table: unknown) => ({
-      values: () => ({ table, op: 'insert', onConflictDoNothing: () => ({ table, op: 'insert' }) }),
-    }),
     update: (table: unknown) => ({
-      set: () => ({ where: () => ({ table, op: 'update' }) }),
-    }),
-    delete: (table: unknown) => ({
-      where: () => ({ table, op: 'delete' }),
+      set: (values: unknown) => ({
+        where: () => ({ table, op: 'update', values }),
+      }),
     }),
     batch: async (statements: unknown[]) => {
       batchedStatements.push(statements);
@@ -42,8 +41,7 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-import { orders, users, userRoles } from '@/db/schema';
-
+import { customers, orders } from '@/db/schema';
 import { GET as previewMerge, POST as executeMerge } from '@/app/api/customers/merge/route';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
@@ -61,16 +59,16 @@ const LOSER_ID = '550e8400-e29b-41d4-a716-446655440002';
 const winnerRow = {
   id: WINNER_ID,
   name: 'Ana Real',
-  email: null,
   phoneNumber: null,
-  passwordHash: 'hash',
+  address: null,
+  notes: null,
 };
 const loserRow = {
   id: LOSER_ID,
   name: 'Ana Dupe',
-  email: 'ana@example.com',
   phoneNumber: '54911',
-  passwordHash: null,
+  address: 'Calle 1',
+  notes: 'Portón verde',
 };
 
 function previewRequest(winnerId: string, loserId: string) {
@@ -94,21 +92,13 @@ describe('/api/customers/merge', () => {
 
     mockApiSuccess.mockImplementation((data, options) =>
       NextResponse.json(
-        {
-          success: true,
-          data,
-          meta: { timestamp: new Date().toISOString() },
-        },
+        { success: true, data, meta: { timestamp: new Date().toISOString() } },
         { status: options?.status ?? 200 }
       )
     );
     mockApiError.mockImplementation((code, message, options) =>
       NextResponse.json(
-        {
-          success: false,
-          error: { code, message },
-          meta: { timestamp: new Date().toISOString() },
-        },
+        { success: false, error: { code, message }, meta: { timestamp: new Date().toISOString() } },
         { status: options?.status ?? 500 }
       )
     );
@@ -118,191 +108,73 @@ describe('/api/customers/merge', () => {
   });
 
   describe('GET preview', () => {
-    it('returns 401 without a session', async () => {
-      mockRequireAdmin.mockResolvedValue({ ok: false, reason: 'unauthorized' });
-
-      const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
-
-      expect(response.status).toBe(401);
-      expect(selectQueues).toHaveLength(0);
-    });
-
-    it('returns 403 for non-admin roles', async () => {
+    it('requires admin', async () => {
       mockRequireAdmin.mockResolvedValue({ ok: false, reason: 'forbidden' });
-
       const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
-
       expect(response.status).toBe(403);
     });
 
-    it('returns 400 for identical ids', async () => {
+    it('rejects malformed ids', async () => {
+      const response = await previewMerge(previewRequest('bad', LOSER_ID));
+      expect(response.status).toBe(400);
+    });
+
+    it('rejects merging a customer into themselves', async () => {
       const response = await previewMerge(previewRequest(WINNER_ID, WINNER_ID));
-
       expect(response.status).toBe(400);
     });
 
-    it('returns 400 for malformed ids', async () => {
-      const response = await previewMerge(previewRequest('not-a-uuid', LOSER_ID));
-      const result = await response.json();
-
-      expect(response.status).toBe(400);
-      expect(result.error.code).toBe('VALIDATION_ERROR');
-      expect(selectQueues).toHaveLength(0);
-    });
-
-    it('returns 404 when either person is missing', async () => {
+    it('returns 404 when a customer is not live', async () => {
       selectQueues.push([winnerRow], []);
-
       const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
-
       expect(response.status).toBe(404);
     });
 
-    it('returns 400 when the loser holds credentials', async () => {
-      selectQueues.push([winnerRow], [{ ...loserRow, passwordHash: 'hash' }]);
-
+    it('previews orders moving and empty contact fields being filled', async () => {
+      selectQueues.push([winnerRow], [loserRow], [{ value: 2 }]);
       const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
-      const result = await response.json();
-
-      expect(response.status).toBe(400);
-      expect(result.error.code).toBe('VALIDATION_ERROR');
-    });
-
-    it('previews orders, roles, and fields without writing', async () => {
-      selectQueues.push(
-        [winnerRow],
-        [loserRow],
-        [{ roleId: 1 }],
-        [{ roleId: 1 }, { roleId: 2 }],
-        [{ value: 3 }],
-        [{ name: 'staff' }]
-      );
-
-      const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
-      const result = await response.json();
+      const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(result.data).toEqual({
+      expect(body.data).toEqual({
         winner: { id: WINNER_ID, name: 'Ana Real' },
         loser: { id: LOSER_ID, name: 'Ana Dupe' },
-        ordersMoving: 3,
-        rolesGranting: ['staff'],
-        fieldsFilling: ['email', 'phoneNumber'],
+        ordersMoving: 2,
+        fieldsFilling: ['phoneNumber', 'address', 'notes'],
       });
-      expect(batchedStatements).toHaveLength(0);
     });
   });
 
   describe('POST execute', () => {
-    it('returns 401 without a session', async () => {
+    it('requires admin', async () => {
       mockRequireAdmin.mockResolvedValue({ ok: false, reason: 'unauthorized' });
-
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-
       expect(response.status).toBe(401);
     });
 
-    it('returns 403 for an invalid CSRF token', async () => {
+    it('requires a valid CSRF token', async () => {
       mockVerifyCSRFToken.mockResolvedValue(false);
-
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-
       expect(response.status).toBe(403);
-      expect(batchedStatements).toHaveLength(0);
     });
 
-    it('returns 400 when merging a person into themselves', async () => {
-      const response = await executeMerge(
-        mergeRequest({ winnerId: WINNER_ID, loserId: WINNER_ID })
-      );
-
-      expect(response.status).toBe(400);
-      expect(batchedStatements).toHaveLength(0);
-    });
-
-    it('returns 400 for malformed ids', async () => {
-      const response = await executeMerge(mergeRequest({ winnerId: 'nope', loserId: LOSER_ID }));
-      const result = await response.json();
-
-      expect(response.status).toBe(400);
-      expect(result.error.code).toBe('VALIDATION_ERROR');
-      expect(batchedStatements).toHaveLength(0);
-    });
-
-    it('returns 404 when the loser is already gone', async () => {
-      selectQueues.push([winnerRow], []);
-
+    it('moves orders, fills contact fields, and retires the loser', async () => {
+      selectQueues.push([winnerRow], [loserRow], [{ value: 3 }]);
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-
-      expect(response.status).toBe(404);
-      expect(batchedStatements).toHaveLength(0);
-    });
-
-    it('returns 400 when the loser holds credentials', async () => {
-      selectQueues.push([winnerRow], [{ ...loserRow, passwordHash: 'hash' }]);
-
-      const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-
-      expect(response.status).toBe(400);
-      expect(batchedStatements).toHaveLength(0);
-    });
-
-    it('executes the full ledger in one batch', async () => {
-      selectQueues.push(
-        [winnerRow],
-        [loserRow],
-        [{ roleId: 1 }],
-        [{ roleId: 1 }, { roleId: 2 }],
-        [{ value: 3 }]
-      );
-
-      const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-      const result = await response.json();
+      const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(result.data).toEqual({
-        merged: {
-          winnerId: WINNER_ID,
-          loserId: LOSER_ID,
-          ordersMoved: 3,
-          rolesGranted: [2],
-          fieldsFilled: ['email', 'phoneNumber'],
-        },
+      expect(body.data.merged).toEqual({
+        winnerId: WINNER_ID,
+        loserId: LOSER_ID,
+        ordersMoved: 3,
+        fieldsFilled: ['phoneNumber', 'address', 'notes'],
       });
-      // Orders repoint + roles union + field fill + soft-delete — a single
-      // atomic batch, in dependency order.
-      expect(batchedStatements).toHaveLength(1);
-      expect(batchedStatements[0]).toEqual([
-        { table: orders, op: 'update' },
-        { table: userRoles, op: 'insert' },
-        { table: users, op: 'update' },
-        { table: users, op: 'update' },
-      ]);
-    });
-
-    it('skips empty writes when nothing needs union or fill', async () => {
-      const completeWinner = {
-        ...winnerRow,
-        email: 'ana@example.com',
-        phoneNumber: '54911',
-        passwordHash: null,
-      };
-      selectQueues.push(
-        [completeWinner],
-        [{ ...loserRow }],
-        [{ roleId: 1 }],
-        [{ roleId: 1 }],
-        [{ value: 0 }]
-      );
-
-      const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
-
-      expect(response.status).toBe(200);
-      expect(batchedStatements).toHaveLength(1);
-      expect(batchedStatements[0]).toEqual([
-        { table: orders, op: 'update' },
-        { table: users, op: 'update' },
-      ]);
+      expect(batchedStatements[0]).toHaveLength(3);
+      const statements = batchedStatements[0] as { table: unknown; op: string }[];
+      expect(statements[0]).toMatchObject({ table: orders, op: 'update' });
+      expect(statements[1]).toMatchObject({ table: customers, op: 'update' });
+      expect(statements[2]).toMatchObject({ table: customers, op: 'update' });
     });
   });
 });

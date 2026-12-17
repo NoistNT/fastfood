@@ -163,17 +163,21 @@
       "intake": {
         "title": "Nuevo pedido",
         "customer": "Cliente",
-        "customerExisting": "Cliente existente",
-        "customerNew": "Cliente nuevo",
         "searchPlaceholder": "Buscar por nombre o teléfono…",
         "searching": "Buscando…",
-        "searchEmpty": "Sin resultados",
+        "searchEmpty": "Sin clientes coincidentes",
+        "createCustomerAction": "Crear cliente",
+        "backToSearch": "Volver a buscar",
         "selectedLabel": "Seleccionado",
+        "noPhone": "Sin teléfono",
         "change": "Cambiar",
         "name": "Nombre",
         "namePlaceholder": "María García",
         "phone": "Teléfono",
         "phonePlaceholder": "+54 9 11 555-0100",
+        "phoneRequired": "El teléfono es obligatorio para pedidos por teléfono/mensaje y entregas",
+        "customerAddress": "Dirección (opcional)",
+        "customerNotes": "Notas (opcional)",
         "customerRequired": "Elegí un cliente o ingresá un nombre",
         "items": "Productos",
         "addItem": "Agregar producto",
@@ -235,73 +239,69 @@
       },
       "customers": {
         "title": "Clientes",
+        "newPerson": "Nuevo cliente",
         "search": {
-          "placeholder": "Buscar clientes..."
+          "placeholder": "Buscar clientes por nombre o teléfono..."
         },
+        "actionsMenu": "Acciones para {name}",
         "table": {
           "columns": {
             "name": "Nombre",
-            "email": "Email",
             "phone": "Teléfono",
-            "role": "Rol",
+            "address": "Dirección",
+            "notes": "Notas",
             "actions": "Acciones"
-          },
-          "noRoles": "—"
+          }
         },
-        "confirmDelete": "¿Estás seguro que querés eliminar este usuario?",
-        "newPerson": "Nueva persona",
+        "delete": {
+          "title": "¿Eliminar cliente?",
+          "description": "¿Eliminás a {name} del directorio de clientes? Los pedidos existentes conservan su fotografía de contacto.",
+          "confirm": "Eliminar",
+          "cancel": "Cancelar"
+        },
+        "deleteFailed": "No se pudo eliminar el cliente.",
         "merge": {
           "action": "Unificar",
-          "title": "Unificar duplicado",
-          "description": "Unificá {name} en la identidad que sobrevive. Los pedidos se mueven, los roles se otorgan, los campos vacíos se completan y el duplicado se retira.",
-          "descriptionNoLoser": "Seleccioná primero el duplicado a retirar.",
-          "searchPlaceholder": "Buscá la persona que sobrevive…",
+          "title": "Unificar cliente duplicado",
+          "description": "Unificá {name} en el cliente que sobrevive. Los pedidos se mueven, los campos vacíos se completan y el duplicado se retira.",
+          "descriptionNoLoser": "Seleccioná primero el cliente duplicado a retirar.",
+          "searchPlaceholder": "Buscá el cliente que sobrevive…",
           "searching": "Buscando…",
           "noContact": "Sin datos de contacto",
-          "hasAccount": "Tiene cuenta",
           "select": "Elegir",
           "change": "Cambiar",
           "loadingPreview": "Cargando vista previa…",
           "previewFailed": "No se pudo cargar la vista previa.",
           "mergeFailed": "No se pudo unificar el duplicado.",
-          "winner": "Identidad que sobrevive",
+          "winner": "Cliente que sobrevive",
           "loser": "Duplicado a retirar",
           "ordersMoving": "Pedidos que se mueven",
-          "rolesGranting": "Roles otorgados",
           "fieldsFilling": "Campos completados",
           "none": "Ninguno",
-          "confirm": "Unificar duplicado",
+          "confirm": "Unificar cliente",
           "merging": "Unificando…",
           "cancel": "Cancelar"
         },
         "form": {
-          "titleCreate": "Agregar persona",
-          "titleEdit": "Editar persona",
-          "description": "Datos de contacto para el directorio. Los duplicados se unifican automáticamente cuando comparten teléfono o email.",
-          "fullName": "Nombre y Apellido",
+          "titleCreate": "Agregar cliente",
+          "titleEdit": "Editar cliente",
+          "description": "Datos de contacto para el directorio de clientes. Un teléfono solo puede pertenecer a un cliente.",
+          "fullName": "Nombre",
           "fullNamePlaceholder": "María García",
           "phone": "Teléfono",
           "phonePlaceholder": "+54 9 11 555-0100",
-          "email": "Email",
-          "emailOptional": "Email (opcional)",
-          "emailPlaceholder": "juana@example.com",
-          "nameRequired": "El nombre completo es obligatorio",
-          "emailInvalid": "Ingresá un email válido",
-          "save": "Guardar persona",
+          "address": "Dirección",
+          "addressPlaceholder": "Calle Falsa 123, Depto. 4B",
+          "notes": "Notas",
+          "notesPlaceholder": "Código de portón, horario preferido…",
+          "nameRequired": "El nombre es obligatorio",
+          "save": "Guardar cliente",
           "saving": "Guardando…",
           "cancel": "Cancelar",
-          "saveFailed": "No se pudo guardar la persona."
+          "saveFailed": "No se pudo guardar el cliente.",
+          "duplicatePhone": "El número de teléfono ya pertenece a {name}.",
+          "openExisting": "Abrir cliente existente"
         },
-        "toast": {
-          "promoteSuccess": "Usuario promovido exitosamente",
-          "demoteSuccess": "Usuario degradado exitosamente",
-          "deleteSuccess": "Usuario eliminado exitosamente",
-          "updateError": "Error al actualizar el rol",
-          "deleteError": "Error al eliminar el usuario"
-        },
-        "roleNotFound": "Rol no encontrado",
-        "updateFailed": "Error al actualizar el rol del usuario",
-        "deleteFailed": "Error al eliminar el usuario",
         "roleBadges": {
           "admin": "Admin",
           "staff": "Staff"
@@ -447,7 +447,56 @@
         "customers": "Cargando clientes",
         "products": "Cargando productos",
         "inventory": "Cargando inventario",
-        "reports": "Cargando reportes"
+        "reports": "Cargando reportes",
+        "staff": "Cargando personal"
+      },
+      "staff": {
+        "title": "Personal",
+        "description": "Administrá las cuentas del personal y sus accesos.",
+        "addStaff": "Agregar personal",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "never": "Nunca",
+        "actionsMenu": "Acciones para {name}",
+        "makeAdmin": "Hacer admin",
+        "makeStaff": "Hacer personal",
+        "deactivate": "Desactivar",
+        "reactivate": "Reactivar",
+        "sendSetupLink": "Enviar enlace de configuración/restablecimiento",
+        "actionFailed": "No se pudo actualizar la cuenta del personal.",
+        "columns": {
+          "name": "Nombre",
+          "email": "Email",
+          "role": "Rol",
+          "active": "Estado",
+          "lastLogin": "Último acceso"
+        },
+        "form": {
+          "title": "Agregar personal",
+          "description": "Creá una cuenta de personal y generá un enlace de configuración. La cuenta no puede iniciar sesión hasta definir la contraseña.",
+          "name": "Nombre",
+          "namePlaceholder": "Sam Rivera",
+          "email": "Email",
+          "emailPlaceholder": "sam@example.com",
+          "role": "Rol",
+          "roleStaff": "Personal",
+          "roleAdmin": "Admin",
+          "cancel": "Cancelar",
+          "save": "Agregar personal",
+          "saving": "Agregando…",
+          "saveFailed": "No se pudo agregar la cuenta del personal.",
+          "nameRequired": "El nombre es obligatorio",
+          "emailInvalid": "Ingresá un email válido"
+        },
+        "setup": {
+          "title": "Enlace de configuración",
+          "description": "Compartí este enlace con {name} para que defina o restablezca su contraseña.",
+          "emailSent": "El enlace también se envió por correo al miembro del personal.",
+          "linkLabel": "Enlace de configuración o restablecimiento",
+          "copy": "Copiar enlace",
+          "copied": "Copiado",
+          "close": "Cerrar"
+        }
       }
     },
     "auth": {
@@ -671,7 +720,8 @@
       "home": "Panel de FastFood",
       "navigation": "Navegación del panel",
       "collapseSidebar": "Contraer barra lateral",
-      "expandSidebar": "Expandir barra lateral"
+      "expandSidebar": "Expandir barra lateral",
+      "staff": "Personal"
     }
   },
   "Orders": {
@@ -696,12 +746,11 @@
   "CustomerDetail": {
     "description": "Registro de directorio de este cliente.",
     "contact": "Contacto",
-    "account": "Cuenta",
-    "email": "Email",
     "phone": "Teléfono",
+    "address": "Dirección",
+    "notes": "Notas",
     "notProvided": "No informado",
-    "memberSince": "Miembro desde",
-    "lastLogin": "Último acceso",
-    "never": "Nunca"
+    "recentOrders": "Pedidos recientes",
+    "noRecentOrders": "Este cliente aún no tiene pedidos."
   }
 }

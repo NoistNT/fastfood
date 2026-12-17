@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import type { UserWithRoles } from '@/types/auth';
 
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
 import { login } from '@/lib/auth/session';
@@ -40,8 +40,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find user by email
-    const userResult = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    // Find active user by email (case-insensitive); deactivated staff cannot sign in.
+    const normalizedEmail = email.trim().toLowerCase();
+    const userResult = await db
+      .select()
+      .from(users)
+      .where(and(sql`lower(${users.email}) = ${normalizedEmail}`, isNull(users.deletedAt)))
+      .limit(1);
     if (userResult.length === 0) {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
     }

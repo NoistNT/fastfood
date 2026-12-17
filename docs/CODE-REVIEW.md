@@ -58,7 +58,11 @@ real shipped-or-caught bug; check the file, not the intent.
 - Destructive scripts: run atomically when the driver supports transactions,
   else ensure idempotent re-runnability (demo reseed — #79)
 - Unique constraints: pre-check → 400 path AND race catch?
-  (email/phone edit — #76)
+  (email/phone edit — #76; customer phone partial unique index covers live rows
+  and duplicate responses carry existing customer details, never silent merge)
+- Account management guards enforced server-side: self-demotion, self-
+  deactivation, and last-active-admin removal rejected; staff are deactivated
+  (`deleted_at`), never hard-deleted so order history survives
 - Every race-catch needs a real constraint behind it — a uniqueness catch
   without a unique index is dead code (#81)
 - Case handling consistent between matchers and writers? (lowercase

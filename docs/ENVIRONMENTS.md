@@ -118,13 +118,12 @@ its own hostname) and are managed in the **Neon dashboard**.
    -f scripts/sql/dev-reset.sql -f scripts/sql/dev-seed-minimal.sql` when your
    network allows direct Postgres access.
 4. **Run:** `pnpm dev` → http://localhost:3000
-5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff/demo `StaffDemo2026`):
-   | Role                    | Email                                                     |
-   | ----------------------- | --------------------------------------------------------- |
-   | admin                   | `john.doe@example.com`                                    |
-   | staff                   | `bob.brown@example.com`                                   |
-   | demo user (no ops role) | `jane.smith@example.com`                                  |
-   | record-only person      | `alice.johnson@example.com` (no password — cannot log in) |
+5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`):
+   | Role  | Email                    |
+   | ----- | ------------------------ |
+   | admin | `john.doe@example.com`   |
+   | staff | `bob.brown@example.com`  |
+   Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials.
 6. **CI:** no action needed — workflows run on push/PR. If `e2e-journey` shows
    skipped, the two CI secrets (§2.3) are missing or the `ci-e2e` Neon branch
    doesn't exist.

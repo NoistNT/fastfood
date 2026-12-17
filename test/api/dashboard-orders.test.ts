@@ -18,7 +18,21 @@ vi.mock('@/lib/inventory-management', () => ({
 
 vi.mock('@/modules/orders/actions/intake', () => ({
   createIntakeOrder: vi.fn(),
+  CustomerNotFoundError: class CustomerNotFoundError extends Error {},
+  CustomerPhoneRequiredError: class CustomerPhoneRequiredError extends Error {},
 }));
+
+vi.mock('@/modules/customers/customers', () => {
+  class DuplicateCustomerPhoneError extends Error {
+    readonly existing: unknown;
+    constructor(existing: unknown) {
+      super('Phone number already belongs to an existing customer');
+      this.name = 'DuplicateCustomerPhoneError';
+      this.existing = existing;
+    }
+  }
+  return { DuplicateCustomerPhoneError };
+});
 
 vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
@@ -29,7 +43,8 @@ import { revalidateTag } from 'next/cache';
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
-import { createIntakeOrder } from '@/modules/orders/actions/intake';
+import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
+import { createIntakeOrder, CustomerPhoneRequiredError } from '@/modules/orders/actions/intake';
 import { POST } from '@/app/api/dashboard/orders/route';
 
 const getSessionMock = vi.mocked(getSession);
@@ -44,7 +59,6 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
     id: 'u1',
     name: 'Sam',
     email: null,
-    phoneNumber: null,
     lastLoginAt: null,
     deletedAt: null,
     createdAt: new Date(),
@@ -53,9 +67,11 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
   };
 }
 
+const CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440001';
+
 const createdResult = {
   id: 'o1',
-  userId: 'p1',
+  customerId: CUSTOMER_ID,
   total: '25.00',
   status: 'pending' as const,
   orderType: 'pickup' as const,
@@ -66,7 +82,7 @@ const createdResult = {
 
 function validBody(overrides: Record<string, unknown> = {}) {
   return {
-    person: { name: 'Ana', phoneNumber: '+54 9 11 2345-6789' },
+    customerId: CUSTOMER_ID,
     items: [{ productId: 1, quantity: 2 }],
     ...overrides,
   };
@@ -120,6 +136,49 @@ describe('POST /api/dashboard/orders', () => {
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('requires a selected customer or new customer details', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    const response = await POST(requestWith({ items: [{ productId: 1, quantity: 1 }] }));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects both customerId and customer details at once', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    const response = await POST(
+      requestWith(
+        validBody({
+          customer: { name: 'Ana', phoneNumber: '5491111111111' },
+        })
+      )
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it('requires a phone for new customers on phone/text orders and deliveries', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+
+    for (const overrides of [
+      { source: 'phone' },
+      { source: 'text' },
+      { source: 'walk_in', orderType: 'delivery', deliveryAddress: 'Calle 1' },
+    ]) {
+      const response = await POST(
+        requestWith(
+          validBody({
+            customerId: null,
+            customer: { name: 'Ana' },
+            ...overrides,
+          })
+        )
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(createIntakeOrderMock).not.toHaveBeenCalled();
+  });
+
   it('requires an address for delivery orders', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     const response = await POST(
@@ -130,7 +189,7 @@ describe('POST /api/dashboard/orders', () => {
     expect(createIntakeOrderMock).not.toHaveBeenCalled();
   });
 
-  it('creates the order and applies inventory best-effort', async () => {
+  it('creates the order for a selected customer and applies inventory best-effort', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
 
@@ -151,12 +210,12 @@ describe('POST /api/dashboard/orders', () => {
     expect(response.status).toBe(201);
     expect(body.data).toMatchObject({
       id: 'o1',
-      source: 'phone',
+      customerId: CUSTOMER_ID,
       paymentStatus: 'unpaid',
     });
     expect(createIntakeOrderMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        person: { name: 'Ana', phoneNumber: '+54 9 11 2345-6789' },
+        customerId: CUSTOMER_ID,
         orderType: 'delivery',
         source: 'text',
         paymentMethod: 'transfer',
@@ -168,6 +227,72 @@ describe('POST /api/dashboard/orders', () => {
     );
     expect(deductInventoryMock).toHaveBeenCalledWith(createdResult.id);
     expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
+  });
+
+  it('passes new customer details for explicit inline creation', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockResolvedValue(createdResult);
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          customerId: null,
+          customer: {
+            name: 'Beto',
+            phoneNumber: '+54 9 11 2222-2222',
+            address: 'Calle 2',
+            notes: 'Timbre 2',
+          },
+        })
+      )
+    );
+
+    expect(response.status).toBe(201);
+    expect(createIntakeOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: {
+          name: 'Beto',
+          phoneNumber: '+54 9 11 2222-2222',
+          address: 'Calle 2',
+          notes: 'Timbre 2',
+        },
+      })
+    );
+  });
+
+  it('maps duplicate customer phone errors to a validation error with details', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    const existing = {
+      id: 'c-existing',
+      name: 'Ana Real',
+      phoneNumber: '5491111111111',
+      address: null,
+      notes: null,
+    };
+    createIntakeOrderMock.mockRejectedValue(new DuplicateCustomerPhoneError(existing));
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          customerId: null,
+          customer: { name: 'Ana', phoneNumber: '5491111111111' },
+        })
+      )
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error.details.customer).toEqual(existing);
+  });
+
+  it('maps customer phone-required errors to validation errors', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockRejectedValue(new CustomerPhoneRequiredError());
+
+    const response = await POST(requestWith(validBody()));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
   it('still answers 201 when inventory bookkeeping explodes', async () => {
