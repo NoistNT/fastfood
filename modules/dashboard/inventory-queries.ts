@@ -11,6 +11,7 @@ export interface InventoryItem {
   quantity: number;
   minThreshold: number;
   unit: string;
+  price: string;
   lastUpdated: Date;
 }
 
@@ -84,6 +85,7 @@ export async function getInventoryItems(): Promise<InventoryItem[]> {
       quantity: inventory.quantity,
       minThreshold: inventory.minThreshold,
       unit: inventory.unit,
+      price: ingredients.price,
       lastUpdated: inventory.lastUpdated,
     })
     .from(inventory)

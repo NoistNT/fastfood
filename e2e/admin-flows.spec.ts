@@ -117,5 +117,22 @@ test.describe('Admin operations flows', () => {
       await page.getByRole('menuitem', { name: 'Reactivate' }).click();
       await expect(row.getByText('Active', { exact: true })).toBeVisible();
     });
+
+    await test.step('Adjust stock from inventory actions', async () => {
+      await page.goto('/dashboard/inventory');
+      await expect(page.getByRole('heading', { name: 'Inventory Management' })).toBeVisible();
+
+      const row = page.getByRole('row').filter({ hasText: 'Meat' });
+      await expect(row).toBeVisible();
+      await page.getByRole('button', { name: 'Open actions for Meat' }).click();
+      await page.getByRole('menuitem', { name: 'Adjust Stock' }).click();
+
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Quantity').fill('2');
+      await dialog.getByLabel('Reason').fill('E2E delivery');
+      await dialog.getByRole('button', { name: 'Save movement' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(row.getByText('27', { exact: true })).toBeVisible();
+    });
   });
 });

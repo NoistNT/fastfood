@@ -1,5 +1,9 @@
 // Mock dependencies before imports
 vi.mock('@/lib/auth/session');
+vi.mock('@/lib/csrf', () => ({
+  getCSRFTokenFromRequest: vi.fn().mockResolvedValue('token'),
+  verifyCSRFToken: vi.fn().mockResolvedValue(true),
+}));
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
