@@ -9,7 +9,7 @@ import { db } from '@/db/drizzle';
 import { products, productIngredients, ingredients } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
-import { sanitizeText, sanitizeUrl } from '@/lib/sanitize';
+import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 
 const createProductSchema = z.object({
@@ -18,7 +18,6 @@ const createProductSchema = z.object({
   price: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
     message: 'Price must be a valid positive number',
   }),
-  imageUrl: z.string().optional(),
   available: z.boolean().optional().default(true),
   ingredientIds: z.array(z.number().int().positive()).optional(),
 });
@@ -31,7 +30,6 @@ export async function GET() {
         name: products.name,
         description: products.description,
         price: products.price,
-        imageUrl: products.imageUrl,
         available: products.available,
         ingredients: ingredients.name,
         ingredientId: ingredients.id,
@@ -50,7 +48,6 @@ export async function GET() {
           name: item.name,
           description: item.description,
           price: item.price,
-          imageUrl: item.imageUrl,
           available: item.available,
           ingredients: item.ingredients ? [item.ingredients] : [],
           ingredientIds: item.ingredientId ? [item.ingredientId] : [],
@@ -111,7 +108,6 @@ export async function POST(request: NextRequest) {
         name: sanitizeText(parsed.name),
         description: parsed.description ? sanitizeText(parsed.description) : null,
         price: parsed.price,
-        imageUrl: parsed.imageUrl ? sanitizeUrl(parsed.imageUrl) : null,
         available: parsed.available,
       })
       .returning({ id: products.id });

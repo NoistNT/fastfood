@@ -98,7 +98,6 @@ describe('Authentication Workflow Tests', () => {
         name: 'Test',
         email: 'test@test.com',
         passwordHash: 'hashed_password',
-        phoneNumber: null,
         lastLoginAt: null,
         deletedAt: null,
         createdAt: new Date(),

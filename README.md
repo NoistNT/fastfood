@@ -37,8 +37,8 @@ Open http://localhost:3000
 
 Seeded logins (demo only — reseeded regularly): admin
 `john.doe@example.com` / `AdminDemo2026`, staff `bob.brown@example.com` /
-`StaffDemo2026` (`jane.smith@example.com` uses the staff password;
-`alice.johnson@example.com` is a record-only person — no password).
+`StaffDemo2026`. Seeded customers (Jane Smith, Alice Johnson) live in the
+customer directory and cannot sign in.
 
 > **External configuration** (Neon branches, Vercel dashboard vars, GitHub
 > Actions secrets, secret rotation, bootstrap-from-scratch) is documented in
@@ -102,7 +102,8 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ├── modules/                      # Domain logic by feature
 │   ├── core/                     #   Shared UI (shadcn/ui), hooks, components
 │   ├── auth/ orders/ products/   #   Feature modules (actions + components)
-│   ├── dashboard/ users/         #   Console + identity (persons, duplicate merge)
+│   ├── customers/ staff/         #   Customer contacts + staff accounts
+│   ├── dashboard/                #   Console UI + server queries (orders, inventory)
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
@@ -144,13 +145,16 @@ as the Playwright visual-regression fixture.
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles. `proxy.ts` +
   `requireAdmin`/`requireOperationalRole()` guards enforce it: `/dashboard`
-  needs an operational role, `reports`/`customers` need ADMIN.
+  needs an operational role; `reports`, `customers`, and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. No online payment processing is integrated.
-- Roster management is ADMIN-only via the Staff page; the dashboard lists
-  customers as contacts/order history, never as staff accounts
+- Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
+  are ADMIN-only; customers are contacts/order history, while staff accounts
+  live in `users` (add, role, deactivate/reactivate, setup/reset link via the
+  existing reset flow with a copyable fallback; self-demotion, self-deactivation,
+  last-admin removal, and hard deletes are blocked)
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts and a forecast

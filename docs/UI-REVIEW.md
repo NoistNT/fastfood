@@ -61,8 +61,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders card board (authenticated visual run with
   `E2E_DB_URL`; `dashboard.spec`)
+- Management pages: inventory, products, customers, staff desktop + mobile
+  (`dashboard.spec`, authenticated subset with `E2E_DB_URL`)
 - Missing (tracked follow-ups): order intake/detail dialogs, dialogs/toasts,
-  customers/products/inventory, 404/loading/error pages
+  reports charts, 404/loading/error pages
 
 ## Exit ramp
 

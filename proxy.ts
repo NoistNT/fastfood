@@ -20,6 +20,7 @@ const publicRoutes = ['/login', '/forgot-password', '/reset-password'];
 const authorizedRoutes: { path: string; roles: USER_ROLES[] }[] = [
   { path: '/dashboard/reports', roles: [USER_ROLES.ADMIN] },
   { path: '/dashboard/customers', roles: [USER_ROLES.ADMIN] },
+  { path: '/dashboard/staff', roles: [USER_ROLES.ADMIN] },
   { path: '/dashboard', roles: [...OPERATIONAL_ROLES] },
 ];
 

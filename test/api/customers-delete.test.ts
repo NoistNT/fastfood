@@ -1,161 +1,126 @@
-// Mock dependencies before imports
-vi.mock('@/lib/csrf');
-vi.mock('@/lib/api-response');
-vi.mock('@/db/drizzle');
-vi.mock('next-intl/server');
-vi.mock('@/lib/auth/session');
-
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { NextRequest } from 'next/server';
-import { getTranslations } from 'next-intl/server';
+import { NextRequest, NextResponse } from 'next/server';
+
+vi.mock('@/lib/auth/guards', () => ({
+  requireAdmin: vi.fn(),
+}));
+vi.mock('@/lib/csrf', () => ({
+  getCSRFTokenFromRequest: vi.fn(),
+  verifyCSRFToken: vi.fn(),
+}));
+vi.mock('@/lib/api-response');
+vi.mock('@/db/drizzle', () => ({
+  db: { update: vi.fn() },
+}));
 
 import { POST as deleteCustomer } from '@/app/api/customers/[id]/delete/route';
+import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { getSession } from '@/lib/auth/session';
 import { db } from '@/db/drizzle';
 
-const mockGetCSRFTokenFromRequest = vi.mocked(getCSRFTokenFromRequest);
-const mockVerifyCSRFToken = vi.mocked(verifyCSRFToken);
+const mockRequireAdmin = vi.mocked(requireAdmin);
+const mockGetCSRF = vi.mocked(getCSRFTokenFromRequest);
+const mockVerifyCSRF = vi.mocked(verifyCSRFToken);
 const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
-const mockGetTranslations = vi.mocked(getTranslations);
-const mockGetSession = vi.mocked(getSession);
 
-const adminSession = {
-  id: 'admin-1',
-  name: 'Admin',
-  email: 'admin@example.com',
-  roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
-} as any;
+const CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440001';
 
-describe('/api/customers/[id]/delete', () => {
+describe('POST /api/customers/[id]/delete', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-
-    // Set up default mock responses
-    mockApiSuccess.mockImplementation(
-      (data) =>
-        ({
-          json: () =>
-            Promise.resolve({
-              success: true,
-              data,
-              meta: { timestamp: new Date().toISOString() },
-            }),
-          status: 200,
-        }) as any
+    mockApiSuccess.mockImplementation((data, options) =>
+      NextResponse.json(
+        { success: true, data, meta: { timestamp: new Date().toISOString() } },
+        { status: options?.status ?? 200 }
+      )
     );
-
-    mockApiError.mockImplementation(
-      (code, message, options) =>
-        ({
-          json: () =>
-            Promise.resolve({
-              success: false,
-              error: { code, message },
-              meta: { timestamp: new Date().toISOString() },
-            }),
-          status: options?.status ?? 500,
-        }) as any
+    mockApiError.mockImplementation((code, message, options) =>
+      NextResponse.json(
+        { success: false, error: { code, message }, meta: { timestamp: new Date().toISOString() } },
+        { status: options?.status ?? 500 }
+      )
     );
-
-    // Mock CSRF
-    mockGetCSRFTokenFromRequest.mockResolvedValue('valid-csrf-token');
-    mockVerifyCSRFToken.mockResolvedValue(true);
-
-    // Mock admin session
-    mockGetSession.mockResolvedValue(adminSession);
-
-    // Mock translations
-    mockGetTranslations.mockResolvedValue(vi.fn((key: string) => key) as any);
-
-    // Mock database
+    mockRequireAdmin.mockResolvedValue({ ok: true, user: { id: 'admin-1' } } as never);
+    mockGetCSRF.mockResolvedValue('token');
+    mockVerifyCSRF.mockResolvedValue(true);
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({
-        where: vi.fn().mockResolvedValue({ rowCount: 1 }),
+        where: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([{ id: CUSTOMER_ID }]),
+        }),
       }),
-    } as any);
+    } as never);
   });
 
-  describe('POST /api/customers/[id]/delete', () => {
-    it('should soft delete customer successfully', async () => {
-      const params = Promise.resolve({ id: 'user-123' });
-      const request = new NextRequest('http://localhost:3000/api/customers/user-123/delete', {
-        method: 'POST',
-      });
-
-      const response = await deleteCustomer(request, { params });
-      const result = await response.json();
-
-      expect(response.status).toBe(200);
-      expect(result.success).toBe(true);
-      expect(mockGetCSRFTokenFromRequest).toHaveBeenCalledWith(request);
-      expect(mockVerifyCSRFToken).toHaveBeenCalledWith('valid-csrf-token');
+  const request = () =>
+    new NextRequest(`http://localhost:3000/api/customers/${CUSTOMER_ID}/delete`, {
+      method: 'POST',
     });
 
-    it('should return 401 without a session', async () => {
-      mockGetSession.mockResolvedValueOnce(null);
-
-      const params = Promise.resolve({ id: 'user-123' });
-      const request = new NextRequest('http://localhost:3000/api/customers/user-123/delete', {
-        method: 'POST',
-      });
-
-      const response = await deleteCustomer(request, { params });
-
-      expect(response.status).toBe(401);
+  it('soft deletes a customer', async () => {
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
     });
 
-    it('should return 403 for non-admin sessions', async () => {
-      mockGetSession.mockResolvedValueOnce({
-        id: 'user-456',
-        roles: [],
-      } as any);
+    expect(response.status).toBe(200);
+    expect((await response.json()).success).toBe(true);
+    expect(mockDb.update).toHaveBeenCalledTimes(1);
+  });
 
-      const params = Promise.resolve({ id: 'user-123' });
-      const request = new NextRequest('http://localhost:3000/api/customers/user-123/delete', {
-        method: 'POST',
-      });
+  it('returns 401 without a session', async () => {
+    mockRequireAdmin.mockResolvedValue({ ok: false, reason: 'unauthorized' });
 
-      const response = await deleteCustomer(request, { params });
-      const result = await response.json();
-
-      expect(response.status).toBe(403);
-      expect(result.error.code).toBe('FORBIDDEN');
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
     });
 
-    it('should return 403 for invalid CSRF token', async () => {
-      mockVerifyCSRFToken.mockResolvedValue(false);
+    expect(response.status).toBe(401);
+  });
 
-      const params = Promise.resolve({ id: 'user-123' });
-      const request = new NextRequest('http://localhost:3000/api/customers/user-123/delete', {
-        method: 'POST',
-      });
+  it('returns 403 for non-admin roles', async () => {
+    mockRequireAdmin.mockResolvedValue({ ok: false, reason: 'forbidden' });
 
-      const response = await deleteCustomer(request, { params });
-      const result = await response.json();
-
-      expect(response.status).toBe(403);
-      expect(result.success).toBe(false);
-      expect(result.error.code).toBe('CSRF_INVALID');
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
     });
 
-    it('should return 403 when CSRF token is missing', async () => {
-      mockGetCSRFTokenFromRequest.mockResolvedValue(null);
+    expect(response.status).toBe(403);
+  });
 
-      const params = Promise.resolve({ id: 'user-123' });
-      const request = new NextRequest('http://localhost:3000/api/customers/user-123/delete', {
-        method: 'POST',
-      });
+  it('returns 403 for an invalid CSRF token', async () => {
+    mockVerifyCSRF.mockResolvedValue(false);
 
-      const response = await deleteCustomer(request, { params });
-      const result = await response.json();
-
-      expect(response.status).toBe(403);
-      expect(result.success).toBe(false);
-      expect(result.error.code).toBe('CSRF_INVALID');
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
     });
+
+    expect(response.status).toBe(403);
+  });
+
+  it('returns 400 for a malformed customer id', async () => {
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: 'not-a-uuid' }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 404 when the customer is missing or already deleted', async () => {
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([]),
+        }),
+      }),
+    } as never);
+
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
+    });
+
+    expect(response.status).toBe(404);
   });
 });

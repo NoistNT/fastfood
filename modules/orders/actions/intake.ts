@@ -1,8 +1,15 @@
 import { db } from '@/db/drizzle';
 import { orderItem, orderStatusHistory, orders } from '@/db/schema';
-import { findOrCreatePerson } from '@/modules/users/persons';
+import { normalizePhoneNumber } from '@/lib/phone';
+import {
+  createCustomer,
+  findCustomerById,
+  type CustomerInput,
+  type CustomerRecord,
+} from '@/modules/customers/customers';
 import { computeOrderTotal } from '@/modules/orders/pricing';
 import {
+  ORDER_SOURCE,
   ORDER_STATUS,
   ORDER_TYPE,
   type OrderSource,
@@ -11,9 +18,8 @@ import {
   type PaymentStatus,
 } from '@/modules/orders/types';
 
-export interface IntakePersonInput {
+export interface IntakePersonInput extends CustomerInput {
   name: string;
-  phoneNumber?: string | null;
 }
 
 export interface IntakeItemInput {
@@ -22,7 +28,9 @@ export interface IntakeItemInput {
 }
 
 export interface IntakeOrderInput {
-  person: IntakePersonInput;
+  /** Existing selected customer, or inline `customer` details for a new one. */
+  customerId?: string | null;
+  customer?: IntakePersonInput | null;
   items: IntakeItemInput[];
   orderType: OrderType;
   source: OrderSource;
@@ -36,7 +44,7 @@ export interface IntakeOrderInput {
 
 export interface IntakeOrderResult {
   id: string;
-  userId: string;
+  customerId: string;
   total: string;
   status: typeof ORDER_STATUS.PENDING;
   orderType: OrderType;
@@ -45,14 +53,57 @@ export interface IntakeOrderResult {
   paymentStatus: PaymentStatus;
 }
 
+export class CustomerPhoneRequiredError extends Error {
+  constructor() {
+    super('A phone number is required for phone/text orders and deliveries');
+    this.name = 'CustomerPhoneRequiredError';
+  }
+}
+
+export class CustomerNotFoundError extends Error {
+  constructor() {
+    super('Customer not found');
+    this.name = 'CustomerNotFoundError';
+  }
+}
+
+function requiresPhone(source: OrderSource, orderType: OrderType): boolean {
+  return (
+    source === ORDER_SOURCE.PHONE ||
+    source === ORDER_SOURCE.TEXT ||
+    orderType === ORDER_TYPE.DELIVERY
+  );
+}
+
+async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord> {
+  const needsPhone = requiresPhone(input.source, input.orderType);
+
+  if (input.customerId) {
+    const customer = await findCustomerById(input.customerId);
+    if (!customer) throw new CustomerNotFoundError();
+    if (needsPhone && !customer.phoneNumber) throw new CustomerPhoneRequiredError();
+    return customer;
+  }
+
+  if (!input.customer) {
+    throw new CustomerNotFoundError();
+  }
+
+  if (needsPhone && !normalizePhoneNumber(input.customer.phoneNumber)) {
+    throw new CustomerPhoneRequiredError();
+  }
+
+  return createCustomer(input.customer);
+}
+
 /**
  * Creates an order transcribed by operational staff (phone, text, walk-in):
- * resolves/creates the customer through the shared dedupe path, computes the
- * total server-side from catalog prices (never trusting the client), stamps
- * the immutable contact snapshot, and records the kitchen status history.
+ * resolves the selected customer or explicitly creates a new one, computes the
+ * total server-side from catalog prices (never trusting the client), stamps the
+ * immutable contact snapshot, and records the kitchen status history.
  */
 export async function createIntakeOrder(input: IntakeOrderInput): Promise<IntakeOrderResult> {
-  const person = await findOrCreatePerson(input.person);
+  const customer = await resolveCustomer(input);
   const total = await computeOrderTotal(input.items);
 
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
@@ -64,15 +115,15 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   await db.batch([
     db.insert(orders).values({
       id: orderId,
-      userId: person.id,
+      customerId: customer.id,
       takenById: input.takenById ?? null,
       total,
       orderType: input.orderType,
       source: input.source,
       paymentMethod: input.paymentMethod,
       paymentStatus: input.paymentStatus,
-      contactName: person.name,
-      contactPhone: person.phoneNumber ?? '',
+      contactName: customer.name,
+      contactPhone: customer.phoneNumber ?? '',
       deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
       notes: input.notes?.trim() ?? '',
     }),
@@ -91,7 +142,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
 
   return {
     id: orderId,
-    userId: person.id,
+    customerId: customer.id,
     total,
     status: ORDER_STATUS.PENDING,
     orderType: input.orderType,

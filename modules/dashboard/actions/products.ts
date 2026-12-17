@@ -11,7 +11,6 @@ export async function createProduct(data: {
   name: string;
   description: string;
   price: string;
-  imageUrl: string;
   available: boolean;
   ingredientIds: number[];
 }) {
@@ -24,7 +23,6 @@ export async function createProduct(data: {
         name: data.name,
         description: data.description,
         price: data.price,
-        imageUrl: data.imageUrl,
         available: data.available ?? true,
       })
       .returning({ id: products.id });

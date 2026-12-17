@@ -1,14 +1,15 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { and, count, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { orders, roles, userRoles, users } from '@/db/schema';
+import { customers, orders } from '@/db/schema';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { errorMessage, logError } from '@/lib/log-error';
+import { parseJsonBody } from '@/modules/customers/validation';
 
 const mergeIdsSchema = z.object({
   winnerId: z.uuid('Invalid winner ID'),
@@ -16,38 +17,30 @@ const mergeIdsSchema = z.object({
 });
 
 const mergeBodySchema = mergeIdsSchema.refine((value) => value.winnerId !== value.loserId, {
-  message: 'Cannot merge a person into themselves',
+  message: 'Cannot merge a customer into themselves',
 });
 
-interface MergePerson {
+interface MergeCustomer {
   id: string;
   name: string;
-  email: string | null;
   phoneNumber: string | null;
-  passwordHash: string | null;
+  address: string | null;
+  notes: string | null;
 }
 
-async function loadLivePerson(id: string): Promise<MergePerson | null> {
+async function loadLiveCustomer(id: string): Promise<MergeCustomer | null> {
   const [row] = await db
     .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      phoneNumber: users.phoneNumber,
-      passwordHash: users.passwordHash,
+      id: customers.id,
+      name: customers.name,
+      phoneNumber: customers.phoneNumber,
+      address: customers.address,
+      notes: customers.notes,
     })
-    .from(users)
-    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .from(customers)
+    .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
     .limit(1);
   return row ?? null;
-}
-
-async function roleIdsOf(personId: string): Promise<number[]> {
-  const rows = await db
-    .select({ roleId: userRoles.roleId })
-    .from(userRoles)
-    .where(eq(userRoles.userId, personId));
-  return rows.map((row) => row.roleId);
 }
 
 function checkAdminGuard(guard: { ok: boolean; reason?: string }) {
@@ -67,10 +60,17 @@ async function checkCsrf(request: Request) {
   return null;
 }
 
+function fillableFields(winner: MergeCustomer, loser: MergeCustomer) {
+  return [
+    ...(!winner.phoneNumber && loser.phoneNumber ? (['phoneNumber'] as const) : []),
+    ...(!winner.address && loser.address ? (['address'] as const) : []),
+    ...(!winner.notes && loser.notes ? (['notes'] as const) : []),
+  ];
+}
+
 /**
- * GET /api/customers/merge?winnerId=&loserId= — previews what a merge
- * would do without changing anything: order count moving, roles the winner
- * gains, contact fields that get filled, and the validation verdict.
+ * GET /api/customers/merge?winnerId=&loserId= — previews a duplicate merge:
+ * orders moving and empty contact fields that get filled from the loser.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -84,43 +84,29 @@ export async function GET(request: NextRequest) {
       Object.fromEntries(request.nextUrl.searchParams)
     );
     if (winnerId === loserId) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Cannot merge a person into themselves', {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Cannot merge a customer into themselves', {
         status: 400,
       });
     }
 
-    const [winner, loser] = await Promise.all([loadLivePerson(winnerId), loadLivePerson(loserId)]);
-    if (!winner || !loser) {
-      return apiError(ERROR_CODES.NOT_FOUND, 'Person not found', { status: 404 });
-    }
-    if (loser.passwordHash) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Only record-only people can be merged away', {
-        status: 400,
-      });
-    }
-
-    const [winnerRoles, loserRoles, orderRows] = await Promise.all([
-      roleIdsOf(winnerId),
-      roleIdsOf(loserId),
-      db.select({ value: count() }).from(orders).where(eq(orders.userId, loserId)),
+    const [winner, loser] = await Promise.all([
+      loadLiveCustomer(winnerId),
+      loadLiveCustomer(loserId),
     ]);
-    const grantingIds = loserRoles.filter((roleId) => !winnerRoles.includes(roleId));
-    const grantingNames =
-      grantingIds.length > 0
-        ? (
-            await db.select({ name: roles.name }).from(roles).where(inArray(roles.id, grantingIds))
-          ).map((row) => row.name)
-        : [];
+    if (!winner || !loser) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
+    }
+
+    const orderRows = await db
+      .select({ value: count() })
+      .from(orders)
+      .where(eq(orders.customerId, loserId));
 
     return apiSuccess({
       winner: { id: winner.id, name: winner.name },
       loser: { id: loser.id, name: loser.name },
-      ordersMoving: orderRows[0]?.value ?? 0,
-      rolesGranting: grantingNames,
-      fieldsFilling: [
-        ...(!winner.email && loser.email ? (['email'] as const) : []),
-        ...(!winner.phoneNumber && loser.phoneNumber ? (['phoneNumber'] as const) : []),
-      ],
+      ordersMoving: Number(orderRows[0]?.value ?? 0),
+      fieldsFilling: fillableFields(winner, loser),
     });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -132,11 +118,9 @@ export async function GET(request: NextRequest) {
 }
 
 /**
- * POST /api/customers/merge — merges a duplicate (loser) into the surviving
- * identity (winner) in one atomic batch: orders repointed, roles unioned,
- * empty contact fields filled, loser soft-deleted. Loser must be record-only and
- * alive; duplicating credentials across identities is never allowed.
- * ADMIN only.
+ * POST /api/customers/merge — merges a duplicate customer (loser) into the
+ * surviving contact (winner): orders repointed, empty contact fields filled,
+ * loser soft-deleted. ADMIN only.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -149,61 +133,56 @@ export async function POST(request: NextRequest) {
     const csrfFailed = await checkCsrf(request);
     if (csrfFailed) return csrfFailed;
 
-    const { winnerId, loserId } = mergeBodySchema.parse(await request.json());
-
-    const [winner, loser] = await Promise.all([loadLivePerson(winnerId), loadLivePerson(loserId)]);
-    if (!winner || !loser) {
-      return apiError(ERROR_CODES.NOT_FOUND, 'Person not found', { status: 404 });
+    const body = await parseJsonBody(request);
+    if (body === null) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
-    if (loser.passwordHash) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Only record-only people can be merged away', {
-        status: 400,
-      });
-    }
+    const { winnerId, loserId } = mergeBodySchema.parse(body);
 
-    const [winnerRoles, loserRoles, orderRows] = await Promise.all([
-      roleIdsOf(winnerId),
-      roleIdsOf(loserId),
-      db.select({ value: count() }).from(orders).where(eq(orders.userId, loserId)),
+    const [winner, loser] = await Promise.all([
+      loadLiveCustomer(winnerId),
+      loadLiveCustomer(loserId),
     ]);
-    const rolesGranting = loserRoles.filter((roleId) => !winnerRoles.includes(roleId));
-    const fieldsFilling = [
-      ...(!winner.email && loser.email ? (['email'] as const) : []),
-      ...(!winner.phoneNumber && loser.phoneNumber ? (['phoneNumber'] as const) : []),
-    ];
-    const fillPatch: { email?: string | null; phoneNumber?: string | null } = {};
-    if (fieldsFilling.includes('email')) fillPatch.email = loser.email;
+    if (!winner || !loser) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
+    }
+
+    const orderRows = await db
+      .select({ value: count() })
+      .from(orders)
+      .where(eq(orders.customerId, loserId));
+
+    const fieldsFilling = fillableFields(winner, loser);
+    const fillPatch: {
+      phoneNumber?: string | null;
+      address?: string | null;
+      notes?: string | null;
+    } = {};
     if (fieldsFilling.includes('phoneNumber')) fillPatch.phoneNumber = loser.phoneNumber;
+    if (fieldsFilling.includes('address')) fillPatch.address = loser.address;
+    if (fieldsFilling.includes('notes')) fillPatch.notes = loser.notes;
 
     await db.batch([
-      db.update(orders).set({ userId: winnerId }).where(eq(orders.userId, loserId)),
-      // No unique arbiter games: the UNIQUE(user_id, role_id) constraint
-      // makes a repeated merge a harmless no-op instead of duplicating rows.
-      ...(rolesGranting.length > 0
-        ? [
-            db
-              .insert(userRoles)
-              .values(rolesGranting.map((roleId) => ({ userId: winnerId, roleId })))
-              .onConflictDoNothing(),
-          ]
-        : []),
+      db.update(orders).set({ customerId: winnerId }).where(eq(orders.customerId, loserId)),
       ...(fieldsFilling.length > 0
         ? [
             db
-              .update(users)
+              .update(customers)
               .set({ ...fillPatch, updatedAt: new Date() })
-              .where(eq(users.id, winnerId)),
+              .where(eq(customers.id, winnerId)),
           ]
         : []),
-      db.update(users).set({ deletedAt: new Date() }).where(eq(users.id, loserId)),
+      db
+        .update(customers)
+        .set({ deletedAt: new Date(), updatedAt: new Date() })
+        .where(eq(customers.id, loserId)),
     ]);
 
     return apiSuccess({
       merged: {
         winnerId,
         loserId,
-        ordersMoved: orderRows[0]?.value ?? 0,
-        rolesGranted: rolesGranting,
+        ordersMoved: Number(orderRows[0]?.value ?? 0),
         fieldsFilled: fieldsFilling,
       },
     });
@@ -211,7 +190,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('customers', 'Person merge failed', { cause: errorMessage(error) });
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge people', { status: 500 });
+    logError('customers', 'Customer merge failed', { cause: errorMessage(error) });
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge customers', { status: 500 });
   }
 }

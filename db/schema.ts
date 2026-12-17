@@ -55,28 +55,22 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull(),
     email: text('email').unique(),
-    // Nullable: record-only customers (directory entries created by staff)
-    // have no credentials and cannot sign in.
+    // Nullable: staff added through the Staff page receive a setup link and
+    // cannot sign in until they set a password.
     passwordHash: text('password_hash'),
-    phoneNumber: text('phone_number'),
     lastLoginAt: timestamp('last_login_at'),
+    // Deactivated staff keep their row so historical orders and audit trails
+    // stay intact; reactivation clears this timestamp.
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
-  (table) => [
-    index('email_idx').on(table.email),
-    uniqueIndex('phone_number_unique_idx')
-      .on(table.phoneNumber)
-      .where(sql`${table.phoneNumber} is not null`),
-  ]
+  (table) => [index('email_idx').on(table.email)]
 );
 
 export const usersRelations = relations(users, ({ many }) => ({
-  orders: many(orders, { relationName: 'orderCustomer' }),
   ordersTaken: many(orders, { relationName: 'orderTakenBy' }),
   userRoles: many(userRoles),
-  addresses: many(addresses),
 }));
 
 export const roles = pgTable('roles', {
@@ -113,26 +107,30 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
   }),
 }));
 
-export const addresses = pgTable(
-  'addresses',
+export const customers = pgTable(
+  'customers',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    address: text('address').notNull(),
+    name: text('name').notNull(),
+    // Normalized digits-only phone; optional on the contact, required for
+    // phone/text and delivery orders. Unique among live customers.
+    phoneNumber: text('phone_number'),
+    address: text('address'),
     notes: text('notes'),
+    deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
-  (table) => [index('addresses_user_id_idx').on(table.userId)]
+  (table) => [
+    uniqueIndex('customers_phone_number_unique_idx')
+      .on(table.phoneNumber)
+      .where(sql`${table.phoneNumber} is not null and ${table.deletedAt} is null`),
+    index('customers_name_idx').on(table.name),
+  ]
 );
 
-export const addressesRelations = relations(addresses, ({ one }) => ({
-  user: one(users, {
-    fields: [addresses.userId],
-    references: [users.id],
-  }),
+export const customersRelations = relations(customers, ({ many }) => ({
+  orders: many(orders),
 }));
 
 export const productIngredients = pgTable(
@@ -169,7 +167,6 @@ export const products = pgTable('products', {
   name: text('name').notNull(),
   description: text('description'),
   price: numeric('price', { precision: 10, scale: 2 }).notNull(),
-  imageUrl: text('image_url'),
   available: boolean('available').notNull().default(true),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -210,9 +207,9 @@ export const orders = pgTable(
   'orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id')
+    customerId: uuid('customer_id')
       .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+      .references(() => customers.id, { onDelete: 'cascade' }),
     // Staff account that transcribed the order (server-set from the session).
     takenById: uuid('taken_by_id').references(() => users.id, { onDelete: 'set null' }),
     total: numeric('total', { precision: 10, scale: 2 }).notNull(),
@@ -231,17 +228,16 @@ export const orders = pgTable(
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    index('user_id_idx').on(table.userId),
+    index('customer_id_idx').on(table.customerId),
     index('taken_by_id_idx').on(table.takenById),
     index('created_at_idx').on(table.createdAt),
   ]
 );
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({
-  user: one(users, {
-    fields: [orders.userId],
-    references: [users.id],
-    relationName: 'orderCustomer',
+  customer: one(customers, {
+    fields: [orders.customerId],
+    references: [customers.id],
   }),
   takenBy: one(users, {
     fields: [orders.takenById],

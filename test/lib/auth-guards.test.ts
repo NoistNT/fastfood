@@ -16,7 +16,6 @@ function userWithRoles(...roleNames: string[]): UserWithRoles {
     id: 'u1',
     name: 'Sam',
     email: null,
-    phoneNumber: null,
     lastLoginAt: null,
     deletedAt: null,
     createdAt: new Date(),

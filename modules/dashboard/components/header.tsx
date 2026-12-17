@@ -24,7 +24,7 @@ export default function DashboardHeader() {
   const t = useTranslations('Components.sidebar');
   const tHeader = useTranslations('Components.header');
 
-  const sectionKey = ['customers', 'products', 'inventory', 'orders', 'reports'].find(
+  const sectionKey = ['customers', 'staff', 'products', 'inventory', 'orders', 'reports'].find(
     (key) => pathname === `/dashboard/${key}` || pathname.startsWith(`/dashboard/${key}/`)
   );
   const backTarget = BACK_TARGETS.find(({ pattern }) => pattern.test(pathname)) ?? null;

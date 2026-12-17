@@ -20,13 +20,15 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { normalizePhoneNumber } from '@/lib/phone';
 import { toastNotifications } from '@/lib/toast-notifications';
 
-interface PickerPerson {
+interface CustomerRecord {
   id: string;
   name: string;
   phoneNumber: string | null;
-  hasCredentials: boolean;
+  address: string | null;
+  notes: string | null;
 }
 
 interface ProductOption {
@@ -35,7 +37,7 @@ interface ProductOption {
   price: string;
 }
 
-type CustomerMode = 'existing' | 'new';
+type CustomerMode = 'search' | 'create';
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -46,14 +48,14 @@ export default function OrderIntakeForm() {
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
 
-  const [customerMode, setCustomerMode] = useState<CustomerMode>('existing');
+  const [customerMode, setCustomerMode] = useState<CustomerMode>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchState, setSearchState] = useState<{
     query: string;
-    people: PickerPerson[];
+    customers: CustomerRecord[];
   } | null>(null);
   const [isSearching, setIsSearching] = useState(false);
-  const [selectedPerson, setSelectedPerson] = useState<PickerPerson | null>(null);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
 
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [productsError, setProductsError] = useState(false);
@@ -62,8 +64,10 @@ export default function OrderIntakeForm() {
     () =>
       z
         .object({
-          personName: z.string().trim().min(1, t('customerRequired')).max(120),
+          personName: z.string().trim().max(120).optional(),
           personPhone: z.string().trim().max(40).optional(),
+          personAddress: z.string().trim().max(500).optional(),
+          personNotes: z.string().trim().max(500).optional(),
           items: z
             .array(
               z.object({
@@ -80,6 +84,38 @@ export default function OrderIntakeForm() {
           notes: z.string().trim().max(500).optional(),
         })
         .superRefine((value, ctx) => {
+          const needsPhone =
+            value.source === 'phone' || value.source === 'text' || value.orderType === 'delivery';
+
+          if (!selectedCustomer) {
+            if (customerMode !== 'create') {
+              ctx.addIssue({
+                code: 'custom',
+                path: ['personName'],
+                message: t('customerRequired'),
+              });
+            } else if (!value.personName?.trim()) {
+              ctx.addIssue({
+                code: 'custom',
+                path: ['personName'],
+                message: t('customerRequired'),
+              });
+            }
+            if (needsPhone && normalizePhoneNumber(value.personPhone).length === 0) {
+              ctx.addIssue({
+                code: 'custom',
+                path: ['personPhone'],
+                message: t('phoneRequired'),
+              });
+            }
+          } else if (needsPhone && !selectedCustomer.phoneNumber) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['personPhone'],
+              message: t('phoneRequired'),
+            });
+          }
+
           if (value.orderType === 'delivery' && !value.deliveryAddress?.trim()) {
             ctx.addIssue({
               code: 'custom',
@@ -88,7 +124,7 @@ export default function OrderIntakeForm() {
             });
           }
         }),
-    [t]
+    [customerMode, selectedCustomer, t]
   );
 
   type FormValues = z.infer<typeof intakeSchema>;
@@ -98,6 +134,8 @@ export default function OrderIntakeForm() {
     defaultValues: {
       personName: '',
       personPhone: '',
+      personAddress: '',
+      personNotes: '',
       items: [],
       orderType: 'pickup',
       source: 'phone',
@@ -110,6 +148,7 @@ export default function OrderIntakeForm() {
 
   const items = useWatch({ control: form.control, name: 'items' });
   const orderType = useWatch({ control: form.control, name: 'orderType' });
+  const source = useWatch({ control: form.control, name: 'source' });
 
   const loadProducts = useCallback(() => {
     fetch('/api/products')
@@ -139,9 +178,22 @@ export default function OrderIntakeForm() {
     loadProducts();
   }, [loadProducts]);
 
+  const selectCustomer = useCallback(
+    (customer: CustomerRecord) => {
+      setSelectedCustomer(customer);
+      setCustomerMode('search');
+      setSearchState(null);
+      form.clearErrors(['personName', 'personPhone']);
+      if (form.getValues('orderType') === 'delivery') {
+        form.setValue('deliveryAddress', customer.address ?? '', { shouldValidate: true });
+      }
+    },
+    [form]
+  );
+
   useEffect(() => {
     const query = searchQuery.trim();
-    if (customerMode !== 'existing' || query.length < SEARCH_MIN_LENGTH) {
+    if (customerMode !== 'search' || selectedCustomer || query.length < SEARCH_MIN_LENGTH) {
       return undefined;
     }
     const controller = new AbortController();
@@ -153,8 +205,19 @@ export default function OrderIntakeForm() {
         .then((response) => (response.ok ? response.json() : Promise.reject(new Error('failed'))))
         .then((body) => {
           if (controller.signal.aborted) return;
-          const people = Array.isArray(body?.data?.people) ? body.data.people : [];
-          setSearchState({ query, people });
+          const customers: CustomerRecord[] = Array.isArray(body?.data?.customers)
+            ? body.data.customers
+            : [];
+          const digits = normalizePhoneNumber(query);
+          const exactMatch =
+            digits.length > 0
+              ? customers.find((customer) => customer.phoneNumber === digits)
+              : undefined;
+          if (exactMatch) {
+            selectCustomer(exactMatch);
+            return;
+          }
+          setSearchState({ query, customers });
         })
         .catch((error: unknown) => {
           if ((error as Error)?.name !== 'AbortError') {
@@ -170,21 +233,60 @@ export default function OrderIntakeForm() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [customerMode, searchQuery]);
+  }, [customerMode, searchQuery, selectedCustomer, selectCustomer]);
 
-  const choosePerson = (person: PickerPerson) => {
-    setSelectedPerson(person);
-    form.setValue('personName', person.name, { shouldValidate: true });
-    form.setValue('personPhone', person.phoneNumber ?? '', { shouldValidate: false });
+  const handleQueryChange = (value: string) => {
+    setSearchQuery(value);
+    if (value.trim().length >= SEARCH_MIN_LENGTH) {
+      setIsSearching(true);
+    } else {
+      setIsSearching(false);
+      setSearchState(null);
+    }
   };
 
-  const switchCustomerMode = (mode: CustomerMode) => {
-    setCustomerMode(mode);
-    setSelectedPerson(null);
-    setSearchQuery('');
-    setSearchState(null);
+  const clearNewCustomerFields = () => {
     form.setValue('personName', '');
     form.setValue('personPhone', '');
+    form.setValue('personAddress', '');
+    form.setValue('personNotes', '');
+  };
+
+  const changeCustomer = () => {
+    setSelectedCustomer(null);
+    setCustomerMode('search');
+    setSearchQuery('');
+    setSearchState(null);
+    clearNewCustomerFields();
+    form.clearErrors(['personName', 'personPhone']);
+  };
+
+  const startCreateCustomer = () => {
+    setCustomerMode('create');
+    setSelectedCustomer(null);
+    setSearchState(null);
+    setSearchQuery('');
+    form.clearErrors(['personName', 'personPhone']);
+    form.resetField('personName');
+    form.resetField('personPhone');
+    form.resetField('personAddress');
+    form.resetField('personNotes');
+    const trimmed = searchQuery.trim();
+    const digits = normalizePhoneNumber(trimmed);
+    if (trimmed && /[^\d\s()+-]/.test(trimmed)) {
+      form.setValue('personName', trimmed);
+    }
+    if (digits.length >= 4) {
+      form.setValue('personPhone', trimmed);
+    }
+  };
+
+  const backToSearch = () => {
+    setCustomerMode('search');
+    setSelectedCustomer(null);
+    setSearchState(null);
+    clearNewCustomerFields();
+    form.clearErrors(['personName', 'personPhone']);
   };
 
   const addItemRow = () => {
@@ -220,10 +322,28 @@ export default function OrderIntakeForm() {
     }, 0);
   }, [items, products]);
 
+  const optionalText = (value?: string) => {
+    const trimmed = value?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : null;
+  };
+
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
     setIsSaving(true);
     try {
       const csrfToken = await getToken();
+      const customerPayload = selectedCustomer
+        ? { customerId: selectedCustomer.id }
+        : {
+            customer: {
+              name: values.personName?.trim() ?? '',
+              phoneNumber: optionalText(values.personPhone),
+              address: optionalText(values.personAddress),
+              notes: optionalText(values.personNotes),
+            },
+          };
+      if (!selectedCustomer && customerMode !== 'create') {
+        throw new Error(t('customerRequired'));
+      }
       const response = await fetch('/api/dashboard/orders', {
         method: 'POST',
         headers: {
@@ -231,17 +351,14 @@ export default function OrderIntakeForm() {
           ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
         },
         body: JSON.stringify({
-          person: {
-            name: values.personName,
-            phoneNumber: values.personPhone ?? null,
-          },
+          ...customerPayload,
           items: values.items,
           orderType: values.orderType,
           source: values.source,
           paymentMethod: values.paymentMethod,
           paymentStatus: values.paymentStatus,
-          deliveryAddress: orderType === 'delivery' ? values.deliveryAddress : null,
-          notes: values.notes ?? null,
+          deliveryAddress: values.orderType === 'delivery' ? values.deliveryAddress?.trim() : null,
+          notes: optionalText(values.notes),
         }),
       });
 
@@ -262,14 +379,16 @@ export default function OrderIntakeForm() {
   });
 
   const radioLabelClass = 'flex items-center gap-2 text-sm';
-  const searchTooShort = searchQuery.trim().length < SEARCH_MIN_LENGTH;
-  const searchActive = customerMode === 'existing' && !searchTooShort;
+  const trimmedQuery = searchQuery.trim();
+  const searchTooShort = trimmedQuery.length < SEARCH_MIN_LENGTH;
+  const searchActive = customerMode === 'search' && !selectedCustomer && !searchTooShort;
   const showSearching = isSearching && searchActive;
-  const visibleResults = searchActive
-    ? searchState?.query === searchQuery.trim()
-      ? searchState.people
-      : []
-    : [];
+  const visibleResults =
+    searchActive && searchState?.query === trimmedQuery ? searchState.customers : [];
+  const needsPhone = source === 'phone' || source === 'text' || orderType === 'delivery';
+  const selectedPhoneMissing = Boolean(
+    selectedCustomer && needsPhone && !selectedCustomer.phoneNumber
+  );
 
   return (
     <div className="space-y-6">
@@ -282,52 +401,67 @@ export default function OrderIntakeForm() {
           <fieldset className="space-y-3 rounded-md border p-4">
             <legend className="px-1 text-sm font-medium">{t('customer')}</legend>
 
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant={customerMode === 'existing' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => switchCustomerMode('existing')}
-              >
-                {t('customerExisting')}
-              </Button>
-              <Button
-                type="button"
-                variant={customerMode === 'new' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => switchCustomerMode('new')}
-              >
-                {t('customerNew')}
-              </Button>
-            </div>
-
-            {customerMode === 'existing' && !selectedPerson && (
+            {customerMode === 'search' && !selectedCustomer && (
               <div className="space-y-2">
                 <div className="relative">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
+                    onChange={(event) => handleQueryChange(event.target.value)}
                     placeholder={t('searchPlaceholder')}
                     className="pl-8"
                     aria-label={t('searchPlaceholder')}
                   />
                 </div>
                 {showSearching && <p className="text-sm text-muted-foreground">{t('searching')}</p>}
-                {!isSearching && !searchTooShort && visibleResults.length === 0 && (
-                  <p className="text-sm text-muted-foreground">{t('searchEmpty')}</p>
+                {searchActive && !isSearching && visibleResults.length === 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
+                    <p className="text-sm text-muted-foreground">{t('searchEmpty')}</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={startCreateCustomer}
+                    >
+                      {t('createCustomerAction')}
+                    </Button>
+                  </div>
+                )}
+                {!selectedCustomer && (
+                  <FormField
+                    control={form.control}
+                    name="personName"
+                    render={() => (
+                      <FormItem>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
                 {visibleResults.length > 0 && (
                   <ul className="divide-y rounded-md border">
-                    {visibleResults.map((person) => (
-                      <li key={person.id}>
+                    {visibleResults.map((customer) => (
+                      <li key={customer.id}>
                         <button
                           type="button"
-                          onClick={() => choosePerson(person)}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-accent"
+                          onClick={() => selectCustomer(customer)}
+                          className="flex w-full flex-col gap-1 px-3 py-2 text-left text-sm hover:bg-accent"
                         >
-                          <span>{person.name}</span>
-                          <span className="text-muted-foreground">{person.phoneNumber ?? ''}</span>
+                          <span className="flex w-full items-center justify-between gap-2">
+                            <span className="font-medium">{customer.name}</span>
+                            <span className="font-mono text-muted-foreground">
+                              {customer.phoneNumber ?? '—'}
+                            </span>
+                          </span>
+                          {customer.address && (
+                            <span className="text-xs text-muted-foreground">
+                              {customer.address}
+                            </span>
+                          )}
+                          {customer.notes && (
+                            <span className="text-xs italic text-muted-foreground">
+                              “{customer.notes}”
+                            </span>
+                          )}
                         </button>
                       </li>
                     ))}
@@ -336,69 +470,138 @@ export default function OrderIntakeForm() {
               </div>
             )}
 
-            {customerMode === 'existing' && selectedPerson && (
-              <div className="flex items-center justify-between rounded-md border p-3 text-sm">
-                <span>
-                  <span className="text-muted-foreground">{t('selectedLabel')}: </span>
-                  {selectedPerson.name}
-                  {selectedPerson.phoneNumber ? ` · ${selectedPerson.phoneNumber}` : ''}
-                </span>
+            {customerMode === 'create' && !selectedCustomer && (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="personName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="intake-name">{t('name')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            id="intake-name"
+                            placeholder={t('namePlaceholder')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="personPhone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="intake-phone">{t('phone')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            id="intake-phone"
+                            type="tel"
+                            placeholder={t('phonePlaceholder')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="personAddress"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="intake-customer-address">
+                          {t('customerAddress')}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            id="intake-customer-address"
+                            placeholder={t('addressPlaceholder')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="personNotes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="intake-customer-notes">{t('customerNotes')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            id="intake-customer-notes"
+                            placeholder={t('notesPlaceholder')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => switchCustomerMode('existing')}
+                  onClick={backToSearch}
                 >
-                  {t('change')}
+                  {t('backToSearch')}
                 </Button>
               </div>
             )}
 
-            {customerMode === 'new' && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="personName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel htmlFor="intake-name">{t('name')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          id="intake-name"
-                          placeholder={t('namePlaceholder')}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="personPhone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel htmlFor="intake-phone">{t('phone')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          id="intake-phone"
-                          placeholder={t('phonePlaceholder')}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            {selectedCustomer && (
+              <div className="space-y-2 rounded-md border p-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p>
+                      <span className="text-muted-foreground">{t('selectedLabel')}: </span>
+                      <span className="font-medium">{selectedCustomer.name}</span>
+                    </p>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {selectedCustomer.phoneNumber ?? t('noPhone')}
+                    </p>
+                    {selectedCustomer.address && (
+                      <p className="text-xs text-muted-foreground">{selectedCustomer.address}</p>
+                    )}
+                    {selectedCustomer.notes && (
+                      <p className="text-xs italic text-muted-foreground">
+                        “{selectedCustomer.notes}”
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={changeCustomer}
+                  >
+                    {t('change')}
+                  </Button>
+                </div>
+                {selectedPhoneMissing && (
+                  <p
+                    role="alert"
+                    className="text-xs text-destructive"
+                  >
+                    {t('phoneRequired')}
+                  </p>
+                )}
               </div>
             )}
 
-            {customerMode === 'existing' && !selectedPerson && (
+            {selectedCustomer && (
               <FormField
                 control={form.control}
-                name="personName"
+                name="personPhone"
                 render={() => (
-                  <FormItem>
+                  <FormItem className="hidden">
                     <FormMessage />
                   </FormItem>
                 )}
@@ -509,25 +712,25 @@ export default function OrderIntakeForm() {
                 <FormItem>
                   <FormControl>
                     <div className="flex flex-wrap gap-4">
-                      {(['phone', 'text', 'walk_in', 'other'] as const).map((source) => (
+                      {(['phone', 'text', 'walk_in', 'other'] as const).map((sourceOption) => (
                         <label
-                          key={source}
+                          key={sourceOption}
                           className={radioLabelClass}
                         >
                           <input
                             type="radio"
                             name={field.name}
-                            value={source}
-                            checked={field.value === source}
-                            onChange={() => field.onChange(source)}
+                            value={sourceOption}
+                            checked={field.value === sourceOption}
+                            onChange={() => field.onChange(sourceOption)}
                             className="accent-primary"
                           />
                           {t(
-                            source === 'phone'
+                            sourceOption === 'phone'
                               ? 'sourcePhone'
-                              : source === 'text'
+                              : sourceOption === 'text'
                                 ? 'sourceText'
-                                : source === 'walk_in'
+                                : sourceOption === 'walk_in'
                                   ? 'sourceWalkIn'
                                   : 'sourceOther'
                           )}
@@ -568,7 +771,14 @@ export default function OrderIntakeForm() {
                             name={field.name}
                             value="delivery"
                             checked={field.value === 'delivery'}
-                            onChange={() => field.onChange('delivery')}
+                            onChange={() => {
+                              field.onChange('delivery');
+                              if (selectedCustomer) {
+                                form.setValue('deliveryAddress', selectedCustomer.address ?? '', {
+                                  shouldValidate: true,
+                                });
+                              }
+                            }}
                             className="accent-primary"
                           />
                           {t('delivery')}

@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireOperationalRole } from '@/lib/auth/guards';
-import { searchPersons } from '@/modules/users/persons';
+import { searchCustomers } from '@/modules/customers/customers';
 
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2).max(120),
@@ -13,12 +13,8 @@ export const searchQuerySchema = z.object({
 
 /**
  * GET /api/customers/search?q= — operational-role lookup for the intake
- * customer picker. Returns client-safe person records (no credential
- * material), newest matches capped to keep the picker snappy.
- *
- * Deliberately NOT admin-only: staff intake depends on it to transcribe
- * WhatsApp orders. Directory administration (customers pages, role and
- * delete mutations) is fenced to ADMIN above this layer.
+ * customer picker. Returns name/phone/address/notes for display and selection;
+ * notes are not part of the search predicate.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -32,9 +28,9 @@ export async function GET(request: NextRequest) {
     }
 
     const { q } = searchQuerySchema.parse(Object.fromEntries(request.nextUrl.searchParams));
-    const people = await searchPersons(q);
+    const customers = await searchCustomers(q);
 
-    return apiSuccess({ people });
+    return apiSuccess({ customers });
   } catch (error) {
     if (error instanceof ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });

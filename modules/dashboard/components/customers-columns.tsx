@@ -1,33 +1,22 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { USER_ROLES } from '@/types/auth';
 import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { CustomerRow } from '@/modules/customers/types';
 
 import Link from 'next/link';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { CustomerActionsCell } from '@/modules/dashboard/components/customer-actions-cell';
-import { UserRoleBadge } from '@/modules/dashboard/components/user-role-badge';
-import { formatDate } from '@/lib/dates';
 
-type CustomerWithRoles = {
-  id: string;
-  name: string;
-  email: string;
-  phoneNumber: string | null;
-  lastLoginAt: Date | null;
-  createdAt: Date;
-  roles: string[];
-};
+export type { CustomerRow };
 
 export const createColumns = (
   t: (key: string) => string,
-  locale: string,
-  tTable?: (key: string) => string,
-  onEdit?: (user: CustomerWithRoles) => void,
-  onMerge?: (user: CustomerWithRoles) => void
-): ColumnDef<DataTableFeatures, CustomerWithRoles>[] => [
+  tTable: (key: string) => string,
+  onEdit?: (customer: CustomerRow) => void,
+  onMerge?: (customer: CustomerRow) => void
+): ColumnDef<DataTableFeatures, CustomerRow>[] => [
   {
     accessorKey: 'name',
     header: ({ column }) => (
@@ -50,19 +39,6 @@ export const createColumns = (
     },
   },
   {
-    accessorKey: 'email',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={t('customers.table.columns.email')}
-      />
-    ),
-    cell: ({ row }) => {
-      const email: string = row.getValue('email');
-      return <span>{email}</span>;
-    },
-  },
-  {
     accessorKey: 'phoneNumber',
     header: ({ column }) => (
       <DataTableColumnHeader
@@ -72,70 +48,46 @@ export const createColumns = (
     ),
     cell: ({ row }) => {
       const phone: string | null = row.getValue('phoneNumber');
-      return <span>{phone ?? '-'}</span>;
+      return <span className="font-mono">{phone ?? '—'}</span>;
     },
   },
   {
-    accessorKey: 'roles',
+    accessorKey: 'address',
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title={t('customers.table.columns.role')}
+        title={t('customers.table.columns.address')}
       />
     ),
     cell: ({ row }) => {
-      const roles: string[] = row.getValue('roles');
-      return (
-        <div className="flex flex-wrap gap-1">
-          {roles.length > 0 ? (
-            roles.map((role) => (
-              <UserRoleBadge
-                key={role}
-                role={role as typeof USER_ROLES.ADMIN | typeof USER_ROLES.STAFF}
-              />
-            ))
-          ) : (
-            <span className="text-sm text-muted-foreground">{t('customers.table.noRoles')}</span>
-          )}
-        </div>
-      );
+      const address: string | null = row.getValue('address');
+      return <span className="text-sm text-muted-foreground">{address ?? '—'}</span>;
     },
   },
   {
-    accessorKey: 'lastLoginAt',
+    accessorKey: 'notes',
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title={tTable ? tTable('columns.lastLogin') : 'Last Login'}
+        title={t('customers.table.columns.notes')}
       />
     ),
     cell: ({ row }) => {
-      const lastLogin: Date | null = row.getValue('lastLoginAt');
-      return <span>{lastLogin ? formatDate(new Date(lastLogin), { locale }) : 'Never'}</span>;
-    },
-  },
-  {
-    accessorKey: 'createdAt',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={tTable ? tTable('columns.created') : 'Created'}
-      />
-    ),
-    cell: ({ row }) => {
-      const createdAt: Date = row.getValue('createdAt');
-      return <span>{formatDate(new Date(createdAt), { locale })}</span>;
+      const notes: string | null = row.getValue('notes');
+      return <span className="text-sm text-muted-foreground">{notes ?? '—'}</span>;
     },
   },
   {
     id: 'actions',
-    header: t('customers.table.columns.actions'),
+    header: tTable('columns.actions'),
     cell: ({ row }) => (
-      <CustomerActionsCell
-        user={row.original}
-        onEdit={onEdit}
-        onMerge={onMerge}
-      />
+      <div className="flex justify-end">
+        <CustomerActionsCell
+          customer={row.original}
+          onEdit={onEdit}
+          onMerge={onMerge}
+        />
+      </div>
     ),
   },
 ];

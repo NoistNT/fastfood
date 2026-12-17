@@ -81,7 +81,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 ## Architecture
 
 - **`app/`** pages + API routes · **`proxy.ts`** middleware (auth, role-based route protection)
-- **`modules/<feature>/`** domain logic (`auth`, `core`, `dashboard`, `orders`, `products`, `users`)
+- **`modules/<feature>/`** domain logic (`auth`, `core`, `dashboard`, `orders`, `products`, `customers`, `staff`)
 - **`modules/core/ui/`** shadcn/ui primitives — import via deep paths (`@/modules/core/ui/button`)
 - **Absolute imports only**: every TS import uses the root-mapped `@/` alias —
   never relative (`../`, `./`). `@/` is a TS import alias, not a filesystem
@@ -105,6 +105,22 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   `orders.status` is authoritative; status history is the timeline only.
   Every intake records the staff member who took it (`orders.taken_by_id`).
   No public checkout, cart, customer self-registration, or online payment flow
+- Customers are contacts in the separate `customers` table (`name`, normalized
+  digits-only `phone_number` optional but unique among live customers,
+  `address`, `notes`); staff accounts stay in `users` (`name`, `email`,
+  password hash, last login, deactivated via `deleted_at`). `orders.customer_id`
+  points at customers while contact snapshots preserve the order-time details.
+  Phone is required for phone/text and delivery orders; duplicate phones are
+  rejected with the existing customer offered for editing (never silent merge).
+  Inline order creation keeps the order delivery address separate from the
+  customer's saved address
+- Customer UI (`/dashboard/customers` admin): single name/phone search field,
+  three-dot actions (edit, merge, soft delete), notes shown to disambiguate
+  same-name contacts, detail page shows name/phone/address/notes + recent orders
+  only. `/dashboard/staff` (admin) manages staff accounts: add with setup link
+  via the existing reset flow (copyable fallback), change role,
+  deactivate/reactivate; self-demotion, self-deactivation, last-admin removal,
+  and hard deletes are blocked
 - Dashboard home (`/dashboard`) shows today's operational counters, active
   queue, recent orders, and quick actions; admin-only Reports
   (`/dashboard/reports`) owns revenue trend, status breakdown, and a revenue
@@ -134,7 +150,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
 - Order cards show one status badge, a muted meta line for source → type → payment (`Paid · Cash` / `Unpaid · Transfer`), and a fixed footer with the total on the left plus the primary next-step action and `⋯` menu (View details, Cancel order) on the right; terminal cards keep the same footer with the menu only. The details dialog uses the compact chip row: source → type → payment → status
 - Orders cards and details dialog show the taker; cancel lives in the card action menu and both disappear on terminal states
-- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Products, Inventory, Reports (admin). One entry point per destination; no public storefront, profile page, cart, or footer chrome
+- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). One entry point per destination; no public storefront, profile page, cart, or footer chrome
 - Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`
 - Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu
 - Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, non-operational roles to `/forbidden` (which offers Back to orders for operational roles and Sign out for everyone, including no-role accounts)
