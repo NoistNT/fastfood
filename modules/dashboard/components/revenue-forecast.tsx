@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
@@ -29,7 +29,7 @@ export function RevenueForecast() {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <ChartSkeleton />
+          <ForecastContentSkeleton />
         </CardContent>
       </Card>
     );

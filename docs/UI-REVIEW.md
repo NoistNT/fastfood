@@ -18,6 +18,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - The authenticated shell stays mounted across route navigation: never key a
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
+- Loading states are real: each route `loading.tsx` mirrors its page's
+  header/cards/columns using shared route-shaped skeletons in
+  `skeleton-components.tsx`, and `/components-test?fixture=skeletons` keeps
+  them baseline-covered.
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -65,10 +69,13 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders card board (authenticated visual run with
   `E2E_DB_URL`; `dashboard.spec`)
-- Management pages: inventory, products, customers, staff desktop + mobile
-  (`dashboard.spec`, authenticated subset with `E2E_DB_URL`)
-- Missing (tracked follow-ups): order intake/detail dialogs, dialogs/toasts,
-  reports charts, 404/loading/error pages
+- Management pages: inventory, products, customers, staff, reports desktop +
+  mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`)
+- Flows: new-order intake and order-details dialog (`dashboard.spec`)
+- Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
+  mobile (`components.spec`); every route `loading.tsx` mirrors its page
+  header/cards/columns and reuses these skeletons
+- Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp
 

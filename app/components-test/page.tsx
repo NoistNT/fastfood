@@ -15,6 +15,16 @@ import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { Skeleton } from '@/modules/core/ui/skeleton';
+import {
+  CustomersPageSkeleton,
+  DashboardOverviewSkeleton,
+  InventoryPageSkeleton,
+  OrderIntakeSkeleton,
+  OrdersBoardSkeleton,
+  ProductsPageSkeleton,
+  ReportsPageSkeleton,
+  StaffPageSkeleton,
+} from '@/modules/core/ui/skeleton-components';
 import { Switch } from '@/modules/core/ui/switch';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
@@ -27,7 +37,44 @@ import {
   PAYMENT_STATUS,
 } from '@/modules/orders/types';
 
-export default function ComponentsTestPage() {
+interface ComponentsTestPageProps {
+  searchParams: Promise<{ fixture?: string }>;
+}
+
+function SkeletonFixture() {
+  const sections = [
+    { title: 'Dashboard overview', component: <DashboardOverviewSkeleton /> },
+    { title: 'Orders board', component: <OrdersBoardSkeleton /> },
+    { title: 'New order intake', component: <OrderIntakeSkeleton /> },
+    { title: 'Products', component: <ProductsPageSkeleton /> },
+    { title: 'Inventory', component: <InventoryPageSkeleton /> },
+    { title: 'Customers', component: <CustomersPageSkeleton /> },
+    { title: 'Staff', component: <StaffPageSkeleton /> },
+    { title: 'Reports', component: <ReportsPageSkeleton /> },
+  ];
+
+  return (
+    <div className="container mx-auto space-y-12 p-8">
+      <h1 className="text-2xl font-bold">Loading skeletons fixture</h1>
+      {sections.map(({ title, component }) => (
+        <section
+          key={title}
+          className="space-y-4"
+        >
+          <h2 className="text-xl font-semibold">{title}</h2>
+          {component}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export default async function ComponentsTestPage({ searchParams }: ComponentsTestPageProps) {
+  const { fixture } = await searchParams;
+  if (fixture === 'skeletons') {
+    return <SkeletonFixture />;
+  }
+
   return (
     <div className="container mx-auto space-y-10 p-8">
       <h1 className="text-2xl font-bold">Component Visual Test Page</h1>
