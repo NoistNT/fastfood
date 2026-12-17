@@ -15,6 +15,9 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Baselines update in the _same PR_ that changes the pixels (mirrors the
   distill-in-resolving-PR rule). Unrelated baseline churn is reverted, never
   committed.
+- The authenticated shell stays mounted across route navigation: never key a
+  wrapper above `{children}` by pathname or remount the sidebar/header — page
+  switches replace only the content region and preserve shell scroll/state.
 
 ### 2. Responsive — no breakpoint left behind
 
