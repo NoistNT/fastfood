@@ -33,6 +33,9 @@ jobs:
       - name: Lint and Type Check
         run: pnpm lint
 
+      - name: Security Audit
+        run: pnpm audit --audit-level moderate
+
       - name: Run Unit Tests
         run: pnpm test:run
 

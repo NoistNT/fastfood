@@ -22,6 +22,7 @@ Dev runs Turbopack by default (clear `.next` if it misbehaves); production build
 | `pnpm db:push`       | Push Drizzle schema to database           |
 | `pnpm db:studio`     | Drizzle Studio (data browser)             |
 | `pnpm db:generate`   | Generate Drizzle migrations               |
+| `pnpm db:reset`      | Reset + seed dev DB (`.env.development`)  |
 | `pnpm i18n:check`    | Verify en/es locale keys are in sync      |
 | `pnpm format`        | ESLint --fix + Prettier --write           |
 
@@ -56,7 +57,10 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   for release PRs (`dev`→`main`) with short human-written notes; delete
   branches after merge — only `dev` and `main` persist. `dev` integrates;
   pushing to `main` is a production release
-- Scan diffs for credentials; never commit `.env*`, tokens, or real connection strings
+- Stacked PRs: base follow-up PRs on `dev` after the parent merges (or be ready
+  to recreate the PR) — deleting a base feature branch auto-closes child PRs
+- Scan diffs for credentials; never commit `.env*`, tokens, or real connection strings;
+  never print `.env*` values in shells/logs — inspect key names only
 - Deferred review findings become a GitHub issue at deferral time
   (`enhancement`/`bug`); the resolving PR cites `Closes #N`. Never resolve
   a thread by promise alone
@@ -87,6 +91,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   never relative (`../`, `./`). `@/` is a TS import alias, not a filesystem
   path: tool file arguments are repo-absolute paths, never `@/`-prefixed
 - **`db/schema.ts`** single-file Drizzle schema · **`db/drizzle.ts`** Neon client
+- Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
 - **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry)
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
@@ -189,9 +194,9 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 ## Testing & tooling
 
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
-- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes)
+- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` after `pnpm db:reset` and clearing `.next/cache` (dev overlay and `unstable_cache` drift the pixels)
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
-- CI order mirrors gates then E2E: lint → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit, weekly audit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
+- CI order mirrors gates then E2E: lint → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
   correlation IDs (order/ingredient) and curated messages required;
   never log PII, bodies, tokens, or user agents

@@ -48,8 +48,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 ## Procedure
 
 1. Build against the fixture first for primitives; route coverage for flows.
-2. Run the affected visual specs locally; commit intended baseline updates,
-   revert the rest.
+2. Run the affected visual specs locally against a production `next start`
+   (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
+   not serve stale rows) — not `next dev` (dev overlay changes pixels). Commit
+   intended baseline updates, revert the rest.
 3. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body.
 4. CodeRabbit cannot do visual review — never treat its silence on pixels

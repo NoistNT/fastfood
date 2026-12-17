@@ -115,15 +115,15 @@ its own hostname) and are managed in the **Neon dashboard**.
    `openssl rand -base64 32`.
 3. **Local DB schema + seed:** apply the canonical SQL pair against whatever
    `DB_URL` points at — Neon SQL Editor, or `psql -v ON_ERROR_STOP=1 "$DB_URL"
-   -f scripts/sql/dev-reset.sql -f scripts/sql/dev-seed-minimal.sql` when your
+-f scripts/sql/dev-reset.sql -f scripts/sql/dev-seed-minimal.sql` when your
    network allows direct Postgres access.
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`):
-   | Role  | Email                    |
-   | ----- | ------------------------ |
-   | admin | `john.doe@example.com`   |
-   | staff | `bob.brown@example.com`  |
-   Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials.
+   | Role                                                                      | Email                   |
+   | ------------------------------------------------------------------------- | ----------------------- |
+   | admin                                                                     | `john.doe@example.com`  |
+   | staff                                                                     | `bob.brown@example.com` |
+   | Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials. |
 6. **CI:** no action needed — workflows run on push/PR. If `e2e-journey` shows
    skipped, the two CI secrets (§2.3) are missing or the `ci-e2e` Neon branch
    doesn't exist.
@@ -171,7 +171,16 @@ its own hostname) and are managed in the **Neon dashboard**.
   `VERCEL_TOKEN`/org/project secrets.
 - **`scripts/sql/dev-reset.sql` is destructive** — it drops and recreates every
   table. Only run it (plus `dev-seed-minimal.sql`) on the `development`
-  (local/preview) or `ci-e2e` branches.
+  (local/preview) or `ci-e2e` branches. Locally use `pnpm db:reset` (or
+  `pnpm exec tsx scripts/dev-reset.ts` with `DB_URL`).
+- **Local `next start` loads `.env.production`:** production mode reads
+  `.env.production` even when you pass `dotenv -e .env.development`, including
+  any Upstash keys — rate limits then persist across server restarts. For
+  local visual/E2E smoke runs, start with empty Upstash vars
+  (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`).
+- **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
+  `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
+  before regenerating or verifying visual baselines.
 - **`ci-e2e` branch is disposable** — the `e2e-journey` job seeds it on every
   run, so it never accumulates state. If you need a fresh E2E DB, delete and
   recreate the Neon branch.

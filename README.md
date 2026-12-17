@@ -47,24 +47,25 @@ customer directory and cannot sign in.
 
 ## Commands
 
-| Command                 | What it does                                  |
-| ----------------------- | --------------------------------------------- |
-| `pnpm dev`              | Next.js dev server                            |
-| `pnpm build`            | Production build                              |
-| `pnpm start`            | Start production build                        |
-| `pnpm lint`             | ESLint + `tsc --noEmit` (both must pass)      |
-| `pnpm type-check`       | `tsc --noEmit`                                |
-| `pnpm format`           | ESLint --fix + Prettier --write               |
-| `pnpm test`             | Vitest watcher (uses `.env.test` if present)  |
-| `pnpm test:run`         | Vitest, single run                            |
-| `pnpm test:e2e`         | Playwright E2E (server auto-boots via config) |
-| `pnpm test:visual`      | Update Playwright visual snapshots            |
-| `pnpm test:visual:ci`   | Run visual tests without updating             |
-| `pnpm db:push`          | Push Drizzle schema to DB                     |
-| `pnpm db:studio`        | Drizzle Kit Studio                            |
-| `pnpm db:generate`      | Generate Drizzle migrations                   |
-| `pnpm i18n:check`       | Verify en/es locale keys are in sync          |
-| `pnpm test:performance` | Lighthouse CI audit                           |
+| Command                 | What it does                                      |
+| ----------------------- | ------------------------------------------------- |
+| `pnpm dev`              | Next.js dev server                                |
+| `pnpm build`            | Production build                                  |
+| `pnpm start`            | Start production build                            |
+| `pnpm lint`             | ESLint + `tsc --noEmit` (both must pass)          |
+| `pnpm type-check`       | `tsc --noEmit`                                    |
+| `pnpm format`           | ESLint --fix + Prettier --write                   |
+| `pnpm test`             | Vitest watcher (uses `.env.test` if present)      |
+| `pnpm test:run`         | Vitest, single run                                |
+| `pnpm test:e2e`         | Playwright E2E (server auto-boots via config)     |
+| `pnpm test:visual`      | Update Playwright visual snapshots                |
+| `pnpm test:visual:ci`   | Run visual tests without updating                 |
+| `pnpm db:push`          | Push Drizzle schema to DB                         |
+| `pnpm db:studio`        | Drizzle Kit Studio                                |
+| `pnpm db:generate`      | Generate Drizzle migrations                       |
+| `pnpm db:reset`         | Reset + seed local dev DB from `.env.development` |
+| `pnpm i18n:check`       | Verify en/es locale keys are in sync              |
+| `pnpm test:performance` | Lighthouse CI audit                               |
 
 ---
 
@@ -103,6 +104,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 │   ├── auth/ orders/ products/   #   Feature modules (actions + components)
 │   ├── customers/ staff/         #   Customer contacts + staff accounts
 │   ├── dashboard/                #   Console UI + server queries (orders, inventory)
+│   ├── <feature>/queries.ts      #   Server read helpers passed to client islands
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
@@ -114,7 +116,8 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ├── scripts/                      # Ops scripts + sql/ canonical DB reset & seed
 ├── test/ e2e/                    # Vitest by type · Playwright (+ e2e/visual/)
 ├── public/                       # Static assets (icons, manifest)
-├── docs/                         # FORK (template+showcase), ENVIRONMENTS, CODE-REVIEW
+├── docs/                         # FORK, ENVIRONMENTS, CODE-REVIEW, UI-REVIEW
+├── GLOSSARY.md                   # Canonical domain vocabulary
 │
 ├── proxy.ts                      # Middleware: auth + role-based route protection
 ├── drizzle.config.ts             # Drizzle Kit config
@@ -170,8 +173,9 @@ as the Playwright visual-regression fixture.
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
 `pnpm lint` → `pnpm test:run` → `pnpm build` → start server → Playwright
-chromium E2E. A separate `e2e-journey` job runs the database-backed user journey and admin flows
-against the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
+chromium E2E. PR CI also runs `pnpm audit --audit-level moderate`. A separate
+`e2e-journey` job runs the database-backed user journey and admin flows against
+the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` secrets are configured).
 
 ### Workflows
@@ -182,7 +186,7 @@ against the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 | `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`          |
 | `vercel-production.yml` | Quality gates + deploy to production on `main` |
 | `monitoring.yml`        | Health check every 30 min + email alert        |
-| `security.yml`          | `pnpm audit` weekly                            |
+| `security.yml`          | `pnpm audit` on push to `dev`/`main` + weekly  |
 | `visual-regression.yml` | Manual visual regression (`workflow_dispatch`) |
 | `demo-reseed.yml`       | Daily showcase DB reseed + manual dispatch     |
 
