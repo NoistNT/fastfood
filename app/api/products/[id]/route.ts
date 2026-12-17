@@ -9,7 +9,7 @@ import { db } from '@/db/drizzle';
 import { products, productIngredients, ingredients } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
-import { sanitizeText, sanitizeUrl } from '@/lib/sanitize';
+import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 
 const updateProductSchema = z.object({
@@ -21,7 +21,6 @@ const updateProductSchema = z.object({
       message: 'Price must be a valid positive number',
     })
     .optional(),
-  imageUrl: z.string().optional(),
   available: z.boolean().optional(),
   ingredientIds: z.array(z.number().int().positive()).optional(),
 });
@@ -36,7 +35,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         name: products.name,
         description: products.description,
         price: products.price,
-        imageUrl: products.imageUrl,
         available: products.available,
       })
       .from(products)
@@ -109,8 +107,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (parsed.description !== undefined)
       set.description = parsed.description ? sanitizeText(parsed.description) : null;
     if (parsed.price !== undefined) set.price = parsed.price;
-    if (parsed.imageUrl !== undefined)
-      set.imageUrl = parsed.imageUrl ? sanitizeUrl(parsed.imageUrl) : null;
     if (parsed.available !== undefined) set.available = parsed.available;
 
     if (Object.keys(set).length > 0) {

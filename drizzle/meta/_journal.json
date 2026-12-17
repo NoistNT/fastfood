@@ -29,6 +29,13 @@
       "when": 1797445325656,
       "tag": "0003_ops_dashboard_revamp",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797520455837,
+      "tag": "0004_staff_customers_cleanup",
+      "breakpoints": true
     }
   ]
 }

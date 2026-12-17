@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { users, passwordResetTokens } from '@/db/schema';
@@ -36,7 +36,9 @@ export async function POST(req: Request) {
 
     const { email } = requestPasswordResetSchema.parse(sanitizedBody);
 
-    const user = await db.query.users.findFirst({ where: eq(users.email, email) });
+    const user = await db.query.users.findFirst({
+      where: and(eq(users.email, email.toLowerCase()), isNull(users.deletedAt)),
+    });
 
     if (user) {
       const token = crypto.randomBytes(32).toString('hex');

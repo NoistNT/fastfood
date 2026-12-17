@@ -163,17 +163,21 @@
       "intake": {
         "title": "New order",
         "customer": "Customer",
-        "customerExisting": "Existing customer",
-        "customerNew": "New customer",
         "searchPlaceholder": "Search by name or phone…",
         "searching": "Searching…",
-        "searchEmpty": "No matches found",
+        "searchEmpty": "No matching customers",
+        "createCustomerAction": "Create customer",
+        "backToSearch": "Back to search",
         "selectedLabel": "Selected",
+        "noPhone": "No phone number",
         "change": "Change",
         "name": "Name",
         "namePlaceholder": "Jane Doe",
-        "phone": "Phone",
+        "phone": "Phone number",
         "phonePlaceholder": "+54 9 11 555-0100",
+        "phoneRequired": "Phone number is required for phone/text orders and deliveries",
+        "customerAddress": "Address (optional)",
+        "customerNotes": "Notes (optional)",
         "customerRequired": "Choose a customer or enter a name",
         "items": "Items",
         "addItem": "Add item",
@@ -235,73 +239,69 @@
       },
       "customers": {
         "title": "Customers",
+        "newPerson": "New customer",
         "search": {
-          "placeholder": "Search customers..."
+          "placeholder": "Search customers by name or phone..."
         },
+        "actionsMenu": "Actions for {name}",
         "table": {
           "columns": {
             "name": "Name",
-            "email": "Email",
             "phone": "Phone",
-            "role": "Role",
+            "address": "Address",
+            "notes": "Notes",
             "actions": "Actions"
-          },
-          "noRoles": "—"
+          }
         },
-        "confirmDelete": "Are you sure you want to delete this user?",
-        "newPerson": "New person",
+        "delete": {
+          "title": "Delete customer?",
+          "description": "Delete {name} from the customer directory? Existing orders keep their contact snapshot.",
+          "confirm": "Delete",
+          "cancel": "Cancel"
+        },
+        "deleteFailed": "Could not delete the customer.",
         "merge": {
           "action": "Merge",
-          "title": "Merge duplicate",
-          "description": "Merge {name} into the surviving identity. Orders move, roles are granted, empty fields are filled, and the duplicate is retired.",
-          "descriptionNoLoser": "Select the duplicate to merge away first.",
-          "searchPlaceholder": "Search the surviving person…",
+          "title": "Merge duplicate customer",
+          "description": "Merge {name} into the surviving customer. Orders move, empty contact fields are filled, and the duplicate is retired.",
+          "descriptionNoLoser": "Select the duplicate customer to merge away first.",
+          "searchPlaceholder": "Search the surviving customer…",
           "searching": "Searching…",
           "noContact": "No contact details",
-          "hasAccount": "Has account",
           "select": "Select",
           "change": "Change",
           "loadingPreview": "Loading merge preview…",
           "previewFailed": "Could not load the merge preview.",
           "mergeFailed": "Could not merge the duplicate.",
-          "winner": "Surviving identity",
+          "winner": "Surviving customer",
           "loser": "Duplicate to retire",
           "ordersMoving": "Orders moving",
-          "rolesGranting": "Roles granted",
           "fieldsFilling": "Fields filled",
           "none": "None",
-          "confirm": "Merge duplicate",
+          "confirm": "Merge customer",
           "merging": "Merging…",
           "cancel": "Cancel"
         },
         "form": {
-          "titleCreate": "Add person",
-          "titleEdit": "Edit person",
-          "description": "Contact details for the directory. Duplicates converge automatically when they share a phone or email.",
-          "fullName": "Full name",
+          "titleCreate": "Add customer",
+          "titleEdit": "Edit customer",
+          "description": "Contact details for the customer directory. A phone number can belong to only one customer.",
+          "fullName": "Name",
           "fullNamePlaceholder": "Jane Doe",
           "phone": "Phone number",
           "phonePlaceholder": "+54 9 11 555-0100",
-          "email": "Email",
-          "emailOptional": "Email (optional)",
-          "emailPlaceholder": "jane@example.com",
-          "nameRequired": "Full name is required",
-          "emailInvalid": "Enter a valid email address",
-          "save": "Save person",
+          "address": "Address",
+          "addressPlaceholder": "123 Main St, Apt 4B",
+          "notes": "Notes",
+          "notesPlaceholder": "Gate code, preferred pickup time…",
+          "nameRequired": "Name is required",
+          "save": "Save customer",
           "saving": "Saving…",
           "cancel": "Cancel",
-          "saveFailed": "Could not save the person."
+          "saveFailed": "Could not save the customer.",
+          "duplicatePhone": "Phone number already belongs to {name}.",
+          "openExisting": "Open existing customer"
         },
-        "toast": {
-          "promoteSuccess": "User promoted successfully",
-          "demoteSuccess": "User demoted successfully",
-          "deleteSuccess": "User deleted successfully",
-          "updateError": "Failed to update role",
-          "deleteError": "Failed to delete user"
-        },
-        "roleNotFound": "Role not found",
-        "updateFailed": "Failed to update user role",
-        "deleteFailed": "Failed to delete user",
         "roleBadges": {
           "admin": "Admin",
           "staff": "Staff"
@@ -447,7 +447,56 @@
         "customers": "Loading customers",
         "products": "Loading products",
         "inventory": "Loading inventory",
-        "reports": "Loading reports"
+        "reports": "Loading reports",
+        "staff": "Loading staff"
+      },
+      "staff": {
+        "title": "Staff",
+        "description": "Manage staff accounts and access.",
+        "addStaff": "Add staff",
+        "active": "Active",
+        "inactive": "Inactive",
+        "never": "Never",
+        "actionsMenu": "Actions for {name}",
+        "makeAdmin": "Make admin",
+        "makeStaff": "Make staff",
+        "deactivate": "Deactivate",
+        "reactivate": "Reactivate",
+        "sendSetupLink": "Send setup/reset link",
+        "actionFailed": "Could not update the staff account.",
+        "columns": {
+          "name": "Name",
+          "email": "Email",
+          "role": "Role",
+          "active": "Status",
+          "lastLogin": "Last login"
+        },
+        "form": {
+          "title": "Add staff",
+          "description": "Create a staff account and generate a setup link. The account cannot sign in until the password is set.",
+          "name": "Name",
+          "namePlaceholder": "Sam Rivera",
+          "email": "Email",
+          "emailPlaceholder": "sam@example.com",
+          "role": "Role",
+          "roleStaff": "Staff",
+          "roleAdmin": "Admin",
+          "cancel": "Cancel",
+          "save": "Add staff",
+          "saving": "Adding…",
+          "saveFailed": "Could not add the staff account.",
+          "nameRequired": "Name is required",
+          "emailInvalid": "Enter a valid email address"
+        },
+        "setup": {
+          "title": "Setup link",
+          "description": "Share this link with {name} so they can set or reset their password.",
+          "emailSent": "The link was also emailed to the staff member.",
+          "linkLabel": "Setup or reset link",
+          "copy": "Copy link",
+          "copied": "Copied",
+          "close": "Close"
+        }
       }
     },
     "auth": {
@@ -690,18 +739,18 @@
       "home": "FastFood dashboard",
       "navigation": "Dashboard navigation",
       "collapseSidebar": "Collapse sidebar",
-      "expandSidebar": "Expand sidebar"
+      "expandSidebar": "Expand sidebar",
+      "staff": "Staff"
     }
   },
   "CustomerDetail": {
     "description": "Directory record for this customer.",
     "contact": "Contact",
-    "account": "Account",
-    "email": "Email",
     "phone": "Phone",
+    "address": "Address",
+    "notes": "Notes",
     "notProvided": "Not provided",
-    "memberSince": "Member since",
-    "lastLogin": "Last login",
-    "never": "Never"
+    "recentOrders": "Recent orders",
+    "noRecentOrders": "No orders for this customer yet."
   }
 }

@@ -1,89 +1,85 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { DataTable } from '@/modules/core/components/data-table';
-import { createColumns } from '@/modules/dashboard/components/customers-columns';
+import { createColumns, type CustomerRow } from '@/modules/dashboard/components/customers-columns';
 import {
   CustomerFormDialog,
-  type DirectoryPerson,
+  type DirectoryCustomer,
 } from '@/modules/dashboard/components/customer-form-dialog';
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
 import { exportToCSV } from '@/lib/utils';
 
-export type CustomerWithRoles = {
-  id: string;
-  name: string;
-  email: string;
-  phoneNumber: string | null;
-  lastLoginAt: Date | null;
-  createdAt: Date;
-  roles: string[];
-};
-
 interface CustomersDashboardProps {
-  initialCustomers: CustomerWithRoles[];
+  initialCustomers: CustomerRow[];
   initialSearch?: string;
 }
 
 export function CustomersDashboard({ initialCustomers, initialSearch }: CustomersDashboardProps) {
   const t = useTranslations('Features.dashboard');
+  const tCommon = useTranslations('Common');
   const tTable = useTranslations('Common.table');
-  const locale = useLocale();
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingPerson, setEditingPerson] = useState<DirectoryPerson | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<DirectoryCustomer | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
-  const [mergingPerson, setMergingPerson] = useState<DirectoryPerson | null>(null);
+  const [mergingCustomer, setMergingCustomer] = useState<DirectoryCustomer | null>(null);
 
   const handleExportCSV = () => {
     exportToCSV(initialCustomers, 'customers.csv');
   };
 
-  const handleNewPerson = () => {
-    setEditingPerson(null);
+  const handleNewCustomer = () => {
+    setEditingCustomer(null);
     setDialogOpen(true);
   };
 
-  const handleEditPerson = (user: CustomerWithRoles) => {
-    setEditingPerson({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
+  const handleEditCustomer = (customer: CustomerRow) => {
+    setEditingCustomer({
+      id: customer.id,
+      name: customer.name,
+      phoneNumber: customer.phoneNumber,
+      address: customer.address,
+      notes: customer.notes,
     });
     setDialogOpen(true);
   };
 
-  const handleMergePerson = (user: CustomerWithRoles) => {
-    setMergingPerson({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      phoneNumber: user.phoneNumber,
+  const handleMergeCustomer = (customer: CustomerRow) => {
+    setMergingCustomer({
+      id: customer.id,
+      name: customer.name,
+      phoneNumber: customer.phoneNumber,
+      address: customer.address,
+      notes: customer.notes,
     });
     setMergeOpen(true);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg md:text-xl font-medium tracking-tighter">{t('customers.title')}</h1>
-        <Button onClick={handleNewPerson}>{t('customers.newPerson')}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('customers.title')}</h1>
+        <Button onClick={handleNewCustomer}>{t('customers.newPerson')}</Button>
       </div>
 
-      <form className="flex items-center space-x-2">
+      <form
+        role="search"
+        className="flex items-center gap-2"
+      >
         <Input
           name="search"
           placeholder={t('customers.search.placeholder')}
+          aria-label={t('customers.search.placeholder')}
           defaultValue={initialSearch ?? ''}
           className="max-w-sm"
         />
-        <Button type="submit">Search</Button>
+        <Button type="submit">{tCommon('ui.search')}</Button>
       </form>
 
       <div
@@ -91,22 +87,26 @@ export function CustomersDashboard({ initialCustomers, initialSearch }: Customer
         suppressHydrationWarning
       >
         <DataTable
-          columns={createColumns(t, locale, tTable, handleEditPerson, handleMergePerson)}
+          columns={createColumns(t, tTable, handleEditCustomer, handleMergeCustomer)}
           data={initialCustomers}
-          searchColumn="name"
           onExportCSV={handleExportCSV}
         />
       </div>
       <CustomerFormDialog
+        key={editingCustomer?.id ?? 'create'}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        person={editingPerson}
+        customer={editingCustomer}
         onSuccess={() => router.refresh()}
+        onOpenExisting={(customer) => {
+          setEditingCustomer(customer);
+          setDialogOpen(true);
+        }}
       />
       <CustomerMergeDialog
         open={mergeOpen}
         onOpenChange={setMergeOpen}
-        loser={mergingPerson}
+        loser={mergingCustomer}
         onSuccess={() => router.refresh()}
       />
     </div>
