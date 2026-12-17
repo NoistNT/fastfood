@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Complete User Journey', () => {
+test.describe('Staff operations journey', () => {
   // Requires a real (seeded) database. Skipped by default in CI; set
   // E2E_DB_URL to run it against a seeded database (e.g. the dedicated CI job).
   test.skip(
@@ -8,186 +8,126 @@ test.describe('Complete User Journey', () => {
     'Requires database connectivity - skipped in CI'
   );
 
-  test('user can register, login, place an order, and log out', async ({ page }) => {
-    const timestamp = Date.now();
-    const testUser = {
-      name: 'Test User',
-      email: `test${timestamp}@example.com`,
-      password: 'TestPassword123!',
-    };
+  test('staff signs in, takes an order, and moves it forward', async ({ page }) => {
+    const customerName = `Walk-in ${Date.now()}`;
+    const suffix = Date.now().toString().slice(-8);
+    const customerPhone = `+54 9 11 ${suffix.slice(0, 4)}-${suffix.slice(4)}`;
 
-    await test.step('Register new user', async () => {
-      await page.goto('/register');
-
-      await page.getByLabel('Full Name').fill(testUser.name);
-      await page.getByLabel('Email').fill(testUser.email);
-      await page.getByLabel('Password', { exact: true }).fill(testUser.password);
-      await page.getByLabel('Confirm Password').fill(testUser.password);
-
-      await page.locator('form').getByRole('button', { name: 'Create Account' }).click();
-
-      // Successful registration redirects to the login page
-      await page.waitForURL('**/login', { timeout: 10000 });
-      await expect(page.locator('form').getByRole('button', { name: 'Sign In' })).toBeVisible();
-    });
-
-    await test.step('Login with registered user', async () => {
-      await page.getByLabel('Email').fill(testUser.email);
-      await page.getByLabel('Password', { exact: true }).fill(testUser.password);
+    await test.step('Sign in as staff', async () => {
+      await page.goto('/login');
+      await page.getByLabel('Email').fill('bob.brown@example.com');
+      await page.getByLabel('Password', { exact: true }).fill('StaffDemo2026');
       await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
-
-      // Customer accounts land on the home page
-      await page.waitForURL('/', { timeout: 10000 });
-      await expect(page.getByRole('button', { name: 'User menu' })).toBeVisible();
+      await page.waitForURL('**/dashboard', { timeout: 10000 });
     });
 
-    await test.step('Add products to the order', async () => {
-      await page.goto('/products');
-      await page.waitForSelector('[data-testid="product-card"]');
+    await test.step('Take a phone order', async () => {
+      await page.goto('/dashboard/orders/new');
+      await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
 
-      const burgerCard = page
-        .locator('[data-testid="product-card"]')
-        .filter({ hasText: 'Classic Burger' });
-      await expect(burgerCard).toBeVisible();
-      await burgerCard.getByTestId('add-to-cart-button').click();
-      await expect(page.getByText('Classic Burger added to order', { exact: true })).toBeVisible();
+      await page.getByRole('textbox', { name: 'Search by name or phone…' }).fill(customerName);
+      await page.getByRole('button', { name: 'Create customer' }).click();
+      await page.getByRole('textbox', { name: 'Name', exact: true }).fill(customerName);
+      await page.getByRole('textbox', { name: 'Phone number', exact: true }).fill(customerPhone);
+      await page.getByRole('button', { name: 'Add item' }).click();
+      await page.getByRole('button', { name: 'Create order' }).click();
 
-      const saladCard = page
-        .locator('[data-testid="product-card"]')
-        .filter({ hasText: 'Caesar Salad' });
-      await expect(saladCard).toBeVisible();
-      await saladCard.getByTestId('add-to-cart-button').click();
-      await expect(page.getByText('Caesar Salad added to order', { exact: true })).toBeVisible();
+      await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+      await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+      const card = page.locator('article').filter({ hasText: customerName });
+      await expect(card.getByRole('heading', { name: customerName })).toBeVisible();
+      await expect(card.getByText('Taken by Bob Brown')).toBeVisible();
+      await expect(card.getByText('Unpaid · Cash')).toBeVisible();
     });
 
-    await test.step('Review the order and adjust quantities', async () => {
-      // Navigate via the header cart link (client-side navigation keeps the cart)
-      await page.getByRole('link', { name: 'View your order' }).click();
-      await page.waitForURL('**/order');
+    await test.step('Open details and advance status', async () => {
+      const card = page.locator('article').filter({ hasText: customerName });
+      await card.getByRole('button', { name: 'Order actions' }).click();
+      await page.getByRole('menuitem', { name: 'View Details' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
 
-      const rows = page.locator('tbody tr');
-      await expect(rows).toHaveCount(2);
-      await expect(rows.filter({ hasText: 'Classic Burger' })).toBeVisible();
-      await expect(rows.filter({ hasText: 'Caesar Salad' })).toBeVisible();
-
-      // Classic Burger ($8.99) + Caesar Salad ($6.99) = $15.98
-      await expect(page.getByText('$15.98')).toBeVisible();
-
-      // Increment the first item: (8.99 * 2) + 6.99 = $24.97
-      await rows.first().getByRole('button', { name: 'Increase quantity' }).click();
-      await expect(page.getByText('$24.97')).toBeVisible();
+      await card.getByRole('button', { name: 'Start preparing' }).click();
+      await expect(card.getByText('Preparing')).toBeVisible();
     });
 
-    await test.step('Submit the order', async () => {
-      // Contact details are required at checkout; fill them explicitly so
-      // the step is deterministic regardless of session-prefill timing.
-      await page.getByLabel('Full name').fill(testUser.name);
-      await page.getByLabel('Phone number').fill('+54 9 11 5555-5555');
-
-      await page.getByRole('button', { name: 'Confirm order' }).click();
-
-      // The order is registered, the cart is cleared, and the success
-      // state offers online payment for the placed order.
-      await expect(page.getByRole('button', { name: /Checkout · \$/ })).toBeVisible({
-        timeout: 20000,
-      });
+    await test.step('Collapse and persist the desktop sidebar', async () => {
+      const sidebar = page.locator('#dashboard-sidebar');
+      await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+      await page.reload();
+      await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+      await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
     });
 
-    await test.step('Log out', async () => {
-      await page.getByRole('button', { name: 'User menu' }).click();
+    await test.step('Log out from the sidebar account menu', async () => {
+      await page.getByRole('button', { name: /Bob Brown/ }).click();
       await page.getByRole('menuitem', { name: 'Logout' }).click();
       await page.waitForURL('**/login', { timeout: 10000 });
-      await expect(page.locator('form').getByRole('button', { name: 'Sign In' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
     });
   });
 
-  test('unauthenticated user cannot access protected routes', async ({ page }) => {
-    for (const path of ['/dashboard', '/profile', '/products']) {
+  test('dashboard shell stays mounted across navigation', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('john.doe@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.waitForSelector('#dashboard-sidebar');
+
+    await page.evaluate(() => {
+      const markedWindow = window as Window & { __shellSidebar?: Element | null };
+      markedWindow.__shellSidebar = document.querySelector('#dashboard-sidebar');
+    });
+
+    for (const [label, path] of [
+      ['Orders', '/dashboard/orders'],
+      ['Customers', '/dashboard/customers'],
+      ['Products', '/dashboard/products'],
+    ] as const) {
+      await page
+        .locator('#dashboard-sidebar')
+        .getByRole('link', { name: label, exact: true })
+        .click();
+      await page.waitForURL(`**${path}`, { timeout: 10000 });
+      await page.waitForSelector('main');
+      const sameSidebar = await page.evaluate(() => {
+        const markedWindow = window as Window & { __shellSidebar?: Element | null };
+        return (
+          markedWindow.__shellSidebar instanceof Element &&
+          markedWindow.__shellSidebar === document.querySelector('#dashboard-sidebar')
+        );
+      });
+      expect(sameSidebar).toBe(true);
+    }
+
+    const shellHasMotion = await page.evaluate(() => {
+      let node = document.querySelector('#dashboard-sidebar')?.parentElement ?? null;
+      while (node && node !== document.body) {
+        const style = getComputedStyle(node);
+        if (style.transform !== 'none' || Number(style.opacity) < 1) return true;
+        node = node.parentElement;
+      }
+      return false;
+    });
+    expect(shellHasMotion).toBe(false);
+  });
+
+  test('unauthenticated user cannot access protected or retired routes', async ({ page }) => {
+    for (const path of ['/dashboard', '/products', '/order', '/register', '/profile']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login/);
     }
-
-    // /order is public by design — guests can browse the cart and buy.
-    await page.goto('/order');
-    await expect(page.getByText("You don't have any products in your order")).toBeVisible();
-  });
-
-  test('error handling for invalid registration', async ({ page }) => {
-    await page.goto('/register');
-
-    await page.getByLabel('Full Name').fill('Test User');
-    await page.getByLabel('Email').fill('test@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('weak');
-    await page.getByLabel('Confirm Password').fill('weak');
-
-    // Button stays disabled while the form is invalid
-    const submitButton = page.locator('form').getByRole('button', { name: 'Create Account' });
-    await expect(submitButton).toBeDisabled();
-
-    // Mismatched passwords surface a validation error
-    await page.getByLabel('Password', { exact: true }).fill('TestPassword123!');
-    await page.getByLabel('Confirm Password').fill('differentpassword');
-    await expect(page.getByText("Passwords don't match")).toBeVisible();
-  });
-
-  test('cart management and quantity modifications', async ({ page }) => {
-    await test.step('Sign in as a seeded customer', async () => {
-      await page.goto('/login');
-      await page.getByLabel('Email').fill('jane.smith@example.com');
-      await page.getByLabel('Password', { exact: true }).fill('StaffDemo2026');
-      await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
-      await page.waitForURL('/', { timeout: 10000 });
-    });
-
-    await test.step('Add a product to the cart', async () => {
-      await page.goto('/products');
-      await page.waitForSelector('[data-testid="product-card"]');
-
-      const firstProduct = page.locator('[data-testid="product-card"]').first();
-      await firstProduct.getByTestId('add-to-cart-button').click();
-      await expect(page.getByText('Classic Burger added to order', { exact: true })).toBeVisible();
-    });
-
-    await test.step('Modify quantities in the order', async () => {
-      await page.getByRole('link', { name: 'View your order' }).click();
-      await page.waitForURL('**/order');
-
-      const row = page.locator('tbody tr').first();
-      await expect(row).toBeVisible();
-
-      // Starts at quantity 1
-      await expect(row.getByText('1', { exact: true })).toBeVisible();
-
-      // Increment to 2
-      await row.getByRole('button', { name: 'Increase quantity' }).click();
-      await expect(row.getByText('2', { exact: true })).toBeVisible();
-
-      // Decrement back to 1
-      await row.getByRole('button', { name: 'Decrease quantity' }).click();
-      await expect(row.getByText('1', { exact: true })).toBeVisible();
-
-      // Remove the item via the confirmation dialog
-      await row.getByRole('button', { name: 'Remove item' }).click();
-      await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-
-      await expect(page.getByText("You don't have any products in your order")).toBeVisible();
-    });
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {
-    await page.goto('/');
-
-    // The first Tab focus lands on a focusable element
-    await page.keyboard.press('Tab');
-    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
-    expect(['A', 'BUTTON', 'INPUT']).toContain(focusedTag);
-
     await page.goto('/login');
     const email = page.getByLabel('Email');
     const password = page.getByLabel('Password', { exact: true });
     const submit = page.locator('form').getByRole('button', { name: 'Sign In' });
 
-    // Form fields are focusable and editable with the keyboard
     await email.focus();
     await expect(email).toBeFocused();
     await email.type(`keyboard${Date.now()}@example.com`);
@@ -196,12 +136,10 @@ test.describe('Complete User Journey', () => {
     await expect(password).toBeFocused();
     await password.type('password123');
 
-    // Tab advances focus away from the field
     await password.press('Tab');
     const nextTag = await page.evaluate(() => document.activeElement?.tagName);
     expect(nextTag).not.toBe('INPUT');
 
-    // The submit button is focusable and Enter submits the form
     await submit.focus();
     await expect(submit).toBeFocused();
     await submit.press('Enter');

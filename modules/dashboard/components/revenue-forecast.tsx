@@ -1,28 +1,32 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
+import { formatMoney } from '@/lib/money';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { useDashboardSummary } from '@/modules/core/hooks/use-api-cache';
+import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
 interface ForecastData {
   currentRevenue: number;
-  projectedRevenue: number;
-  growthRate: number;
-  trend: 'up' | 'down' | 'stable';
+  previousRevenue: number;
+  projectedRevenue: number | null;
+  growthRate: number | null;
+  trend: 'up' | 'down' | 'stable' | null;
 }
 
 export function RevenueForecast() {
-  const { data, isPending, isError } = useDashboardSummary();
-  const summary = (data?.data ?? null) as { totalRevenue?: number } | null;
+  const t = useTranslations('Features.dashboard.reports.forecast');
+  const { data, isPending, isError } = useDashboardCharts('30d');
+  const forecast = (data?.data as { forecast?: ForecastData } | undefined)?.forecast;
 
   if (isPending) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Revenue Forecast</CardTitle>
-          <CardDescription>Projected revenue trends and analysis</CardDescription>
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartSkeleton />
@@ -31,66 +35,94 @@ export function RevenueForecast() {
     );
   }
 
-  if (isError || !summary) return <div>Failed to load revenue forecast</div>;
+  if (isError || !forecast) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
-  const currentRevenue = summary.totalRevenue ?? 0;
-  const growthRate = 0.15; // 15% growth assumption
-  const projectedRevenue = currentRevenue * (1 + growthRate);
-  const trend: 'up' | 'down' | 'stable' =
-    growthRate > 0.1 ? 'up' : growthRate < -0.1 ? 'down' : 'stable';
-  const forecast: ForecastData = { currentRevenue, projectedRevenue, growthRate, trend };
+  const hasBaseline = forecast.growthRate !== null && forecast.projectedRevenue !== null;
+  const growthLabel =
+    forecast.growthRate === null
+      ? '—'
+      : `${forecast.growthRate >= 0 ? '+' : ''}${(forecast.growthRate * 100).toFixed(1)}%`;
+  const trendTone = !hasBaseline
+    ? 'text-muted-foreground'
+    : forecast.trend === 'up'
+      ? 'text-success'
+      : forecast.trend === 'down'
+        ? 'text-destructive'
+        : 'text-muted-foreground';
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Revenue Forecasting</CardTitle>
-        <CardDescription>Projected revenue based on current trends</CardDescription>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">${forecast.currentRevenue.toFixed(2)}</p>
-              <p className="text-xs text-muted-foreground">Current Revenue</p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-1">
+              <p className="font-mono text-2xl font-bold">{formatMoney(forecast.currentRevenue)}</p>
+              <p className="text-xs text-muted-foreground">{t('current')}</p>
             </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold">${forecast.projectedRevenue.toFixed(2)}</p>
-              <p className="text-xs text-muted-foreground">Projected Next Month</p>
-            </div>
-            <div className="space-y-2">
-              <p
-                className={`text-2xl font-bold ${
-                  forecast.trend === 'up'
-                    ? 'text-success'
-                    : forecast.trend === 'down'
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                }`}
-              >
-                {(forecast.growthRate * 100).toFixed(1)}%
+            <div className="space-y-1">
+              <p className="font-mono text-2xl font-bold">
+                {formatMoney(forecast.previousRevenue)}
               </p>
-              <p className="text-xs text-muted-foreground">Growth Rate</p>
+              <p className="text-xs text-muted-foreground">{t('previous')}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="font-mono text-2xl font-bold">
+                {forecast.projectedRevenue === null ? '—' : formatMoney(forecast.projectedRevenue)}
+              </p>
+              <p className="text-xs text-muted-foreground">{t('projected')}</p>
+            </div>
+            <div className="space-y-1">
+              <p className={`font-mono text-2xl font-bold ${trendTone}`}>{growthLabel}</p>
+              <p className="text-xs text-muted-foreground">{t('growthRate')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            Trend:
-            {forecast.trend === 'up' ? (
+          <div className={`flex items-center gap-1.5 text-sm ${trendTone}`}>
+            {t('trend')}:
+            {hasBaseline && forecast.trend === 'up' ? (
               <span className="inline-flex items-center gap-0.5 font-medium text-success">
-                <ArrowUpRight className="h-4 w-4" />
-                Growing
+                <ArrowUpRight
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                {t('growing')}
               </span>
-            ) : forecast.trend === 'down' ? (
+            ) : hasBaseline && forecast.trend === 'down' ? (
               <span className="inline-flex items-center gap-0.5 font-medium text-destructive">
-                <ArrowDownRight className="h-4 w-4" />
-                Declining
+                <ArrowDownRight
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                {t('declining')}
+              </span>
+            ) : hasBaseline ? (
+              <span className="inline-flex items-center gap-0.5 font-medium">
+                <ArrowRight
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                {t('stable')}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-0.5 font-medium">
-                <ArrowRight className="h-4 w-4" />
-                Stable
-              </span>
+              <span className="font-medium">{t('noBaseline')}</span>
             )}
           </div>
+          {!hasBaseline && <p className="text-xs text-muted-foreground">{t('noBaselineHint')}</p>}
         </div>
       </CardContent>
     </Card>

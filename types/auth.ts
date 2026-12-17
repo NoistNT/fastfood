@@ -9,4 +9,6 @@ export enum USER_ROLES {
 export type User = InferSelectModel<typeof users>;
 export type Role = InferSelectModel<typeof roles>;
 
-export type UserWithRoles = User & { roles: Role[] };
+// Client/session projection: credential material never leaves the server.
+export type SafeUser = Omit<User, 'passwordHash'>;
+export type UserWithRoles = SafeUser & { roles: Role[] };

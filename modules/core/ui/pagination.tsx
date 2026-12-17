@@ -1,6 +1,6 @@
 import type { Button } from '@/modules/core/ui/button';
+import type * as React from 'react';
 
-import * as React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';

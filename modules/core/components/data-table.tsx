@@ -7,9 +7,10 @@ import type {
   RowData,
   SortingState,
 } from '@tanstack/react-table';
-import type { DataTableFeatures } from './data-table-features';
+import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { flexRender, useTable } from '@tanstack/react-table';
 
 import {
@@ -28,8 +29,7 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { Button } from '@/modules/core/ui/button';
-
-import { dataTableFeatures } from './data-table-features';
+import { dataTableFeatures } from '@/modules/core/components/data-table-features';
 
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[];
@@ -46,6 +46,7 @@ export function DataTable<TData extends RowData>({
   onExportCSV,
   onExportPDF,
 }: DataTableProps<TData>) {
+  const t = useTranslations('Common.table');
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
@@ -66,11 +67,11 @@ export function DataTable<TData extends RowData>({
 
   return (
     <div>
-      <div className="flex items-center py-4">
+      <div className="flex flex-wrap items-center gap-2 py-4">
         {searchColumn && table.getColumn(searchColumn) && (
           <Input
-            placeholder={`Filter ${searchColumn}...
-`}
+            placeholder={t('filterPlaceholder', { column: searchColumn })}
+            aria-label={t('filterPlaceholder', { column: searchColumn })}
             value={(table.getColumn(searchColumn)?.getFilterValue() as string) ?? ''}
             onChange={(event) => table.getColumn(searchColumn)?.setFilterValue(event.target.value)}
             className="max-w-sm"
@@ -83,7 +84,7 @@ export function DataTable<TData extends RowData>({
               size="sm"
               onClick={onExportCSV}
             >
-              Export CSV
+              {t('exportCsv')}
             </Button>
           )}
           {onExportPDF && (
@@ -92,7 +93,7 @@ export function DataTable<TData extends RowData>({
               size="sm"
               onClick={onExportPDF}
             >
-              Export PDF
+              {t('exportPdf')}
             </Button>
           )}
           <DropdownMenu>
@@ -101,7 +102,7 @@ export function DataTable<TData extends RowData>({
                 variant="outline"
                 size="sm"
               >
-                Columns
+                {t('columnsToggle')}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -161,7 +162,7 @@ export function DataTable<TData extends RowData>({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  {t('noResults')}
                 </TableCell>
               </TableRow>
             )}
@@ -175,7 +176,7 @@ export function DataTable<TData extends RowData>({
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
         >
-          Previous
+          {t('previous')}
         </Button>
         <Button
           variant="outline"
@@ -183,7 +184,7 @@ export function DataTable<TData extends RowData>({
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
         >
-          Next
+          {t('next')}
         </Button>
       </div>
     </div>

@@ -53,13 +53,19 @@ describe('route protection matrix', () => {
     vi.clearAllMocks();
   });
 
-  it('sends unauthenticated visitors to login on protected routes', async () => {
+  it('sends unauthenticated visitors to login on every non-auth route', async () => {
     await expectRedirect('/dashboard', null, '/login');
+    await expectRedirect('/', null, '/login');
+    await expectRedirect('/products', null, '/login');
+    await expectRedirect('/order', null, '/login');
+    await expectRedirect('/register', null, '/login');
+    await expectRedirect('/profile', null, '/login');
   });
 
-  it('lets anyone through public routes without a session', async () => {
-    await expectPassThrough('/', null);
+  it('lets anyone through the sign-in and recovery routes', async () => {
     await expectPassThrough('/login', null);
+    await expectPassThrough('/forgot-password', null);
+    await expectPassThrough('/reset-password', null);
   });
 
   it('fences civilians out of the dashboard', async () => {
@@ -78,12 +84,14 @@ describe('route protection matrix', () => {
     await expectPassThrough('/dashboard/inventory', sessionWith('staff'));
   });
 
-  it('reserves reports and customers for admin', async () => {
+  it('reserves reports, customers, and staff for admin', async () => {
     await expectPassThrough('/dashboard/reports', sessionWith('admin'));
     await expectPassThrough('/dashboard/customers', sessionWith('admin'));
     await expectPassThrough('/dashboard/customers/abc', sessionWith('admin'));
+    await expectPassThrough('/dashboard/staff', sessionWith('admin'));
     await expectRedirect('/dashboard/reports', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/customers', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/customers/abc', sessionWith('staff'), '/forbidden');
+    await expectRedirect('/dashboard/staff', sessionWith('staff'), '/forbidden');
   });
 });

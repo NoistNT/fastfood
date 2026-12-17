@@ -21,14 +21,37 @@ const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
-  phoneNumber: null,
   lastLoginAt: null,
   deletedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
   roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
 };
+
+function mockSummaryQueries({
+  today = [] as unknown[],
+  statuses = [] as unknown[],
+  recent = [] as unknown[],
+} = {}) {
+  mockDb.select
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue(today),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        groupBy: vi.fn().mockResolvedValue(statuses),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        orderBy: vi.fn().mockReturnValue({
+          limit: vi.fn().mockResolvedValue(recent),
+        }),
+      }),
+    } as never);
+}
 
 describe('/api/dashboard/summary', () => {
   beforeEach(() => {
@@ -63,17 +86,6 @@ describe('/api/dashboard/summary', () => {
 
     // Mock authentication
     mockGetSession.mockResolvedValue(mockUser);
-
-    // Mock database operations
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          orderBy: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([]),
-          }),
-        }),
-      }),
-    } as any);
   });
 
   describe('GET /api/dashboard/summary', () => {
@@ -102,34 +114,25 @@ describe('/api/dashboard/summary', () => {
       expect(result.error.code).toBe('FORBIDDEN');
     });
 
-    it('should return dashboard summary successfully', async () => {
-      const mockOrderStats = [{ totalOrders: 45, totalRevenue: '1250.50' }];
-      const mockCustomerStats = [{ totalCustomers: 23 }];
-      const mockProductStats = [{ totalProducts: 12 }];
+    it('should return operational dashboard summary successfully', async () => {
+      const mockTodayStats = [{ ordersToday: 3 }];
+      const mockStatusCounts = [
+        { status: 'pending', count: 2 },
+        { status: 'preparing', count: 1 },
+        { status: 'ready', count: 4 },
+        { status: 'completed', count: 10 },
+        { status: 'cancelled', count: 1 },
+      ];
       const mockRecentOrders = [
         { id: 'order-1', total: '25.99', status: 'completed', createdAt: new Date() },
         { id: 'order-2', total: '15.50', status: 'pending', createdAt: new Date() },
       ];
 
-      mockDb.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue(mockOrderStats),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(mockCustomerStats),
-          }),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue(mockProductStats),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue(mockRecentOrders),
-            }),
-          }),
-        } as any);
+      mockSummaryQueries({
+        today: mockTodayStats,
+        statuses: mockStatusCounts,
+        recent: mockRecentOrders,
+      });
 
       const response = await getSummary();
       const result = await response.json();
@@ -137,10 +140,10 @@ describe('/api/dashboard/summary', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data).toEqual({
-        totalRevenue: 1250.5,
-        totalOrders: 45,
-        totalCustomers: 23,
-        totalProducts: 12,
+        ordersToday: 3,
+        pending: 2,
+        preparing: 1,
+        ready: 4,
         recentOrders: [
           {
             id: 'order-1',
@@ -159,25 +162,7 @@ describe('/api/dashboard/summary', () => {
     });
 
     it('should handle empty results gracefully', async () => {
-      mockDb.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue([]),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue([]),
-          }),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue([]),
-        } as any)
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        } as any);
+      mockSummaryQueries();
 
       const response = await getSummary();
       const result = await response.json();
@@ -185,10 +170,10 @@ describe('/api/dashboard/summary', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data).toEqual({
-        totalRevenue: 0,
-        totalOrders: 0,
-        totalCustomers: 0,
-        totalProducts: 0,
+        ordersToday: 0,
+        pending: 0,
+        preparing: 0,
+        ready: 0,
         recentOrders: [],
       });
     });

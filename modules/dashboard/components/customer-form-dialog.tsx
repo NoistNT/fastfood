@@ -1,5 +1,8 @@
 'use client';
 
+import type { DirectoryCustomer } from '@/modules/customers/types';
+
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -28,62 +31,69 @@ import {
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toastNotifications } from '@/lib/toast-notifications';
 
-export interface DirectoryPerson {
-  id: string;
-  name: string;
-  email: string | null;
-  phoneNumber: string | null;
+export type { DirectoryCustomer };
+
+interface DuplicatePhoneState {
+  customer: DirectoryCustomer;
 }
 
 interface CustomerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  person?: DirectoryPerson | null;
+  customer?: DirectoryCustomer | null;
   onSuccess: () => void;
+  onOpenExisting?: (customer: DirectoryCustomer) => void;
 }
 
 export function CustomerFormDialog({
   open,
   onOpenChange,
-  person,
+  customer,
   onSuccess,
+  onOpenExisting,
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
+  const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
   const formSchema = z.object({
     name: z.string().trim().min(1, t('nameRequired')).max(120),
     phoneNumber: z.string().trim().max(40).optional(),
-    email: z
-      .string()
-      .trim()
-      .refine((value) => value === '' || /.+@.+\..+/.test(value), t('emailInvalid'))
-      .optional(),
+    address: z.string().trim().max(500).optional(),
+    notes: z.string().trim().max(500).optional(),
   });
 
   type FormValues = z.infer<typeof formSchema>;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { name: '', phoneNumber: '', email: '' },
+    defaultValues: { name: '', phoneNumber: '', address: '', notes: '' },
   });
 
   useEffect(() => {
     if (open) {
       form.reset({
-        name: person?.name ?? '',
-        phoneNumber: person?.phoneNumber ?? '',
-        email: person?.email ?? '',
+        name: customer?.name ?? '',
+        phoneNumber: customer?.phoneNumber ?? '',
+        address: customer?.address ?? '',
+        notes: customer?.notes ?? '',
       });
     }
-  }, [open, person, form]);
+  }, [open, customer, form]);
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next && isSaving) return;
+    if (next) setDuplicate(null);
+    onOpenChange(next);
+  };
 
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
     setIsSaving(true);
+    setDuplicate(null);
     try {
       const csrfToken = await getToken();
-      const url = person ? `/api/customers/${person.id}/edit` : '/api/customers';
+      const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -93,16 +103,22 @@ export function CustomerFormDialog({
         body: JSON.stringify({
           name: values.name,
           phoneNumber: values.phoneNumber,
-          email: values.email,
+          address: values.address,
+          notes: values.notes,
         }),
       });
 
       if (!response.ok) {
         const error = await response.json();
+        const existing = error.error?.details?.customer as DirectoryCustomer | undefined;
+        if (existing) {
+          setDuplicate({ customer: existing });
+          return;
+        }
         throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      if (person) {
+      if (customer) {
         toastNotifications.success.customerUpdated();
       } else {
         toastNotifications.success.customerCreated();
@@ -122,17 +138,11 @@ export function CustomerFormDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        // A pending submission owns this session: ignore dismissals until
-        // it settles, otherwise a late resolve would close a reopened form
-        // and discard its input.
-        if (!next && isSaving) return;
-        onOpenChange(next);
-      }}
+      onOpenChange={handleOpenChange}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{person ? t('titleEdit') : t('titleCreate')}</DialogTitle>
+          <DialogTitle>{customer ? t('titleEdit') : t('titleCreate')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -145,11 +155,11 @@ export function CustomerFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="person-name">{t('fullName')}</FormLabel>
+                  <FormLabel htmlFor="customer-name">{t('fullName')}</FormLabel>
                   <FormControl>
                     <Input
-                      id="person-name"
-                      placeholder={t('fullName')}
+                      id="customer-name"
+                      placeholder={t('fullNamePlaceholder')}
                       autoComplete="name"
                       {...field}
                     />
@@ -163,12 +173,12 @@ export function CustomerFormDialog({
               name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="person-phone">{t('phone')}</FormLabel>
+                  <FormLabel htmlFor="customer-phone">{t('phone')}</FormLabel>
                   <FormControl>
                     <Input
-                      id="person-phone"
+                      id="customer-phone"
                       type="tel"
-                      placeholder={t('phone')}
+                      placeholder={t('phonePlaceholder')}
                       autoComplete="tel"
                       {...field}
                     />
@@ -179,16 +189,15 @@ export function CustomerFormDialog({
             />
             <FormField
               control={form.control}
-              name="email"
+              name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="person-email">{t('email')}</FormLabel>
+                  <FormLabel htmlFor="customer-address">{t('address')}</FormLabel>
                   <FormControl>
                     <Input
-                      id="person-email"
-                      type="email"
-                      placeholder={t('emailOptional')}
-                      autoComplete="email"
+                      id="customer-address"
+                      placeholder={t('addressPlaceholder')}
+                      autoComplete="street-address"
                       {...field}
                     />
                   </FormControl>
@@ -196,17 +205,60 @@ export function CustomerFormDialog({
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel htmlFor="customer-notes">{t('notes')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      id="customer-notes"
+                      placeholder={t('notesPlaceholder')}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {duplicate && (
+              <div
+                role="alert"
+                className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
+              >
+                <p className="text-destructive">
+                  {t('duplicatePhone', { name: duplicate.customer.name })}
+                </p>
+                {onOpenExisting ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onOpenExisting(duplicate.customer)}
+                  >
+                    {t('openExisting')}
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Link href={`/dashboard/customers/${duplicate.customer.id}`}>
+                      {t('openExisting')}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            )}
+
             <DialogFooter>
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => {
-                  // Same session guard as the merge dialog: a pending save
-                  // owns this session, so dismissals wait for it to settle
-                  // instead of letting a late resolve close a new form.
-                  if (isSaving) return;
-                  onOpenChange(false);
-                }}
+                onClick={() => handleOpenChange(false)}
               >
                 {t('cancel')}
               </Button>

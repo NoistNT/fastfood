@@ -1,5 +1,9 @@
 // Mock dependencies before imports
 vi.mock('@/lib/auth/session');
+vi.mock('@/lib/csrf', () => ({
+  getCSRFTokenFromRequest: vi.fn().mockResolvedValue('token'),
+  verifyCSRFToken: vi.fn().mockResolvedValue(true),
+}));
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
@@ -22,8 +26,6 @@ const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
-  phoneNumber: null,
   lastLoginAt: null,
   deletedAt: null,
   createdAt: new Date(),

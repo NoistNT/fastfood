@@ -61,8 +61,6 @@ describe('useAuth', () => {
       id: '1',
       email: 'test@example.com',
       name: 'Test User',
-      passwordHash: 'hashed',
-      phoneNumber: null,
       lastLoginAt: null,
       deletedAt: null,
       createdAt: new Date(),
@@ -108,8 +106,6 @@ describe('useAuth', () => {
       id: '1',
       email: 'test@example.com',
       name: 'Test User',
-      passwordHash: 'hashed',
-      phoneNumber: null,
       lastLoginAt: null,
       deletedAt: null,
       createdAt: new Date(),
@@ -140,7 +136,7 @@ describe('useAuth', () => {
     expect(loginResult).toBe(true);
     expect(result.current.user).toEqual(mockUser);
     expect(result.current.isAuthenticated).toBe(true);
-    expect(mockPush).toHaveBeenCalledWith('/');
+    expect(mockPush).toHaveBeenCalledWith('/dashboard');
     expect(mockFetch).toHaveBeenLastCalledWith('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -202,8 +198,6 @@ describe('useAuth', () => {
       id: '1',
       email: 'test@example.com',
       name: 'Test User',
-      passwordHash: 'hashed',
-      phoneNumber: null,
       lastLoginAt: null,
       deletedAt: null,
       createdAt: new Date(),
@@ -244,8 +238,6 @@ describe('useAuth', () => {
       id: '1',
       email: 'test@example.com',
       name: 'Test User',
-      passwordHash: 'hashed',
-      phoneNumber: null,
       lastLoginAt: null,
       deletedAt: null,
       createdAt: new Date(),

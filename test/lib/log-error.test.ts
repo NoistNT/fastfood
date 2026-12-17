@@ -32,9 +32,11 @@ describe('sanitizeLogMeta', () => {
   });
 
   it('keeps correlation IDs and operational context', () => {
-    expect(
-      sanitizeLogMeta({ orderId: 'o1', trackingCode: 'FF-1', ingredientId: 7, cause: 'db down' })
-    ).toEqual({ orderId: 'o1', trackingCode: 'FF-1', ingredientId: 7, cause: 'db down' });
+    expect(sanitizeLogMeta({ orderId: 'o1', ingredientId: 7, cause: 'db down' })).toEqual({
+      orderId: 'o1',
+      ingredientId: 7,
+      cause: 'db down',
+    });
   });
 
   it('handles missing metadata', () => {

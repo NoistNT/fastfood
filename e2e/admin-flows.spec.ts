@@ -1,0 +1,138 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Admin operations flows', () => {
+  // Requires a real (seeded) database, same as the staff journey. Skipped by
+  // default in CI; set E2E_DB_URL to run against a seeded database.
+  test.skip(
+    (!!process.env.CI || !!process.env.PLAYWRIGHT_CI) && !process.env.E2E_DB_URL,
+    'Requires database connectivity - skipped in CI'
+  );
+
+  test('admin manages customer contacts and staff accounts', async ({ page }) => {
+    const suffix = Date.now().toString();
+    const customerName = `E2E Customer ${suffix.slice(-6)}`;
+    const customerAddress = 'Av. Test 123, Buenos Aires';
+    const customerNotes = 'Ring twice, gate is green';
+    const customerDigits = `54911${suffix.slice(-8)}`;
+    const customerPhone = `+54 9 11 ${customerDigits.slice(-8, -4)}-${customerDigits.slice(-4)}`;
+    const staffName = `E2E Staff ${suffix.slice(-6)}`;
+    const staffEmail = `e2e.staff.${suffix}@example.com`;
+
+    await test.step('Sign in as admin', async () => {
+      await page.goto('/login');
+      await page.getByLabel('Email').fill('john.doe@example.com');
+      await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+      await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+      await page.waitForURL('**/dashboard', { timeout: 10000 });
+    });
+
+    await test.step('Create a customer and reject duplicate phone with existing details', async () => {
+      await page.goto('/dashboard/customers');
+      await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'New customer' }).click();
+      let dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name', { exact: true }).fill(customerName);
+      await dialog.getByLabel('Phone number').fill(customerPhone);
+      await dialog.getByLabel('Address').fill(customerAddress);
+      await dialog.getByLabel('Notes').fill(customerNotes);
+      await dialog.getByRole('button', { name: 'Save customer' }).click();
+
+      const row = page.getByRole('row').filter({ hasText: customerName });
+      await expect(row).toBeVisible();
+
+      await page.getByRole('button', { name: 'New customer' }).click();
+      dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name', { exact: true }).fill('Duplicate attempt');
+      await dialog.getByLabel('Phone number').fill(customerPhone);
+      await dialog.getByRole('button', { name: 'Save customer' }).click();
+
+      await expect(dialog.getByRole('alert')).toContainText(
+        `Phone number already belongs to ${customerName}.`
+      );
+      const openExisting = dialog.getByRole('button', { name: 'Open existing customer' });
+      await expect(openExisting).toBeVisible();
+      await openExisting.click();
+      await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(customerName);
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+
+    await test.step('Customer detail shows contact fields and recent orders section', async () => {
+      await page.getByRole('link', { name: customerName, exact: true }).click();
+      await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
+
+      await expect(page.getByRole('heading', { name: customerName })).toBeVisible();
+      await expect(page.getByText(customerDigits)).toBeVisible();
+      await expect(page.getByText(customerAddress)).toBeVisible();
+      await expect(page.getByText(customerNotes)).toBeVisible();
+      await expect(page.getByText('No orders for this customer yet.')).toBeVisible();
+    });
+
+    await test.step('Staff guards block self-demotion and self-deactivation', async () => {
+      await page.goto('/dashboard/staff');
+      await expect(page.getByRole('heading', { name: 'Staff' })).toBeVisible();
+
+      await page.getByRole('button', { name: 'Actions for John Doe' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Make staff' })).toBeDisabled();
+      await expect(page.getByRole('menuitem', { name: 'Deactivate' })).toBeDisabled();
+      await page.keyboard.press('Escape');
+    });
+
+    await test.step('Add staff, inspect setup link, change role, and deactivate/reactivate', async () => {
+      await page.getByRole('button', { name: 'Add staff' }).click();
+      let dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name', { exact: true }).fill(staffName);
+      await dialog.getByLabel('Email', { exact: true }).fill(staffEmail);
+      await dialog.getByLabel('Role').selectOption('staff');
+      await dialog.getByRole('button', { name: 'Add staff' }).click();
+
+      await expect(page.getByRole('heading', { name: 'Setup link' })).toBeVisible();
+      const setupLink = page.getByLabel('Setup or reset link');
+      await expect(setupLink).toHaveValue(/\/reset-password\?token=/);
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
+
+      const row = page.getByRole('row').filter({ hasText: staffEmail });
+      await expect(row).toBeVisible();
+      await expect(row.getByText('Active', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
+      await page.getByRole('menuitem', { name: 'Send setup/reset link' }).click();
+      await expect(page.getByLabel('Setup or reset link')).toHaveValue(/\/reset-password\?token=/);
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
+
+      await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
+      await page.getByRole('menuitem', { name: 'Make admin' }).click();
+      await expect(row.getByText('Admin', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
+      await page.getByRole('menuitem', { name: 'Make staff' }).click();
+      await expect(row.getByText('Staff', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
+      await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+      await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
+      await page.getByRole('menuitem', { name: 'Reactivate' }).click();
+      await expect(row.getByText('Active', { exact: true })).toBeVisible();
+    });
+
+    await test.step('Adjust stock from inventory actions', async () => {
+      await page.goto('/dashboard/inventory');
+      await expect(page.getByRole('heading', { name: 'Inventory Management' })).toBeVisible();
+
+      const row = page.getByRole('row').filter({ hasText: 'Meat' });
+      await expect(row).toBeVisible();
+      await page.getByRole('button', { name: 'Open actions for Meat' }).click();
+      await page.getByRole('menuitem', { name: 'Adjust Stock' }).click();
+
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Quantity').fill('2');
+      await dialog.getByLabel('Reason').fill('E2E delivery');
+      await dialog.getByRole('button', { name: 'Save movement' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(row.getByText('27', { exact: true })).toBeVisible();
+    });
+  });
+});

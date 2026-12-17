@@ -5,7 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -60,8 +64,8 @@
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-sm: calc(var(--radius) - 0.25rem);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -98,7 +102,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+    border-color: hsl(var(--border));
   }
   html,
   body {
@@ -119,85 +123,87 @@
 
 @layer base {
   :root {
-    --background: 42 30% 96%;
-    --foreground: 24 10% 12%;
-    --card: 40 40% 99%;
-    --card-foreground: 24 10% 12%;
-    --popover: 40 40% 99%;
-    --popover-foreground: 24 10% 12%;
-    --primary: 20 12% 12%;
-    --primary-foreground: 40 30% 97%;
-    --secondary: 38 22% 93%;
-    --secondary-foreground: 24 10% 14%;
-    --muted: 38 22% 93%;
-    --muted-foreground: 28 8% 42%;
-    --accent: 36 30% 92%;
-    --accent-foreground: 24 12% 16%;
-    --destructive: 0 74% 44%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 142 72% 38%;
-    --success-foreground: 0 0% 98%;
-    --warning: 27 91% 35%;
-    --warning-foreground: 26 83% 12%;
-    --info: 210 88% 42%;
-    --info-foreground: 0 0% 98%;
-    --border: 35 18% 87%;
-    --input: 35 16% 84%;
-    --ring: 20 12% 12%;
-    --chart-1: 20 62% 55%;
-    --chart-2: 35 70% 55%;
-    --chart-3: 90 25% 42%;
-    --chart-4: 170 30% 40%;
-    --chart-5: 12 50% 48%;
-    --radius: 0.5rem;
-    --sidebar-background: 42 26% 94.5%;
-    --sidebar-foreground: 30 8% 30%;
-    --sidebar-primary: 20 12% 12%;
-    --sidebar-primary-foreground: 40 30% 97%;
-    --sidebar-accent: 36 32% 90%;
-    --sidebar-accent-foreground: 20 40% 28%;
-    --sidebar-border: 35 16% 86%;
-    --sidebar-ring: 19.5 60% 54%;
+    /* Warm paper canvas + white app panel; orange-red functional primary. */
+    --background: 32 22% 94%;
+    --foreground: 24 14% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 24 14% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 24 14% 12%;
+    --primary: 12 82% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 32 18% 92%;
+    --secondary-foreground: 24 12% 15%;
+    --muted: 32 18% 93%;
+    --muted-foreground: 26 9% 44%;
+    --accent: 32 20% 91%;
+    --accent-foreground: 24 14% 15%;
+    --destructive: 0 72% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 145 63% 34%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 92% 38%;
+    --warning-foreground: 32 90% 10%;
+    --info: 212 85% 44%;
+    --info-foreground: 0 0% 100%;
+    --border: 28 16% 80%;
+    --input: 28 16% 72%;
+    --ring: 12 82% 47%;
+    --chart-1: 12 82% 47%;
+    --chart-2: 32 85% 52%;
+    --chart-3: 145 55% 38%;
+    --chart-4: 212 72% 48%;
+    --chart-5: 280 45% 52%;
+    --radius: 0.75rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 26 10% 30%;
+    --sidebar-primary: 12 82% 47%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 32 20% 92%;
+    --sidebar-accent-foreground: 12 60% 32%;
+    --sidebar-border: 28 16% 80%;
+    --sidebar-ring: 12 82% 47%;
   }
   .dark {
-    --background: 22 9% 11%;
-    --foreground: 38 25% 93%;
-    --card: 22 9% 14%;
-    --card-foreground: 38 25% 93%;
+    /* Warm charcoal surfaces with the same orange-red accent, lifted for AA. */
+    --background: 20 10% 8%;
+    --foreground: 34 22% 94%;
+    --card: 22 9% 12%;
+    --card-foreground: 34 22% 94%;
     --popover: 22 9% 14%;
-    --popover-foreground: 38 25% 93%;
-    --primary: 40 20% 94%;
-    --primary-foreground: 24 15% 10%;
-    --secondary: 22 7% 18%;
-    --secondary-foreground: 38 25% 93%;
-    --muted: 22 7% 18%;
-    --muted-foreground: 34 8% 66%;
-    --accent: 22 8% 19%;
-    --accent-foreground: 38 25% 95%;
-    --destructive: 0 78% 58%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 142 65% 46%;
+    --popover-foreground: 34 22% 94%;
+    --primary: 16 88% 62%;
+    --primary-foreground: 20 18% 8%;
+    --secondary: 24 8% 17%;
+    --secondary-foreground: 34 22% 94%;
+    --muted: 24 8% 17%;
+    --muted-foreground: 30 9% 67%;
+    --accent: 24 9% 19%;
+    --accent-foreground: 34 22% 96%;
+    --destructive: 0 78% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 58% 48%;
     --success-foreground: 150 40% 6%;
-    --warning: 36 95% 55%;
+    --warning: 36 92% 58%;
     --warning-foreground: 26 83% 10%;
-    --info: 210 85% 58%;
+    --info: 210 85% 62%;
     --info-foreground: 216 50% 8%;
-    --border: 22 7% 21%;
-    --input: 22 7% 23%;
-    --ring: 40 20% 94%;
-    --chart-1: 22 68% 62%;
-    --chart-2: 36 75% 60%;
-    --chart-3: 88 30% 55%;
-    --chart-4: 172 40% 50%;
-    --chart-5: 10 65% 62%;
-    --sidebar-background: 22 9% 13%;
-    --sidebar-foreground: 38 15% 90%;
-    --sidebar-primary: 40 20% 94%;
-    --sidebar-primary-foreground: 24 15% 10%;
-    --sidebar-accent: 22 10% 19%;
-    --sidebar-accent-foreground: 26 80% 76%;
-    --sidebar-border: 22 7% 20%;
-    --sidebar-ring: 22 68% 62%;
+    --border: 24 8% 21%;
+    --input: 24 8% 24%;
+    --ring: 16 88% 62%;
+    --chart-1: 16 88% 62%;
+    --chart-2: 36 88% 60%;
+    --chart-3: 142 58% 52%;
+    --chart-4: 210 82% 64%;
+    --chart-5: 280 55% 68%;
+    --sidebar-background: 22 9% 10%;
+    --sidebar-foreground: 32 12% 82%;
+    --sidebar-primary: 16 88% 62%;
+    --sidebar-primary-foreground: 20 18% 8%;
+    --sidebar-accent: 24 9% 17%;
+    --sidebar-accent-foreground: 24 88% 78%;
+    --sidebar-border: 24 8% 19%;
+    --sidebar-ring: 16 88% 62%;
   }
 }
 
@@ -346,20 +352,4 @@
   overflow: visible;
   clip: auto;
   white-space: normal;
-}
-
-/* Live region for screen reader announcements */
-.sr-live-region {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
-.sr-live-region[aria-live] {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
 }

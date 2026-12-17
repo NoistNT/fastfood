@@ -1,81 +1,130 @@
 'use server';
 
-import { and, count, eq, gte, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
-import { revalidateTag, unstable_cache as cache } from 'next/cache';
+import { updateTag, unstable_cache as cache } from 'next/cache';
 
 import { db } from '@/db/drizzle';
 import { orders, orderStatusHistory } from '@/db/schema';
+import { businessDayWindow } from '@/lib/dates';
+import { requireOperationalRole } from '@/lib/auth/guards';
 import { canTransition, isValidStatus } from '@/modules/orders/helpers';
-import { ORDER_STATUS, type DashboardOrderView, type OrderStatus } from '@/modules/orders/types';
+import { mapOrder } from '@/modules/orders/mappers';
+import {
+  PAYMENT_STATUS,
+  type DashboardOrderView,
+  type OrderStatus,
+  type PaymentStatus,
+} from '@/modules/orders/types';
 
-export async function findAll(date?: Date): Promise<DashboardOrderView[]> {
-  const t = await getTranslations('Orders.errors');
+const orderWith = {
+  orderItems: {
+    columns: { quantity: true },
+    with: { product: { columns: { id: true, name: true, price: true } } },
+  },
+  statusHistory: {
+    columns: { status: true, createdAt: true, id: true, orderId: true, updatedAt: true },
+  },
+  takenBy: {
+    columns: { id: true, name: true },
+  },
+} as const;
+
+async function assertOperational() {
+  const guard = await requireOperationalRole();
+  if (!guard.ok) {
+    const t = await getTranslations('Features.orders.errors');
+    throw new Error(t('unauthorized'));
+  }
+}
+
+async function queryOrders(options: { where?: SQL; limit?: number; offset?: number }) {
+  return db.query.orders.findMany({
+    where: options.where,
+    with: orderWith,
+    orderBy: desc(orders.createdAt),
+    limit: options.limit,
+    offset: options.offset,
+  });
+}
+
+export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
+  await assertOperational();
+  const t = await getTranslations('Features.orders.errors');
   try {
-    return await cachedFindAll(date);
+    return await cachedFindAll(date, limit);
   } catch (_error) {
     throw new Error(t('noOrders'));
   }
 }
 
 const cachedFindAll = cache(
-  async (date?: Date): Promise<DashboardOrderView[]> => {
-    const where = date
-      ? and(
-          gte(orders.createdAt, new Date(date.setHours(0, 0, 0, 0))),
-          lt(orders.createdAt, new Date(date.setHours(23, 59, 59, 999)))
-        )
+  async (date?: Date, limit?: number): Promise<DashboardOrderView[]> => {
+    // Business-day window as UTC instants (exclusive end); server-local
+    // setHours would bucket late-evening orders into the next day.
+    const dayWindow = date ? businessDayWindow(date) : undefined;
+    const where = dayWindow
+      ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
       : undefined;
 
-    const allOrders = await db.query.orders.findMany({
-      where,
-      with: {
-        orderItems: {
-          columns: { quantity: true },
-          with: { product: { columns: { id: true, name: true, price: true } } },
-        },
-        statusHistory: {
-          columns: { status: true, createdAt: true, id: true, orderId: true, updatedAt: true },
-        },
-      },
-      orderBy: orders.createdAt,
-    });
-
-    return allOrders.map((order) => ({
-      order: { ...order, statusHistory: order.statusHistory },
-      items: order.orderItems.map(({ product: { id, name, price }, quantity }) => ({
-        id,
-        name,
-        quantity,
-        subtotal: (quantity * parseFloat(price)).toString(),
-      })),
-    }));
+    const allOrders = await queryOrders({ where, limit });
+    return allOrders.map(mapOrder);
   },
   ['orders-findAll'],
   { tags: ['orders'] }
 );
 
 export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-  const t = await getTranslations('Orders.errors');
+  await assertOperational();
+  const t = await getTranslations('Features.orders.errors');
+  if (!isValidStatus(newStatus)) throw new Error(t('invalidStatus'));
+
+  let order: Awaited<ReturnType<typeof db.query.orders.findFirst>>;
   try {
-    if (!isValidStatus(newStatus)) throw new Error(t('invalidStatus'));
+    order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  } catch (_error) {
+    throw new Error(t('updateStatusError', { orderId }));
+  }
+  if (!order) throw new Error(t('orderNotFound'));
+  if (!canTransition(order.status, newStatus)) throw new Error(t('invalidTransition'));
 
-    const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
-    if (!order) throw new Error(t('orderNotFound'));
-    if (!canTransition(order.status, newStatus)) throw new Error(t('invalidTransition'));
-
+  try {
     await db.insert(orderStatusHistory).values({ orderId, status: newStatus });
     await db
       .update(orders)
       .set({ status: newStatus, updatedAt: new Date() })
       .where(eq(orders.id, orderId));
-
-    revalidateTag('orders', 'max');
-
-    return { success: true };
   } catch (_error) {
-    throw new Error(t('errors.updateStatusError', { orderId }));
+    throw new Error(t('updateStatusError', { orderId }));
   }
+
+  updateTag('orders');
+
+  return { success: true };
+};
+
+export const updatePaymentStatus = async (orderId: string, paymentStatus: PaymentStatus) => {
+  await assertOperational();
+  const t = await getTranslations('Features.orders.errors');
+  if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
+    throw new Error(t('invalidPaymentStatus'));
+  }
+
+  try {
+    const updated = await db
+      .update(orders)
+      .set({ paymentStatus, updatedAt: new Date() })
+      .where(eq(orders.id, orderId))
+      .returning({ id: orders.id });
+    if (updated.length === 0) throw new Error(t('orderNotFound'));
+  } catch (error) {
+    if (error instanceof Error && error.message === t('orderNotFound')) throw error;
+    throw new Error(t('updatePaymentError', { orderId }));
+  }
+
+  updateTag('orders');
+
+  return { success: true };
 };
 
 export async function findAllWithPages(
@@ -83,7 +132,8 @@ export async function findAllWithPages(
   limit: number = 10,
   offset: number = 0
 ): Promise<{ orders: DashboardOrderView[]; total: number }> {
-  const t = await getTranslations('Orders.errors');
+  await assertOperational();
+  const t = await getTranslations('Features.orders.errors');
   try {
     return await cachedFindAllWithPages(date, limit, offset);
   } catch (_error) {
@@ -93,79 +143,20 @@ export async function findAllWithPages(
 
 const cachedFindAllWithPages = cache(
   async (date?: Date, limit: number = 10, offset: number = 0) => {
-    const where = date
-      ? and(
-          gte(orders.createdAt, new Date(date.setHours(0, 0, 0, 0))),
-          lt(orders.createdAt, new Date(date.setHours(23, 59, 59, 999)))
-        )
+    const dayWindow = date ? businessDayWindow(date) : undefined;
+    const where = dayWindow
+      ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
       : undefined;
 
     const [allOrders, totalCount] = await Promise.all([
-      db.query.orders.findMany({
-        where,
-        limit,
-        offset,
-        with: {
-          orderItems: {
-            columns: { quantity: true },
-            with: { product: { columns: { id: true, name: true, price: true } } },
-          },
-          statusHistory: {
-            columns: { status: true, createdAt: true, id: true, orderId: true, updatedAt: true },
-          },
-          user: {
-            columns: { name: true },
-          },
-        },
-        orderBy: orders.createdAt,
-      }),
+      queryOrders({ where, limit, offset }),
       db.select({ count: count() }).from(orders).where(where),
     ]);
 
-    const ordersMapped = allOrders.map((order) => {
-      // Get the current status from the most recent status history entry
-      const currentStatus =
-        order.statusHistory.length > 0
-          ? order.statusHistory.sort(
-              (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-            )[0].status
-          : ORDER_STATUS.PENDING;
-
-      // Ensure status history includes at least the current status
-      let statusHistory = [...order.statusHistory];
-      if (statusHistory.length === 0) {
-        // If no status history exists, create one with the current status
-        statusHistory = [
-          {
-            status: currentStatus,
-            createdAt: order.createdAt,
-            id: '', // Will be filled by the component
-            orderId: order.id,
-            updatedAt: order.updatedAt,
-          },
-        ];
-      }
-
-      return {
-        order: {
-          ...order,
-          status: currentStatus,
-          statusHistory: statusHistory,
-          userName: order.user?.name || 'Unknown',
-        },
-        items: order.orderItems.map(({ product: { id, name, price }, quantity }) => ({
-          id,
-          name,
-          quantity,
-          subtotal: (quantity * parseFloat(price)).toString(),
-        })),
-      };
-    });
-
-    return { orders: ordersMapped, total: totalCount[0].count };
+    return { orders: allOrders.map(mapOrder), total: totalCount[0].count };
   },
   ['orders-findAllWithPages'],
   { tags: ['orders'] }
 );
 
-export const revalidateOrders = async () => revalidateTag('orders', 'max');
+export const revalidateOrders = async () => updateTag('orders');

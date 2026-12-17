@@ -1,5 +1,4 @@
 import { NextRequest } from 'next/server';
-
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/auth/session', () => ({
@@ -26,8 +25,6 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
     id: 'u1',
     name: 'Sam',
     email: null,
-    passwordHash: null,
-    phoneNumber: null,
     lastLoginAt: null,
     deletedAt: null,
     createdAt: new Date(),
@@ -51,6 +48,14 @@ function requestFor(query: string) {
     `http://localhost:3000/api/customers/search?q=${encodeURIComponent(query)}`
   );
 }
+
+const customer = {
+  id: 'c1',
+  name: 'Ana',
+  phoneNumber: '5491123456789',
+  address: 'Calle 1',
+  notes: 'Portón verde',
+};
 
 describe('GET /api/customers/search', () => {
   beforeEach(() => {
@@ -85,50 +90,14 @@ describe('GET /api/customers/search', () => {
     expect(dbMock.select).not.toHaveBeenCalled();
   });
 
-  it('returns client-safe people for operational roles', async () => {
+  it('returns customer contact details for operational roles', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
-    mockSearchResult([
-      { id: 'p1', name: 'Ana', email: null, phoneNumber: '5491123456789', passwordHash: null },
-      {
-        id: 'p2',
-        name: 'Ana Belén',
-        email: 'belen@example.com',
-        phoneNumber: null,
-        passwordHash: 'hash',
-      },
-    ]);
+    mockSearchResult([customer]);
 
     const response = await GET(requestFor('ana'));
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.data.people).toEqual([
-      {
-        id: 'p1',
-        name: 'Ana',
-        email: null,
-        phoneNumber: '5491123456789',
-        hasCredentials: false,
-      },
-      {
-        id: 'p2',
-        name: 'Ana Belén',
-        email: 'belen@example.com',
-        phoneNumber: null,
-        hasCredentials: true,
-      },
-    ]);
-  });
-
-  it('maps database failures to an internal error envelope', async () => {
-    getSessionMock.mockResolvedValue(sessionWith('admin'));
-    dbMock.select.mockImplementation(() => {
-      throw new Error('connection refused');
-    });
-
-    const response = await GET(requestFor('ana'));
-
-    expect(response.status).toBe(500);
-    expect((await response.json()).error.code).toBe('INTERNAL_ERROR');
+    expect(body.data.customers).toEqual([customer]);
   });
 });

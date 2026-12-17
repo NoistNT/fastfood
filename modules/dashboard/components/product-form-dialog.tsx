@@ -1,14 +1,13 @@
 'use client';
 
-import type { IngredientOption } from '@/modules/core/hooks/use-api-cache';
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
 
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { z } from 'zod';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 
 import {
   Dialog,
@@ -53,6 +52,7 @@ export function ProductFormDialog({
   const tProducts = useTranslations('Features.dashboard.products');
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
+  const [ingredientSearch, setIngredientSearch] = useState('');
 
   const formSchema = z.object({
     name: z.string().min(1, t('nameRequired')),
@@ -61,7 +61,6 @@ export function ProductFormDialog({
       .min(1, t('priceInvalid'))
       .refine((val) => parseFloat(val) > 0, { message: t('priceInvalid') }),
     description: z.string().optional(),
-    imageUrl: z.union([z.literal(''), z.url(t('imageUrlInvalid'))]).optional(),
     available: z.boolean(),
     ingredientIds: z.array(z.number()),
   });
@@ -74,7 +73,6 @@ export function ProductFormDialog({
       name: product?.name ?? '',
       price: product?.price ?? '',
       description: product?.description ?? '',
-      imageUrl: product?.imageUrl ?? '',
       available: product?.available ?? true,
       ingredientIds: product?.ingredientIds ?? [],
     },
@@ -106,7 +104,6 @@ export function ProductFormDialog({
           name: values.name,
           description: values.description,
           price: values.price,
-          imageUrl: values.imageUrl,
           available: values.available,
           ingredientIds: values.ingredientIds,
         }),
@@ -152,7 +149,7 @@ export function ProductFormDialog({
             onSubmit={handleSubmit}
             className="space-y-4"
           >
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="name"
@@ -194,25 +191,6 @@ export function ProductFormDialog({
 
             <FormField
               control={form.control}
-              name="imageUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="product-imageUrl">{t('imageUrl')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      id="product-imageUrl"
-                      type="url"
-                      placeholder={t('imageUrlPlaceholder')}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="description"
               render={({ field }) => (
                 <FormItem>
@@ -250,40 +228,72 @@ export function ProductFormDialog({
             <FormField
               control={form.control}
               name="ingredientIds"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('ingredients')}</FormLabel>
-                  <FormDescription>{t('ingredientsHint')}</FormDescription>
-                  <FormControl>
-                    <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto rounded-md border p-3">
-                      {ingredients.length === 0 ? (
-                        <p className="col-span-2 text-sm text-muted-foreground">
-                          {t('ingredientsEmpty')}
-                        </p>
-                      ) : (
-                        ingredients.map((ingredient) => (
-                          <label
-                            key={ingredient.id}
-                            className="flex items-center space-x-2 text-sm"
-                          >
-                            <Checkbox
-                              checked={field.value.includes(ingredient.id)}
-                              onCheckedChange={(checked) =>
-                                toggleIngredient(ingredient.id, checked === true)
-                              }
-                            />
-                            <span>
-                              {ingredient.name}
-                              <span className="text-muted-foreground"> ({ingredient.unit})</span>
-                            </span>
-                          </label>
-                        ))
-                      )}
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const query = ingredientSearch.trim().toLowerCase();
+                const visibleIngredients = ingredients.filter(
+                  (ingredient) =>
+                    field.value.includes(ingredient.id) ||
+                    !query ||
+                    ingredient.name.toLowerCase().includes(query)
+                );
+
+                return (
+                  <FormItem>
+                    <FormLabel>{t('ingredients')}</FormLabel>
+                    <FormDescription>{t('ingredientsHint')}</FormDescription>
+                    <FormControl>
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Search
+                            className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <Input
+                            value={ingredientSearch}
+                            onChange={(event) => setIngredientSearch(event.target.value)}
+                            placeholder={t('ingredientsSearch')}
+                            aria-label={t('ingredientsSearch')}
+                            className="pl-8"
+                          />
+                        </div>
+                        <div className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
+                          {ingredients.length === 0 ? (
+                            <p className="col-span-full text-sm text-muted-foreground">
+                              {t('ingredientsEmpty')}
+                            </p>
+                          ) : visibleIngredients.length === 0 ? (
+                            <p className="col-span-full text-sm text-muted-foreground">
+                              {t('ingredientsNoMatches')}
+                            </p>
+                          ) : (
+                            visibleIngredients.map((ingredient) => (
+                              <label
+                                key={ingredient.id}
+                                className="flex items-center space-x-2 text-sm"
+                              >
+                                <Checkbox
+                                  checked={field.value.includes(ingredient.id)}
+                                  onCheckedChange={(checked) =>
+                                    toggleIngredient(ingredient.id, checked === true)
+                                  }
+                                />
+                                <span>
+                                  {ingredient.name}
+                                  <span className="text-muted-foreground">
+                                    {' '}
+                                    ({ingredient.unit})
+                                  </span>
+                                </span>
+                              </label>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
 
             <DialogFooter>

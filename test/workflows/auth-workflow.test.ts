@@ -98,7 +98,6 @@ describe('Authentication Workflow Tests', () => {
         name: 'Test',
         email: 'test@test.com',
         passwordHash: 'hashed_password',
-        phoneNumber: null,
         lastLoginAt: null,
         deletedAt: null,
         createdAt: new Date(),
@@ -135,8 +134,8 @@ describe('Authentication Workflow Tests', () => {
       // Test that auth-related data structures are properly defined
       const authEndpoints = [
         {
-          path: '/api/auth/register',
-          requiredFields: ['name', 'email', 'password', 'confirmPassword'],
+          path: '/api/auth/forgot-password',
+          requiredFields: ['email'],
         },
         { path: '/api/auth/login', requiredFields: ['email', 'password'] },
         { path: '/api/auth/session', requiredFields: [] },

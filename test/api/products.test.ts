@@ -38,8 +38,6 @@ const adminUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
-  phoneNumber: null,
   lastLoginAt: null,
   deletedAt: null,
   createdAt: new Date(),
@@ -67,7 +65,6 @@ function baseProductRecord(id = 1) {
     name: 'Test Product',
     description: 'Test description',
     price: '10.99',
-    imageUrl: 'test.jpg',
     available: true,
   };
 }
@@ -232,7 +229,6 @@ describe('/api/products', () => {
           name: 'New Product',
           description: 'Product description',
           price: '15.99',
-          imageUrl: 'product.jpg',
           available: true,
           ingredientIds: [1, 2],
         }),

@@ -1,0 +1,25 @@
+/**
+ * Dev/local reset: drops and recreates the schema from the canonical SQL pair.
+ * Refuses to run without an explicit DB_URL (loaded via `.env.development`).
+ *
+ * DESTRUCTIVE: dev/CI branches only — never run against production.
+ */
+import { neon } from '@neondatabase/serverless';
+
+import { applySqlFiles, logTargetHost } from '@/scripts/sql-apply';
+
+const dbUrl = process.env.DB_URL;
+if (!dbUrl) {
+  throw new Error('DB_URL is not set — refusing to run without an explicit target');
+}
+
+logTargetHost('dev-reset', dbUrl);
+const sql = neon(dbUrl);
+
+await applySqlFiles(sql, ['scripts/sql/dev-reset.sql', 'scripts/sql/dev-seed-minimal.sql']);
+
+const rows = await sql`SELECT
+  (SELECT count(*)::int FROM public.customers) AS customers,
+  (SELECT count(*)::int FROM public.users) AS users,
+  (SELECT count(*)::int FROM public.orders) AS orders`;
+console.log(rows);

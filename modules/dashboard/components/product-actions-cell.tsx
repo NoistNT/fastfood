@@ -68,7 +68,7 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
         <Button
           onClick={() => setConfirmOpen(true)}
           disabled={isDeleting}
-          variant="destructive"
+          variant="destructive-soft"
           size="sm"
         >
           {common('actions.archive')}

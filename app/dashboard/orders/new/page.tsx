@@ -2,18 +2,22 @@ import { getTranslations } from 'next-intl/server';
 
 import { ErrorBoundary } from '@/modules/core/components/error-boundary';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
+import { getProducts } from '@/modules/products/queries';
 
 export default async function NewOrderPage() {
-  const t = await getTranslations('Features.dashboard.orders.intake');
+  const t = await getTranslations('Features.dashboard.intake');
+  const products = (await getProducts())
+    .filter((product) => product.available !== false)
+    .map(({ id, name, price }) => ({ id, name, price }));
 
   return (
     <div className="flex h-full flex-1 flex-col">
-      <div className="mb-4 flex items-center justify-between md:mb-5">
-        <h1 className="text-lg font-medium tracking-tighter md:text-xl">{t('title')}</h1>
+      <div className="mb-5 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       </div>
-      <div className="overflow-hidden rounded-lg border border-border bg-card p-4">
+      <div className="rounded-xl border bg-card p-4 sm:p-6">
         <ErrorBoundary>
-          <OrderIntakeForm />
+          <OrderIntakeForm products={products} />
         </ErrorBoundary>
       </div>
     </div>

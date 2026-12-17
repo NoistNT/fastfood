@@ -5,7 +5,7 @@ import { inArray } from 'drizzle-orm';
 import { db } from '@/db/drizzle';
 import { products } from '@/db/schema';
 
-// Single source of truth for order totals across checkout and staff intake:
+// Single source of truth for order totals across staff intake:
 // amounts derive from catalog prices only, never from client input.
 export async function computeOrderTotal(items: NewOrderRequestItem[]): Promise<string> {
   const productIds = items.map((item) => item.productId);

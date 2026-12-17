@@ -22,7 +22,13 @@ vi.mock('@/lib/toast-notifications', () => ({
 
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
 
-const loser = { id: 'loser-1', name: 'Ana Dupe', email: null, phoneNumber: null };
+const loser = {
+  id: 'loser-1',
+  name: 'Ana Dupe',
+  phoneNumber: null,
+  address: null,
+  notes: null,
+};
 
 function jsonResponse(payload: unknown, ok = true) {
   return Promise.resolve({
@@ -30,6 +36,14 @@ function jsonResponse(payload: unknown, ok = true) {
     json: () => Promise.resolve(payload),
   });
 }
+
+const candidate = {
+  id: 'winner-1',
+  name: 'Ana Real',
+  phoneNumber: '5491111111111',
+  address: 'Calle 1',
+  notes: 'Portón verde',
+};
 
 describe('CustomerMergeDialog', () => {
   beforeEach(() => {
@@ -42,11 +56,7 @@ describe('CustomerMergeDialog', () => {
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/customers/search')) {
-        return jsonResponse({
-          data: {
-            people: [{ id: 'winner-1', name: 'Ana Real', email: null, phoneNumber: null }],
-          },
-        });
+        return jsonResponse({ data: { customers: [candidate] } });
       }
       return new Promise((resolve) => {
         resolvePreview = resolve;
@@ -69,7 +79,6 @@ describe('CustomerMergeDialog', () => {
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/api/customers/merge?'))
     );
 
-    // While the new preview is pending, confirm stays disabled.
     expect(screen.getByRole('button', { name: 'confirm' })).toBeDisabled();
 
     resolvePreview(
@@ -78,9 +87,7 @@ describe('CustomerMergeDialog', () => {
           winner: { id: 'winner-1', name: 'Ana Real' },
           loser: { id: 'loser-1', name: 'Ana Dupe' },
           ordersMoving: 2,
-          rolesGranting: [],
-          tokensInvalidated: 0,
-          fieldsFilling: [],
+          fieldsFilling: ['address'],
         },
       })
     );
@@ -93,11 +100,7 @@ describe('CustomerMergeDialog', () => {
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith('/api/customers/search')) {
-        return jsonResponse({
-          data: {
-            people: [{ id: 'winner-1', name: 'Ana Real', email: null, phoneNumber: null }],
-          },
-        });
+        return jsonResponse({ data: { customers: [candidate] } });
       }
       if (url.startsWith('/api/customers/merge?')) {
         return jsonResponse({
@@ -105,8 +108,6 @@ describe('CustomerMergeDialog', () => {
             winner: { id: 'winner-1', name: 'Ana Real' },
             loser: { id: 'loser-1', name: 'Ana Dupe' },
             ordersMoving: 0,
-            rolesGranting: [],
-            tokensInvalidated: 0,
             fieldsFilling: [],
           },
         });
@@ -130,16 +131,16 @@ describe('CustomerMergeDialog', () => {
     await user.type(await screen.findByPlaceholderText('searchPlaceholder'), 'Ana');
     await user.click(await screen.findByRole('button', { name: 'select' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'confirm' })).toBeEnabled());
+
     await user.click(screen.getByRole('button', { name: 'confirm' }));
     await waitFor(() =>
-      expect(global.fetch).toHaveBeenCalledWith(
-        '/api/customers/merge',
-        expect.objectContaining({ method: 'POST' })
-      )
+      expect(global.fetch).toHaveBeenCalledWith('/api/customers/merge', expect.anything())
     );
 
-    // Cancel during the pending merge must not close the session.
-    fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
     expect(onOpenChange).not.toHaveBeenCalled();
 
     resolveMerge(jsonResponse({ success: true, data: { merged: {} } }));

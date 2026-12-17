@@ -1,7 +1,13 @@
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { z } from 'zod';
+import Link from 'next/link';
+import { getLocale, getTranslations } from 'next-intl/server';
 
-import { getCustomerById } from '../page';
+import { formatDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { isValidStatus } from '@/modules/orders/helpers';
+import { getCustomerById, getRecentCustomerOrders } from '@/modules/customers/queries';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -9,77 +15,76 @@ interface Props {
 
 export default async function CustomerDetailPage({ params }: Props) {
   const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
   const t = await getTranslations('CustomerDetail');
+  const locale = await getLocale();
 
   const customer = await getCustomerById(id);
-
   if (!customer) notFound();
+
+  const recentOrders = await getRecentCustomerOrders(id);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Customer Details</h1>
-          <p className="text-muted-foreground">View and manage customer information</p>
-        </div>
-      </div>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">{customer.name}</h1>
+        <p className="text-sm text-muted-foreground">{t('description')}</p>
+      </header>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-6">
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Basic Information</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                <dd className="text-sm font-medium">{customer.name}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Email</dt>
-                <dd className="text-sm font-medium">{customer.email}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Phone</dt>
-                <dd className="text-sm font-medium">{customer.phoneNumber ?? 'Not provided'}</dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Role</dt>
-                <dd className="text-sm font-medium capitalize">{customer.roles.join(', ')}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Account Information</h2>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Member Since</dt>
-                <dd className="text-sm font-medium">
-                  {new Date(customer.createdAt).toLocaleDateString()}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Last Login</dt>
-                <dd className="text-sm font-medium">
-                  {customer.lastLoginAt ? new Date(customer.lastLoginAt).toLocaleString() : 'Never'}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className="rounded-lg border bg-card p-6">
-            <h2 className="text-xl font-semibold mb-4">Actions</h2>
-            <div className="space-y-3">
-              <button className="w-full text-left px-4 py-2 text-sm bg-muted rounded-md hover:bg-muted/80 transition-colors">
-                {t('editCustomer')}
-              </button>
-              <button className="w-full text-left px-4 py-2 text-sm bg-destructive/10 text-destructive border border-destructive/30 rounded-md hover:bg-destructive/20 transition-colors">
-                {t('deleteCustomer')}
-              </button>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-base font-semibold">{t('contact')}</h2>
+          <dl className="space-y-3">
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('phone')}</dt>
+              <dd className="font-mono text-sm font-medium">
+                {customer.phoneNumber ?? t('notProvided')}
+              </dd>
             </div>
-          </div>
-        </div>
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('address')}</dt>
+              <dd className="text-sm font-medium">{customer.address ?? t('notProvided')}</dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">{t('notes')}</dt>
+              <dd className="text-sm font-medium">{customer.notes ?? t('notProvided')}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="rounded-lg border bg-card p-6">
+          <h2 className="mb-4 text-base font-semibold">{t('recentOrders')}</h2>
+          {recentOrders.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t('noRecentOrders')}</p>
+          ) : (
+            <ul className="space-y-2">
+              {recentOrders.map((order) => (
+                <li
+                  key={order.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <Link
+                      href="/dashboard/orders"
+                      className="font-mono text-xs font-medium hover:underline"
+                    >
+                      #{order.id.slice(0, 8).toUpperCase()}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(new Date(order.createdAt), { locale, month: 'short' })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {isValidStatus(order.status) && <OrderStatusBadge status={order.status} />}
+                    <span className="font-mono text-sm font-medium">
+                      {formatMoney(order.total)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );

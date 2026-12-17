@@ -14,7 +14,7 @@ function getResend(): Resend {
 }
 
 export const sendPasswordResetEmail = async (email: string, token: string) => {
-  const resetLink = `${process.env.NEXT_PUBLIC_BASE_URL}/auth/password-reset/confirm?token=${token}`;
+  const resetLink = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
 
   await getResend().emails.send({
     from: 'onboarding@resend.dev',

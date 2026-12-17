@@ -61,7 +61,9 @@ export default [
       'react/jsx-boolean-value': ['error', 'never'],
       'react/jsx-no-useless-fragment': 'error',
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      // Error-level: warnings exit 0, so a missing dep ships silently and
+      // lingers (the getValues omission survived 8 green runs — #99).
+      'react-hooks/exhaustive-deps': 'error',
       'import/order': [
         'error',
         {
@@ -69,6 +71,12 @@ export default [
           'pathGroups': [{ pattern: '@/*', group: 'internal', position: 'after' }],
           'newlines-between': 'always',
         },
+      ],
+      // All TS imports use the root-mapped `@/` alias — relative imports
+      // (`../`, `./`) break under refactors and hide the module structure.
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['./*', '../*'], message: 'Use @/ deep paths instead.' }] },
       ],
     },
     settings: {

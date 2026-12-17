@@ -32,7 +32,24 @@ vi.mock('@/lib/toast-notifications', () => ({
 import { toastNotifications } from '@/lib/toast-notifications';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
 
-const people = [{ id: 'p1', name: 'Ana', phoneNumber: '5491123456789', hasCredentials: false }];
+const customers = [
+  {
+    id: 'c1',
+    name: 'Ana',
+    phoneNumber: '5491123456789',
+    address: 'Calle 1',
+    notes: 'Portón verde',
+  },
+  {
+    id: 'c2',
+    name: 'Beto',
+    phoneNumber: null,
+    address: null,
+    notes: null,
+  },
+];
+
+let searchCustomers: typeof customers = [];
 
 function jsonResponse(payload: unknown, ok = true) {
   return Promise.resolve({
@@ -41,35 +58,64 @@ function jsonResponse(payload: unknown, ok = true) {
   });
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
+function setupFetch() {
   global.fetch = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('/api/products')) {
-      return jsonResponse({
-        data: [
-          { id: 1, name: 'Burger', price: '10.00', available: true },
-          { id: 2, name: 'Fries', price: '5.50', available: true },
-        ],
-      });
-    }
-    if (url.includes('/api/customers/search')) {
-      return jsonResponse({ data: { people } });
+    if (url.startsWith('/api/customers/search')) {
+      return jsonResponse({ data: { customers: searchCustomers } });
     }
     if (url === '/api/dashboard/orders') {
       return jsonResponse({ data: { id: 'o1' } });
     }
     return jsonResponse({ data: {} }, false);
   }) as unknown as typeof fetch;
-});
+}
+
+const productOptions = [
+  { id: 1, name: 'Burger', price: '10.00' },
+  { id: 2, name: 'Fries', price: '5.50' },
+];
 
 async function renderReadyForm() {
-  render(<OrderIntakeForm />);
+  render(<OrderIntakeForm products={productOptions} />);
   await screen.findByPlaceholderText('searchPlaceholder');
   await waitFor(() => expect(screen.getByRole('button', { name: 'addItem' })).toBeEnabled());
   const user = userEvent.setup();
   return user;
 }
+
+async function selectExisting(user: ReturnType<typeof userEvent.setup>, query: string) {
+  searchCustomers = customers;
+  const searchBox = screen.getByPlaceholderText('searchPlaceholder');
+  await user.type(searchBox, query);
+  await user.click(
+    await screen.findByRole('button', {
+      name: query.toLowerCase().includes('beto') ? /Beto/ : /Ana/,
+    })
+  );
+}
+
+async function createNewCustomer(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  phone: string
+) {
+  searchCustomers = [];
+  await user.type(screen.getByPlaceholderText('searchPlaceholder'), name);
+  await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+  const nameInput = screen.getByLabelText('name');
+  await user.clear(nameInput);
+  await user.type(nameInput, name);
+  if (phone) {
+    await user.type(screen.getByLabelText('phone'), phone);
+  }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  searchCustomers = [];
+  setupFetch();
+});
 
 describe('OrderIntakeForm', () => {
   it('blocks submission without a customer and without items', async () => {
@@ -82,10 +128,128 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('requires a delivery address for delivery orders', async () => {
+  it('shows customer contact details in search results', async () => {
     const user = await renderReadyForm();
-    await user.click(screen.getByRole('button', { name: 'customerNew' }));
-    await user.type(screen.getByLabelText('name'), 'Ana');
+    searchCustomers = customers;
+
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
+
+    expect(await screen.findByText('Calle 1')).toBeInTheDocument();
+    expect(screen.getByText(/Portón verde/)).toBeInTheDocument();
+    expect(screen.getByText('5491123456789')).toBeInTheDocument();
+  });
+
+  it('selects a customer from the results and submits its id', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(call[1].body));
+    expect(body.customerId).toBe('c1');
+    expect(body.customer).toBeUndefined();
+    expect(body.items).toHaveLength(1);
+    expect(call[1].headers).toMatchObject({ 'x-csrf-token': 'token' });
+  });
+
+  it('selects the customer immediately on an exact phone match', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = customers;
+
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), '5491123456789');
+
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('requires an explicit create action when there are no matches', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+
+    const createButton = await screen.findByRole('button', { name: 'createCustomerAction' });
+    expect(createButton).toBeInTheDocument();
+    await user.click(createButton);
+    expect(screen.getByLabelText('name')).toBeInTheDocument();
+    expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
+    expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
+  });
+
+  it('submits an explicit new customer payload and redirects on success', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '5491123456789');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(call[1].body));
+    expect(body.customerId).toBeUndefined();
+    expect(body.customer).toEqual({
+      name: 'Carla',
+      phoneNumber: '5491123456789',
+      address: null,
+      notes: null,
+    });
+    expect(toastNotifications.error.genericError).not.toHaveBeenCalled();
+  });
+
+  it('requires a phone for phone/text orders and deliveries', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('allows a walk-in pickup for a new phone-less customer', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '');
+    await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+  });
+
+  it('prefills the delivery address from the selected customer without updating the customer', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+
+    const addressInput = await screen.findByLabelText('address');
+    expect(addressInput).toHaveValue('Calle 1');
+
+    await user.clear(addressInput);
+    await user.type(addressInput, 'Otra calle 999');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const calls = (global.fetch as ReturnType<typeof vi.fn>).mock.calls;
+    const orderCall = calls.find(([url]) => String(url) === '/api/dashboard/orders') as [
+      string,
+      RequestInit,
+    ];
+    const body = JSON.parse(String(orderCall[1].body));
+    expect(body.customerId).toBe('c1');
+    expect(body.deliveryAddress).toBe('Otra calle 999');
+    expect(calls.some(([url]) => String(url).startsWith('/api/customers/c1'))).toBe(false);
+  });
+
+  it('requires an address for delivery orders', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '5491123456789');
     await user.click(await screen.findByRole('button', { name: 'addItem' }));
     await user.click(screen.getByRole('radio', { name: 'delivery' }));
     await user.click(screen.getByRole('button', { name: 'submit' }));
@@ -94,60 +258,14 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('submits the intake payload and redirects on success', async () => {
+  it('blocks a phone-less selected customer for phone or delivery orders', async () => {
     const user = await renderReadyForm();
-    await user.click(screen.getByRole('button', { name: 'customerNew' }));
-    await user.type(screen.getByLabelText('name'), 'Ana');
-    await user.type(screen.getByLabelText('phone'), '5491123456789');
+    await selectExisting(user, 'beto');
+
+    expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'addItem' }));
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
-    await waitFor(() => {
-      expect(screen.getByLabelText('name')).toHaveValue('Ana');
-      expect(toastNotifications.error.genericError).not.toHaveBeenCalled();
-    });
-
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
-
-    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
-      ([url]) => String(url) === '/api/dashboard/orders'
-    );
-    expect(call).toBeTruthy();
-
-    const [, init] = call as [string, RequestInit];
-    const body = JSON.parse(String(init.body));
-    expect(body.person).toEqual({ name: 'Ana', phoneNumber: '5491123456789' });
-    expect(body.items).toHaveLength(1);
-    expect(body.orderType).toBe('pickup');
-    expect(body.paymentMethod).toBe('cash');
-
-    const headers = init.headers as Record<string, string>;
-    expect(headers['x-csrf-token']).toBe('token');
-  });
-
-  it('searches customers by query with results rendered for selection', async () => {
-    const user = userEvent.setup();
-    render(<OrderIntakeForm />);
-
-    const searchBox = await screen.findByPlaceholderText('searchPlaceholder');
-    await user.type(searchBox, 'ana');
-
-    expect(await screen.findByRole('button', { name: /Ana/ })).toBeInTheDocument();
-  });
-
-  it('blocks submission when selection is changed without reselecting a customer', async () => {
-    const user = userEvent.setup();
-    render(<OrderIntakeForm />);
-
-    const searchBox = await screen.findByPlaceholderText('searchPlaceholder');
-    await user.type(searchBox, 'ana');
-    await user.click(await screen.findByRole('button', { name: /Ana/ }));
-
-    await user.click(await screen.findByRole('button', { name: 'change' }));
-
-    await user.click(screen.getByRole('button', { name: 'submit' }));
-
-    expect(await screen.findAllByText('customerRequired')).not.toHaveLength(0);
-    expect(pushMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(pushMock).not.toHaveBeenCalled());
   });
 });

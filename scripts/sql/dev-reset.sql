@@ -12,14 +12,13 @@ BEGIN;
 
 -- ============ NUKE ============
 DROP TABLE IF EXISTS public.inventory_alerts      CASCADE;
-DROP TABLE IF EXISTS public.claim_tokens          CASCADE;
 DROP TABLE IF EXISTS public.inventory_movements   CASCADE;
 DROP TABLE IF EXISTS public.inventory             CASCADE;
-DROP TABLE IF EXISTS public.addresses             CASCADE;
 DROP TABLE IF EXISTS public.password_reset_tokens CASCADE;
 DROP TABLE IF EXISTS public.order_status_history  CASCADE;
 DROP TABLE IF EXISTS public.order_item            CASCADE;
 DROP TABLE IF EXISTS public.orders                CASCADE;
+DROP TABLE IF EXISTS public.customers             CASCADE;
 DROP TABLE IF EXISTS public.product_ingredients   CASCADE;
 DROP TABLE IF EXISTS public.ingredients           CASCADE;
 DROP TABLE IF EXISTS public.products              CASCADE;
@@ -27,28 +26,30 @@ DROP TABLE IF EXISTS public.user_roles            CASCADE;
 DROP TABLE IF EXISTS public.roles                 CASCADE;
 DROP TABLE IF EXISTS public.users                 CASCADE;
 
-DROP TYPE IF EXISTS public.order_status     CASCADE;
-DROP TYPE IF EXISTS public.order_type       CASCADE;
-DROP TYPE IF EXISTS public.payment_method   CASCADE;
+DROP TYPE IF EXISTS public.order_status      CASCADE;
+DROP TYPE IF EXISTS public.order_type        CASCADE;
+DROP TYPE IF EXISTS public.order_source      CASCADE;
+DROP TYPE IF EXISTS public.payment_method    CASCADE;
+DROP TYPE IF EXISTS public.payment_status    CASCADE;
 
 -- ============ SCHEMA ============
-CREATE TYPE order_status    AS ENUM ('PENDING','PROCESSING','SHIPPED','DELIVERED');
+CREATE TYPE order_status    AS ENUM ('pending','preparing','ready','completed','cancelled');
 CREATE TYPE order_type      AS ENUM ('pickup','delivery');
-CREATE TYPE payment_method  AS ENUM ('online','cash','card');
+CREATE TYPE order_source    AS ENUM ('phone','text','walk_in','other');
+CREATE TYPE payment_method  AS ENUM ('cash','transfer');
+CREATE TYPE payment_status  AS ENUM ('unpaid','paid');
 
 CREATE TABLE public.users (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" text NOT NULL,
   "email" text UNIQUE,
   "password_hash" text,
-  "phone_number" text,
   "last_login_at" timestamp,
   "deleted_at" timestamp,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX email_idx ON public.users (email);
-CREATE UNIQUE INDEX phone_number_unique_idx ON public.users (phone_number) WHERE phone_number IS NOT NULL;
 
 CREATE TABLE public.roles (
   "id" serial PRIMARY KEY,
@@ -62,15 +63,20 @@ CREATE TABLE public.user_roles (
   CONSTRAINT user_roles_user_id_role_id_unique UNIQUE("user_id", "role_id")
 );
 
-CREATE TABLE public.addresses (
+CREATE TABLE public.customers (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "user_id" uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  "address" text NOT NULL,
+  "name" text NOT NULL,
+  "phone_number" text,
+  "address" text,
   "notes" text,
+  "deleted_at" timestamp,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
-CREATE INDEX addresses_user_id_idx ON public.addresses (user_id);
+CREATE UNIQUE INDEX customers_phone_number_unique_idx
+  ON public.customers (phone_number)
+  WHERE phone_number IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX customers_name_idx ON public.customers (name);
 
 CREATE TABLE public.ingredients (
   "id" serial PRIMARY KEY,
@@ -88,7 +94,6 @@ CREATE TABLE public.products (
   "name" text NOT NULL,
   "description" text,
   "price" numeric(10,2) NOT NULL,
-  "image_url" text,
   "available" boolean NOT NULL DEFAULT true,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
@@ -103,23 +108,26 @@ CREATE INDEX product_ingredients_product_id_ingredient_id_index
 
 CREATE TABLE public.orders (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "user_id" uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  "customer_id" uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
+  "taken_by_id" uuid REFERENCES public.users(id) ON DELETE SET NULL,
   "total" numeric(10,2) NOT NULL,
-  "status" order_status NOT NULL DEFAULT 'PENDING',
+  "status" order_status NOT NULL DEFAULT 'pending',
   "order_type" order_type NOT NULL DEFAULT 'pickup',
-  "payment_method" payment_method NOT NULL DEFAULT 'online',
+  "source" order_source NOT NULL DEFAULT 'phone',
+  "payment_method" payment_method NOT NULL DEFAULT 'cash',
+  "payment_status" payment_status NOT NULL DEFAULT 'unpaid',
   -- Immutable contact snapshot: the person's details may change later,
   -- but an order must preserve who it belonged to when placed.
   "contact_name" text NOT NULL DEFAULT '',
   "contact_phone" text NOT NULL DEFAULT '',
   "delivery_address" text NOT NULL DEFAULT '',
-  "delivery_notes" text NOT NULL DEFAULT '',
-  "tracking_code" text UNIQUE,
+  "notes" text NOT NULL DEFAULT '',
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
-CREATE INDEX user_id_idx    ON public.orders (user_id);
-CREATE INDEX created_at_idx ON public.orders (created_at);
+CREATE INDEX customer_id_idx ON public.orders (customer_id);
+CREATE INDEX taken_by_id_idx ON public.orders (taken_by_id);
+CREATE INDEX created_at_idx  ON public.orders (created_at);
 
 CREATE TABLE public.order_item (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -142,17 +150,6 @@ CREATE TABLE public.password_reset_tokens (
   "token" text NOT NULL UNIQUE,
   "expires_at" timestamp NOT NULL
 );
-
-CREATE TABLE public.claim_tokens (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "token_hash" text NOT NULL UNIQUE,
-  "person_id" uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  "expires_at" timestamp NOT NULL,
-  "used_at" timestamp,
-  "created_at" timestamp NOT NULL DEFAULT now()
-);
-CREATE INDEX claim_tokens_person_id_idx ON public.claim_tokens (person_id);
-CREATE INDEX claim_tokens_expires_at_idx ON public.claim_tokens (expires_at);
 
 CREATE TABLE public.inventory (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

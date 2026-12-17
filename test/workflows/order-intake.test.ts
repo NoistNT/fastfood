@@ -8,54 +8,63 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-vi.mock('@/modules/users/persons', () => ({
-  findOrCreatePerson: vi.fn(),
+vi.mock('@/modules/customers/customers', () => ({
+  findCustomerById: vi.fn(),
+  createCustomer: vi.fn(),
 }));
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
-import { TRACKING_CODE_PATTERN } from '@/lib/tracking-code';
-import { createIntakeOrder, type IntakeOrderInput } from '@/modules/orders/actions/intake';
-import { findOrCreatePerson } from '@/modules/users/persons';
+import { createCustomer, findCustomerById } from '@/modules/customers/customers';
+import {
+  createIntakeOrder,
+  CustomerNotFoundError,
+  CustomerPhoneRequiredError,
+  type IntakeOrderInput,
+} from '@/modules/orders/actions/intake';
 
 const dbMock = vi.mocked(db);
-const findOrCreatePersonMock = vi.mocked(findOrCreatePerson);
+const findCustomerByIdMock = vi.mocked(findCustomerById);
+const createCustomerMock = vi.mocked(createCustomer);
 
-const person = {
-  id: 'p1',
+const customer = {
+  id: 'c1',
   name: 'Ana',
-  email: null,
   phoneNumber: '5491123456789',
-  hasCredentials: false,
+  address: 'Calle 1',
+  notes: 'Portón verde',
 };
 
 interface OrderValues {
   id?: string;
-  userId?: string;
+  customerId?: string;
+  takenById?: string | null;
   total?: string;
-  trackingCode?: string;
   contactName?: string;
   contactPhone?: string;
   deliveryAddress?: string;
-  deliveryNotes?: string;
+  notes?: string;
   orderType?: string;
+  source?: string;
   paymentMethod?: string;
+  paymentStatus?: string;
 }
 
 function intakeInput(overrides: Partial<IntakeOrderInput> = {}): IntakeOrderInput {
   return {
-    person: { name: 'Ana', phoneNumber: '5491123456789' },
+    customerId: 'c1',
     items: [
       { productId: 1, quantity: 2 },
       { productId: 2, quantity: 1 },
     ],
     orderType: 'pickup',
+    source: 'phone',
     paymentMethod: 'cash',
+    paymentStatus: 'unpaid',
     ...overrides,
   };
 }
 
-/** Catalog rows returned by the price lookup; queued per test. */
 function mockCatalog(rows: { id: number; price: string }[]) {
   dbMock.select.mockImplementation(
     () =>
@@ -65,15 +74,10 @@ function mockCatalog(rows: { id: number; price: string }[]) {
   );
 }
 
-/**
- * Records every `values()` payload per table and mocks `db.batch()` as the
- * atomic unit: first attempt optionally rejects (e.g. tracking collision).
- */
-function mockAtomicWrites(failingAttempt?: Error) {
+function mockAtomicWrites() {
   const batches: unknown[][] = [];
   const ordersValues: OrderValues[] = [];
   const dependentValues: { orderId: string }[] = [];
-  let attempt = 0;
 
   const insert = vi.fn((table: unknown) => ({
     values: (values: Record<string, unknown>) => {
@@ -91,10 +95,6 @@ function mockAtomicWrites(failingAttempt?: Error) {
   dbMock.insert.mockImplementation(insert as never);
   dbMock.batch.mockImplementation(((queries: unknown[]) => {
     batches.push(queries);
-    if (attempt === 0 && failingAttempt) {
-      attempt += 1;
-      return Promise.reject(failingAttempt);
-    }
     return Promise.resolve(queries.map(() => []));
   }) as never);
 
@@ -104,21 +104,49 @@ function mockAtomicWrites(failingAttempt?: Error) {
 describe('createIntakeOrder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    findOrCreatePersonMock.mockResolvedValue(person);
+    findCustomerByIdMock.mockResolvedValue(customer);
+    createCustomerMock.mockResolvedValue(customer);
     mockCatalog([
       { id: 1, price: '10.00' },
       { id: 2, price: '5.50' },
     ]);
   });
 
-  it('computes the total server-side from catalog prices', async () => {
+  it('computes the total server-side from catalog prices for a selected customer', async () => {
     const { ordersValues } = mockAtomicWrites();
 
     const result = await createIntakeOrder(intakeInput());
 
     expect(ordersValues[0].total).toBe('25.50');
     expect(result.total).toBe('25.50');
-    expect(findOrCreatePersonMock).toHaveBeenCalledWith(intakeInput().person);
+    expect(result.customerId).toBe('c1');
+    expect(findCustomerByIdMock).toHaveBeenCalledWith('c1');
+    expect(createCustomerMock).not.toHaveBeenCalled();
+  });
+
+  it('explicitly creates a new customer when no customer id is selected', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(
+      intakeInput({
+        customerId: null,
+        customer: {
+          name: 'Beto',
+          phoneNumber: '+54 9 11 2222-2222',
+          address: 'Calle 2',
+          notes: 'Timbre 2',
+        },
+      })
+    );
+
+    expect(createCustomerMock).toHaveBeenCalledWith({
+      name: 'Beto',
+      phoneNumber: '+54 9 11 2222-2222',
+      address: 'Calle 2',
+      notes: 'Timbre 2',
+    });
+    expect(ordersValues[0].customerId).toBe('c1');
+    expect(result.customerId).toBe('c1');
   });
 
   it('persists order, status history and items in one atomic batch', async () => {
@@ -132,23 +160,35 @@ describe('createIntakeOrder', () => {
     expect(dependentValues.every((value) => value.orderId === result.id)).toBe(true);
   });
 
-  it('stamps the contact snapshot and blanks non-delivery fields', async () => {
+  it('stamps the contact snapshot, channel and payment state', async () => {
     const { ordersValues } = mockAtomicWrites();
 
-    await createIntakeOrder(intakeInput({ deliveryNotes: 'leave at door' }));
+    await createIntakeOrder(
+      intakeInput({ source: 'text', paymentMethod: 'transfer', paymentStatus: 'paid' })
+    );
 
     expect(ordersValues[0]).toMatchObject({
-      userId: person.id,
+      customerId: 'c1',
+      takenById: null,
       contactName: 'Ana',
       contactPhone: '5491123456789',
       deliveryAddress: '',
-      deliveryNotes: '',
       orderType: 'pickup',
-      paymentMethod: 'cash',
+      source: 'text',
+      paymentMethod: 'transfer',
+      paymentStatus: 'paid',
     });
   });
 
-  it('keeps delivery fields only on delivery orders', async () => {
+  it('stamps the staff member who transcribed the order', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    await createIntakeOrder(intakeInput({ takenById: 'u-staff' }));
+
+    expect(ordersValues[0].takenById).toBe('u-staff');
+  });
+
+  it('keeps the order address separate from the customer saved address', async () => {
     const { ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00' }]);
 
@@ -156,15 +196,55 @@ describe('createIntakeOrder', () => {
       intakeInput({
         items: [{ productId: 1, quantity: 1 }],
         orderType: 'delivery',
-        deliveryAddress: 'Calle Falsa 123',
-        deliveryNotes: 'timbre 2',
+        source: 'walk_in',
+        deliveryAddress: 'Otra calle 999',
+        notes: 'timbre 2',
       })
     );
 
     expect(ordersValues[0]).toMatchObject({
-      deliveryAddress: 'Calle Falsa 123',
-      deliveryNotes: 'timbre 2',
+      deliveryAddress: 'Otra calle 999',
+      notes: 'timbre 2',
+      orderType: 'delivery',
+      source: 'walk_in',
     });
+  });
+
+  it('requires a phone number for phone/text orders and deliveries', async () => {
+    mockAtomicWrites();
+    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: null });
+
+    await expect(createIntakeOrder(intakeInput({ source: 'phone' }))).rejects.toBeInstanceOf(
+      CustomerPhoneRequiredError
+    );
+    await expect(
+      createIntakeOrder(intakeInput({ source: 'text', orderType: 'pickup' }))
+    ).rejects.toBeInstanceOf(CustomerPhoneRequiredError);
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          source: 'walk_in',
+          orderType: 'delivery',
+          deliveryAddress: 'Calle 1',
+        })
+      )
+    ).rejects.toBeInstanceOf(CustomerPhoneRequiredError);
+  });
+
+  it('allows a phone-less customer for walk-in pickup', async () => {
+    mockAtomicWrites();
+    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: null });
+
+    await expect(
+      createIntakeOrder(intakeInput({ source: 'walk_in', orderType: 'pickup' }))
+    ).resolves.toMatchObject({ customerId: 'c1' });
+  });
+
+  it('rejects an unknown selected customer', async () => {
+    mockAtomicWrites();
+    findCustomerByIdMock.mockResolvedValue(null);
+
+    await expect(createIntakeOrder(intakeInput())).rejects.toBeInstanceOf(CustomerNotFoundError);
   });
 
   it('rejects unknown products instead of guessing a total', async () => {
@@ -172,29 +252,5 @@ describe('createIntakeOrder', () => {
     mockAtomicWrites();
 
     await expect(createIntakeOrder(intakeInput())).rejects.toThrow(/Invalid product IDs: 2/);
-  });
-
-  it('retries with a fresh unit when the batch collides on tracking code', async () => {
-    const { batches, ordersValues } = mockAtomicWrites(
-      Object.assign(new Error('duplicate tracking'), { code: '23505' })
-    );
-
-    const result = await createIntakeOrder(intakeInput());
-
-    expect(batches).toHaveLength(2);
-    expect(result.trackingCode).toMatch(TRACKING_CODE_PATTERN);
-    expect(ordersValues[0].trackingCode).not.toBe(ordersValues[1].trackingCode);
-    expect(ordersValues[0].id).not.toBe(ordersValues[1].id);
-  });
-
-  it('gives up after the configured attempts when collisions persist', async () => {
-    let attempts = 0;
-    dbMock.batch.mockImplementation((() => {
-      attempts += 1;
-      return Promise.reject(Object.assign(new Error('dup'), { code: '23505' }));
-    }) as never);
-
-    await expect(createIntakeOrder(intakeInput())).rejects.toThrow(/Could not allocate/i);
-    expect(attempts).toBe(5);
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryPerson } from '@/modules/dashboard/components/customer-form-dialog';
+import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -22,32 +22,28 @@ import { toastNotifications } from '@/lib/toast-notifications';
 interface MergeCandidate {
   id: string;
   name: string;
-  email: string | null;
   phoneNumber: string | null;
-  hasCredentials: boolean;
+  address: string | null;
+  notes: string | null;
 }
 
 interface MergePreview {
   winner: { id: string; name: string };
   loser: { id: string; name: string };
   ordersMoving: number;
-  rolesGranting: string[];
-  tokensInvalidated: number;
   fieldsFilling: string[];
 }
 
 interface CustomerMergeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  loser: DirectoryPerson | null;
+  loser: DirectoryCustomer | null;
   onSuccess: () => void;
 }
 
 /**
- * Two-step duplicate merge: pick the surviving identity through the
- * directory search, review exactly what moves on the confirm screen, then
- * execute. The loser must be record-only — enforced server-side; the picker
- * marks credentialed candidates so admins don't select them as losers.
+ * Two-step duplicate merge: pick the surviving customer through the directory
+ * search, review what moves on the confirm screen, then execute.
  */
 export function CustomerMergeDialog({
   open,
@@ -73,7 +69,7 @@ export function CustomerMergeDialog({
         const response = await fetch(`/api/customers/search?q=${encodeURIComponent(query)}`);
         if (!response.ok) return;
         const result = await response.json();
-        if (!cancelled) setCandidates(result.data?.people ?? []);
+        if (!cancelled) setCandidates(result.data?.customers ?? []);
       } catch {
         // keep previous results on transient failures
       } finally {
@@ -88,8 +84,6 @@ export function CustomerMergeDialog({
 
   const handleOpenChange = (next: boolean) => {
     if (next) {
-      // Fresh session on open (event handler, not effect — avoids
-      // cascading renders); dismissals stay blocked while busy below.
       setQuery('');
       setCandidates([]);
       setWinner(null);
@@ -111,8 +105,6 @@ export function CustomerMergeDialog({
 
   const loadPreview = async (candidate: MergeCandidate) => {
     if (!loser) return;
-    // Invalidate the displayed preview immediately: the confirm button
-    // must never submit a new winner against the previous winner's numbers.
     setWinner(candidate);
     setPreview(null);
     setLoadingPreview(true);
@@ -193,15 +185,17 @@ export function CustomerMergeDialog({
                 .map((candidate) => (
                   <li
                     key={candidate.id}
-                    className="flex items-center justify-between rounded-lg border p-3"
+                    className="flex items-center justify-between gap-3 rounded-lg border p-3"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium">{candidate.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {[candidate.email, candidate.phoneNumber].filter(Boolean).join(' · ') ||
+                        {[candidate.phoneNumber, candidate.address].filter(Boolean).join(' · ') ||
                           t('noContact')}
-                        {candidate.hasCredentials ? ` · ${t('hasAccount')}` : ''}
                       </p>
+                      {candidate.notes && (
+                        <p className="text-xs italic text-muted-foreground">“{candidate.notes}”</p>
+                      )}
                     </div>
                     <Button
                       size="sm"
@@ -231,18 +225,6 @@ export function CustomerMergeDialog({
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('ordersMoving')}</dt>
                   <dd className="font-medium">{preview.ordersMoving}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t('rolesGranting')}</dt>
-                  <dd className="font-medium">
-                    {preview.rolesGranting.length > 0
-                      ? preview.rolesGranting.join(', ')
-                      : t('none')}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">{t('tokensInvalidated')}</dt>
-                  <dd className="font-medium">{preview.tokensInvalidated}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('fieldsFilling')}</dt>

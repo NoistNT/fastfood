@@ -1,0 +1,182 @@
+import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
+
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('next-intl', () => ({
+  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
+    const full = namespace ? `${namespace}.${key}` : key;
+    return values ? `${full}:${JSON.stringify(values)}` : full;
+  },
+  useLocale: () => 'en',
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
+vi.mock('@/modules/core/hooks/use-toast', () => ({
+  toast: vi.fn(),
+}));
+
+vi.mock('@/modules/orders/actions/actions', () => ({
+  updateStatus: vi.fn(),
+  updatePaymentStatus: vi.fn(),
+}));
+
+import { OrderCard } from '@/modules/dashboard/components/order-card';
+
+function makeView(status: OrderStatus): DashboardOrderView {
+  const createdAt = new Date('2026-12-16T10:00:00Z');
+  return {
+    order: {
+      id: 'order-123456',
+      customerId: 'c1',
+      takenById: 'u1',
+      total: '21.97',
+      status,
+      orderType: 'pickup',
+      source: 'phone',
+      paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      contactName: 'Jane Smith',
+      contactPhone: '5491133333333',
+      deliveryAddress: '',
+      notes: '',
+      createdAt,
+      updatedAt: createdAt,
+      takenBy: { id: 'u1', name: 'Bob Brown' },
+      statusHistory: [
+        { id: 'h1', orderId: 'order-123456', status, createdAt, updatedAt: createdAt },
+      ],
+    },
+    items: [{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '17.98' }],
+  } as unknown as DashboardOrderView;
+}
+
+describe('OrderCard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows one status badge, muted meta line, and the next kitchen action for active orders', () => {
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText('Features.dashboard.table.row.status.pending')).toHaveLength(1);
+    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.table.row.type.pickup')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Features\.dashboard\.table\.row\.paymentStatus\.paid/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Bob Brown/)).toBeInTheDocument();
+  });
+
+  it('keeps view details and cancel order inside the action menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).toBeInTheDocument();
+  });
+
+  it('does not show kitchen actions on a completed order and keeps only view details in the menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('completed')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.table.row.status.completed')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers completion as the primary action and cancellation in the menu when the order is ready', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('ready')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
+    );
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('hides kitchen actions and cancel for cancelled orders', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('cancelled')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).not.toBeInTheDocument();
+  });
+});

@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { ChevronsUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 
 import { useAuth } from '@/modules/auth/context/auth-context';
 import { Button } from '@/modules/core/ui/button';
@@ -27,34 +27,61 @@ interface UserMenuProps {
   };
   /** Rendered between Profile and the Theme submenu (e.g., admin-only Dashboard link) */
   extraItems?: ReactNode;
+  /** `sidebar` renders the full account row at the bottom of the navigation; `icon` is the compact avatar trigger. */
+  variant?: 'icon' | 'sidebar';
 }
 
-export function UserMenu({ user, extraItems }: UserMenuProps) {
+export function UserMenu({ user, extraItems, variant = 'icon' }: UserMenuProps) {
   const t = useTranslations('Components.header');
   const tAuth = useTranslations('Features.auth.navigation');
   const { logout } = useAuth();
-  const router = useRouter();
+  const isSidebar = variant === 'sidebar';
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="avatar"
-          size="icon-sm"
-          aria-label={t('userMenu')}
-          suppressHydrationWarning
-        >
-          <UserAvatar
-            name={user.name}
-            email={user.email}
-            imageUrl={user.imageUrl}
-            className="size-8"
-          />
-        </Button>
+        {isSidebar ? (
+          <Button
+            variant="ghost"
+            size="account"
+            suppressHydrationWarning
+          >
+            <UserAvatar
+              name={user.name}
+              email={user.email}
+              imageUrl={user.imageUrl}
+              className="size-8"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{user.name ?? user.email}</span>
+              <span className="block truncate text-xs font-normal text-muted-foreground">
+                {user.email}
+              </span>
+            </span>
+            <ChevronsUpDown
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+          </Button>
+        ) : (
+          <Button
+            variant="avatar"
+            size="icon-sm"
+            aria-label={t('userMenu')}
+            suppressHydrationWarning
+          >
+            <UserAvatar
+              name={user.name}
+              email={user.email}
+              imageUrl={user.imageUrl}
+              className="size-8"
+            />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-56"
-        align="end"
+        align={isSidebar ? 'start' : 'end'}
       >
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
@@ -63,9 +90,6 @@ export function UserMenu({ user, extraItems }: UserMenuProps) {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => router.push(`/profile/${user.id}`)}>
-          {t('profile')}
-        </DropdownMenuItem>
         {extraItems}
         <ThemeSubmenu />
         <DropdownMenuSeparator />

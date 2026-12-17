@@ -1,64 +1,37 @@
 'use client';
 
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Package } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { DataTable } from '@/modules/core/components/data-table';
+import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
+import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
+import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
+import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 import { createColumns } from '@/modules/dashboard/components/products-columns';
-import { InventoryTable } from '@/modules/dashboard/components/inventory-table';
-import { InventoryStats } from '@/modules/dashboard/components/inventory-stats';
-import { LowStockAlerts } from '@/modules/dashboard/components/low-stock-alerts';
-import { useIngredients } from '@/modules/core/hooks/use-api-cache';
 import { exportToCSV } from '@/lib/utils';
+import { formatMoney } from '@/lib/money';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
 
 export type { ProductWithIngredients };
 
-interface InventoryStatsData {
-  totalItems: number;
-  lowStockItems: number;
-  totalValue: number;
-  outOfStockItems: number;
-}
-
-interface LowStockAlert {
-  id: string;
-  ingredientName: string;
-  currentStock: number;
-  minThreshold: number;
-  unit: string;
-}
-
 interface ProductsDashboardProps {
   initialProducts: ProductWithIngredients[];
-  inventoryStats: InventoryStatsData;
-  lowStockAlerts: LowStockAlert[];
+  ingredients: IngredientOption[];
 }
 
-export function ProductsDashboard({
-  initialProducts,
-  inventoryStats,
-  lowStockAlerts,
-}: ProductsDashboardProps) {
+export function ProductsDashboard({ initialProducts, ingredients }: ProductsDashboardProps) {
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
   const [products, setProducts] = useState<ProductWithIngredients[]>(initialProducts);
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductWithIngredients | undefined>();
-  const [activeTab, setActiveTab] = useState<'products' | 'inventory'>('products');
-
-  const { data: ingredientsData } = useIngredients();
-  const ingredientOptions = (ingredientsData?.data ?? []) as {
-    id: number;
-    name: string;
-    unit: string;
-  }[];
 
   const fetchProducts = async () => {
     try {
@@ -101,64 +74,60 @@ export function ProductsDashboard({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg md:text-xl font-medium tracking-tighter">
-          {activeTab === 'products' ? t('title') : t('inventoryTitle')}
-        </h1>
-        {activeTab === 'products' && (
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('addProduct')}
-          </Button>
-        )}
-      </div>
-
-      {/* Tab Navigation */}
-      <div className="flex space-x-1 bg-muted p-1 rounded-lg">
-        <Button
-          variant={activeTab === 'products' ? 'default' : 'ghost'}
-          size="sm"
-          onClick={() => setActiveTab('products')}
-          className="flex-1"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {t('productsTab')}
-        </Button>
-        <Button
-          variant={activeTab === 'inventory' ? 'default' : 'ghost'}
-          size="sm"
-          onClick={() => setActiveTab('inventory')}
-          className="flex-1"
-        >
-          <Package className="mr-2 h-4 w-4" />
-          {t('inventoryTab')}
-        </Button>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'products' ? (
-        <div className="overflow-hidden rounded-lg border border-border bg-card px-2 py-0">
-          <DataTable
-            columns={createColumns(setEditingProduct, tTable)}
-            data={products}
-            onExportCSV={handleExportProductsCSV}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <Plus
+            className="mr-1.5 h-4 w-4"
+            aria-hidden="true"
           />
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <InventoryStats stats={inventoryStats} />
-          <LowStockAlerts alerts={lowStockAlerts} />
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <InventoryTable />
-          </div>
-        </div>
-      )}
+          {t('addProduct')}
+        </Button>
+      </div>
+
+      <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
+        <DataTable
+          columns={createColumns(setEditingProduct, tTable)}
+          data={products}
+          onExportCSV={handleExportProductsCSV}
+        />
+      </div>
+
+      <ul className="space-y-3 md:hidden">
+        {products.map((product) => (
+          <li
+            key={product.id}
+            className="rounded-xl border bg-card p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <h2 className="font-medium">{product.name}</h2>
+                <ProductDescription
+                  description={product.description}
+                  multiline
+                />
+              </div>
+              <ProductAvailabilityBadge available={product.available} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-sm font-semibold">{formatMoney(product.price)}</span>
+              <ProductIngredients ingredients={product.ingredients} />
+            </div>
+            <div className="mt-3 border-t pt-3">
+              <ProductActionsCell
+                product={product}
+                onEdit={setEditingProduct}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
 
       <ProductFormDialog
         key={`create-${isCreateDialogOpen}`}
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
-        ingredients={ingredientOptions}
+        ingredients={ingredients}
         onSuccess={handleCreateSuccess}
       />
 
@@ -169,7 +138,7 @@ export function ProductsDashboard({
           if (!open) setEditingProduct(undefined);
         }}
         product={editingProduct}
-        ingredients={ingredientOptions}
+        ingredients={ingredients}
         onSuccess={handleEditSuccess}
       />
     </div>

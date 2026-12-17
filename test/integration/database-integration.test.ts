@@ -41,13 +41,6 @@ vi.mock('@/lib/csrf', () => ({
   generateCSRFToken: vi.fn(() => Promise.resolve('csrf-token-123')),
 }));
 
-vi.mock('@/modules/orders/utils', () => ({
-  calculateTotal: vi.fn((items: Array<{ price: string; quantity: number }>) => {
-    const total = items.reduce((sum, item) => sum + parseFloat(item.price) * item.quantity, 0);
-    return total.toFixed(2);
-  }),
-}));
-
 // Integration Tests for Database and External Service Operations
 describe('Database and External Service Integration', () => {
   describe('Database Connection and Basic Operations', () => {
@@ -146,45 +139,6 @@ describe('Database and External Service Integration', () => {
 
       expect(apiCall.headers['X-CSRF-Token']).toBe(token);
       expect(apiCall.method).toBe('POST');
-    });
-  });
-
-  describe('Order Calculation Integration', () => {
-    it('should calculate order totals accurately', async () => {
-      const { calculateTotal } = await import('@/modules/orders/utils');
-
-      const orderItems = [
-        { productId: 1, name: 'Burger', price: '12.99', quantity: 2 },
-        { productId: 2, name: 'Fries', price: '4.99', quantity: 1 },
-        { productId: 3, name: 'Drink', price: '2.49', quantity: 3 },
-      ];
-
-      const total = calculateTotal(orderItems);
-
-      // Expected: (12.99 * 2) + (4.99 * 1) + (2.49 * 3) = 25.98 + 4.99 + 7.47 = 38.44
-      expect(total).toBe('38.44');
-    });
-
-    it('should handle empty orders', async () => {
-      const { calculateTotal } = await import('@/modules/orders/utils');
-
-      const total = calculateTotal([]);
-      expect(total).toBe('0.00');
-    });
-
-    it('should integrate with order processing workflow', async () => {
-      const { calculateTotal } = await import('@/modules/orders/utils');
-
-      // Simulate complete order processing
-      const items = [{ productId: 1, name: 'Test Item', price: '10.00', quantity: 1 }];
-
-      const subtotal = calculateTotal(items);
-      const tax = (parseFloat(subtotal) * 0.08).toFixed(2); // 8% tax
-      const total = (parseFloat(subtotal) + parseFloat(tax)).toFixed(2);
-
-      expect(subtotal).toBe('10.00');
-      expect(tax).toBe('0.80');
-      expect(total).toBe('10.80');
     });
   });
 

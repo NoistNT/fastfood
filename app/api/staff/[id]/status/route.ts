@@ -1,0 +1,69 @@
+import type { NextRequest } from 'next/server';
+
+import { z } from 'zod';
+
+import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
+import { requireAdmin } from '@/lib/auth/guards';
+import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { errorMessage, logError } from '@/lib/log-error';
+import { countActiveAdmins, findStaffAccount, setStaffActive } from '@/modules/staff/staff';
+
+const statusSchema = z.object({ active: z.boolean() });
+
+/** POST /api/staff/[id]/status — deactivates/reactivates staff (never deletes). */
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const guard = await requireAdmin();
+    if (!guard.ok) {
+      return apiError(
+        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
+        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
+        { status: guard.reason === 'forbidden' ? 403 : 401 }
+      );
+    }
+
+    const csrfToken = await getCSRFTokenFromRequest(request);
+    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
+      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
+    }
+
+    const { id } = await params;
+    const staffId = z.uuid('Invalid staff ID').parse(id);
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
+    }
+    const { active } = statusSchema.parse(body);
+
+    const target = await findStaffAccount(staffId);
+    if (!target) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
+    }
+
+    if (!active) {
+      if (target.id === guard.user.id) {
+        return apiError(ERROR_CODES.VALIDATION_ERROR, 'You cannot deactivate your own account', {
+          status: 400,
+        });
+      }
+      if (target.role === 'admin' && target.active && (await countActiveAdmins()) <= 1) {
+        return apiError(ERROR_CODES.VALIDATION_ERROR, 'At least one active admin is required', {
+          status: 400,
+        });
+      }
+    }
+
+    await setStaffActive(staffId, active);
+
+    return apiSuccess({ staff: { ...target, active } });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
+    }
+    logError('staff', 'Staff status update failed', { cause: errorMessage(error) });
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to update staff status', { status: 500 });
+  }
+}

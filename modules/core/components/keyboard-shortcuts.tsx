@@ -12,7 +12,7 @@ export function KeyboardShortcuts() {
       if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
         event.preventDefault();
 
-        // Focus search input if it exists, otherwise navigate to products
+        // Focus the current search input if present, otherwise open orders.
         const searchInput = document.querySelector(
           'input[type="search"], input[placeholder*="search" i]'
         ) as HTMLInputElement;
@@ -20,21 +20,8 @@ export function KeyboardShortcuts() {
           searchInput.focus();
           searchInput.select();
         } else {
-          // Navigate to products page for ordering
-          router.push('/products');
+          router.push('/dashboard/orders');
         }
-      }
-
-      // Alt+H for home
-      if (event.altKey && event.key === 'h') {
-        event.preventDefault();
-        router.push('/');
-      }
-
-      // Alt+O for order
-      if (event.altKey && event.key === 'o') {
-        event.preventDefault();
-        router.push('/order');
       }
 
       // Alt+D for dashboard
@@ -43,10 +30,10 @@ export function KeyboardShortcuts() {
         router.push('/dashboard');
       }
 
-      // Alt+P for profile
-      if (event.altKey && event.key === 'p') {
+      // Alt+O for orders
+      if (event.altKey && event.key === 'o') {
         event.preventDefault();
-        router.push('/profile');
+        router.push('/dashboard/orders');
       }
 
       // Escape key handling for modals and overlays
@@ -114,26 +101,4 @@ export function KeyboardShortcuts() {
   }, [handleKeyDown]);
 
   return null; // This component doesn't render anything
-}
-
-// Keyboard shortcuts help component
-export function KeyboardShortcutsHelp() {
-  return (
-    <div
-      className="sr-only"
-      id="keyboard-shortcuts-help"
-    >
-      <h3>Keyboard Shortcuts</h3>
-      <ul>
-        <li>Ctrl+K or Cmd+K: Open search or navigate to products</li>
-        <li>Alt+H: Go to home page</li>
-        <li>Alt+O: Go to order page</li>
-        <li>Alt+D: Go to dashboard</li>
-        <li>Alt+P: Go to profile page</li>
-        <li>Escape: Close modals and dropdowns</li>
-        <li>Tab: Navigate through focusable elements</li>
-        <li>Shift+Tab: Navigate backwards through focusable elements</li>
-      </ul>
-    </div>
-  );
 }
