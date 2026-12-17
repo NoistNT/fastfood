@@ -5,7 +5,8 @@
 -- address/notes · pickup/delivery × phone/text/walk-in × cash/transfer ×
 -- paid/unpaid · contact snapshots · status history.
 --
--- Dev/CI only. Apply via Neon SQL Editor or:
+-- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
+-- Apply via Neon SQL Editor or:
 --   psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-reset.sql
 --   psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-seed-minimal.sql
 -- ============================================================

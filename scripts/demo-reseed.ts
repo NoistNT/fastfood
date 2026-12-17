@@ -17,7 +17,17 @@ if (!dbUrl) {
 logTargetHost('reseed', dbUrl);
 const sql = neon(dbUrl);
 
-await applySqlFiles(sql, ['scripts/sql/dev-reset.sql', 'scripts/sql/dev-seed-minimal.sql']);
+await applySqlFiles(sql, [
+  'scripts/sql/dev-reset.sql',
+  'scripts/sql/dev-seed-minimal.sql',
+  'scripts/sql/showcase-seed.sql',
+]);
 
-const tables = await sql`SELECT count(*) AS n FROM public.products`;
-console.log(`products after reseed: ${(tables[0] as { n: number }).n}`);
+const tables = await sql`SELECT
+  (SELECT count(*)::int FROM public.products) AS products,
+  (SELECT count(*)::int FROM public.orders) AS orders,
+  (SELECT count(*)::int FROM public.customers) AS customers`;
+const counts = tables[0] as { products: number; orders: number; customers: number };
+console.log(
+  `showcase after reseed: ${counts.products} products, ${counts.orders} orders, ${counts.customers} customers`
+);
