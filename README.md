@@ -82,7 +82,7 @@ Optional:
 - `RESEND_API_KEY` — transactional/notification email
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — Redis rate limiting
 - `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`)
-- `NEXT_PUBLIC_DEMO_MODE=true` — demo banner + login quick-fill (showcase only)
+- `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email (resets every 6 hours)
 
 Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 **[`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md)**.
@@ -188,7 +188,7 @@ the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 | `monitoring.yml`        | Health check every 30 min + email alert        |
 | `security.yml`          | `pnpm audit` on push to `dev`/`main` + weekly  |
 | `visual-regression.yml` | Manual visual regression (`workflow_dispatch`) |
-| `demo-reseed.yml`       | Daily showcase DB reseed + manual dispatch     |
+| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch  |
 
 ### Deployment (Vercel)
 

@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { passwordResetTokens, users } from '@/db/schema';
+import { isDemoMode } from '@/lib/demo';
 import { sendPasswordResetEmail } from '@/lib/mail';
 
 export interface SetupLinkResult {
@@ -35,7 +36,7 @@ export async function createStaffSetupLink(
   const url = `${baseUrl}/reset-password?token=${token}`;
 
   let emailSent = false;
-  if (options.sendEmail && user.email && process.env.RESEND_API_KEY) {
+  if (options.sendEmail && !isDemoMode() && user.email && process.env.RESEND_API_KEY) {
     try {
       await sendPasswordResetEmail(user.email, token);
       emailSent = true;

@@ -9,6 +9,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const updateIngredientSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -40,6 +41,8 @@ async function guardRequest(request: NextRequest) {
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const denied = await guardRequest(request);
     if (denied) return denied;
 
@@ -89,6 +92,8 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const denied = await guardRequest(request);
     if (denied) return denied;
 

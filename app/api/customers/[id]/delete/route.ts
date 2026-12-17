@@ -9,10 +9,13 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { errorMessage, logError } from '@/lib/log-error';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 /** POST /api/customers/[id]/delete — soft-deletes a customer contact. ADMIN only. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const guard = await requireAdmin();
     if (!guard.ok) {
       return apiError(

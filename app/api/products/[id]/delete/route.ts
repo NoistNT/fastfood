@@ -8,6 +8,7 @@ import { products } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 export async function DELETE(
   request: NextRequest,
@@ -17,6 +18,8 @@ export async function DELETE(
   const t = await getTranslations('Features.dashboard.products');
 
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     // Admin-only mutation + CSRF
     const guard = await requireAdmin();
     if (!guard.ok) {

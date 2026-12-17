@@ -11,6 +11,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const updateProductSchema = z.object({
   name: z.string().min(1, 'Name is required').optional(),
@@ -72,6 +73,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const t = await getTranslations('Features.dashboard.products');
 
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     // Admin-only mutation + CSRF
     const guard = await requireAdmin();
     if (!guard.ok) {

@@ -2,9 +2,8 @@ name: Demo Reseed
 
 on:
   schedule:
-    # Daily 04:00 America/Argentina/Buenos_Aires (UTC-3) — heals any
-    # showcase defacement within 24h.
-    - cron: '0 7 * * *'
+    # Every 6 hours — limits the shared showcase defacement window.
+    - cron: '0 */6 * * *'
   # Manual reset when the showcase is defaced mid-day.
   workflow_dispatch:
 

@@ -9,6 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
+import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 export async function GET() {
   try {
@@ -28,6 +29,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const demoLimited = await checkDemoMutationLimit(request);
+    if (demoLimited) return demoLimited;
     const guard = await requireOperationalRole();
     if (!guard.ok) {
       return apiError(
