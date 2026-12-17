@@ -4,7 +4,7 @@
 
 Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 26
 PostgreSQL + Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui (new-york, lucide icons)
-next-intl · Zustand · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
+next-intl · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
 Upstash Redis · Resend
 Dev runs Turbopack by default (clear `.next` if it misbehaves); production builds use webpack.
 
@@ -90,7 +90,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry)
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
-- **`store/`** Zustand · **`types/`** shared types · **`messages/`** en.json + es.json
+- **`types/`** shared types · **`messages/`** en.json + es.json
 - **`.opencode/plugins/<name>/index.ts`** local OpenCode V2 plugins — plural only
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads; TanStack `use-api-cache` hook
@@ -174,8 +174,8 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 ### Accessibility
 
-- WCAG AA target — reuse `skip-to-content` + `screen-reader-announcement`;
-  cover new flows in `test/accessibility/`
+- WCAG AA target — reuse `skip-to-content` and `aria-live` announcements on
+  visible feedback; cover new flows in `e2e/` keyboard journeys and labelled controls
 
 ### Responsive
 

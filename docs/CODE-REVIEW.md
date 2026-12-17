@@ -86,5 +86,9 @@ real shipped-or-caught bug; check the file, not the intent.
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
+- Tests exercise real code — never placeholder suites that assert literals or
+  copy constants (fake accessibility/performance suites removed in cleanup).
+- Orphaned modules, dependencies, and routes go with the refactor that
+  orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   four lenses above; fix valid-only; one-line skip reasons.

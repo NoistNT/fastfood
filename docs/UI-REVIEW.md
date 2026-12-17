@@ -29,9 +29,8 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - Keyboard path reaches and operates every control; focus visible
   (`skip-to-content`, visible rings).
-- Dynamic changes announce (`screen-reader-announcement` or `aria-live` on
-  visible feedback — never a visible ghost div).
-- WCAG AA contrast; new flows covered in `test/accessibility/`.
+- Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
+- WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 
 ### 4. i18n-visual — both locales render
 
