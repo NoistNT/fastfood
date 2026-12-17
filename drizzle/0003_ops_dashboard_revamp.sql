@@ -2,7 +2,8 @@ CREATE TYPE "public"."order_source" AS ENUM('phone', 'text', 'walk_in', 'other')
 CREATE TYPE "public"."payment_status" AS ENUM('unpaid', 'paid');--> statement-breakpoint
 ALTER TABLE "claim_tokens" DISABLE ROW LEVEL SECURITY;--> statement-breakpoint
 DROP TABLE "claim_tokens" CASCADE;--> statement-breakpoint
-ALTER TABLE "orders" DROP CONSTRAINT "orders_tracking_code_unique";--> statement-breakpoint
+ALTER TABLE "orders" DROP CONSTRAINT IF EXISTS "orders_tracking_code_unique";--> statement-breakpoint
+ALTER TABLE "orders" DROP CONSTRAINT IF EXISTS "orders_tracking_code_key";--> statement-breakpoint
 ALTER TABLE "order_status_history" ALTER COLUMN "status" SET DATA TYPE text;--> statement-breakpoint
 ALTER TABLE "orders" ALTER COLUMN "status" SET DATA TYPE text;--> statement-breakpoint
 ALTER TABLE "orders" ALTER COLUMN "status" SET DEFAULT 'pending'::text;--> statement-breakpoint
