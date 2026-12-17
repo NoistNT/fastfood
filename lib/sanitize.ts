@@ -1,29 +1,3 @@
-import DOMPurify from 'isomorphic-dompurify';
-
-// Basic HTML sanitization - removes potentially dangerous HTML
-export function sanitizeHtml(input: string): string {
-  return DOMPurify.sanitize(input, {
-    ALLOWED_TAGS: [
-      'p',
-      'br',
-      'strong',
-      'em',
-      'u',
-      'h1',
-      'h2',
-      'h3',
-      'h4',
-      'h5',
-      'h6',
-      'ul',
-      'ol',
-      'li',
-      'a',
-    ],
-    ALLOWED_ATTR: ['href', 'target', 'rel'],
-  });
-}
-
 // Sanitize SQL-like inputs (basic protection against SQL injection patterns)
 export function sanitizeSqlInput(input: string): string {
   return input
@@ -84,7 +58,7 @@ export function sanitizePhone(phone: string): string {
 // General input sanitization based on type
 export function sanitizeInput(
   input: string,
-  type: 'text' | 'email' | 'url' | 'phone' | 'filename' | 'html' = 'text'
+  type: 'text' | 'email' | 'url' | 'phone' | 'filename' = 'text'
 ): string {
   if (!input || typeof input !== 'string') return '';
 
@@ -97,8 +71,6 @@ export function sanitizeInput(
       return sanitizePhone(input);
     case 'filename':
       return sanitizeFilename(input);
-    case 'html':
-      return sanitizeHtml(input);
     case 'text':
     default:
       return sanitizeText(input);
