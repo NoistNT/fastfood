@@ -11,8 +11,7 @@ fork per business (isolated DB + env), demo deployment included. See
 
 **Stack:** Next.js 16 · TypeScript (strict) · pnpm 11 · Node 26 · PostgreSQL +
 Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui · next-intl ·
-Zustand · TanStack React Query + Table · Vitest + jsdom · Playwright · Upstash
-Redis · Resend
+TanStack React Query + Table · Vitest + jsdom · Playwright · Upstash Redis · Resend
 
 ---
 
@@ -109,13 +108,12 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ├── db/                           # Drizzle schema (single file) + client (Neon)
 ├── drizzle/                      #   Tracked migrations (baseline + diffs)
 ├── lib/                          # Utilities: session (jose JWT), CSRF, rate limit, log-error
-├── store/                        # Zustand store (dashboard state)
 ├── types/                        # Shared TS types (auth, db)
 ├── messages/                     # next-intl translations (en.json, es.json)
 ├── i18n/                         # Locale detection / request config
 ├── scripts/                      # Ops scripts + sql/ canonical DB reset & seed
 ├── test/ e2e/                    # Vitest by type · Playwright (+ e2e/visual/)
-├── public/                       # Static assets (icons, manifest, service worker)
+├── public/                       # Static assets (icons, manifest)
 ├── docs/                         # FORK (template+showcase), ENVIRONMENTS, CODE-REVIEW
 │
 ├── proxy.ts                      # Middleware: auth + role-based route protection

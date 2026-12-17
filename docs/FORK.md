@@ -55,8 +55,8 @@ tags as they land.
 ### 3. Neon branch + schema
 
 - New Neon branch for the client. Apply every migration in `drizzle/` once
-  via SQL Editor, in numeric order (`0000_next_betty_brant.sql` →
-  `0003_ops_dashboard_revamp.sql`). Never run `scripts/sql/dev-reset.sql`
+  via SQL Editor, in numeric order (`0000_…` through the latest,
+  `0004_staff_customers_cleanup.sql`). Never run `scripts/sql/dev-reset.sql`
   outside dev/CI — it drops everything.
 
 ### 4. Seed decision
