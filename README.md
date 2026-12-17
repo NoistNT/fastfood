@@ -82,7 +82,7 @@ Optional:
 - `RESEND_API_KEY` — transactional/notification email
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — Redis rate limiting
 - `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`)
-- `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email (resets every 6 hours)
+- `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly reseed with showcase history/seed (showcase only)
 
 Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 **[`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md)**.

@@ -8,7 +8,9 @@ recruiters and curious visitors can click through a working product.
 ### How it stays pristine
 
 - **Database**: an isolated Neon branch containing only demo seed data.
-  Nothing real ever lives there.
+  Nothing real ever lives there. The showcase reseed applies the minimal seed
+  plus `scripts/sql/showcase-seed.sql` (~60 days of order history so Reports
+  charts/forecast are populated, extra customers, and low/out-of-stock alerts).
 - **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
   every 6 hours, and can be triggered manually from the Actions tab when the
   showcase is defaced mid-cycle (`workflow_dispatch`).
