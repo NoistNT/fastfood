@@ -21,22 +21,22 @@ vi.mock('@/lib/sanitize', () => ({
 
 // Mock rate-limit module completely
 vi.mock('@/lib/rate-limit', () => ({
-  rateLimiter: vi.fn(() => ({
-    limit: vi.fn(),
-  })),
   createUserRateLimiter: vi.fn(() => ({
     limit: vi.fn(),
   })),
   authRateLimit: {
     limit: vi.fn(),
   },
-  apiRateLimit: {
+  authIpRateLimit: {
+    limit: vi.fn(),
+  },
+  passwordResetRateLimit: {
     limit: vi.fn(),
   },
 }));
 
 // Import after mocks
-import { rateLimiter, createUserRateLimiter, authRateLimit, apiRateLimit } from '@/lib/rate-limit';
+import { createUserRateLimiter, authRateLimit } from '@/lib/rate-limit';
 import {
   generateCSRFToken,
   verifyCSRFToken,
@@ -56,37 +56,11 @@ describe('API Security Testing', () => {
   });
 
   describe('Rate Limiting', () => {
-    describe('rateLimiter factory', () => {
-      it('creates rate limiter with correct configuration', () => {
-        const limiter = rateLimiter(10, '5 m');
-
-        expect(limiter).toBeDefined();
-        // The actual Ratelimit constructor is mocked, so we can't test internals
-        // but we can verify it creates an object with expected methods
-      });
-
-      it('creates predefined rate limiters', () => {
-        expect(authRateLimit).toBeDefined();
-        expect(apiRateLimit).toBeDefined();
-      });
-
-      it('handles different time windows', () => {
-        const limiter1 = rateLimiter(5, '1 m');
-        const limiter2 = rateLimiter(10, '1 h');
-        const limiter3 = rateLimiter(100, '1 d');
-
-        expect(limiter1).toBeDefined();
-        expect(limiter2).toBeDefined();
-        expect(limiter3).toBeDefined();
-      });
-    });
-
     describe('createUserRateLimiter', () => {
       it('creates user-specific rate limiter with prefix', () => {
         const limiter = createUserRateLimiter('user-123', 5, '10 m');
 
         expect(limiter).toBeDefined();
-        // The mock ensures the prefix is set correctly
       });
 
       it('handles different user IDs and configurations', () => {
@@ -111,16 +85,6 @@ describe('API Security Testing', () => {
 
         const result = await authRateLimit.limit('test@example.com');
         expect(result.success).toBe(false);
-      });
-
-      it('api rate limit handles different identifiers', async () => {
-        (apiRateLimit.limit as any).mockResolvedValue({ success: true });
-
-        const result1 = await apiRateLimit.limit('192.168.1.1');
-        const result2 = await apiRateLimit.limit('user-agent-string');
-
-        expect(result1.success).toBe(true);
-        expect(result2.success).toBe(true);
       });
     });
   });

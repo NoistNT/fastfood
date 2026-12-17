@@ -116,18 +116,9 @@ class RateLimiter {
 }
 
 export const authRateLimit = new RateLimiter(5, '10 m', 'ratelimit:auth');
+export const authIpRateLimit = new RateLimiter(10, '10 m', 'ratelimit:auth-ip');
 export const passwordResetRateLimit = new RateLimiter(3, '60 m', 'ratelimit:password-reset');
-export const apiRateLimit = new RateLimiter(100, '1 m', 'ratelimit:api');
-export const sensitiveOperationRateLimit = new RateLimiter(10, '1 h', 'ratelimit:sensitive');
-
-export function rateLimiter(requests = 10, window: Duration, prefix = 'ratelimit') {
-  return new RateLimiter(requests, window, prefix);
-}
 
 export function createUserRateLimiter(userId: string, requests = 10, window: Duration) {
   return new RateLimiter(requests, window, `ratelimit:user:${userId}`);
-}
-
-export function createIPRateLimiter(requests = 10, window: Duration, prefix = 'ip') {
-  return new RateLimiter(requests, window, `ratelimit:${prefix}`);
 }

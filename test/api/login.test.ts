@@ -5,6 +5,9 @@ vi.mock('@/lib/rate-limit', () => ({
   authRateLimit: {
     limit: vi.fn(),
   },
+  authIpRateLimit: {
+    limit: vi.fn(),
+  },
   createUserRateLimiter: vi.fn(),
 }));
 vi.mock('@/lib/sanitize');
@@ -19,7 +22,7 @@ import { NextRequest } from 'next/server';
 import { POST as login } from '@/app/api/auth/login/route';
 import { login as loginFn } from '@/lib/auth/session';
 import { verifyPassword } from '@/lib/auth/password';
-import { authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
+import { authRateLimit, authIpRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
@@ -27,6 +30,7 @@ import { db } from '@/db/drizzle';
 const mockLogin = vi.mocked(loginFn);
 const mockVerifyPassword = vi.mocked(verifyPassword);
 const mockAuthRateLimit = vi.mocked(authRateLimit);
+const mockAuthIpRateLimit = vi.mocked(authIpRateLimit);
 const mockCreateUserRateLimiter = vi.mocked(createUserRateLimiter);
 const mockSanitizeInput = vi.mocked(sanitizeInput);
 const mockApiSuccess = vi.mocked(apiSuccess);
@@ -92,6 +96,13 @@ describe('/api/auth/login', () => {
     mockSanitizeInput.mockImplementation((input) => input);
 
     // Mock rate limiters
+    mockAuthIpRateLimit.limit.mockResolvedValue({
+      success: true,
+      limit: 10,
+      remaining: 9,
+      reset: Date.now() + 600000,
+      pending: Promise.resolve(),
+    });
     mockAuthRateLimit.limit.mockResolvedValue({
       success: true,
       limit: 5,
@@ -210,6 +221,54 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(400);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rate limits by trusted caller IP before trying the email limiter', async () => {
+      mockAuthIpRateLimit.limit.mockResolvedValue({
+        success: false,
+        limit: 10,
+        remaining: 0,
+        reset: Date.now() + 600000,
+        pending: Promise.resolve(),
+      });
+
+      const request = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1' },
+        body: JSON.stringify({
+          email: 'admin@example.com',
+          password: 'password123',
+        }),
+      });
+
+      const response = await login(request);
+
+      expect(response.status).toBe(429);
+      expect(mockAuthIpRateLimit.limit).toHaveBeenCalledWith('203.0.113.5');
+      expect(mockAuthRateLimit.limit).not.toHaveBeenCalled();
+    });
+
+    it('rate limits by normalized email and rejects over the limit', async () => {
+      mockAuthRateLimit.limit.mockResolvedValue({
+        success: false,
+        limit: 5,
+        remaining: 0,
+        reset: Date.now() + 600000,
+        pending: Promise.resolve(),
+      });
+
+      const request = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: 'Admin@Example.com',
+          password: 'password123',
+        }),
+      });
+
+      const response = await login(request);
+
+      expect(response.status).toBe(429);
+      expect(mockAuthRateLimit.limit).toHaveBeenCalledWith('admin@example.com');
     });
   });
 });

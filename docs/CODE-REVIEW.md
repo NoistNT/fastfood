@@ -11,7 +11,8 @@ real shipped-or-caught bug; check the file, not the intent.
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
-  `x-forwarded-for` — #60)?
+  `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
+  so spraying many accounts and targeting one account are both limited.
 - Reads scoped by role/destination — order/customer access must never trust
   client-supplied ids; project safe columns, never spread full rows to
   clients (#90)?

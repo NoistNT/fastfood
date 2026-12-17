@@ -4,12 +4,13 @@ import type { UserWithRoles } from '@/types/auth';
 import { z } from 'zod';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
+import { authIpRateLimit, authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
 import { login } from '@/lib/auth/session';
 import { verifyPassword } from '@/lib/auth/password';
 import { db } from '@/db/drizzle';
 import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
+import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 
 const loginSchema = z.object({
@@ -29,9 +30,10 @@ export async function POST(request: NextRequest) {
 
     const { email, password } = loginSchema.parse(sanitizedBody);
 
-    // Rate limit by email (IP-based)
-    const { success: ipSuccess } = await authRateLimit.limit(email);
-
+    // Throttle by caller IP and by normalized email so both credential
+    // spraying across accounts and targeting one account are limited.
+    const ip = getClientIp(request);
+    const { success: ipSuccess } = await authIpRateLimit.limit(ip);
     if (!ipSuccess) {
       return apiError(
         ERROR_CODES.RATE_LIMIT_EXCEEDED,
@@ -40,8 +42,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find active user by email (case-insensitive); deactivated staff cannot sign in.
     const normalizedEmail = email.trim().toLowerCase();
+    const { success: emailSuccess } = await authRateLimit.limit(normalizedEmail);
+    if (!emailSuccess) {
+      return apiError(
+        ERROR_CODES.RATE_LIMIT_EXCEEDED,
+        'Too many login attempts. Try again later.',
+        { status: 429 }
+      );
+    }
+
+    // Find active user by email (case-insensitive); deactivated staff cannot sign in.
     const userResult = await db
       .select()
       .from(users)
