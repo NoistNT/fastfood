@@ -7,7 +7,6 @@ import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google'
 import { cn } from '@/lib/utils';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
 import { SkipToContent } from '@/modules/core/components/skip-to-content';
-import { PageTransition } from '@/modules/core/components/page-transition';
 import { QueryProvider } from '@/modules/core/components/query-provider';
 import { KeyboardShortcuts } from '@/modules/core/components/keyboard-shortcuts';
 import { ThemeProvider } from '@/modules/core/theme-provider';
@@ -81,7 +80,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   role="main"
                   aria-label={t('main.landmark')}
                 >
-                  <PageTransition>{children}</PageTransition>
+                  <div className="h-full">{children}</div>
                 </main>
               </QueryProvider>
             </ThemeProvider>

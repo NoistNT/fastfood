@@ -69,6 +69,52 @@ test.describe('Staff operations journey', () => {
     });
   });
 
+  test('dashboard shell stays mounted across navigation', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('john.doe@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.waitForSelector('#dashboard-sidebar');
+
+    await page.evaluate(() => {
+      const markedWindow = window as Window & { __shellSidebar?: Element | null };
+      markedWindow.__shellSidebar = document.querySelector('#dashboard-sidebar');
+    });
+
+    for (const [label, path] of [
+      ['Orders', '/dashboard/orders'],
+      ['Customers', '/dashboard/customers'],
+      ['Products', '/dashboard/products'],
+    ] as const) {
+      await page
+        .locator('#dashboard-sidebar')
+        .getByRole('link', { name: label, exact: true })
+        .click();
+      await page.waitForURL(`**${path}`, { timeout: 10000 });
+      await page.waitForSelector('main');
+      const sameSidebar = await page.evaluate(() => {
+        const markedWindow = window as Window & { __shellSidebar?: Element | null };
+        return (
+          markedWindow.__shellSidebar instanceof Element &&
+          markedWindow.__shellSidebar === document.querySelector('#dashboard-sidebar')
+        );
+      });
+      expect(sameSidebar).toBe(true);
+    }
+
+    const shellHasMotion = await page.evaluate(() => {
+      let node = document.querySelector('#dashboard-sidebar')?.parentElement ?? null;
+      while (node && node !== document.body) {
+        const style = getComputedStyle(node);
+        if (style.transform !== 'none' || Number(style.opacity) < 1) return true;
+        node = node.parentElement;
+      }
+      return false;
+    });
+    expect(shellHasMotion).toBe(false);
+  });
+
   test('unauthenticated user cannot access protected or retired routes', async ({ page }) => {
     for (const path of ['/dashboard', '/products', '/order', '/register', '/profile']) {
       await page.goto(path);
