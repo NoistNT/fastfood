@@ -23,6 +23,19 @@ test.describe('Component Visual Regression', () => {
     await page.waitForURL('**/dashboard');
   });
 
+  test('loading skeletons fixture matches baselines', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/components-test?fixture=skeletons');
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.getByRole('heading', { name: 'Loading skeletons fixture' })).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('components-skeletons.png');
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('main')).toHaveScreenshot('components-skeletons-mobile.png');
+  });
+
   test('responsive design - tablet and mobile', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/components-test');

@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
+import { CustomersPageSkeleton } from '@/modules/core/ui/skeleton-components';
 
 export default async function CustomersLoading() {
   const t = await getTranslations('Features.dashboard.loading');
@@ -10,10 +10,7 @@ export default async function CustomersLoading() {
       aria-busy="true"
       aria-label={t('customers')}
     >
-      <TableSkeleton
-        rows={8}
-        columns={5}
-      />
+      <CustomersPageSkeleton />
     </div>
   );
 }
