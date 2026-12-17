@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
-import { useDashboardCharts } from '@/modules/core/hooks/use-api-cache';
+import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
 interface StatusData {
   status: string;

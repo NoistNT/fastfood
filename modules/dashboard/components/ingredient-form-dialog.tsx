@@ -1,12 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
 
 import {
   Dialog,
@@ -26,7 +26,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { queryKeys } from '@/modules/core/hooks/use-api-cache';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toastNotifications } from '@/lib/toast-notifications';
 
@@ -37,8 +36,8 @@ interface IngredientFormDialogProps {
 
 export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialogProps) {
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.form');
+  const router = useRouter();
   const { getToken } = useCSRFToken();
-  const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
 
   const formSchema = z.object({
@@ -91,9 +90,9 @@ export function IngredientFormDialog({ open, onOpenChange }: IngredientFormDialo
       }
 
       toastNotifications.success.ingredientCreated();
-      queryClient.invalidateQueries({ queryKey: queryKeys.inventory });
       onOpenChange(false);
       form.reset();
+      router.refresh();
     } catch (error) {
       toastNotifications.error.genericError(
         error instanceof Error ? error.message : t('saveFailed')

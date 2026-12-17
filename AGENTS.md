@@ -93,8 +93,9 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - **`types/`** shared types · **`messages/`** en.json + es.json
 - **`.opencode/plugins/<name>/index.ts`** local OpenCode V2 plugins — plural only
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
-- Data fetching: Server Components for reads; TanStack `use-api-cache` hook
-  for client-side fetching
+- Data fetching: Server Components for reads (pass initial data to client
+  islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
+  only for charts/mutations
 - Money: columns are `numeric(10,2)`, carried as strings end-to-end; display
   via `formatMoney` (`lib/money.ts`), order totals via server-side
   `computeOrderTotal` — never trust client-submitted totals

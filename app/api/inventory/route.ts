@@ -1,11 +1,12 @@
 import type { NextRequest } from 'next/server';
 
-import { eq, desc } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { inventory, inventoryMovements, ingredients } from '@/db/schema';
+import { inventory, inventoryMovements } from '@/db/schema';
 import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
 
 export async function GET() {
   try {
@@ -15,20 +16,7 @@ export async function GET() {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Authentication required', { status: 401 });
     }
 
-    const inventoryItems = await db
-      .select({
-        id: inventory.id,
-        ingredientId: inventory.ingredientId,
-        ingredientName: ingredients.name,
-        quantity: inventory.quantity,
-        minThreshold: inventory.minThreshold,
-        unit: inventory.unit,
-        lastUpdated: inventory.lastUpdated,
-      })
-      .from(inventory)
-      .innerJoin(ingredients, eq(inventory.ingredientId, ingredients.id))
-      .orderBy(desc(inventory.lastUpdated));
-
+    const inventoryItems = await getInventoryItems();
     return apiSuccess(inventoryItems);
   } catch (error) {
     console.error('Failed to retrieve inventory:', error);

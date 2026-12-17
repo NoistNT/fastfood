@@ -1,39 +1,22 @@
-'use client';
+import type { RecentOrderSummary } from '@/modules/dashboard/summary-queries';
 
-import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { getLocale, getTranslations } from 'next-intl/server';
 
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
-import { useDashboardSummary } from '@/modules/core/hooks/use-api-cache';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
 
-interface RecentOrder {
-  id: string;
-  total: number;
-  status: string;
-  createdAt: string;
+interface RecentOrdersProps {
+  orders: RecentOrderSummary[];
 }
 
-export function RecentOrders() {
-  const t = useTranslations('Features.dashboard.overview.recentOrders');
-  const { data, isPending, isError } = useDashboardSummary();
-  const locale = useLocale();
-  const orders = (data?.data as { recentOrders?: RecentOrder[] } | undefined)?.recentOrders ?? [];
+export async function RecentOrders({ orders }: RecentOrdersProps) {
+  const t = await getTranslations('Features.dashboard.overview.recentOrders');
+  const locale = await getLocale();
 
-  if (isPending) {
-    return (
-      <TableSkeleton
-        rows={5}
-        columns={3}
-      />
-    );
-  }
-
-  if (isError || orders.length === 0)
-    return <div className="text-sm text-muted-foreground">{t('empty')}</div>;
+  if (orders.length === 0) return <div className="text-sm text-muted-foreground">{t('empty')}</div>;
 
   return (
     <div className="space-y-4">

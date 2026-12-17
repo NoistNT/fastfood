@@ -31,10 +31,14 @@ interface CustomerRecord {
   notes: string | null;
 }
 
-interface ProductOption {
+export interface ProductOption {
   id: number;
   name: string;
   price: string;
+}
+
+interface OrderIntakeFormProps {
+  products: ProductOption[];
 }
 
 type CustomerMode = 'search' | 'create';
@@ -42,7 +46,7 @@ type CustomerMode = 'search' | 'create';
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
 
-export default function OrderIntakeForm() {
+export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const t = useTranslations('Features.dashboard.intake');
   const router = useRouter();
   const { getToken } = useCSRFToken();
@@ -56,9 +60,6 @@ export default function OrderIntakeForm() {
   } | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
-
-  const [products, setProducts] = useState<ProductOption[]>([]);
-  const [productsError, setProductsError] = useState(false);
 
   const intakeSchema = useMemo(
     () =>
@@ -149,34 +150,6 @@ export default function OrderIntakeForm() {
   const items = useWatch({ control: form.control, name: 'items' });
   const orderType = useWatch({ control: form.control, name: 'orderType' });
   const source = useWatch({ control: form.control, name: 'source' });
-
-  const loadProducts = useCallback(() => {
-    fetch('/api/products')
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('failed'))))
-      .then((body) => {
-        const rows = Array.isArray(body?.data) ? body.data : [];
-        setProducts(
-          rows
-            .filter(
-              (product: ProductOption & { available?: boolean }) => product.available !== false
-            )
-            .map((product: ProductOption) => ({
-              id: product.id,
-              name: product.name,
-              price: product.price,
-            }))
-        );
-        setProductsError(false);
-      })
-      .catch(() => {
-        console.error('Product list failed to load for intake form');
-        setProductsError(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
 
   const selectCustomer = useCallback(
     (customer: CustomerRecord) => {
@@ -611,20 +584,6 @@ export default function OrderIntakeForm() {
 
           <fieldset className="space-y-3 rounded-md border p-4">
             <legend className="px-1 text-sm font-medium">{t('items')}</legend>
-
-            {productsError && (
-              <div className="flex items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
-                <span>{t('productsLoadFailed')}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={loadProducts}
-                >
-                  {t('retry')}
-                </Button>
-              </div>
-            )}
 
             {items.length === 0 && (
               <p className="text-sm text-muted-foreground">{t('itemsRequired')}</p>

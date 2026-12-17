@@ -1,36 +1,16 @@
-'use client';
+import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
 import { useTranslations } from 'next-intl';
 import { ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { DashboardCardSkeleton } from '@/modules/core/ui/skeleton-components';
-import { useDashboardSummary } from '@/modules/core/hooks/use-api-cache';
 
-interface SummaryData {
-  ordersToday: number;
-  pending: number;
-  preparing: number;
-  ready: number;
+interface OverviewCardsProps {
+  summary: DashboardSummary;
 }
 
-export function OverviewCards() {
+export function OverviewCards({ summary }: OverviewCardsProps) {
   const t = useTranslations('Features.dashboard.overview.cards');
-  const { data, isPending, isError } = useDashboardSummary();
-  const summary = (data?.data ?? null) as SummaryData | null;
-
-  if (isPending) {
-    return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[...Array(4)].map((_, i) => (
-          <DashboardCardSkeleton key={i} />
-        ))}
-      </div>
-    );
-  }
-
-  if (isError || !summary)
-    return <div className="text-sm text-muted-foreground">{t('loadFailed')}</div>;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

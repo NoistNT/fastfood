@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -14,7 +14,6 @@ import { ProductDescription } from '@/modules/dashboard/components/product-descr
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 import { createColumns } from '@/modules/dashboard/components/products-columns';
-import { useIngredients } from '@/modules/core/hooks/use-api-cache';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
@@ -23,22 +22,16 @@ export type { ProductWithIngredients };
 
 interface ProductsDashboardProps {
   initialProducts: ProductWithIngredients[];
+  ingredients: IngredientOption[];
 }
 
-export function ProductsDashboard({ initialProducts }: ProductsDashboardProps) {
+export function ProductsDashboard({ initialProducts, ingredients }: ProductsDashboardProps) {
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
   const [products, setProducts] = useState<ProductWithIngredients[]>(initialProducts);
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductWithIngredients | undefined>();
-
-  const { data: ingredientsData } = useIngredients();
-  const ingredientOptions = (ingredientsData?.data ?? []) as {
-    id: number;
-    name: string;
-    unit: string;
-  }[];
 
   const fetchProducts = async () => {
     try {
@@ -134,7 +127,7 @@ export function ProductsDashboard({ initialProducts }: ProductsDashboardProps) {
         key={`create-${isCreateDialogOpen}`}
         open={isCreateDialogOpen}
         onOpenChange={setIsCreateDialogOpen}
-        ingredients={ingredientOptions}
+        ingredients={ingredients}
         onSuccess={handleCreateSuccess}
       />
 
@@ -145,7 +138,7 @@ export function ProductsDashboard({ initialProducts }: ProductsDashboardProps) {
           if (!open) setEditingProduct(undefined);
         }}
         product={editingProduct}
-        ingredients={ingredientOptions}
+        ingredients={ingredients}
         onSuccess={handleEditSuccess}
       />
     </div>

@@ -6,7 +6,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { useDashboardCharts } from '@/modules/core/hooks/use-api-cache';
+import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
 interface ForecastData {
   currentRevenue: number;
