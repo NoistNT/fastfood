@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
+import { OrderIntakeSkeleton } from '@/modules/core/ui/skeleton-components';
 
 export default async function NewOrderLoading() {
   const t = await getTranslations('Features.dashboard.intake');
@@ -12,10 +12,7 @@ export default async function NewOrderLoading() {
     >
       <p className="sr-only">{t('loadingMessage')}</p>
       <div aria-hidden="true">
-        <TableSkeleton
-          rows={8}
-          columns={4}
-        />
+        <OrderIntakeSkeleton />
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ChartSkeleton, ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components';
 import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
 import { OrdersStatusChart } from '@/modules/dashboard/components/orders-status-chart';
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
@@ -43,7 +43,7 @@ export default async function ReportsPage() {
         </Card>
       </div>
 
-      <Suspense fallback={<ChartSkeleton />}>
+      <Suspense fallback={<ForecastCardSkeleton />}>
         <RevenueForecast />
       </Suspense>
     </div>

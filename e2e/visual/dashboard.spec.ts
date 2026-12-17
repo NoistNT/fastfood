@@ -28,6 +28,7 @@ test.describe('Dashboard Visual Regression', () => {
       ['/dashboard/products', 'products-page.png'],
       ['/dashboard/customers', 'customers-page.png'],
       ['/dashboard/staff', 'staff-page.png'],
+      ['/dashboard/reports', 'reports-page.png'],
     ] as const) {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });
@@ -36,8 +37,31 @@ test.describe('Dashboard Visual Regression', () => {
           timeout: 10000,
         });
       }
+      if (path === '/dashboard/reports') {
+        await expect(page.getByRole('button', { name: '30 Days' })).toBeVisible({
+          timeout: 10000,
+        });
+        await expect(page.getByText('Projected next 30 days')).toBeVisible({ timeout: 10000 });
+      }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
+  });
+
+  test('order intake and order details match baselines', async ({ page }) => {
+    await page.goto('/dashboard/orders/new');
+    await page.waitForSelector('main', { timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add item' })).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('order-intake.png');
+
+    await page.goto('/dashboard/orders');
+    await page.waitForSelector('main', { timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await page.getByRole('button', { name: 'Order actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'View Details' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveScreenshot('order-details-dialog.png');
   });
 
   test('dashboard responsive design', async ({ page }) => {
