@@ -120,8 +120,8 @@ jobs:
       - name: Wait for server to be ready
         run: npx wait-on http://localhost:3000 --timeout 60000
 
-      - name: Run User Journey E2E
-        run: pnpm exec playwright test --project=chromium e2e/user-journey.spec.ts
+      - name: Run DB-backed E2E
+        run: pnpm exec playwright test --project=chromium e2e/user-journey.spec.ts e2e/admin-flows.spec.ts
         env:
           CI: true
           E2E_DB_URL: 'true'

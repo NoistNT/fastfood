@@ -170,7 +170,7 @@ as the Playwright visual-regression fixture.
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
 `pnpm lint` → `pnpm test:run` → `pnpm build` → start server → Playwright
-chromium E2E. A separate `e2e-journey` job runs the database-backed user journey
+chromium E2E. A separate `e2e-journey` job runs the database-backed user journey and admin flows
 against the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` secrets are configured).
 
