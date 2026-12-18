@@ -121,10 +121,10 @@ its own hostname) and are managed in the **Neon dashboard**.
    menu/inventory, 3 delivery drivers, history with actor/payment timelines).
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
-   | Role                                                                      | Email                                                           |
-   | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-   | admin                                                                     | `john.doe@example.com`                                          |
-   | staff                                                                     | `bob.brown@example.com`                                         |
+   | Role                                                                      | Email                   |
+   | ------------------------------------------------------------------------- | ----------------------- |
+   | admin                                                                     | `john.doe@example.com`  |
+   | staff                                                                     | `bob.brown@example.com` |
    | delivery (showcase seed)                                                  | `dana.driver@example.com` (also `leo.driver@` / `maya.driver@`) |
    | Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials. |
 6. **CI:** no action needed — workflows run on push/PR. If `e2e-journey` shows
@@ -181,10 +181,11 @@ its own hostname) and are managed in the **Neon dashboard**.
   `.env.production` even when you pass `dotenv -e .env.development`, including
   any Upstash keys — rate limits then persist across server restarts. For
   local visual/E2E smoke runs, start with empty Upstash vars
-  (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`); Playwright's
-  managed `webServer` already forces the in-memory limiter, and the visual
-  suite reuses one admin storage state from the setup project (`e2e/.auth/`,
-  gitignored) instead of logging in per test.
+  (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`); when
+  Playwright boots its managed `webServer` it also forces the in-memory
+  limiter, and the visual suite reuses one admin storage state from the setup
+  project (`e2e/.auth/`, gitignored; requires `E2E_DB_URL`) instead of logging
+  in per test. If an existing server is reused, blank the Upstash vars yourself.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.

@@ -85,8 +85,7 @@ real shipped-or-caught bug; check the file, not the intent.
   together? (#64)
 - Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
   (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants are
-  asserted by the reset/reseed runner (`scripts/seed-runner.ts`) — #198
-  follow-up?
+  asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
 
 ## Privacy
 
