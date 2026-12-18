@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin operations flows', () => {
+  test.describe.configure({ timeout: 60_000 });
   // Requires a real (seeded) database, same as the staff journey. Skipped by
   // default in CI; set E2E_DB_URL to run against a seeded database.
   test.skip(

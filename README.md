@@ -36,8 +36,11 @@ Open http://localhost:3000
 
 Seeded logins (demo only — reseeded regularly): admin
 `john.doe@example.com` / `AdminDemo2026`, staff `bob.brown@example.com` /
-`StaffDemo2026`. Seeded customers (Jane Smith, Alice Johnson) live in the
-customer directory and cannot sign in.
+`StaffDemo2026`. The showcase seed (`pnpm db:reset:showcase`) adds a richer
+menu/inventory/order history and three delivery drivers — demo driver
+`dana.driver@example.com` / `DeliveryDemo2026`. Seeded customers (Jane Smith,
+Alice Johnson, plus showcase contacts) live in the customer directory and
+cannot sign in.
 
 > **External configuration** (Neon branches, Vercel dashboard vars, GitHub
 > Actions secrets, secret rotation, bootstrap-from-scratch) is documented in
@@ -63,7 +66,8 @@ customer directory and cannot sign in.
 | `pnpm db:push`          | Push Drizzle schema to DB                         |
 | `pnpm db:studio`        | Drizzle Kit Studio                                |
 | `pnpm db:generate`      | Generate Drizzle migrations                       |
-| `pnpm db:reset`         | Reset + seed local dev DB from `.env.development` |
+| `pnpm db:reset`         | Reset + minimal seed local dev DB                 |
+| `pnpm db:reset:showcase` | Reset + minimal + showcase seed (drivers/menu/history) |
 | `pnpm i18n:check`       | Verify en/es locale keys are in sync              |
 | `pnpm test:performance` | Lighthouse CI audit                               |
 

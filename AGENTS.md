@@ -22,7 +22,8 @@ Dev runs Turbopack by default (clear `.next` if it misbehaves); production build
 | `pnpm db:push`       | Push Drizzle schema to database           |
 | `pnpm db:studio`     | Drizzle Studio (data browser)             |
 | `pnpm db:generate`   | Generate Drizzle migrations               |
-| `pnpm db:reset`      | Reset + seed dev DB (`.env.development`)  |
+| `pnpm db:reset`      | Reset + minimal seed dev DB (`.env.development`) |
+| `pnpm db:reset:showcase` | Reset + showcase seed (drivers, menu, history) |
 | `pnpm i18n:check`    | Verify en/es locale keys are in sync      |
 | `pnpm format`        | ESLint --fix + Prettier --write           |
 
@@ -122,7 +123,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   paginated record with driver earnings totals and read-only actor/payment
   timelines. No public checkout, cart, customer self-registration, or online
   payment flow
-- Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml` (showcase only; forks leave it unset)
+- Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill (staff/admin/delivery), per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml`; `showcase-seed.sql` adds 3 delivery drivers (demo `dana.driver@example.com` / `DeliveryDemo2026`), expanded menu/inventory, live + historical assigned deliveries with fees and actor/payment histories. Local preview: `pnpm db:reset:showcase` (minimal seed stays stable for CI/E2E/visual)
 - Customers are contacts in the separate `customers` table (`name`, normalized
   digits-only `phone_number` optional but unique among live customers,
   `address`, `notes`); staff accounts stay in `users` (`name`, `email`,
