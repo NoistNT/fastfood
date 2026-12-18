@@ -1,0 +1,300 @@
+---
+name: FastFood Operations
+description: A calm, warm, border-first operations console with an ember orange-red accent and receipt-like mono details.
+colors:
+  ember-orange-red: 'hsl(12 82% 47%)'
+  ember-orange-red-lifted: 'hsl(16 88% 62%)'
+  ember-charcoal: 'hsl(20 10% 8%)'
+  paper-cream: 'hsl(32 22% 94%)'
+  surface-white: 'hsl(0 0% 100%)'
+  toasted-sand: 'hsl(32 18% 92%)'
+  sand-accent: 'hsl(32 20% 91%)'
+  warm-taupe: 'hsl(26 9% 44%)'
+  dark-muted-taupe: 'hsl(30 9% 67%)'
+  hairline: 'hsl(28 16% 80%)'
+  input-boundary: 'hsl(28 16% 72%)'
+  charcoal-panel: 'hsl(22 9% 12%)'
+  charcoal-popover: 'hsl(22 9% 14%)'
+  warm-ink: 'hsl(24 14% 12%)'
+  secondary-ink: 'hsl(24 12% 15%)'
+  warm-white-ink: 'hsl(34 22% 94%)'
+  signal-red: 'hsl(0 72% 47%)'
+  kitchen-green: 'hsl(145 63% 34%)'
+  ticket-amber: 'hsl(32 92% 38%)'
+  courier-blue: 'hsl(212 85% 44%)'
+  dark-signal-red: 'hsl(0 78% 60%)'
+  dark-kitchen-green: 'hsl(142 58% 48%)'
+  dark-ticket-amber: 'hsl(36 92% 58%)'
+  dark-courier-blue: 'hsl(210 85% 62%)'
+  dark-hairline: 'hsl(24 8% 21%)'
+  dark-input-boundary: 'hsl(24 8% 24%)'
+  dark-secondary-surface: 'hsl(24 8% 17%)'
+  chart-sun: 'hsl(32 85% 52%)'
+  chart-mint: 'hsl(145 55% 38%)'
+  chart-sky: 'hsl(212 72% 48%)'
+  chart-plum: 'hsl(280 45% 52%)'
+typography:
+  display:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '1.875rem'
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: '-0.025em'
+  headline:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '1.5rem'
+    fontWeight: 600
+    lineHeight: 1.33
+    letterSpacing: '-0.025em'
+  title:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '0.9375rem'
+    fontWeight: 600
+    lineHeight: 1.2
+  body:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '0.875rem'
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '0.75rem'
+    fontWeight: 500
+    lineHeight: 1.33
+  mono-label:
+    fontFamily: "JetBrains Mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+    fontSize: '0.75rem'
+    fontWeight: 500
+    lineHeight: 1.33
+  mono-price:
+    fontFamily: "JetBrains Mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
+    fontSize: '1.25rem'
+    fontWeight: 600
+    lineHeight: 1.25
+rounded:
+  sm: '0.5rem'
+  md: '0.625rem'
+  lg: '0.75rem'
+  xl: '0.75rem'
+  2xl: '1rem'
+  full: '9999px'
+spacing:
+  '1': '0.25rem'
+  '2': '0.5rem'
+  '3': '0.75rem'
+  '4': '1rem'
+  '6': '1.5rem'
+  '8': '2rem'
+components:
+  button-primary:
+    backgroundColor: 'hsl(var(--primary))'
+    textColor: 'hsl(var(--primary-foreground))'
+    rounded: '{rounded.md}'
+    padding: '0 1rem'
+    height: '2.25rem'
+  button-secondary:
+    backgroundColor: 'hsl(var(--secondary))'
+    textColor: 'hsl(var(--secondary-foreground))'
+    rounded: '{rounded.md}'
+    padding: '0 1rem'
+    height: '2.25rem'
+  button-outline:
+    backgroundColor: 'hsl(var(--background))'
+    textColor: 'hsl(var(--foreground))'
+    rounded: '{rounded.md}'
+    padding: '0 1rem'
+    height: '2.25rem'
+  button-destructive-soft:
+    backgroundColor: 'hsl(var(--destructive) / 0.05)'
+    textColor: 'hsl(var(--destructive))'
+    rounded: '{rounded.md}'
+    padding: '0 1rem'
+    height: '2.25rem'
+  badge-default:
+    backgroundColor: 'hsl(var(--primary) / 0.10)'
+    textColor: 'hsl(var(--primary))'
+    rounded: '{rounded.md}'
+    padding: '0 0.5rem'
+  badge-success:
+    backgroundColor: 'hsl(var(--success) / 0.10)'
+    textColor: 'hsl(var(--success))'
+    rounded: '{rounded.md}'
+    padding: '0 0.5rem'
+  input:
+    backgroundColor: 'transparent'
+    textColor: 'hsl(var(--foreground))'
+    rounded: '{rounded.md}'
+    padding: '0.25rem 0.75rem'
+    height: '2.25rem'
+  card:
+    backgroundColor: 'hsl(var(--card))'
+    textColor: 'hsl(var(--card-foreground))'
+    rounded: '{rounded.lg}'
+    padding: '1.5rem'
+  order-card:
+    backgroundColor: 'hsl(var(--card))'
+    textColor: 'hsl(var(--card-foreground))'
+    rounded: '{rounded.xl}'
+    padding: '1.25rem'
+  order-source-chip:
+    backgroundColor: 'hsl(var(--primary) / 0.10)'
+    textColor: 'hsl(var(--primary))'
+    rounded: '{rounded.lg}'
+    width: '1.75rem'
+    height: '1.75rem'
+---
+
+# Design System: FastFood Operations
+
+## Overview
+
+**Creative North Star: "The Counter Ticket Rail"**
+
+FastFood Operations is an internal tool for a small food shop, so the design behaves like a kitchen ticket rail: warm paper order tickets clipped in a row, bold status stamps, mono timestamps, and a counter that stays legible at a glance. The chrome is calm, warm, and operational. Staff should read an order, its status, and the next action in one pass without decorative competition. The visual language is a restrained operations console, not a hospitality marketing site.
+
+The UI leans on structure rather than ornament. Hairline borders and tonal layering separate the warm paper canvas, the white app panel, and the muted work area; orange-red appears only where it means action or attention. Both light and dark modes stay in sync with the same semantic token roles. The only persistent flavor lives in the materials: warm neutrals, a functional ember accent, and receipt-like precision in monospace details. Avoid generic blue-gray enterprise SaaS dashboards.
+
+**Key Characteristics:**
+
+- Warm paper and charcoal neutrals with one functional ember orange-red accent.
+- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.
+- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, and numeric counters.
+- Tinted receipt-like status chips paired with solid buttons, never confusable.
+- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.
+- Semantic tokens only across both light and dark themes.
+
+## Colors
+
+A warm, low-noise palette anchored by an ember orange-red functional primary over paper-cream and charcoal neutrals, with four semantic signal colors for status. Frontmatter records the canonical palette roles; the exhaustive semantic token table (including muted, sidebar, foreground-pair tokens, and their dark-mode values) lives in `app/globals.css`.
+
+### Primary
+
+- **Ember Orange-Red** (`hsl(12 82% 47%)`): the single functional accent — filled primary CTAs, active sidebar nav rows, focused rings, the login brand mark, and primary-tinted chips and icons. In dark mode it lifts to **Ember Orange-Red Lifted** (`hsl(16 88% 62%)`) with dark ink on solid fills for contrast.
+- **Signal Red** (`hsl(0 72% 47%)`; dark `hsl(0 78% 60%)`): destructive actions, error states, cancelled orders, and the `destructive` chip/button family.
+- **Kitchen Green** (`hsl(145 63% 34%)`; dark `hsl(142 58% 48%)`): completed orders, paid chips, and success feedback.
+- **Ticket Amber** (`hsl(32 92% 38%)`; dark `hsl(36 92% 58%)`): pending states, low-stock warnings, and warning chips.
+- **Courier Blue** (`hsl(212 85% 44%)`; dark `hsl(210 85% 62%)`): preparing/in-progress states, info chips, and informational cues.
+
+### Neutral
+
+- **Paper Cream** (`hsl(32 22% 94%)`): the light-mode page canvas behind the app panel and auth card.
+- **Surface White** (`hsl(0 0% 100%)`): the light-mode app panel, cards, popovers, sidebar, and header surfaces.
+- **Toasted Sand** (`hsl(32 18% 92%)`): secondary buttons and muted tonal fills. **Sand Accent** (`hsl(32 20% 91%)`): ghost/outline hover surfaces and soft accent states.
+- **Warm Taupe** (`hsl(26 9% 44%)`): muted supporting text, timestamps, labels, and placeholder ink.
+- **Warm Ink** (`hsl(24 14% 12%)`): primary text on light surfaces. **Secondary Ink** (`hsl(24 12% 15%)`): text on secondary surfaces and secondary buttons.
+- **Hairline** (`hsl(28 16% 80%)`): default borders on cards, panels, dividers, and the sidebar edge. **Input Boundary** (`hsl(28 16% 72%)`): form control borders and outline buttons.
+- **Ember Charcoal** (`hsl(20 10% 8%)`): the dark-mode page canvas. **Charcoal Panel** (`hsl(22 9% 12%)`) and **Charcoal Popover** (`hsl(22 9% 14%)`) hold cards, the shell, and floating surfaces; **Dark Secondary Surface** (`hsl(24 8% 17%)`) handles muted fills and hovers.
+- **Warm White Ink** (`hsl(34 22% 94%)`): dark-mode primary text. **Dark Muted Taupe** (`hsl(30 9% 67%)`): dark-mode supporting text. **Dark Hairline** (`hsl(24 8% 21%)`) and **Dark Input Boundary** (`hsl(24 8% 24%)`) carry dark borders.
+
+### Chart palette
+
+- **Ember Orange-Red** (`chart-1`) leads the series, followed by **Chart Sun** (`hsl(32 85% 52%)`), **Chart Mint** (`hsl(145 55% 38%)`), **Chart Sky** (`hsl(212 72% 48%)`), and **Chart Plum** (`hsl(280 45% 52%)`). Dark mode lifts each series toward the same hue at higher lightness.
+
+### Named Rules
+
+**The Restraint Rule.** `primary` is reserved for CTAs, active states, focus rings, and key highlights. It never becomes a large surface fill or body text color.
+
+**The Tinted Chip Rule.** Every status variant (`default`, `success`, `warning`, `info`, `destructive`) is a tinted chip: `border-<token>/40 bg-<token>/10 text-<token>` (dark: `/30` border and `/8%` fill), rendered through the built-in badge variants; `secondary` and unfilled `outline` are supporting chip variants. Chips are tinted; buttons are solid; never inline raw palette colors.
+
+**The Paired Modes Rule.** Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens (`background`, `foreground`, `card`, `primary`, `muted`, `border`, etc.). No raw palette utilities or hex values in components.
+
+## Typography
+
+**Display / Body / Label-Mono Fonts:** Inter (`--font-sans`) carries all UI copy with an operational, neutral voice. JetBrains Mono (`--font-mono`) appears only where numbers and identifiers need receipt-like precision.
+
+### Hierarchy
+
+- **Display** (Inter, 700, `1.875rem`, 1.2 line-height, `-0.025em` tracking): top-level page titles such as Overview and Inventory. Reports scales from headline to display at `md`.
+- **Headline** (Inter, 600, `1.5rem`, 1.33 line-height, `-0.025em` tracking): page section titles, auth headings, error headings, and card titles at their default; most dashboard cards override down to a compact label size.
+- **Title** (Inter, 600, `0.9375rem`, 1.2 line-height): order customer names, dialog and sheet titles, and dense card headings.
+- **Body** (Inter, 400, `0.875rem`, 1.5 line-height): default interface copy, table cells, form text, and descriptions; `text-base` is reserved for small-screen input ergonomics before `md`.
+- **Label** (Inter, 500, `0.75rem`): metadata lines, helper labels, notes, and small supporting copy; dashboard eyebrow labels may use uppercase with wide tracking.
+- **Mono Label** (JetBrains Mono, 500, `0.75rem`): status chips, order IDs, timestamps, phone numbers, quantities, and compact counters.
+- **Mono Price** (JetBrains Mono, 600, `1.25rem`): order totals and headline stat numbers, often paired with smaller breakdown figures.
+
+### Named Rules
+
+**The Receipt Mono Rule.** JetBrains Mono is reserved for prices, order IDs, phones, timestamps, quantities, numeric counters, and status chips. Never set body copy, descriptions, or navigation labels in mono.
+
+**The Noise Rule.** Hierarchy comes from size, weight, and color (`foreground`, `muted-foreground`, semantic status tokens), not from adding a third typeface or decorative lettering.
+
+## Layout
+
+The app shell is viewport-bounded and framed: the body fills `100dvh` with hidden overflow, and the outer app panel sits in a 12–16px `bg-background` frame. The operational shell grows to `max-w-[1600px]`; the delivery shell narrows to `max-w-3xl`; both are `rounded-2xl border bg-card` panels with a faint shell shadow. Only the content region inside the panel scrolls.
+
+Inside the operational shell, a narrow sidebar (`w-56`, collapsing to `w-16` with a persisted toggle) meets the main column at a hairline `border-r`. The header is fixed at `h-14` with `border-b`; below it, the content area uses `bg-muted/30` with `p-4 sm:p-6` and an inner `max-w-6xl` wrapper. The delivery shell keeps the same header-and-scroll rhythm without the sidebar, using a max-width of `max-w-3xl`.
+
+Breakpoints follow Tailwind defaults: `sm` 640px, `md` 768px, `lg` 1024px. Base styles are mobile-first; the sidebar appears at `md`, the mobile menu trigger is hidden at `md`, and order list rows lay out side-by-side only above `lg`. Below `md`, wide product and inventory tables become compact card rows and long descriptions open popovers.
+
+Content rhythm uses a 4px base scale with common steps at 4, 8, 12, 16, 24, and 32px. Page sections space with `space-y-6`–`space-y-8`; grids use `gap-4` to `gap-8`; cards pad at `p-3`–`p-6`; the standard card uses `p-6`. The orders board grid sizes cards by `minmax(min(100%, 340px), 1fr)`. Auth and password flows center a `max-w-md` card with `p-8` on the warm canvas: the login card is `rounded-2xl`, while the forgot/reset-password cards are `rounded-lg`.
+
+### Named Rules
+
+**The One Scroller Rule.** The shell stays fixed to the viewport; the sidebar, account menu, header, and demo banner never scroll away. Only the content region scrolls.
+
+## Elevation & Depth
+
+Elevation is border-first and flat at rest. Hairline borders, white/card surfaces over the muted work area, and the outer frame do the structural work; cards and panels do not cast shadows. Shadows are limited to three documented families: the outer shell and login card, floating overlays (dialogs, sheets, menus, popovers), and subtle control lips on inputs, checkboxes, switches, outline buttons, and calendar controls.
+
+**Shadow Vocabulary:**
+
+- **Shell hairline** (`0 1px 2px rgba(0, 0, 0, 0.04)`): the outer app panel and the login card only.
+- **Overlay lift** (`shadow-lg`, 200ms fade/zoom): dialogs, sheets, and dropdown submenus.
+- **Floating menu** (`shadow-md`): dropdown menu content and popovers.
+- **Control lip** (`shadow-xs`, `shadow-sm` on the login brand mark): inputs, checkboxes, switches, outline buttons, calendar, and the login mark.
+
+### Named Rules
+
+**The Hairline Rule.** Borders and tonal layers create hierarchy; if a card has a shadow, it is either the outer shell, the login card, or a floating overlay. Never add shadows to ordinary cards, table containers, or order cards.
+
+## Shapes
+
+The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, source-icon chips, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px buttons, inputs, badges, dropdowns, and segmented controls (`rounded-md`), and 8px menu items and small affordances (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, and avatars.
+
+Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, pending delivery-fee boxes, chart placeholders, and drop zones. Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
+
+### Named Rules
+
+**The Three-Radius Rule.** Keep forms within three steps: 16px for the outermost panel, 12px for cards and grouped rows, 10px for controls and chips. Smaller inner affordances step down to 8px rather than introducing new radii.
+
+## Components
+
+**Buttons** — quiet, evenly weighted, and unmistakably solid versus tinted. They use `rounded-md` (`0.625rem`) with `text-sm font-medium`, a 200ms color transition, and `disabled:opacity-50`. Variants: filled primary (`bg-primary text-primary-foreground`), destructive (solid red), destructive-soft (tinted error action for cancel/delete), outline (`border-input bg-background` with control lip), secondary (`bg-secondary`), ghost (accent hover), link (`text-primary underline-offset-4 hover:underline`), plus sidebar account/sheet helpers. Sizes: default (`h-9 px-4 py-2`), sm (`h-8 px-3 text-xs`), lg (`h-10 px-8`), icon (`size-9`), icon-sm (`size-8`), account (full-width left-aligned). Only one filled-primary CTA per view; never override geometry or typography through `className` except positioning inside inputs.
+
+**Chips and status badges** — receipt-like stamps using JetBrains Mono (`0.75rem`, medium), `rounded-md`, compact `px-2 py-0.5`, and a 1px tinted border with 10% fill. Built-in variants map to semantic tokens: default→primary, secondary→muted, outline→foreground, destructive→signal red, success→kitchen green, warning→ticket amber, info→courier blue. Dedicated wrappers own domain mapping: `OrderStatusBadge` (pending warning, preparing info, ready primary, completed success, cancelled destructive), `PaymentStatusBadge` (paid success, unpaid secondary, plus method), `OrderSourceBadge` (secondary chip with icon), and `OrderTypeBadge` (outline chip with map-pin or shopping-bag icon). Chips may slightly tighten their dark-mode fill to 8%.
+
+**Cards** — border-first white (dark charcoal) surfaces with a hairline border, `rounded-lg` in the primitive (dashboard panels consistently use the same 12px radius via `rounded-xl`), and a 200ms color transition. The base Card pads header/content/footer at `p-6`; dashboard cards and stat tiles use `p-3`–`p-5` for tighter density. Hover states on interactive cards only deepen the border (`hover:border-border/80`), never add lift. Headers pair a small icon at `size-4` in a semantic color with a compact title.
+
+**Order card** — the signature operational component. Header: a 28px rounded source-icon chip (`bg-primary/10 text-primary`) beside the customer name (`15px` semibold, truncated) with one status chip on the right. Under it: `11px` mono timestamp and six-character order ID in muted ink. Items sit in a soft tonal callout (`rounded-lg bg-secondary/70 px-3 py-2.5`, `13px` text) with mono quantities; notes use a muted `border-l-2` rule; payment renders as a quiet `12px` muted line. The footer is separated by `border-t pt-3`: total in `20px` mono semibold with a compact Food/Delivery breakdown (`11px` muted) on the left, and the contextual primary next step plus an outline icon-sm `⋯` menu on the right. Grid cards stretch footers to equal height; list rows put header/payment, items/notes, and footer side-by-side above `lg` and stack below.
+
+**Inputs and form controls** — `h-9` fields with `rounded-md`, a 1px input-boundary border, `px-3 py-1`, a transparent light-mode fill (`dark:bg-input/30` in dark mode), `shadow-xs`, `text-base` on small screens stepping down to `text-sm` at `md`, and visible `focus-visible` treatments: border shifts to ring color plus a 3px `ring-ring/50` halo. Invalid fields switch to destructive border and ring; disabled controls drop to 50% opacity. Checkboxes are 16px with a 4px radius and primary fill when checked; switches use a pill track; labels and helper text stay `text-sm`/`text-xs` in muted ink. Selects and textareas reuse the same height, border, and focus grammar.
+
+**Dialogs, sheets, and menus** — floating surfaces carry the only real shadows. Dialogs center on `bg-background` with `rounded-lg border p-6 shadow-lg` and `max-w-lg` (screen-capped at `calc(100% - 2rem)`), animating fade plus 95%→100% zoom in 200ms over a `bg-black/50` overlay. Sheets slide from a side at `w-3/4 sm:max-w-sm` with `p-6 shadow-lg`; the mobile navigation sheet is `w-64 bg-card p-4`. Dropdowns and popovers use `rounded-md border bg-popover shadow-md` with fade/zoom and 2px direction-aware slide; dropdown submenus use the overlay `shadow-lg`. Dialog headers are `text-lg font-semibold` titles with muted `text-sm` descriptions; footers stack in reverse below `sm`.
+
+**Navigation and app chrome** — the sidebar leads with a 36px `rounded-xl bg-primary` brand mark holding a `text-primary-foreground` utensil icon, then the brand name and muted subtitle. Navigation rows are `min-h-9 rounded-lg px-4 py-2 text-sm font-medium`; the active row is `bg-primary/10 text-primary`, inactive rows are muted with an accent hover. The desktop rail animates width between `w-56` and `w-16` in 200ms ease-out and shows right-side tooltips when collapsed. The header shows a breadcrumb (`Dashboard / Section`) with an explicit back ghost button on nested routes; below `md`, a fixed outline icon trigger opens the navigation sheet and the user menu moves into the header. Shell chrome uses `bg-card`, `border-b`/`border-r`, and full-height fixed positioning.
+
+**Tables, lists, and feedback** — table containers are `rounded-xl border bg-card overflow-hidden`; headers are `h-10 px-2 text-left font-medium text-muted-foreground`; rows are divided by hairlines and hover on `bg-muted/50`. Empty states center a muted icon, message, and CTA inside a `rounded-xl border border-dashed bg-card/50` block. Loading states use `bg-muted animate-pulse rounded-md` skeleton blocks inside `loading.tsx` routes and balanced stat grids. Errors toast with `toast({ variant: 'destructive' })`, and visible status changes use `aria-live`. Keyboard focus is a 2px ring for general elements and a stronger 3px ring plus halo for buttons, links, and inputs.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.
+- **Do** keep orange-red `primary` for CTAs, active navigation, focus rings, and key highlights; keep one filled-primary CTA per view.
+- **Do** render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for buttons.
+- **Do** reserve JetBrains Mono for prices, order IDs, phones, timestamps, quantities, counters, and chips.
+- **Do** carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.
+- **Do** use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.
+- **Do** keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.
+- **Do** use lucide-react icons only, typically at `size-4` (chips use `size-3`, the order-card source chip `size-3.5`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.
+
+### Don't:
+
+- **Don't** use raw palette utilities, hex values, or inline color classes instead of semantic token roles.
+- **Don't** add drop shadows to ordinary cards, order cards, tables, or stat tiles.
+- **Don't** use emoji in interface chrome or set body copy, descriptions, or navigation labels in monospace.
+- **Don't** introduce a third typeface, extra accent hue, or large primary surface fills.
+- **Don't** place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.
+- **Don't** allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.
+- **Don't** use `history.back()` for nested-route navigation; render an explicit parent link in the header.
+- **Don't** make chips look like buttons or buttons look like chips; tinted means status, solid means action.

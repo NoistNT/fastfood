@@ -2,7 +2,8 @@
 
 How user-facing changes ship correctly and stay coherent across the template
 and its forks. Companion to `CODE-REVIEW.md` (which owns code); this file
-owns what the user sees. Run it against every UI diff before merging a PR.
+owns verification of what the user sees, while `DESIGN.md` owns the visual
+system rules. Run it against every UI diff before merging a PR.
 
 ## Lenses
 
@@ -52,8 +53,9 @@ owns what the user sees. Run it against every UI diff before merging a PR.
 
 ### 5. Fork-safety — trunk stays neutral
 
-- Semantic tokens only (no raw palette or hex); no fork-specific copy,
-  branding, or business rules in trunk — forks override, trunk never assumes.
+- Visual rules follow `DESIGN.md` (including token-only color usage); no
+  fork-specific copy, branding, or business rules in trunk — forks override,
+  trunk never assumes.
 - Showcase changes keep the demo legible (seeded content, demo banner intact).
 
 ## Procedure

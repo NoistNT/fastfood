@@ -145,13 +145,14 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 
 ## Design system
 
-The UI follows a token-based design language defined in `app/globals.css`:
-warm paper light / charcoal dark surfaces, an orange-red functional `primary`
-for CTAs and active navigation, border-first rounded panels/cards, Inter for UI
-copy plus JetBrains Mono for prices, order IDs, and timestamps, and tinted
-status chips. The full rules live in **[`AGENTS.md`](AGENTS.md)** → _Design
-system & UX rules_; `app/components-test` renders every primitive and doubles
-as the Playwright visual-regression fixture.
+The visual system lives in **[`DESIGN.md`](DESIGN.md)** (normative tokens in
+frontmatter, applied in `app/globals.css` with a machine-readable sidecar at
+`.impeccable/design.json`): the "Counter Ticket Rail" — warm paper and charcoal
+surfaces, an ember orange-red functional primary, border-first elevation, Inter
+for UI copy, JetBrains Mono for prices/order IDs/timestamps, and tinted status
+chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
+`app/components-test` renders every primitive and doubles as the Playwright
+visual-regression fixture.
 
 ---
 
