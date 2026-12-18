@@ -218,62 +218,39 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 ## Design system & UX rules
 
-### Color — tokens only
-
-- Semantic tokens exclusively (`primary secondary muted accent destructive success warning info card popover border input ring chart-1..5`) — never raw palette utilities or hex. Values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`); orange-red functional `primary` over warm paper/charcoal neutrals — keep both modes in sync
-- Status mapping green→success amber→warning blue→info red→destructive. Every badge is a neon chip (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`) via built-in variants — chips are tinted, buttons solid; never confusable, never inline classes
-
-### Typography & icons
-
-- Inter is the UI typeface (`--font-sans`); JetBrains Mono (`--font-mono`) is reserved for prices, order IDs, phones, and timestamps — noise via size/weight/color, no third font
-- lucide-react icons only; **never emoji in UI chrome**
-
-### Visual language
-
-- Border-first elevation: hairline borders/rings for surfaces; shadows only on floating overlays
-- Accent restraint: `primary` for CTAs, active states, key highlights — never large fills or body text
-- Spacing rhythm: sections `py-8`+, grids `gap-4`–`gap-8`, cards `p-3`–`p-6`; whitespace over dividers
+- **Visual system:** [`DESIGN.md`](DESIGN.md) is the single source of truth for tokens, typography, layout, elevation, shapes, and component styling (frontmatter tokens are normative for the palette subset and component recipes they define; `app/globals.css` owns the exhaustive semantic token table). Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
+- Token values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`). When the visual system changes, update `DESIGN.md`, `.impeccable/design.json`, and the CSS together.
+- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` exports; assets `app/icon.svg`, `public/logo.svg`.
 
 ### Navigation & chrome
 
-- Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout, avatar pinned to the same left offset in expanded/collapsed states); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
-- App shell is viewport-bounded: only the content region scrolls; the sidebar/account menu and top header stay fixed (including when the demo banner is shown).
-- Order cards and list rows share one grammar: header with a tinted source-icon chip beside the customer name + one status badge; timestamp and order ID in mono under the header; items in a soft `bg-secondary/70` callout box with mono quantities; optional notes as a muted left rule; a quiet payment line (`Paid · Cash` / `Unpaid · Transfer`); and a shared footer — total with Food/Delivery breakdown (`$0.00` delivery for pickup) on the left and the primary next step + `⋯` menu (View details, Cancel order) on the right. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Grid cards align footers at equal height and size by `minmax(min(100%, 340px), 1fr)`; list rows lay out header/payment, items/notes, and the footer side by side above `lg` and stack below it. The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal
+- Auth-only app shell: one rounded app panel inside the frame. Narrow collapsible `DashboardSidebar` with brand mark, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout, avatar pinned to the same offset expanded/collapsed); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`.
+- App shell is viewport-bounded: only the content region scrolls; the sidebar/account menu and header stay fixed (including when the demo banner is shown).
+- Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu.
+- Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`.
+- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome.
+- Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts).
+- Theme via `ThemeSubmenu` inside the account `UserMenu`; avatars via `<UserAvatar>` — single initial via `getUserInitials`, identical across chrome.
+
+### Order board behavior
+
 - Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover.
-- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome
-- Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`
-- Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu
-- Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (which offers Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts)
-- Theme: `ThemeSubmenu` inside the account `UserMenu`; both light and dark modes use semantic tokens
-- Avatars: `<UserAvatar>` — a single initial via `getUserInitials` on a filled-primary chip, identical across chrome
+- Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
+- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp.
 
 ### i18n — every visible string
 
-- All user-facing text through next-intl — including `aria-label`, `title`, toast text, sr-only text; no string literals in JSX. Keys synced in both en.json and es.json — verify with `pnpm i18n:check`
+- All user-facing text through next-intl — including `aria-label`, `title`, toast text, sr-only text; no string literals in JSX. Keys synced in both `en.json` and `es.json` — verify with `pnpm i18n:check`.
 
 ### States & feedback
 
-- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button
-- Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures
+- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button.
+- Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
-### Components
+### Accessibility & responsive
 
-- Buttons: pick a `variant` + `size` — no geometry/font overrides via `className` (positioning inside inputs is the only exception). One filled-primary CTA per view; `destructive-soft` tints cancel/delete
-- Dedicated badge components exist (`order-status-badge` etc.) — extend them, don't inline colors; render new primitives in `app/components-test/page.tsx` (visual fixture)
-- Metadata via `app/layout.tsx` exports; assets: `app/icon.svg`, `public/logo.svg`
-
-### Accessibility
-
-- WCAG AA target — reuse `skip-to-content` and `aria-live` announcements on
-  visible feedback; cover new flows in `e2e/` keyboard journeys and labelled controls
-
-### Responsive
-
-- Mobile-first: base styles target small screens, `sm:`+ breakpoints enhance
-  upward — verify below `md` as well as desktop
-- Below `md`, Products and Inventory render compact card rows instead of wide
-  tables; long product descriptions and ingredient `+N` chips open popovers
-  with the full content
+- WCAG AA target — reuse `skip-to-content` and `aria-live` announcements on visible feedback; cover new flows in `e2e/` keyboard journeys and labelled controls.
+- Mobile-first: base styles target small screens, `sm:`+ enhances upward — verify below `md` as well as desktop. Below `md`, Products and Inventory render compact card rows instead of wide tables; long product descriptions and ingredient `+N` chips open popovers with the full content.
 
 ## Testing & tooling
 
