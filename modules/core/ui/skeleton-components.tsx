@@ -229,7 +229,7 @@ export function DashboardOverviewSkeleton() {
   );
 }
 
-// Orders board skeleton (header + action + filter bar + responsive cards)
+// Orders board skeleton (header + day nav + filters/view toggle + cards)
 export function OrdersBoardSkeleton() {
   return (
     <div className="flex h-full flex-1 flex-col">
@@ -238,12 +238,16 @@ export function OrdersBoardSkeleton() {
           <Skeleton className="h-7 w-28" />
           <Skeleton className="mt-1.5 h-4 w-48" />
         </div>
-        <Skeleton className="h-9 w-28 rounded-md" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-9 w-40 rounded-md" />
+          <Skeleton className="h-9 w-28 rounded-md" />
+        </div>
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
         <Skeleton className="h-9 min-w-52 flex-1 rounded-md" />
         <Skeleton className="h-9 w-32 rounded-md" />
         <Skeleton className="h-9 w-28 rounded-md" />
+        <Skeleton className="ml-auto h-9 w-[4.5rem] rounded-md" />
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (

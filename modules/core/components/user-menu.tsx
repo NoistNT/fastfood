@@ -44,6 +44,7 @@ export function UserMenu({ user, extraItems, variant = 'icon' }: UserMenuProps) 
           <Button
             variant="ghost"
             size="account"
+            data-slot="user-menu-trigger"
             suppressHydrationWarning
           >
             <UserAvatar
@@ -53,8 +54,10 @@ export function UserMenu({ user, extraItems, variant = 'icon' }: UserMenuProps) 
               className="size-8"
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{user.name ?? user.email}</span>
-              <span className="block truncate text-xs font-normal text-muted-foreground">
+              <span className="block truncate text-sm font-medium leading-4">
+                {user.name ?? user.email}
+              </span>
+              <span className="block truncate text-xs font-normal leading-4 text-muted-foreground">
                 {user.email}
               </span>
             </span>
@@ -68,6 +71,7 @@ export function UserMenu({ user, extraItems, variant = 'icon' }: UserMenuProps) 
             variant="avatar"
             size="icon-sm"
             aria-label={t('userMenu')}
+            data-slot="user-menu-trigger"
             suppressHydrationWarning
           >
             <UserAvatar

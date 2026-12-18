@@ -6,11 +6,13 @@ import type { OrderDetailsPatch } from '@/modules/orders/components/order-detail
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { History, Plus, Search, X } from 'lucide-react';
+import { LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
+import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -23,12 +25,27 @@ interface Props {
   orders: DashboardOrderView[];
   drivers: DeliveryDriverOption[];
   isAdmin: boolean;
+  selectedDay: string;
+  todayKey: string;
 }
 
 type StatusFilter = 'all' | OrderStatus;
 type SourceFilter = 'all' | OrderSource;
+type ViewMode = 'grid' | 'list';
 
-export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
+const ORDERS_VIEW_KEY = 'fastfood.orders.view';
+
+function isViewMode(value: string): value is ViewMode {
+  return value === 'grid' || value === 'list';
+}
+
+export default function OrdersDashboard({
+  orders,
+  drivers,
+  isAdmin,
+  selectedDay,
+  todayKey,
+}: Props) {
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
@@ -36,6 +53,7 @@ export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+  const [viewMode, setViewMode] = usePersistedValue<ViewMode>(ORDERS_VIEW_KEY, 'grid', isViewMode);
 
   const handleUpdated = (id: string, patch: OrderDetailsPatch) => {
     setOverrides((previous) => ({
@@ -84,17 +102,11 @@ export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
-            <Button
-              asChild
-              variant="outline"
-            >
-              <Link href="/dashboard/orders/history">
-                <History className="mr-1.5 h-4 w-4" />
-                {t('historyLink')}
-              </Link>
-            </Button>
-          )}
+          <OrdersDayNav
+            selectedDay={selectedDay}
+            todayKey={todayKey}
+            isAdmin={isAdmin}
+          />
           <Button asChild>
             <Link href="/dashboard/orders/new">
               <Plus className="mr-1.5 h-4 w-4" />
@@ -159,12 +171,44 @@ export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
             {t('clearFilters')}
           </Button>
         )}
+        <div
+          role="group"
+          aria-label={t('viewToggle')}
+          className="ml-auto inline-flex items-center rounded-md border bg-card p-0.5"
+        >
+          <Button
+            type="button"
+            variant={viewMode === 'grid' ? 'default' : 'ghost'}
+            size="icon-sm"
+            aria-label={t('viewGrid')}
+            aria-pressed={viewMode === 'grid'}
+            onClick={() => setViewMode('grid')}
+          >
+            <LayoutGrid
+              className="size-4"
+              aria-hidden="true"
+            />
+          </Button>
+          <Button
+            type="button"
+            variant={viewMode === 'list' ? 'default' : 'ghost'}
+            size="icon-sm"
+            aria-label={t('viewList')}
+            aria-pressed={viewMode === 'list'}
+            onClick={() => setViewMode('list')}
+          >
+            <List
+              className="size-4"
+              aria-hidden="true"
+            />
+          </Button>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-16 text-center">
           <p className="text-sm text-muted-foreground">
-            {hasFilters ? t('noMatches') : t('empty')}
+            {hasFilters ? t('noMatches') : t('noOrdersDay')}
           </p>
           {hasFilters ? (
             <Button
@@ -176,24 +220,48 @@ export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
               {t('clearFilters')}
             </Button>
           ) : (
-            <Button
-              asChild
-              size="sm"
-            >
-              <Link href="/dashboard/orders/new">
-                <Plus className="mr-1.5 h-4 w-4" />
-                {t('newOrder')}
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {selectedDay !== todayKey && (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                >
+                  <Link href="/dashboard/orders">{t('today')}</Link>
+                </Button>
+              )}
+              <Button
+                asChild
+                size="sm"
+              >
+                <Link href="/dashboard/orders/new">
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  {t('newOrder')}
+                </Link>
+              </Button>
+            </div>
           )}
         </div>
-      ) : (
+      ) : viewMode === 'grid' ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((view) => (
             <OrderCard
               key={view.order.id}
               view={view}
               drivers={drivers}
+              layout="grid"
+              onUpdated={handleUpdated}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {filtered.map((view) => (
+            <OrderCard
+              key={view.order.id}
+              view={view}
+              drivers={drivers}
+              layout="list"
               onUpdated={handleUpdated}
             />
           ))}

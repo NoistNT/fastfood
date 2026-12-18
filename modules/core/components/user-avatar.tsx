@@ -25,7 +25,10 @@ export function UserAvatar({ name, email, imageUrl, className }: UserAvatarProps
   const t = useTranslations('Components.header');
 
   return (
-    <Avatar className={className}>
+    <Avatar
+      className={className}
+      data-slot="user-avatar"
+    >
       {imageUrl ? (
         <AvatarImage
           src={imageUrl}

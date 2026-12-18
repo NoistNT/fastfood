@@ -52,10 +52,11 @@ const sourceIcons = {
 interface Props {
   view: DashboardOrderView;
   drivers?: DeliveryDriverOption[];
+  layout?: 'grid' | 'list';
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
 }
 
-export function OrderCard({ view, drivers = [], onUpdated }: Props) {
+export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -72,6 +73,7 @@ export function OrderCard({ view, drivers = [], onUpdated }: Props) {
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
   const nextStatus = NEXT_STATUS[status];
   const isDelivery = order.orderType === 'delivery';
+  const isList = layout === 'list';
   const needsFee =
     isDelivery &&
     order.deliveryFee === null &&
@@ -96,15 +98,224 @@ export function OrderCard({ view, drivers = [], onUpdated }: Props) {
     }
   };
 
-  return (
-    <article className="flex flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80">
-      <div className="flex items-start gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <SourceIcon
-            className="size-4"
+  const sourceIcon = (
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <SourceIcon
+        className="size-4"
+        aria-hidden="true"
+      />
+    </div>
+  );
+
+  const timestamp = (
+    <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+      <Clock
+        className="size-3"
+        aria-hidden="true"
+      />
+      {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
+      <span aria-hidden="true">·</span>#{order.id.slice(0, 6).toUpperCase()}
+    </p>
+  );
+
+  const metaLine = (
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+      <span>{tSource(order.source)}</span>
+      <span aria-hidden="true">·</span>
+      <span>{tType(order.orderType)}</span>
+      <span aria-hidden="true">·</span>
+      <span>
+        {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
+      </span>
+    </p>
+  );
+
+  const hasPeopleAndWarnings =
+    order.takenBy != null || order.deliveredBy != null || needsFee || needsDriver;
+
+  const peopleAndWarnings = (
+    <>
+      {order.takenBy && (
+        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <User
+            className="size-3"
             aria-hidden="true"
           />
+          {tRow('takenBy', { name: order.takenBy.name })}
+        </p>
+      )}
+      {order.deliveredBy && (
+        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <Truck
+            className="size-3"
+            aria-hidden="true"
+          />
+          {tRow('deliveredBy', { name: order.deliveredBy.name })}
+        </p>
+      )}
+      {(needsFee || needsDriver) && (
+        <p
+          role="status"
+          className="text-[11px] text-warning"
+        >
+          {needsFee ? tRow('deliveryFeeRequired') : tRow('driverRequired')}
+        </p>
+      )}
+    </>
+  );
+
+  const deliveryBreakdown = isDelivery && (
+    <p className="font-mono text-[10px] text-muted-foreground">
+      {tRow('foodTotal')} {formatMoney(order.subtotal)}
+      {' · '}
+      {tRow('deliveryFee')}{' '}
+      {order.deliveryFee !== null ? formatMoney(order.deliveryFee) : tRow('deliveryFeePending')}
+    </p>
+  );
+
+  const totalBlock = (
+    <div className="min-w-0">
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{tRow('total')}</p>
+      <p className="font-mono text-base font-semibold">{formatMoney(order.total)}</p>
+    </div>
+  );
+
+  const actions = (
+    <div className="flex items-center gap-2">
+      {nextStatus && (
+        <Button
+          type="button"
+          size="sm"
+          disabled={isUpdating}
+          onClick={() => void quickChange(nextStatus)}
+        >
+          {isUpdating && (
+            <Loader2
+              className="size-3 animate-spin"
+              aria-hidden="true"
+            />
+          )}
+          {tRow(`actions.${nextStatus}`)}
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={t('orderActions')}
+          >
+            <MoreHorizontal
+              className="size-4"
+              aria-hidden="true"
+            />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
+            <Eye
+              className="size-4"
+              aria-hidden="true"
+            />
+            {tRow('viewDetails')}
+          </DropdownMenuItem>
+          {canCancel(status) && (
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              disabled={isUpdating}
+              onSelect={() => void quickChange(ORDER_STATUS.CANCELLED)}
+            >
+              <X
+                className="size-4"
+                aria-hidden="true"
+              />
+              {tRow('actions.cancelled')}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  const dialog = detailsOpen && (
+    <OrderDetailsDialog
+      open={detailsOpen}
+      onOpenChange={setDetailsOpen}
+      order={{
+        id: order.id,
+        subtotal: order.subtotal,
+        deliveryFee: order.deliveryFee,
+        total: order.total,
+        status,
+        source: order.source,
+        orderType: order.orderType,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        contactName: order.contactName,
+        contactPhone: order.contactPhone,
+        deliveryAddress: order.deliveryAddress,
+        notes: order.notes,
+        createdAt: order.createdAt,
+        takenBy: order.takenBy,
+        deliveredBy: order.deliveredBy ?? null,
+      }}
+      items={items}
+      drivers={drivers}
+      statusHistory={order.statusHistory}
+      paymentHistory={order.paymentHistory ?? []}
+      onUpdated={onUpdated}
+    />
+  );
+
+  if (isList) {
+    return (
+      <article
+        data-layout="list"
+        className="flex flex-col gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-border/80 sm:flex-row sm:items-center sm:px-4"
+      >
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          {sourceIcon}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="min-w-0 truncate text-sm font-semibold">
+                {order.contactName || t('unnamedCustomer')}
+              </h2>
+              <OrderStatusBadge status={status} />
+            </div>
+            {timestamp}
+            {metaLine}
+            <p className="truncate text-xs text-muted-foreground">{itemsSummary}</p>
+            {order.notes && (
+              <p className="line-clamp-1 text-xs text-muted-foreground">“{order.notes}”</p>
+            )}
+            {(hasPeopleAndWarnings || deliveryBreakdown) && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {peopleAndWarnings}
+                {deliveryBreakdown}
+              </div>
+            )}
+          </div>
         </div>
+        <div
+          data-slot="order-footer"
+          className="flex shrink-0 items-center justify-between gap-3 border-t pt-3 sm:w-auto sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0"
+        >
+          {totalBlock}
+          {actions}
+        </div>
+        {dialog}
+      </article>
+    );
+  }
+
+  return (
+    <article
+      data-layout="grid"
+      className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80"
+    >
+      <div className="flex items-start gap-3">
+        {sourceIcon}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h2 className="min-w-0 truncate text-sm font-semibold">
@@ -112,26 +323,11 @@ export function OrderCard({ view, drivers = [], onUpdated }: Props) {
             </h2>
             <OrderStatusBadge status={status} />
           </div>
-          <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-            <Clock
-              className="size-3"
-              aria-hidden="true"
-            />
-            {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
-            <span aria-hidden="true">·</span>#{order.id.slice(0, 6).toUpperCase()}
-          </p>
+          {timestamp}
         </div>
       </div>
 
-      <p className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-        <span>{tSource(order.source)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{tType(order.orderType)}</span>
-        <span aria-hidden="true">·</span>
-        <span>
-          {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
-        </span>
-      </p>
+      <div className="mt-3">{metaLine}</div>
 
       <p className="mt-3 min-h-10 flex-1 text-xs leading-relaxed text-muted-foreground">
         {itemsSummary}
@@ -141,138 +337,19 @@ export function OrderCard({ view, drivers = [], onUpdated }: Props) {
         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">“{order.notes}”</p>
       )}
 
-      {order.takenBy && (
-        <p className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
-          <User
-            className="size-3"
-            aria-hidden="true"
-          />
-          {tRow('takenBy', { name: order.takenBy.name })}
-        </p>
-      )}
+      {hasPeopleAndWarnings && <div className="mt-2 space-y-1">{peopleAndWarnings}</div>}
 
-      {order.deliveredBy && (
-        <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
-          <Truck
-            className="size-3"
-            aria-hidden="true"
-          />
-          {tRow('deliveredBy', { name: order.deliveredBy.name })}
-        </p>
-      )}
+      {deliveryBreakdown && <div className="mt-2">{deliveryBreakdown}</div>}
 
-      {(needsFee || needsDriver) && (
-        <p
-          role="status"
-          className="mt-2 text-[11px] text-warning"
-        >
-          {needsFee ? tRow('deliveryFeeRequired') : tRow('driverRequired')}
-        </p>
-      )}
-
-      <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
-        <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            {tRow('total')}
-          </p>
-          <p className="font-mono text-base font-semibold">{formatMoney(order.total)}</p>
-          {isDelivery && (
-            <p className="font-mono text-[10px] text-muted-foreground">
-              {tRow('foodTotal')} {formatMoney(order.subtotal)}
-              {' · '}
-              {tRow('deliveryFee')}{' '}
-              {order.deliveryFee !== null
-                ? formatMoney(order.deliveryFee)
-                : tRow('deliveryFeePending')}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {nextStatus && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={isUpdating}
-              onClick={() => void quickChange(nextStatus)}
-            >
-              {isUpdating && (
-                <Loader2
-                  className="size-3 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
-              {tRow(`actions.${nextStatus}`)}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                aria-label={t('orderActions')}
-              >
-                <MoreHorizontal
-                  className="size-4"
-                  aria-hidden="true"
-                />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
-                <Eye
-                  className="size-4"
-                  aria-hidden="true"
-                />
-                {tRow('viewDetails')}
-              </DropdownMenuItem>
-              {canCancel(status) && (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  disabled={isUpdating}
-                  onSelect={() => void quickChange(ORDER_STATUS.CANCELLED)}
-                >
-                  <X
-                    className="size-4"
-                    aria-hidden="true"
-                  />
-                  {tRow('actions.cancelled')}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+      <div
+        data-slot="order-footer"
+        className="mt-4 flex shrink-0 items-center justify-between gap-2 border-t pt-3"
+      >
+        {totalBlock}
+        {actions}
       </div>
 
-      {detailsOpen && (
-        <OrderDetailsDialog
-          open={detailsOpen}
-          onOpenChange={setDetailsOpen}
-          order={{
-            id: order.id,
-            subtotal: order.subtotal,
-            deliveryFee: order.deliveryFee,
-            total: order.total,
-            status,
-            source: order.source,
-            orderType: order.orderType,
-            paymentMethod: order.paymentMethod,
-            paymentStatus: order.paymentStatus,
-            contactName: order.contactName,
-            contactPhone: order.contactPhone,
-            deliveryAddress: order.deliveryAddress,
-            notes: order.notes,
-            createdAt: order.createdAt,
-            takenBy: order.takenBy,
-            deliveredBy: order.deliveredBy ?? null,
-          }}
-          items={items}
-          drivers={drivers}
-          statusHistory={order.statusHistory}
-          paymentHistory={order.paymentHistory ?? []}
-          onUpdated={onUpdated}
-        />
-      )}
+      {dialog}
     </article>
   );
 }

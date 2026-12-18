@@ -8,6 +8,7 @@ import {
   formatDayKey,
   formatTime,
   getBusinessTimeZone,
+  shiftDateKey,
   toBusinessDateKey,
   toDateKey,
 } from '@/lib/dates';
@@ -125,5 +126,18 @@ describe('picker day-key round trip', () => {
     expect(businessDayFromKey('2026-13-99')).toBeNull();
     expect(businessDayFromKey('2026-02-30')).toBeNull();
     expect(businessDayFromKey('2026-09-12T03:00:00.000Z')).toBeNull();
+  });
+});
+
+describe('shiftDateKey', () => {
+  it('moves across month and year boundaries', () => {
+    expect(shiftDateKey('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftDateKey('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftDateKey('2024-03-01', -1)).toBe('2024-02-29');
+  });
+
+  it('returns null for an invalid key', () => {
+    expect(shiftDateKey('2026-02-30', 1)).toBeNull();
+    expect(shiftDateKey('nope', 1)).toBeNull();
   });
 });

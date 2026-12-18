@@ -1,0 +1,122 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
+}));
+
+import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
+
+describe('OrdersDayNav', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('navigates to previous/next day and disables next on today', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <OrdersDayNav
+        selectedDay="2026-12-19"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'previousDay' }));
+    expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-18', {
+      scroll: false,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'nextDay' }));
+    expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders', {
+      scroll: false,
+    });
+
+    rerender(
+      <OrdersDayNav
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'nextDay' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'today' })).not.toBeInTheDocument();
+  });
+
+  it('offers a Today shortcut to the canonical orders route', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrdersDayNav
+        selectedDay="2026-12-18"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'today' }));
+    expect(pushMock).toHaveBeenCalledWith('/dashboard/orders', { scroll: false });
+  });
+
+  it('shows the admin history link inside the calendar popover only for admins', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <OrdersDayNav
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    expect(screen.queryByRole('link', { name: 'historyLink' })).not.toBeInTheDocument();
+
+    rerender(
+      <OrdersDayNav
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        isAdmin
+      />
+    );
+    expect(screen.getByRole('link', { name: 'historyLink' })).toHaveAttribute(
+      'href',
+      '/dashboard/orders/history'
+    );
+  });
+
+  it('selects a calendar day and disables future dates', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrdersDayNav
+        selectedDay="2026-12-18"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    const previousDate = new Date(2026, 11, 17, 12).toLocaleDateString();
+    const previousDay = document.querySelector<HTMLButtonElement>(
+      `[data-slot="calendar"] button[data-day="${previousDate}"]`
+    );
+    expect(previousDay).not.toBeNull();
+    await user.click(previousDay!);
+    expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-17', {
+      scroll: false,
+    });
+
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    const futureDate = new Date(2026, 11, 21, 12).toLocaleDateString();
+    const futureDay = document.querySelector<HTMLButtonElement>(
+      `[data-slot="calendar"] button[data-day="${futureDate}"]`
+    );
+    expect(futureDay).toBeDisabled();
+  });
+});
