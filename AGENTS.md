@@ -134,13 +134,17 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   rejected with the existing customer offered for editing (never silent merge).
   Inline order creation keeps the order delivery address separate from the
   customer's saved address
-- Customer UI (`/dashboard/customers` admin): single name/phone search field,
-  three-dot actions (edit, merge, soft delete), notes shown to disambiguate
-  same-name contacts, detail page shows name/phone/address/notes + recent orders
-  only. `/dashboard/staff` (admin) manages staff accounts and delivery drivers:
-  add with setup link via the existing reset flow (copyable fallback), change
-  role (`admin`/`staff`/`delivery`), deactivate/reactivate; self-demotion,
-  self-deactivation, last-admin removal, and hard deletes are blocked
+- Customer UI (`/dashboard/customers` admin): single toolbar with client-side
+  search over name/phone/address/notes, CSV export (filtered rows), column
+  visibility, pagination (`Page N of M. N customers`, Previous/Next), and New
+  customer; directory uses the orders-history card/table grammar with compact
+  mobile rows and three-dot actions (edit, merge, soft delete); notes disambiguate
+  same-name contacts; detail page shows name/phone/address/notes + recent orders
+  only. `/dashboard/staff` (admin) shares that table/card grammar and manages
+  staff accounts and delivery drivers: add with setup link via the existing reset
+  flow (copyable fallback), change role (`admin`/`staff`/`delivery`),
+  deactivate/reactivate; self-demotion, self-deactivation, last-admin removal,
+  and hard deletes are blocked
 - Dashboard home (`/dashboard`) shows today's operational counters, active
   queue, recent orders, and quick actions; admin-only Reports
   (`/dashboard/reports`) owns revenue trend, status breakdown, and a revenue
@@ -167,10 +171,9 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 ### Navigation & chrome
 
-- Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
+- Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout, avatar pinned to the same left offset in expanded/collapsed states); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
 - App shell is viewport-bounded: only the content region scrolls; the sidebar/account menu and top header stay fixed (including when the demo banner is shown).
-- Order cards show one status badge, a muted meta line for source → type → payment (`Paid · Cash` / `Unpaid · Transfer`), delivery breakdown in the card body, and an equal-height footer with the total on the left plus the primary next-step action and `⋯` menu (View details, Cancel order) on the right; terminal cards keep the same footer with the menu only. List rows keep the same actions/details with a compact right-aligned total/action stack. The details dialog uses the compact chip row: source → type → payment → status
-- Orders cards and details dialog show the taker and assigned delivery driver; delivery details include editable fee/driver controls with fee/driver hints until terminal, and status/payment timelines show actor + timestamp. Cancel lives in the card action menu and action menu/controls disappear on terminal states
+- Order cards and list rows show one status badge, an icon-led meta line for source → type → payment (`Paid · Cash` / `Unpaid · Transfer`), items/notes, and a shared full-width footer: total with Food/Delivery breakdown (`$0.00` delivery for pickup) on the left and the primary next-step action + `⋯` menu (View details, Cancel order) on the right; terminal cards keep the same footer with the menu only. Grid cards align footers at equal height; list rows carry date/ID top-right; people row puts `Taken by` left and `Delivered by` right only when assigned. The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. Cancel lives in the menu and action controls disappear on terminal states
 - Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover.
 - Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome
 - Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`

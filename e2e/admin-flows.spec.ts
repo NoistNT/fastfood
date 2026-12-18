@@ -152,8 +152,9 @@ test.describe('Admin operations flows', () => {
       await row.getByRole('button', { name: /View Details/ }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByText('Status History')).toBeVisible();
-      await expect(dialog.getByText('Payment history')).toBeVisible();
+      await expect(dialog.getByText('Activity')).toBeVisible();
+      await expect(dialog.getByText('Contact')).toBeVisible();
+      await expect(dialog.getByText('Fulfillment')).toBeVisible();
       await expect(dialog.getByText('John Doe').first()).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
       await page.keyboard.press('Escape');

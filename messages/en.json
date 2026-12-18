@@ -235,7 +235,9 @@
       "details": {
         "title": "Order Details",
         "items": "Items",
-        "statusHistory": "Status History",
+        "contact": "Contact",
+        "fulfillment": "Fulfillment",
+        "activity": "Activity",
         "confirmation": {
           "title": "Confirm Status Update",
           "description": "Are you sure you want to change the status from",
@@ -268,14 +270,16 @@
         "savingFee": "Saving…",
         "deliveryDriver": "Delivery driver",
         "unassignedDriver": "Unassigned",
-        "deliveryDriverHint": "Assign a driver before completing this delivery.",
-        "paymentHistory": "Payment history"
+        "deliveryDriverHint": "Assign a driver before completing this delivery."
       },
       "customers": {
         "title": "Customers",
+        "description": "Manage customer contacts for order intake.",
         "newPerson": "New customer",
+        "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# customer} other {# customers}}",
         "search": {
-          "placeholder": "Search customers by name or phone..."
+          "placeholder": "Search customers by name or phone...",
+          "clear": "Clear search"
         },
         "actionsMenu": "Actions for {name}",
         "table": {

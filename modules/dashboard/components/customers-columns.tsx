@@ -79,7 +79,8 @@ export const createColumns = (
   },
   {
     id: 'actions',
-    header: tTable('columns.actions'),
+    enableHiding: false,
+    header: () => <div className="text-right">{tTable('columns.actions')}</div>,
     cell: ({ row }) => (
       <div className="flex justify-end">
         <CustomerActionsCell

@@ -235,7 +235,9 @@
       "details": {
         "title": "Detalles del pedido",
         "items": "Productos",
-        "statusHistory": "Historial de estado",
+        "contact": "Contacto",
+        "fulfillment": "Preparación y entrega",
+        "activity": "Actividad",
         "confirmation": {
           "title": "Confirmar Actualización de Estado",
           "description": "Estás seguro que querés cambiar el estado de",
@@ -268,14 +270,16 @@
         "savingFee": "Guardando…",
         "deliveryDriver": "Repartidor",
         "unassignedDriver": "Sin asignar",
-        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío.",
-        "paymentHistory": "Historial de pagos"
+        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío."
       },
       "customers": {
         "title": "Clientes",
+        "description": "Gestioná los contactos de clientes para tomar pedidos.",
         "newPerson": "Nuevo cliente",
+        "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscar clientes por nombre o teléfono..."
+          "placeholder": "Buscar clientes por nombre o teléfono...",
+          "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
         "table": {

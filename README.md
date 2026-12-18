@@ -176,18 +176,21 @@ as the Playwright visual-regression fixture.
   driver (required before `completed`; drivers mark their own ready orders
   delivered). Status and payment changes keep actor-attributed history.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
-  are ADMIN-only; customers are contacts/order history, while staff accounts
-  live in `users` (add, role, deactivate/reactivate, setup/reset link via the
-  existing reset flow with a copyable fallback; self-demotion, self-deactivation,
-  last-admin removal, and hard deletes are blocked)
+  are ADMIN-only; customers are contacts/order history with a client-side
+  name/phone/address/notes search, filtered CSV export, column visibility,
+  paginated directory (`Page N of M. N customers`) and compact mobile rows;
+  staff accounts live in `users` on the same table/card surface (add, role,
+  deactivate/reactivate, setup/reset link via the existing reset flow with a
+  copyable fallback; self-demotion, self-deactivation, last-admin removal, and
+  hard deletes are blocked)
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts and a forecast
   computed from the last two real 30-day periods. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
   search/date/status/channel/payment/driver filters, pagination, per-driver
-  completed-delivery fee totals, and read-only details with full
-  status/payment actor timelines.
+  completed-delivery fee totals, and read-only details with a combined
+  chronological status/payment activity timeline (actor + timestamp).
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)

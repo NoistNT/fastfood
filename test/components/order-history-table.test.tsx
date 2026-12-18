@@ -107,7 +107,9 @@ describe('OrderHistoryTable', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(1);
     expect(screen.getAllByText('Bob Brown').length).toBeGreaterThan(0);
-    expect(screen.getByText('Features.dashboard.details.paymentHistory')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.activity')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.contact')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.fulfillment')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.details.markPaid' })
     ).not.toBeInTheDocument();
