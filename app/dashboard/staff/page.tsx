@@ -3,7 +3,6 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getSession } from '@/lib/auth/session';
 import { formatDate } from '@/lib/dates';
 import { Badge } from '@/modules/core/ui/badge';
-import { Card, CardContent } from '@/modules/core/ui/card';
 import {
   Table,
   TableBody,
@@ -41,83 +40,81 @@ export default async function StaffPage() {
         <StaffAddButton />
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="hidden md:block">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('columns.name')}</TableHead>
-                  <TableHead>{t('columns.email')}</TableHead>
-                  <TableHead>{t('columns.role')}</TableHead>
-                  <TableHead>{t('columns.active')}</TableHead>
-                  <TableHead>{t('columns.lastLogin')}</TableHead>
-                  <TableHead className="w-12" />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('columns.name')}</TableHead>
+                <TableHead>{t('columns.email')}</TableHead>
+                <TableHead>{t('columns.role')}</TableHead>
+                <TableHead>{t('columns.active')}</TableHead>
+                <TableHead>{t('columns.lastLogin')}</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {staff.map((member) => (
+                <TableRow key={member.id}>
+                  <TableCell className="font-medium">{member.name}</TableCell>
+                  <TableCell>{member.email ?? '—'}</TableCell>
+                  <TableCell>
+                    <RoleCell role={member.role} />
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={member.active ? 'success' : 'secondary'}>
+                      {member.active ? t('active') : t('inactive')}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {member.lastLoginAt
+                      ? formatDate(new Date(member.lastLoginAt), { locale })
+                      : t('never')}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <StaffRowActions
+                      staff={member}
+                      currentUserId={currentUserId}
+                    />
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {staff.map((member) => (
-                  <TableRow key={member.id}>
-                    <TableCell className="font-medium">{member.name}</TableCell>
-                    <TableCell>{member.email ?? '—'}</TableCell>
-                    <TableCell>
-                      <RoleCell role={member.role} />
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={member.active ? 'success' : 'secondary'}>
-                        {member.active ? t('active') : t('inactive')}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {member.lastLoginAt
-                        ? formatDate(new Date(member.lastLoginAt), { locale })
-                        : t('never')}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <StaffRowActions
-                        staff={member}
-                        currentUserId={currentUserId}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
 
-          <ul className="divide-y md:hidden">
-            {staff.map((member) => (
-              <li
-                key={member.id}
-                className="p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium">{member.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{member.email}</p>
-                  </div>
-                  <StaffRowActions
-                    staff={member}
-                    currentUserId={currentUserId}
-                  />
+        <ul className="divide-y md:hidden">
+          {staff.map((member) => (
+            <li
+              key={member.id}
+              className="space-y-3 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">{member.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{member.email}</p>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <RoleCell role={member.role} />
-                  <Badge variant={member.active ? 'success' : 'secondary'}>
-                    {member.active ? t('active') : t('inactive')}
-                  </Badge>
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {t('columns.lastLogin')}:{' '}
-                  {member.lastLoginAt
-                    ? formatDate(new Date(member.lastLoginAt), { locale })
-                    : t('never')}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+                <StaffRowActions
+                  staff={member}
+                  currentUserId={currentUserId}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <RoleCell role={member.role} />
+                <Badge variant={member.active ? 'success' : 'secondary'}>
+                  {member.active ? t('active') : t('inactive')}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t('columns.lastLogin')}:{' '}
+                {member.lastLoginAt
+                  ? formatDate(new Date(member.lastLoginAt), { locale })
+                  : t('never')}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

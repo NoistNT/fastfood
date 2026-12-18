@@ -233,9 +233,10 @@
         "createFailed": "No se pudo crear el pedido."
       },
       "details": {
-        "title": "Detalles del pedido",
         "items": "Productos",
-        "statusHistory": "Historial de estado",
+        "contact": "Contacto",
+        "fulfillment": "Preparación y entrega",
+        "activity": "Actividad",
         "confirmation": {
           "title": "Confirmar Actualización de Estado",
           "description": "Estás seguro que querés cambiar el estado de",
@@ -244,12 +245,9 @@
           "updating": "Actualizando...",
           "confirm": "Confirmar"
         },
-        "customer": "Cliente",
         "phone": "Teléfono",
         "deliveryAddress": "Dirección de envío",
         "notes": "Notas",
-        "paymentMethod": "Pago",
-        "total": "Total",
         "markPaid": "Marcar pagado",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
@@ -259,23 +257,23 @@
           "updateDriver": "No se pudo actualizar el repartidor"
         },
         "takenBy": "Tomado por",
-        "subtotal": "Total de comida",
         "deliveryFee": "Costo de envío",
-        "deliveryFeeNotSet": "Sin definir",
         "deliveryFeeHint": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
         "feePlaceholder": "ej. 3.50",
         "saveFee": "Guardar envío",
         "savingFee": "Guardando…",
         "deliveryDriver": "Repartidor",
         "unassignedDriver": "Sin asignar",
-        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío.",
-        "paymentHistory": "Historial de pagos"
+        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío."
       },
       "customers": {
         "title": "Clientes",
+        "description": "Gestioná los contactos de clientes para tomar pedidos.",
         "newPerson": "Nuevo cliente",
+        "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscar clientes por nombre o teléfono..."
+          "placeholder": "Buscá por nombre, teléfono, dirección o notas...",
+          "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
         "table": {
@@ -766,7 +764,6 @@
     "ui": {
       "loading": "Cargando...",
       "loadingProducts": "Cargando productos...",
-      "search": "Buscar",
       "filter": "Filtrar"
     },
     "status": {

@@ -51,6 +51,12 @@ test.describe('Dashboard Visual Regression', () => {
     }
 
     await page.goto('/dashboard/customers');
+    await page
+      .getByRole('searchbox', { name: 'Search name, phone, address, or notes...' })
+      .fill('No matching customer 9');
+    await expect(page.getByText('No results.')).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('customers-empty.png');
+    await page.getByRole('button', { name: 'Clear search' }).click();
     await page.getByRole('link', { name: 'Jane Smith', exact: true }).click();
     await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
@@ -130,6 +136,13 @@ test.describe('Dashboard Visual Regression', () => {
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
+
+    await page.goto('/dashboard/customers');
+    await page
+      .getByRole('searchbox', { name: 'Search name, phone, address, or notes...' })
+      .fill('No matching customer 9');
+    await expect(page.getByText('No results.')).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('customers-empty-mobile.png');
 
     await page.goto('/dashboard/orders/history');
     await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible({

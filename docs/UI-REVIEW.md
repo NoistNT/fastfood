@@ -81,8 +81,9 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   baselines) and collapsed sidebar (`dashboard.spec`); calendar popover is
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
-- Management pages: inventory, products, customers, staff desktop + mobile;
-  reports desktop (`dashboard.spec`, authenticated subset with `E2E_DB_URL`);
+- Management pages: inventory, products, customers (including filtered empty
+  state), staff desktop + mobile; reports desktop (`dashboard.spec`,
+  authenticated subset with `E2E_DB_URL`);
   customer detail (contact edit + recent-orders alignment) desktop baseline;
   admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`)
@@ -92,9 +93,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
-  mobile (`components.spec`); route-shaped skeletons cover page layouts
-  (including order history and the delivery-only dashboard); new routes add
-  their own when the parent skeleton does not match
+  mobile (`components.spec`), including Customers/Staff directory section
+  baselines; route-shaped skeletons cover page layouts (including order history
+  and the delivery-only dashboard); new routes add their own when the parent
+  skeleton does not match
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp
