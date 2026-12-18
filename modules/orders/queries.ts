@@ -29,13 +29,26 @@ export async function listDeliveryDrivers(): Promise<DeliveryDriverOption[]> {
   return Array.from(drivers.values());
 }
 
+/** Liveness check: the user is an active (not deactivated) delivery-role account. */
+export async function isActiveDeliveryDriver(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .innerJoin(userRoles, eq(users.id, userRoles.userId))
+    .innerJoin(roles, eq(userRoles.roleId, roles.id))
+    .where(and(eq(users.id, userId), isNull(users.deletedAt), eq(roles.name, USER_ROLES.DELIVERY)))
+    .limit(1);
+  return Boolean(row);
+}
+
 /**
  * Orders assigned to the signed-in delivery driver (active assignments and
- * completed deliveries). Returns nothing for any other role.
+ * completed deliveries). Returns nothing for any other role or deactivated account.
  */
 export async function findDriverOrders(): Promise<DashboardOrderView[]> {
   const user = await getSession();
   if (!user || !hasDeliveryRole(user.roles)) return [];
+  if (!(await isActiveDeliveryDriver(user.id))) return [];
 
   const rows = await db.query.orders.findMany({
     where: and(

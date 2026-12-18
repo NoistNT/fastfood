@@ -551,3 +551,143 @@ export function ReportsPageSkeleton() {
     </div>
   );
 }
+
+// Order history page skeleton (header + filter card + payout cards + table + pagination)
+export function OrderHistoryPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="mt-1.5 h-4 w-80" />
+      </div>
+      <div className="space-y-3 rounded-xl border bg-card p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-9 min-w-56 flex-1 rounded-md" />
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton
+              key={`filter-${i}`}
+              className="h-9 w-28 rounded-md"
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <Skeleton className="h-14 w-32 rounded-md" />
+          <Skeleton className="h-14 w-32 rounded-md" />
+          <Skeleton className="h-8 w-24 rounded-md" />
+        </div>
+      </div>
+      <div className="rounded-xl border bg-card p-4">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="mt-1.5 h-3 w-56" />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={`payout-${i}`}
+              className="space-y-2 rounded-lg border bg-muted/20 p-3"
+            >
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-36" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex items-center gap-3 border-b px-3 py-3">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton
+              key={`header-${i}`}
+              className={cn('h-4 flex-1', i === 7 && 'max-w-8')}
+            />
+          ))}
+        </div>
+        {Array.from({ length: 8 }).map((_, rowIndex) => (
+          <div
+            key={`row-${rowIndex}`}
+            className="flex items-center gap-3 border-b px-3 py-3 last:border-b-0"
+          >
+            {Array.from({ length: 8 }).map((_, colIndex) => (
+              <Skeleton
+                key={`cell-${rowIndex}-${colIndex}`}
+                className={cn('h-4 flex-1', colIndex === 7 && 'max-w-8')}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-8 w-40 rounded-md" />
+      </div>
+    </div>
+  );
+}
+
+// Delivery board skeleton (header + stats + active cards + completed list)
+export function DeliveryBoardSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="mt-1.5 h-4 w-72" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={`stat-${i}`}
+            className="space-y-2 rounded-xl border bg-card p-4"
+          >
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-7 w-16" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-32" />
+        <div className="grid gap-4">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div
+              key={`active-${i}`}
+              className="space-y-3 rounded-xl border bg-card p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-36" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
+                <Skeleton className="h-5 w-16 rounded-md" />
+              </div>
+              <Skeleton className="h-4 w-full max-w-xs" />
+              <Skeleton className="h-4 w-full max-w-sm" />
+              <div className="flex items-center justify-between gap-3 border-t pt-3">
+                <Skeleton className="h-8 w-20" />
+                <Skeleton className="h-8 w-28 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-40" />
+        <div className="divide-y overflow-hidden rounded-xl border bg-card">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div
+              key={`done-${i}`}
+              className="flex items-start justify-between gap-3 p-4"
+            >
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-40" />
+                <Skeleton className="h-3 w-48" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-4 w-14" />
+                <Skeleton className="h-5 w-20 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

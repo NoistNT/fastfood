@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArrowLeft } from 'lucide-react';
 
-import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
+import { hasOperationalRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import { SignOutButton } from '@/modules/auth/components/sign-out-button';
 import { Button } from '@/modules/core/ui/button';
@@ -79,7 +79,7 @@ export default async function Forbidden() {
   const t = await getTranslations('Components.errors.forbidden');
   const session = await getSession();
   const canReturn = session ? hasOperationalRole(session.roles) : false;
-  const canReturnToDeliveries = session ? hasDeliveryRole(session.roles) && !canReturn : false;
+  const canReturnToDeliveries = session ? isDeliveryOnlyRole(session.roles) : false;
   const hasReturn = canReturn || canReturnToDeliveries;
 
   return (

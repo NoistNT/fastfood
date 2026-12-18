@@ -28,6 +28,7 @@ import {
 import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { hasAdminRole } from '@/lib/auth/roles';
 import { formatDate } from '@/lib/dates';
 import { toastNotifications } from '@/lib/toast-notifications';
 import { exportToCSV } from '@/lib/utils';
@@ -46,7 +47,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const { user } = useAuth();
-  const isAdmin = user?.roles.some((role) => role.name === 'admin') ?? false;
+  const isAdmin = hasAdminRole(user?.roles);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(null);

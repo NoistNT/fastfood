@@ -16,6 +16,7 @@ import {
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
 } from '@/modules/orders/actions/intake';
+import { DELIVERY_FEE_PATTERN } from '@/modules/orders/delivery-fee';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
 
 const newCustomerSchema = z.object({
@@ -63,7 +64,7 @@ export const intakeOrderSchema = z
       z
         .string()
         .trim()
-        .regex(/^\d+(\.\d{1,2})?$/, 'Delivery fee must be a non-negative amount')
+        .regex(DELIVERY_FEE_PATTERN, 'Delivery fee must be a non-negative amount')
         .optional()
         .nullable()
     ),

@@ -18,7 +18,9 @@ import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
   CustomersPageSkeleton,
   DashboardOverviewSkeleton,
+  DeliveryBoardSkeleton,
   InventoryPageSkeleton,
+  OrderHistoryPageSkeleton,
   OrderIntakeSkeleton,
   OrdersBoardSkeleton,
   ProductsPageSkeleton,
@@ -45,6 +47,8 @@ function SkeletonFixture() {
   const sections = [
     { title: 'Dashboard overview', component: <DashboardOverviewSkeleton /> },
     { title: 'Orders board', component: <OrdersBoardSkeleton /> },
+    { title: 'Order history', component: <OrderHistoryPageSkeleton /> },
+    { title: 'Delivery board', component: <DeliveryBoardSkeleton /> },
     { title: 'New order intake', component: <OrderIntakeSkeleton /> },
     { title: 'Products', component: <ProductsPageSkeleton /> },
     { title: 'Inventory', component: <InventoryPageSkeleton /> },

@@ -237,8 +237,12 @@ SELECT
   s.taken_by_id,
   s.delivered_by_id,
   t.total,
-  s.delivery_fee,
-  CASE WHEN s.delivery_fee IS NOT NULL THEN t.total + s.delivery_fee ELSE t.total END,
+  CASE WHEN s.order_type = 'delivery'::order_type THEN s.delivery_fee ELSE 0.00 END,
+  CASE
+    WHEN s.order_type = 'delivery'::order_type AND s.delivery_fee IS NOT NULL
+      THEN t.total + s.delivery_fee
+    ELSE t.total
+  END,
   s.status,
   s.order_type,
   s.source,
@@ -302,11 +306,11 @@ SELECT * FROM (VALUES
   (2, 42, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.00::numeric(10,2), 'Sin cebolla'),
   (3, 75, 'ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid, 'ready'::order_status, 'delivery'::order_type, 'phone'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Llamar al llegar'),
   (4, 55, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), 'Portón azul'),
-  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, NULL::numeric(10,2), ''),
-  (6, 12, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'pickup'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, NULL::numeric(10,2), ''),
+  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
+  (6, 12, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'pickup'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
   (7, 240, '99999999-9999-4999-8999-999999999991'::uuid, 'completed'::order_status, 'delivery'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000003'::uuid, 3.00::numeric(10,2), 'Dejar en portería'),
   (8, 130, '99999999-9999-4999-8999-999999999992'::uuid, 'cancelled'::order_status, 'delivery'::order_type, 'text'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, NULL::numeric(10,2), 'Cliente canceló'),
-  (9, 25, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'preparing'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, NULL::numeric(10,2), ''),
+  (9, 25, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'preparing'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
   (10, 6, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'delivery'::order_type, 'phone'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), 'Llamar antes de subir')
 ) AS v(n, minutes_ago, customer_id, status, order_type, source, payment_method, payment_status, taken_by_email, driver_id, delivery_fee, notes);
 

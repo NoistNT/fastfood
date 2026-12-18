@@ -104,8 +104,8 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
       };
       form.reset();
       onCreated(state);
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : t('form.saveFailed'));
+    } catch (_error) {
+      setError(t('form.saveFailed'));
     } finally {
       setIsSaving(false);
     }

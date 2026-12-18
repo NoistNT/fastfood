@@ -110,7 +110,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   const subtotal = await computeOrderTotal(input.items);
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
   const feeInput = input.deliveryFee?.trim();
-  const deliveryFee = isDelivery && feeInput ? feeInput : null;
+  const deliveryFee = !isDelivery ? '0.00' : feeInput && feeInput.length > 0 ? feeInput : null;
   const total = calculateOrderTotal(subtotal, deliveryFee);
 
   // neon-http has no interactive transactions; db.batch() is the atomic

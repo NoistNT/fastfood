@@ -119,6 +119,11 @@ export function OrderDetailsDialog({
   );
   const busy = isUpdating || isFeeSaving || isDriverSaving;
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && busy) return;
+    onOpenChange?.(nextOpen);
+  };
+
   const changeStatus = async (newStatus: OrderStatus) => {
     try {
       setIsUpdating(true);
@@ -197,7 +202,7 @@ export function OrderDetailsDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
     >
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent

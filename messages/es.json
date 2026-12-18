@@ -586,7 +586,8 @@
         "earnedPerOrder": "Ganado",
         "paid": "Pagado",
         "unpaid": "Pendiente",
-        "waitingFee": "Envío pendiente"
+        "waitingFee": "Envío pendiente",
+        "refresh": "Actualizar"
       },
       "orderHistory": {
         "title": "Historial de pedidos",
@@ -625,7 +626,9 @@
           "driver": "Repartidor",
           "total": "Total",
           "actions": "Acciones"
-        }
+        },
+        "refresh": "Actualizar",
+        "loadFailed": "No se pudo cargar el historial de pedidos."
       }
     },
     "auth": {

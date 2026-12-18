@@ -1,5 +1,9 @@
 // Mock dependencies before imports
 vi.mock('@/lib/auth/session');
+vi.mock('@/lib/csrf', () => ({
+  getCSRFTokenFromRequest: vi.fn().mockResolvedValue('token'),
+  verifyCSRFToken: vi.fn().mockResolvedValue(true),
+}));
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
@@ -93,6 +97,19 @@ describe('/api/inventory/alerts', () => {
       expect(response.status).toBe(401);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('UNAUTHORIZED');
+    });
+
+    it('should reject delivery accounts', async () => {
+      mockGetSession.mockResolvedValue({
+        ...mockUser,
+        roles: [{ id: 3, name: 'delivery', description: 'Delivery driver' }],
+      });
+
+      const response = await getAlerts();
+      const result = await response.json();
+
+      expect(response.status).toBe(403);
+      expect(result.error.code).toBe('FORBIDDEN');
     });
 
     it('should return active alerts successfully', async () => {

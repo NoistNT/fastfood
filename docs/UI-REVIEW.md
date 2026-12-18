@@ -71,11 +71,18 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   `E2E_DB_URL`; `dashboard.spec`)
 - Management pages: inventory, products, customers, staff, reports desktop +
   mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`); customer
-  detail (contact edit + recent-orders alignment) desktop baseline
-- Flows: new-order intake and order-details dialog (`dashboard.spec`)
+  detail (contact edit + recent-orders alignment) desktop baseline; admin
+  order history desktop + mobile baselines (`order-history-page.png`,
+  `order-history-mobile.png`)
+- Flows: new-order intake and order-details dialog (`dashboard.spec`);
+  admin order-history filters/details covered by `admin-flows.spec.ts`;
+  delivery board flow covered by component/action tests + manual demo-mode
+  check (driver baseline needs a delivery account, which the minimal CI seed
+  intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
   mobile (`components.spec`); every route `loading.tsx` mirrors its page
-  header/cards/columns and reuses these skeletons
+  header/cards/columns and reuses these skeletons (including order history
+  and the delivery-only dashboard)
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp

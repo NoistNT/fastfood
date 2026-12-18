@@ -62,6 +62,15 @@ const orderRow = {
   orderItems: [{ quantity: 2, product: { id: 1, name: 'Burger', price: '10.00' } }],
 };
 
+function mockActiveDriver(rows: unknown[]) {
+  const limit = vi.fn().mockResolvedValue(rows);
+  const where = vi.fn().mockReturnValue({ limit });
+  const innerJoin2 = vi.fn().mockReturnValue({ where });
+  const innerJoin1 = vi.fn().mockReturnValue({ innerJoin: innerJoin2 });
+  const from = vi.fn().mockReturnValue({ innerJoin: innerJoin1 });
+  dbMock.select.mockReturnValue({ from } as never);
+}
+
 describe('order queries', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -75,8 +84,17 @@ describe('order queries', () => {
     expect(findManyMock).not.toHaveBeenCalled();
   });
 
+  it('returns no driver orders for deactivated delivery accounts', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('delivery'));
+    mockActiveDriver([]);
+
+    await expect(findDriverOrders()).resolves.toEqual([]);
+    expect(findManyMock).not.toHaveBeenCalled();
+  });
+
   it('maps orders assigned to the signed-in delivery driver', async () => {
     getSessionMock.mockResolvedValue(sessionWith('delivery'));
+    mockActiveDriver([{ id: 'd1' }]);
     findManyMock.mockResolvedValue([orderRow]);
 
     const orders = await findDriverOrders();

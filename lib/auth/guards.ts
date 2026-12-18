@@ -1,4 +1,4 @@
-import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
+import { hasAdminRole, hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 
 export type RoleGuardResult =
@@ -21,8 +21,7 @@ export async function requireAdmin(): Promise<RoleGuardResult> {
   const user = await getSession();
   if (!user) return { ok: false, reason: 'unauthorized' };
 
-  const isAdmin = user.roles.some((role) => role.name === 'admin');
-  if (!isAdmin) return { ok: false, reason: 'forbidden' };
+  if (!hasAdminRole(user.roles)) return { ok: false, reason: 'forbidden' };
 
   return { ok: true, user };
 }
