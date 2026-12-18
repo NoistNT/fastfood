@@ -171,7 +171,11 @@ as the Playwright visual-regression fixture.
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
   prev/next/Today and a calendar picker for any day up to today, and a persisted grid/list
-  view switch; admins can open Order history from the calendar popover. No
+  view switch; admins can open Order history from the calendar popover. Board
+  cards lead with a source-icon chip, customer, and status, show items in a
+  soft callout box, and use a contextual primary action (`Add delivery fee` /
+  `Assign driver` opens details when a delivery fee or driver blocks the next
+  step) beside total + breakdown in the footer. No
   online payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery

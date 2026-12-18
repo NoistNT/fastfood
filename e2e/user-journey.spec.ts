@@ -41,7 +41,6 @@ test.describe('Staff operations journey', () => {
       const card = createdOrder();
       await expect(card).toHaveCount(1);
       await expect(card.getByRole('heading', { name: customerName })).toBeVisible();
-      await expect(card.getByText('Taken by Bob Brown')).toBeVisible();
       await expect(card.getByText('Unpaid · Cash')).toBeVisible();
     });
 
@@ -73,6 +72,7 @@ test.describe('Staff operations journey', () => {
       await card.getByRole('button', { name: 'Order actions' }).click();
       await page.getByRole('menuitem', { name: 'View Details' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('dialog').getByText('Bob Brown').first()).toBeVisible();
       await page.keyboard.press('Escape');
 
       await card.getByRole('button', { name: 'Start preparing' }).click();
@@ -234,6 +234,13 @@ test.describe('Staff operations journey', () => {
     await gridView.focus();
     await gridView.press('Space');
     await expect(page.locator('article[data-layout="grid"]').first()).toBeVisible();
+
+    const addFee = page.getByRole('button', { name: 'Add delivery fee' }).first();
+    await addFee.focus();
+    await addFee.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {

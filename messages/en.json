@@ -140,7 +140,9 @@
             "preparing": "Start preparing",
             "ready": "Mark ready",
             "completed": "Mark completed",
-            "cancelled": "Cancel order"
+            "cancelled": "Cancel order",
+            "addDeliveryFee": "Add delivery fee",
+            "assignDriver": "Assign driver"
           },
           "source": {
             "phone": "Phone",
@@ -161,13 +163,9 @@
             "paid": "Paid"
           },
           "total": "Total",
-          "takenBy": "Taken by {name}",
-          "deliveredBy": "Delivered by {name}",
           "foodTotal": "Food",
           "deliveryFee": "Delivery",
-          "deliveryFeePending": "fee pending",
-          "deliveryFeeRequired": "Add the delivery fee to continue",
-          "driverRequired": "Assign a driver to complete"
+          "deliveryFeePending": "fee pending"
         },
         "empty": "There are no registered sales for this period."
       },

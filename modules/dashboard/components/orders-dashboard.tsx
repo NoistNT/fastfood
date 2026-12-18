@@ -243,7 +243,7 @@ export default function OrdersDashboard({
           )}
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
           {filtered.map((view) => (
             <OrderCard
               key={view.order.id}

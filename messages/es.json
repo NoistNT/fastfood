@@ -140,7 +140,9 @@
             "preparing": "Empezar preparación",
             "ready": "Marcar listo",
             "completed": "Marcar completado",
-            "cancelled": "Cancelar pedido"
+            "cancelled": "Cancelar pedido",
+            "addDeliveryFee": "Agregar costo de envío",
+            "assignDriver": "Asignar repartidor"
           },
           "source": {
             "phone": "Teléfono",
@@ -161,13 +163,9 @@
             "paid": "Pagado"
           },
           "total": "Total",
-          "takenBy": "Tomado por {name}",
-          "deliveredBy": "Entregado por {name}",
           "foodTotal": "Comida",
           "deliveryFee": "Envío",
-          "deliveryFeePending": "envío pendiente",
-          "deliveryFeeRequired": "Agregá el costo de envío para continuar",
-          "driverRequired": "Asigná un repartidor para completar"
+          "deliveryFeePending": "pendiente"
         },
         "empty": "No hay ventas registradas para este período."
       },
