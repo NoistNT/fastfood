@@ -3,10 +3,8 @@ import { useTranslations } from 'next-intl';
 import { USER_ROLES } from '@/types/auth';
 import { Badge } from '@/modules/core/ui/badge';
 
-type UserRole = typeof USER_ROLES.ADMIN | typeof USER_ROLES.STAFF;
-
 interface UserRoleBadgeProps {
-  role: UserRole;
+  role: string;
 }
 
 export function UserRoleBadge({ role }: UserRoleBadgeProps) {
