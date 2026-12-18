@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { assertSeedInvariants } from '@/scripts/seed-runner';
+
+type Sql = Parameters<typeof assertSeedInvariants>[0];
+
+const cleanCounts = {
+  completedDeliveryMissingDriverOrFee: 0,
+  readyDeliveryMissingFee: 0,
+  pickupMissingZeroFee: 0,
+  assignedDriverNotActiveDelivery: 0,
+  paymentHistoryMismatch: 0,
+  statusHistoryMismatch: 0,
+};
+
+function fakeSql(rows: unknown[]) {
+  return { query: vi.fn().mockResolvedValue(rows) } as unknown as Sql;
+}
+
+describe('assertSeedInvariants', () => {
+  it('passes when every seed invariant count is zero', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await expect(assertSeedInvariants(fakeSql([cleanCounts]))).resolves.toEqual(cleanCounts);
+    log.mockRestore();
+  });
+
+  it('throws with the failing invariant names and counts', async () => {
+    const sql = fakeSql([
+      {
+        ...cleanCounts,
+        pickupMissingZeroFee: 2,
+        paymentHistoryMismatch: 1,
+      },
+    ]);
+
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: pickupMissingZeroFee=2, paymentHistoryMismatch=1'
+    );
+  });
+
+  it('rejects missing or non-numeric invariant fields', async () => {
+    const { paymentHistoryMismatch: _omitted, ...missing } = cleanCounts;
+    await expect(assertSeedInvariants(fakeSql([missing]))).rejects.toThrow(
+      'Seed invariant query returned invalid paymentHistoryMismatch: undefined'
+    );
+    await expect(
+      assertSeedInvariants(fakeSql([{ ...cleanCounts, pickupMissingZeroFee: '0' }]))
+    ).rejects.toThrow('Seed invariant query returned invalid pickupMissingZeroFee: 0');
+    await expect(assertSeedInvariants(fakeSql([]))).rejects.toThrow(
+      'Seed invariant query returned no row'
+    );
+  });
+});

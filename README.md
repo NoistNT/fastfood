@@ -23,16 +23,15 @@ pnpm install
 # Environment — copy the example and fill in real values
 cp .env.development.example .env.development
 
-# Database — apply schema + seed via the canonical SQL pair
-# (Neon SQL Editor, or `psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/<file>` when
-# your network allows direct Postgres access)
-psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-reset.sql      # ⚠️ destructive reset
-psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-seed-minimal.sql
+# Database — reset + seed the minimal dataset with invariant checks
+# (⚠️ destructive; uses DB_URL from .env.development)
+pnpm db:reset
 
 pnpm dev
 ```
 
-Open http://localhost:3000
+Open http://localhost:3000. For dashboards/demos, `pnpm db:reset:showcase`
+applies the minimal + showcase seeds through the same invariant runner.
 
 Seeded logins (demo only — reseeded regularly): admin
 `john.doe@example.com` / `AdminDemo2026`, staff `bob.brown@example.com` /

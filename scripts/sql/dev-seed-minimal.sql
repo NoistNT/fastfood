@@ -6,9 +6,8 @@
 -- paid/unpaid · contact snapshots · status history.
 --
 -- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
--- Apply via Neon SQL Editor or:
---   psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-reset.sql
---   psql -v ON_ERROR_STOP=1 "$DB_URL" -f scripts/sql/dev-seed-minimal.sql
+-- Prefer `pnpm db:reset` / `pnpm db:reset:showcase` (scripts/seed-runner.ts
+-- applies this file atomically with the reset and invariant guard).
 -- ============================================================
 
 BEGIN;

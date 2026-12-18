@@ -207,6 +207,8 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
 ## Testing & tooling
 
+- Seed/reset scripts go through `scripts/seed-runner.ts` (shared file lists + transactional invariant guard); CI's DB reset uses it too — don't bypass with raw `psql` in CI or local reset commands
+- Playwright visual suite authenticates once via `e2e/auth.setup.ts` (`e2e/.auth/` gitignored, requires `E2E_DB_URL`); managed `webServer` and CI server steps force in-memory rate limiting with blank Upstash vars
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
 - Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` after `pnpm db:reset` and clearing `.next/cache` (dev overlay and `unstable_cache` drift the pixels)
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
