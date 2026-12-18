@@ -1,6 +1,6 @@
 # Code review checklist
 
-Run this against every diff before presenting a PR. Each item traces to a
+Run this against every diff before merging a PR. Each item traces to a
 real shipped-or-caught bug; check the file, not the intent.
 
 ## Security
@@ -104,7 +104,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
 - Every PR records a verdict table across Security, Correctness, Data
-  integrity, Privacy, and Maintenance before presentation/merge; review fixes
+  integrity, Privacy, and Maintenance before merge; review fixes
   are re-reviewed with the `code-review` skill (see `AGENTS.md` review gate).
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).

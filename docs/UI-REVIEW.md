@@ -2,7 +2,7 @@
 
 How user-facing changes ship correctly and stay coherent across the template
 and its forks. Companion to `CODE-REVIEW.md` (which owns code); this file
-owns what the user sees. Run it against every UI diff before presenting a PR.
+owns what the user sees. Run it against every UI diff before merging a PR.
 
 ## Lenses
 
@@ -60,7 +60,7 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 1. Self-check the diff against this file during implementation; the PR review
    gate (`AGENTS.md`) runs `code-review` and records the UI verdict table
-   before presentation/merge.
+   before merge.
 2. Build against the fixture first for primitives; route coverage for flows.
 3. Run the affected visual specs locally against a production `next start`
    (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
