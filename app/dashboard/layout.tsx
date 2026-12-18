@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
+import { hasOperationalRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import DashboardSidebar from '@/modules/dashboard/components/sidebar';
 import DashboardHeader from '@/modules/dashboard/components/header';
@@ -15,7 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   const isOperational = hasOperationalRole(user.roles);
-  const isDeliveryOnly = hasDeliveryRole(user.roles) && !isOperational;
+  const isDeliveryOnly = isDeliveryOnlyRole(user.roles);
   if (!isOperational && !isDeliveryOnly) {
     redirect('/forbidden');
   }

@@ -4,7 +4,6 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { inventory, inventoryMovements } from '@/db/schema';
-import { getSession } from '@/lib/auth/session';
 import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
@@ -13,10 +12,13 @@ import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 export async function GET() {
   try {
-    // Check authentication
-    const user = await getSession();
-    if (!user) {
-      return apiError(ERROR_CODES.UNAUTHORIZED, 'Authentication required', { status: 401 });
+    const guard = await requireOperationalRole();
+    if (!guard.ok) {
+      return apiError(
+        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
+        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
+        { status: guard.reason === 'forbidden' ? 403 : 401 }
+      );
     }
 
     const inventoryItems = await getInventoryItems();

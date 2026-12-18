@@ -64,4 +64,10 @@ describe('parseOrderHistoryParams', () => {
       page: 1,
     });
   });
+
+  it('accepts integer numeric page values from JSON and rejects fractions', () => {
+    expect(parseOrderHistoryParams({ page: 4 }).page).toBe(4);
+    expect(parseOrderHistoryParams({ page: 0 }).page).toBe(1);
+    expect(parseOrderHistoryParams({ page: 2.5 }).page).toBe(1);
+  });
 });

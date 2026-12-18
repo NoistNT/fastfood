@@ -102,6 +102,19 @@ describe('/api/inventory', () => {
       expect(result.error.code).toBe('UNAUTHORIZED');
     });
 
+    it('should reject delivery accounts', async () => {
+      mockGetSession.mockResolvedValue({
+        ...mockUser,
+        roles: [{ id: 3, name: 'delivery', description: 'Delivery driver' }],
+      });
+
+      const response = await getInventory();
+      const result = await response.json();
+
+      expect(response.status).toBe(403);
+      expect(result.error.code).toBe('FORBIDDEN');
+    });
+
     it('should return inventory items successfully', async () => {
       const mockInventory = [
         {

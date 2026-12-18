@@ -66,23 +66,35 @@ export interface OrderHistoryResult {
   driverTotals: DriverEarningsTotal[];
 }
 
-function firstParam(value: string | string[] | undefined): string | undefined {
+type RawHistoryParam = string | number | string[] | undefined;
+
+function firstParam(value: RawHistoryParam): string | number | undefined {
   if (Array.isArray(value)) return value[0];
   return value;
 }
 
-/** Normalizes URL search params into validated history filters. */
+function parsePageParam(value: RawHistoryParam): number {
+  const raw = firstParam(value);
+  if (typeof raw === 'number') {
+    return Number.isInteger(raw) && raw > 1 ? raw : 1;
+  }
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return 1;
+  const parsed = Number.parseInt(raw, 10);
+  return parsed > 1 ? parsed : 1;
+}
+
+/** Normalizes request filters into validated history filters (no partial numeric parsing). */
 export function parseOrderHistoryParams(
-  params: Record<string, string | string[] | undefined>
+  params: Record<string, RawHistoryParam>
 ): OrderHistoryFilters {
-  const q = (firstParam(params.q)?.trim() ?? '').slice(0, 120);
+  const qRaw = firstParam(params.q);
+  const q = (typeof qRaw === 'string' ? qRaw.trim() : '').slice(0, 120);
   const statusValue = firstParam(params.status);
   const sourceValue = firstParam(params.source);
   const paymentValue = firstParam(params.paymentStatus);
   const driverValue = firstParam(params.driverId);
   const fromValue = firstParam(params.from);
   const toValue = firstParam(params.to);
-  const pageValue = Number.parseInt(firstParam(params.page) ?? '1', 10);
 
   const status = Object.values(ORDER_STATUS).includes(statusValue as OrderStatus)
     ? (statusValue as OrderStatus)
@@ -93,9 +105,13 @@ export function parseOrderHistoryParams(
   const paymentStatus = Object.values(PAYMENT_STATUS).includes(paymentValue as PaymentStatus)
     ? (paymentValue as PaymentStatus)
     : undefined;
-  const driverId = z.uuid().safeParse(driverValue).success ? driverValue : undefined;
-  const from = fromValue && businessDayFromKey(fromValue) ? fromValue : undefined;
-  const to = toValue && businessDayFromKey(toValue) ? toValue : undefined;
+  const driverId =
+    typeof driverValue === 'string' && z.uuid().safeParse(driverValue).success
+      ? driverValue
+      : undefined;
+  const from =
+    typeof fromValue === 'string' && businessDayFromKey(fromValue) ? fromValue : undefined;
+  const to = typeof toValue === 'string' && businessDayFromKey(toValue) ? toValue : undefined;
 
   return {
     q,
@@ -105,7 +121,7 @@ export function parseOrderHistoryParams(
     driverId,
     from,
     to,
-    page: Number.isFinite(pageValue) && pageValue > 1 ? pageValue : 1,
+    page: parsePageParam(params.page),
   };
 }
 

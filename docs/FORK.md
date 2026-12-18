@@ -68,7 +68,7 @@ tags as they land.
 
 - New Neon branch for the client. Apply every migration in `drizzle/` once
   via SQL Editor, in numeric order (`0000_…` through the latest,
-  currently `0005_fluffy_wallop.sql`). Never run `scripts/sql/dev-reset.sql`
+  currently `0006_seed_delivery_role.sql`). Never run `scripts/sql/dev-reset.sql`
   outside dev/CI — it drops everything.
 
 ### 4. Seed decision

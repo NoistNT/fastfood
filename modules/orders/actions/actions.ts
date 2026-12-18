@@ -1,6 +1,6 @@
 'use server';
 
-import { and, count, desc, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
 import { updateTag, unstable_cache as cache } from 'next/cache';
 
@@ -14,12 +14,15 @@ import {
   users,
 } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
+import { USER_ROLES } from '@/types/auth';
 import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
 import { canTransition, isValidStatus } from '@/modules/orders/helpers';
 import { orderWith } from '@/modules/orders/order-query';
 import { mapOrder } from '@/modules/orders/mappers';
+import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
 import { calculateOrderTotal } from '@/modules/orders/pricing';
+import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
@@ -95,24 +98,43 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
     ) {
       throw new Error(t('deliveryFeeRequired'));
     }
-    if (newStatus === ORDER_STATUS.COMPLETED && !order.deliveredById) {
-      throw new Error(t('deliveryDriverRequired'));
+    if (newStatus === ORDER_STATUS.COMPLETED) {
+      if (!order.deliveredById) throw new Error(t('deliveryDriverRequired'));
+      if (!(await isActiveDeliveryDriver(order.deliveredById))) {
+        throw new Error(t('deliveryDriverInvalid'));
+      }
     }
   }
 
   try {
-    await db.batch([
-      db.insert(orderStatusHistory).values({
-        orderId,
-        status: newStatus,
-        changedById: user.id,
-      }),
-      db
-        .update(orders)
-        .set({ status: newStatus, updatedAt: new Date() })
-        .where(eq(orders.id, orderId)),
-    ]);
-  } catch (_error) {
+    // Single data-modifying CTE: the conditional UPDATE re-guards status,
+    // fee, and driver at write time and feeds the history INSERT (neon-http
+    // has no interactive transactions).
+    const result = await db.execute(sql`
+      WITH updated AS (
+        UPDATE ${orders}
+        SET status = CAST(${newStatus} AS order_status), updated_at = now()
+        WHERE ${orders.id} = ${orderId}
+          AND ${orders.status} = CAST(${order.status} AS order_status)
+          AND (
+            CAST(${newStatus} AS order_status) NOT IN ('ready', 'completed')
+            OR ${orders.orderType} <> CAST(${ORDER_TYPE.DELIVERY} AS order_type)
+            OR ${orders.deliveryFee} IS NOT NULL
+          )
+          AND (
+            CAST(${newStatus} AS order_status) <> 'completed'
+            OR ${orders.orderType} <> CAST(${ORDER_TYPE.DELIVERY} AS order_type)
+            OR ${orders.deliveredById} IS NOT NULL
+          )
+        RETURNING id
+      )
+      INSERT INTO ${orderStatusHistory} (order_id, status, changed_by_id)
+      SELECT id, CAST(${newStatus} AS order_status), ${user.id} FROM updated
+      RETURNING order_id
+    `);
+    if (result.rows.length === 0) throw new Error(t('invalidTransition'));
+  } catch (error) {
+    if (error instanceof Error && error.message === t('invalidTransition')) throw error;
     throw new Error(t('updateStatusError', { orderId }));
   }
 
@@ -133,23 +155,39 @@ export const assignDeliveryDriver = async (orderId: string, driverId: string | n
     throw new Error(t('assignmentLocked'));
   }
 
-  if (driverId) {
-    const [driver] = await db
-      .select({ id: users.id })
-      .from(users)
-      .innerJoin(userRoles, eq(users.id, userRoles.userId))
-      .innerJoin(roles, eq(userRoles.roleId, roles.id))
-      .where(and(eq(users.id, driverId), isNull(users.deletedAt), eq(roles.name, 'delivery')))
-      .limit(1);
-    if (!driver) throw new Error(t('deliveryDriverInvalid'));
+  if (driverId && !(await isActiveDeliveryDriver(driverId))) {
+    throw new Error(t('deliveryDriverInvalid'));
   }
 
   try {
-    await db
-      .update(orders)
-      .set({ deliveredById: driverId, updatedAt: new Date() })
-      .where(eq(orders.id, orderId));
-  } catch (_error) {
+    // Re-guard terminal state and active-driver liveness inside the write so a
+    // concurrent completion/deactivation cannot slip between check and update.
+    const result = await db.execute(sql`
+      UPDATE ${orders}
+      SET delivered_by_id = ${driverId}, updated_at = now()
+      WHERE ${orders.id} = ${orderId}
+        AND ${orders.orderType} = CAST(${ORDER_TYPE.DELIVERY} AS order_type)
+        AND ${orders.status} NOT IN (
+          CAST(${ORDER_STATUS.COMPLETED} AS order_status),
+          CAST(${ORDER_STATUS.CANCELLED} AS order_status)
+        )
+        AND (
+          ${driverId}::uuid IS NULL
+          OR EXISTS (
+            SELECT 1
+            FROM ${users}
+            INNER JOIN ${userRoles} ON ${userRoles.userId} = ${users.id}
+            INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+            WHERE ${users.id} = ${driverId}
+              AND ${users.deletedAt} IS NULL
+              AND ${roles.name} = ${USER_ROLES.DELIVERY}
+          )
+        )
+      RETURNING id
+    `);
+    if (result.rows.length === 0) throw new Error(t('assignmentLocked'));
+  } catch (error) {
+    if (error instanceof Error && error.message === t('assignmentLocked')) throw error;
     throw new Error(t('updateStatusError', { orderId }));
   }
   updateTag('orders');
@@ -161,6 +199,7 @@ export const markOrderDelivered = async (orderId: string) => {
   const t = await getTranslations('Features.orders.errors');
   if (!guard.ok) throw new Error(t('unauthorized'));
   await assertDemoActionLimit();
+  if (!(await isActiveDeliveryDriver(guard.user.id))) throw new Error(t('unauthorized'));
 
   const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
   if (!order) throw new Error(t('orderNotFound'));
@@ -172,18 +211,24 @@ export const markOrderDelivered = async (orderId: string) => {
   }
 
   try {
-    await db.batch([
-      db.insert(orderStatusHistory).values({
-        orderId,
-        status: ORDER_STATUS.COMPLETED,
-        changedById: guard.user.id,
-      }),
-      db
-        .update(orders)
-        .set({ status: ORDER_STATUS.COMPLETED, updatedAt: new Date() })
-        .where(eq(orders.id, orderId)),
-    ]);
-  } catch (_error) {
+    const result = await db.execute(sql`
+      WITH updated AS (
+        UPDATE ${orders}
+        SET status = CAST(${ORDER_STATUS.COMPLETED} AS order_status), updated_at = now()
+        WHERE ${orders.id} = ${orderId}
+          AND ${orders.deliveredById} = ${guard.user.id}
+          AND ${orders.orderType} = CAST(${ORDER_TYPE.DELIVERY} AS order_type)
+          AND ${orders.status} = CAST(${ORDER_STATUS.READY} AS order_status)
+          AND ${orders.deliveryFee} IS NOT NULL
+        RETURNING id
+      )
+      INSERT INTO ${orderStatusHistory} (order_id, status, changed_by_id)
+      SELECT id, CAST(${ORDER_STATUS.COMPLETED} AS order_status), ${guard.user.id} FROM updated
+      RETURNING order_id
+    `);
+    if (result.rows.length === 0) throw new Error(t('invalidTransition'));
+  } catch (error) {
+    if (error instanceof Error && error.message === t('invalidTransition')) throw error;
     throw new Error(t('updateStatusError', { orderId }));
   }
   updateTag('orders');
@@ -199,19 +244,18 @@ export const updatePaymentStatus = async (orderId: string, paymentStatus: Paymen
   }
 
   try {
-    const [updated] = await db.batch([
-      db
-        .update(orders)
-        .set({ paymentStatus, updatedAt: new Date() })
-        .where(eq(orders.id, orderId))
-        .returning({ id: orders.id }),
-      db.insert(orderPaymentHistory).values({
-        orderId,
-        paymentStatus,
-        changedById: user.id,
-      }),
-    ]);
-    if (updated.length === 0) throw new Error(t('orderNotFound'));
+    const result = await db.execute(sql`
+      WITH updated AS (
+        UPDATE ${orders}
+        SET payment_status = CAST(${paymentStatus} AS payment_status), updated_at = now()
+        WHERE ${orders.id} = ${orderId}
+        RETURNING id
+      )
+      INSERT INTO ${orderPaymentHistory} (order_id, payment_status, changed_by_id)
+      SELECT id, CAST(${paymentStatus} AS payment_status), ${user.id} FROM updated
+      RETURNING order_id
+    `);
+    if (result.rows.length === 0) throw new Error(t('orderNotFound'));
   } catch (error) {
     if (error instanceof Error && error.message === t('orderNotFound')) throw error;
     throw new Error(t('updatePaymentError', { orderId }));
@@ -240,17 +284,30 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   }
 
   const trimmed = deliveryFee?.trim() ?? '';
-  if (trimmed && !/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+  if (trimmed && !isValidDeliveryFee(trimmed)) {
     throw new Error(t('invalidDeliveryFee'));
   }
   const fee = trimmed || null;
+  if (fee === null && order.status === ORDER_STATUS.READY) {
+    throw new Error(t('deliveryFeeRequired'));
+  }
   const total = calculateOrderTotal(order.subtotal, fee);
   try {
-    await db
+    const updated = await db
       .update(orders)
       .set({ deliveryFee: fee, total, updatedAt: new Date() })
-      .where(eq(orders.id, orderId));
-  } catch (_error) {
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.orderType, ORDER_TYPE.DELIVERY),
+          notInArray(orders.status, [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]),
+          fee === null ? ne(orders.status, ORDER_STATUS.READY) : undefined
+        )
+      )
+      .returning({ id: orders.id });
+    if (updated.length === 0) throw new Error(t('deliveryFeeLocked'));
+  } catch (error) {
+    if (error instanceof Error && error.message === t('deliveryFeeLocked')) throw error;
     throw new Error(t('updateStatusError', { orderId }));
   }
   updateTag('orders');

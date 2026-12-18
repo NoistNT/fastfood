@@ -15,12 +15,17 @@ export function hasOperationalRole(roles?: Pick<Role, 'name'>[]): boolean {
 
 export function hasDeliveryRole(roles?: Pick<Role, 'name'>[]): boolean {
   if (!roles) return false;
-  return roles.some((role) => role.name === USER_ROLES.DELIVERY);
+  return roles.some((role) => (DELIVERY_ROLES as readonly string[]).includes(role.name));
 }
 
 export function hasAdminRole(roles?: Pick<Role, 'name'>[]): boolean {
   if (!roles) return false;
   return roles.some((role) => role.name === USER_ROLES.ADMIN);
+}
+
+/** A driver-only account (delivery role without an operational role). */
+export function isDeliveryOnlyRole(roles?: Pick<Role, 'name'>[]): boolean {
+  return hasDeliveryRole(roles) && !hasOperationalRole(roles);
 }
 
 // Profile reads authorize by identity, not by URL: civilians see only

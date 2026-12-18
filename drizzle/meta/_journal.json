@@ -43,6 +43,13 @@
       "when": 1797562816407,
       "tag": "0005_fluffy_wallop",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797573392096,
+      "tag": "0006_seed_delivery_role",
+      "breakpoints": true
     }
   ]
 }

@@ -586,7 +586,8 @@
         "earnedPerOrder": "Earned",
         "paid": "Paid",
         "unpaid": "Unpaid",
-        "waitingFee": "Fee pending"
+        "waitingFee": "Fee pending",
+        "refresh": "Refresh"
       },
       "orderHistory": {
         "title": "Order history",
@@ -625,7 +626,9 @@
           "driver": "Delivery driver",
           "total": "Total",
           "actions": "Actions"
-        }
+        },
+        "refresh": "Refresh",
+        "loadFailed": "Could not load order history."
       }
     },
     "auth": {

@@ -51,6 +51,13 @@ test.describe('Dashboard Visual Regression', () => {
     await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customer-detail.png');
+
+    await page.goto('/dashboard/orders/history');
+    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByRole('heading', { name: 'Driver earnings' })).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('order-history-page.png');
   });
 
   test('order intake and order details match baselines', async ({ page }) => {
@@ -94,5 +101,11 @@ test.describe('Dashboard Visual Regression', () => {
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
+
+    await page.goto('/dashboard/orders/history');
+    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator('main')).toHaveScreenshot('order-history-mobile.png');
   });
 });
