@@ -130,26 +130,26 @@
     --card-foreground: 24 14% 12%;
     --popover: 0 0% 100%;
     --popover-foreground: 24 14% 12%;
-    --primary: 12 82% 47%;
+    --primary: 12 82% 42%;
     --primary-foreground: 0 0% 100%;
     --secondary: 32 18% 92%;
     --secondary-foreground: 24 12% 15%;
     --muted: 32 18% 93%;
-    --muted-foreground: 26 9% 44%;
+    --muted-foreground: 26 9% 42%;
     --accent: 32 20% 91%;
     --accent-foreground: 24 14% 15%;
     --destructive: 0 72% 47%;
     --destructive-foreground: 0 0% 100%;
-    --success: 145 63% 34%;
+    --success: 145 63% 29%;
     --success-foreground: 0 0% 100%;
-    --warning: 32 92% 38%;
+    --warning: 32 92% 32%;
     --warning-foreground: 32 90% 10%;
     --info: 212 85% 44%;
     --info-foreground: 0 0% 100%;
     --border: 28 16% 80%;
     --input: 28 16% 72%;
-    --ring: 12 82% 47%;
-    --chart-1: 12 82% 47%;
+    --ring: 12 82% 42%;
+    --chart-1: 12 82% 42%;
     --chart-2: 32 85% 52%;
     --chart-3: 145 55% 38%;
     --chart-4: 212 72% 48%;
@@ -157,12 +157,12 @@
     --radius: 0.75rem;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 26 10% 30%;
-    --sidebar-primary: 12 82% 47%;
+    --sidebar-primary: 12 82% 42%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 32 20% 92%;
     --sidebar-accent-foreground: 12 60% 32%;
     --sidebar-border: 28 16% 80%;
-    --sidebar-ring: 12 82% 47%;
+    --sidebar-ring: 12 82% 42%;
   }
   .dark {
     /* Warm charcoal surfaces with the same orange-red accent, lifted for AA. */
@@ -180,8 +180,8 @@
     --muted-foreground: 30 9% 67%;
     --accent: 24 9% 19%;
     --accent-foreground: 34 22% 96%;
-    --destructive: 0 78% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 78% 66%;
+    --destructive-foreground: 20 18% 8%;
     --success: 142 58% 48%;
     --success-foreground: 150 40% 6%;
     --warning: 36 92% 58%;
@@ -227,7 +227,7 @@
   color: hsl(var(--primary-foreground));
   padding: 8px 16px;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: 0.5rem;
   font-weight: 600;
   z-index: 1000;
   transition: top 0.3s ease;
@@ -250,7 +250,6 @@
   *:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
-    border-radius: 4px;
   }
 
   /* Enhanced focus for buttons and interactive elements */
@@ -263,9 +262,6 @@
   [tabindex]:focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
-    box-shadow:
-      0 0 0 1px hsl(var(--background)),
-      0 0 0 4px hsl(var(--ring));
   }
 
   /* Focus styles for cards and clickable areas */
@@ -323,6 +319,15 @@
 
   *:focus-visible {
     transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

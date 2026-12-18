@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import { errorMessage, logError } from '@/lib/log-error';
 import { InventoryTable } from '@/modules/dashboard/components/inventory-table';
 import { InventoryStats } from '@/modules/dashboard/components/inventory-stats';
 import { LowStockAlerts } from '@/modules/dashboard/components/low-stock-alerts';
@@ -8,7 +7,6 @@ import {
   getInventoryItems,
   getInventoryStats,
   getLowStockAlerts,
-  type InventoryItem,
 } from '@/modules/dashboard/inventory-queries';
 
 export default async function InventoryPage() {
@@ -16,10 +14,7 @@ export default async function InventoryPage() {
   const [stats, alerts, items] = await Promise.all([
     getInventoryStats(),
     getLowStockAlerts(),
-    getInventoryItems().catch((error: unknown): InventoryItem[] => {
-      logError('inventory', 'Inventory table query failed', { cause: errorMessage(error) });
-      return [];
-    }),
+    getInventoryItems(),
   ]);
 
   return (

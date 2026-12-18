@@ -36,10 +36,15 @@ export function ConfirmationDialog({
   confirmText,
   confirmVariant = 'destructive',
 }: ConfirmationDialogProps) {
+  const handleOpenChange = (next: boolean) => {
+    if (!next && isLoading) return;
+    onOpenChange(next);
+  };
+
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
     >
       <DialogContent>
         <DialogHeader>

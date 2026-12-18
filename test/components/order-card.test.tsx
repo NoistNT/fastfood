@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -146,6 +146,34 @@ describe('OrderCard', () => {
     expect(updateStatus).not.toHaveBeenCalled();
   });
 
+  it('requires confirmation before cancelling an order', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+
+    expect(updateStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledWith('order-123456', 'cancelled'));
+    expect(onUpdated).toHaveBeenCalledWith('order-123456', { status: 'cancelled' });
+  });
+
   it('keeps view details and cancel order inside the action menu', async () => {
     const user = userEvent.setup();
     render(
@@ -155,9 +183,7 @@ describe('OrderCard', () => {
       />
     );
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
 
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
@@ -184,9 +210,7 @@ describe('OrderCard', () => {
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
     ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
 
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
@@ -209,9 +233,7 @@ describe('OrderCard', () => {
       screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', {
         name: 'Features.dashboard.table.row.actions.cancelled',
@@ -232,9 +254,7 @@ describe('OrderCard', () => {
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
     ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
     ).toBeInTheDocument();
@@ -294,9 +314,7 @@ describe('OrderCard', () => {
       screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
     ).toBeInTheDocument();

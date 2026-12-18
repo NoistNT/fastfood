@@ -34,6 +34,7 @@ test.describe('Staff operations journey', () => {
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill(customerName);
       await page.getByRole('textbox', { name: 'Phone number', exact: true }).fill(customerPhone);
       await page.getByRole('button', { name: 'Add item' }).click();
+      await page.getByRole('combobox', { name: 'Items 1' }).selectOption({ index: 1 });
       await page.getByRole('button', { name: 'Create order' }).click();
 
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
@@ -69,7 +70,7 @@ test.describe('Staff operations journey', () => {
     await test.step('Open details and advance status', async () => {
       const card = createdOrder();
       await expect(card).toHaveCount(1);
-      await card.getByRole('button', { name: 'Order actions' }).click();
+      await card.getByRole('button', { name: /Order actions for/ }).click();
       await page.getByRole('menuitem', { name: 'View Details' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await expect(page.getByRole('dialog').getByText('Bob Brown').first()).toBeVisible();

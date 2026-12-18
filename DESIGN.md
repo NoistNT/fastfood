@@ -2,14 +2,14 @@
 name: FastFood Operations
 description: A calm, warm, border-first operations console with an ember orange-red accent and receipt-like mono details.
 colors:
-  ember-orange-red: 'hsl(12 82% 47%)'
+  ember-orange-red: 'hsl(12 82% 42%)'
   ember-orange-red-lifted: 'hsl(16 88% 62%)'
   ember-charcoal: 'hsl(20 10% 8%)'
   paper-cream: 'hsl(32 22% 94%)'
   surface-white: 'hsl(0 0% 100%)'
   toasted-sand: 'hsl(32 18% 92%)'
   sand-accent: 'hsl(32 20% 91%)'
-  warm-taupe: 'hsl(26 9% 44%)'
+  warm-taupe: 'hsl(26 9% 42%)'
   dark-muted-taupe: 'hsl(30 9% 67%)'
   hairline: 'hsl(28 16% 80%)'
   input-boundary: 'hsl(28 16% 72%)'
@@ -19,10 +19,10 @@ colors:
   secondary-ink: 'hsl(24 12% 15%)'
   warm-white-ink: 'hsl(34 22% 94%)'
   signal-red: 'hsl(0 72% 47%)'
-  kitchen-green: 'hsl(145 63% 34%)'
-  ticket-amber: 'hsl(32 92% 38%)'
+  kitchen-green: 'hsl(145 63% 29%)'
+  ticket-amber: 'hsl(32 92% 32%)'
   courier-blue: 'hsl(212 85% 44%)'
-  dark-signal-red: 'hsl(0 78% 60%)'
+  dark-signal-red: 'hsl(0 78% 66%)'
   dark-kitchen-green: 'hsl(142 58% 48%)'
   dark-ticket-amber: 'hsl(36 92% 58%)'
   dark-courier-blue: 'hsl(210 85% 62%)'
@@ -169,10 +169,10 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 
 ### Primary
 
-- **Ember Orange-Red** (`hsl(12 82% 47%)`): the single functional accent — filled primary CTAs, active sidebar nav rows, focused rings, the login brand mark, and primary-tinted chips and icons. In dark mode it lifts to **Ember Orange-Red Lifted** (`hsl(16 88% 62%)`) with dark ink on solid fills for contrast.
-- **Signal Red** (`hsl(0 72% 47%)`; dark `hsl(0 78% 60%)`): destructive actions, error states, cancelled orders, and the `destructive` chip/button family.
-- **Kitchen Green** (`hsl(145 63% 34%)`; dark `hsl(142 58% 48%)`): completed orders, paid chips, and success feedback.
-- **Ticket Amber** (`hsl(32 92% 38%)`; dark `hsl(36 92% 58%)`): pending states, low-stock warnings, and warning chips.
+- **Ember Orange-Red** (`hsl(12 82% 42%)`): the single functional accent — filled primary CTAs, active sidebar nav rows, focused rings, the login brand mark, and primary-tinted chips and icons. In dark mode it lifts to **Ember Orange-Red Lifted** (`hsl(16 88% 62%)`) with dark ink on solid fills for contrast.
+- **Signal Red** (`hsl(0 72% 47%)`; dark `hsl(0 78% 66%)`): destructive actions, error states, cancelled orders, and the `destructive` chip/button family.
+- **Kitchen Green** (`hsl(145 63% 29%)`; dark `hsl(142 58% 48%)`): completed orders, paid chips, and success feedback.
+- **Ticket Amber** (`hsl(32 92% 32%)`; dark `hsl(36 92% 58%)`): pending states, low-stock warnings, and warning chips.
 - **Courier Blue** (`hsl(212 85% 44%)`; dark `hsl(210 85% 62%)`): preparing/in-progress states, info chips, and informational cues.
 
 ### Neutral
@@ -180,7 +180,7 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 - **Paper Cream** (`hsl(32 22% 94%)`): the light-mode page canvas behind the app panel and auth card.
 - **Surface White** (`hsl(0 0% 100%)`): the light-mode app panel, cards, popovers, sidebar, and header surfaces.
 - **Toasted Sand** (`hsl(32 18% 92%)`): secondary buttons and muted tonal fills. **Sand Accent** (`hsl(32 20% 91%)`): ghost/outline hover surfaces and soft accent states.
-- **Warm Taupe** (`hsl(26 9% 44%)`): muted supporting text, timestamps, labels, and placeholder ink.
+- **Warm Taupe** (`hsl(26 9% 42%)`): muted supporting text, timestamps, labels, and placeholder ink.
 - **Warm Ink** (`hsl(24 14% 12%)`): primary text on light surfaces. **Secondary Ink** (`hsl(24 12% 15%)`): text on secondary surfaces and secondary buttons.
 - **Hairline** (`hsl(28 16% 80%)`): default borders on cards, panels, dividers, and the sidebar edge. **Input Boundary** (`hsl(28 16% 72%)`): form control borders and outline buttons.
 - **Ember Charcoal** (`hsl(20 10% 8%)`): the dark-mode page canvas. **Charcoal Panel** (`hsl(22 9% 12%)`) and **Charcoal Popover** (`hsl(22 9% 14%)`) hold cards, the shell, and floating surfaces; **Dark Secondary Surface** (`hsl(24 8% 17%)`) handles muted fills and hovers.
@@ -273,7 +273,7 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 **Navigation and app chrome** — the sidebar leads with a 36px `rounded-xl bg-primary` brand mark holding a `text-primary-foreground` utensil icon, then the brand name and muted subtitle. Navigation rows are `min-h-9 rounded-lg px-4 py-2 text-sm font-medium`; the active row is `bg-primary/10 text-primary`, inactive rows are muted with an accent hover. The desktop rail animates width between `w-56` and `w-16` in 200ms ease-out and shows right-side tooltips when collapsed. The header shows a breadcrumb (`Dashboard / Section`) with an explicit back ghost button on nested routes; below `md`, a fixed outline icon trigger opens the navigation sheet and the user menu moves into the header. Shell chrome uses `bg-card`, `border-b`/`border-r`, and full-height fixed positioning.
 
-**Tables, lists, and feedback** — table containers are `rounded-xl border bg-card overflow-hidden`; headers are `h-10 px-2 text-left font-medium text-muted-foreground`; rows are divided by hairlines and hover on `bg-muted/50`. Empty states center a muted icon, message, and CTA inside a `rounded-xl border border-dashed bg-card/50` block. Loading states use `bg-muted animate-pulse rounded-md` skeleton blocks inside `loading.tsx` routes and balanced stat grids. Errors toast with `toast({ variant: 'destructive' })`, and visible status changes use `aria-live`. Keyboard focus is a 2px ring for general elements and a stronger 3px ring plus halo for buttons, links, and inputs.
+**Tables, lists, and feedback** — table containers are `rounded-xl border bg-card overflow-hidden`; headers are `h-10 px-2 text-left font-medium text-muted-foreground`; rows are divided by hairlines and hover on `bg-muted/50`. Empty states center a muted icon, message, and CTA inside a `rounded-xl border border-dashed bg-card/50` block. Loading states use `bg-muted animate-pulse rounded-md` skeleton blocks inside `loading.tsx` routes and balanced stat grids. Errors toast with `toast({ variant: 'destructive' })`, and visible status changes use `aria-live`. Keyboard focus is a 2px outline for general elements and a stronger 3px outline for buttons, links, and inputs; focus never overrides an element's own corner radius.
 
 ## Do's and Don'ts
 

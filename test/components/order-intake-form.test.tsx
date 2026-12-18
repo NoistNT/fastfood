@@ -105,6 +105,12 @@ async function createNewCustomer(
   }
 }
 
+async function addItemWithProduct(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'addItem' }));
+  const selects = screen.getAllByRole('combobox');
+  await user.selectOptions(selects[selects.length - 1], '1');
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   searchCustomers = [];
@@ -136,7 +142,7 @@ describe('OrderIntakeForm', () => {
   it('selects a customer from the results and submits its id', async () => {
     const user = await renderReadyForm();
     await selectExisting(user, 'ana');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -161,6 +167,25 @@ describe('OrderIntakeForm', () => {
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });
 
+  it('offers create customer alongside matching results', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = customers;
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
+
+    expect(await screen.findByText('5491123456789')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'createCustomerAction' })).toBeInTheDocument();
+  });
+
+  it('requires choosing a product for a newly added row', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findAllByText('itemPlaceholder')).not.toHaveLength(0);
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
   it('requires an explicit create action when there are no matches', async () => {
     const user = await renderReadyForm();
     searchCustomers = [];
@@ -177,7 +202,7 @@ describe('OrderIntakeForm', () => {
   it('submits an explicit new customer payload and redirects on success', async () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -199,7 +224,7 @@ describe('OrderIntakeForm', () => {
   it('shows a destructive toast with server detail when order creation fails', async () => {
     const user = await renderReadyForm();
     await selectExisting(user, 'ana');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     const baseFetch = global.fetch as unknown as (
       input: RequestInfo | URL,
       init?: RequestInit
@@ -224,7 +249,7 @@ describe('OrderIntakeForm', () => {
   it('requires a phone for phone/text orders and deliveries', async () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
@@ -235,7 +260,7 @@ describe('OrderIntakeForm', () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '');
     await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -251,7 +276,7 @@ describe('OrderIntakeForm', () => {
 
     await user.clear(addressInput);
     await user.type(addressInput, 'Otra calle 999');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -271,7 +296,7 @@ describe('OrderIntakeForm', () => {
     await selectExisting(user, 'ana');
     await user.click(screen.getByRole('radio', { name: 'delivery' }));
     await user.type(await screen.findByLabelText('deliveryFee'), '3.50');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -286,7 +311,7 @@ describe('OrderIntakeForm', () => {
     const user = await renderReadyForm();
     await selectExisting(user, 'ana');
     await user.click(screen.getByRole('radio', { name: 'delivery' }));
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     const feeInput = await screen.findByLabelText('deliveryFee');
     await user.type(feeInput, '3.555');
     await user.click(screen.getByRole('button', { name: 'submit' }));
@@ -305,7 +330,7 @@ describe('OrderIntakeForm', () => {
   it('requires an address for delivery orders', async () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('radio', { name: 'delivery' }));
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
@@ -318,7 +343,7 @@ describe('OrderIntakeForm', () => {
     await selectExisting(user, 'beto');
 
     expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).not.toHaveBeenCalled());

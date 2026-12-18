@@ -46,17 +46,37 @@ const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
 
 export function RevenueChart() {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
+  const tReports = useTranslations('Features.dashboard.reports');
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30d');
   const locale = useLocale();
-  const { data, isPending, isError } = useDashboardCharts(period);
+  const { data, isPending, isError, refetch } = useDashboardCharts(period);
   const chartData = (data?.data as { revenueData?: ChartData[] } | undefined)?.revenueData ?? [];
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) return <div className="text-sm text-muted-foreground">{t('loadFailed')}</div>;
+  if (isError) {
+    return (
+      <div
+        role="alert"
+        className="flex h-[350px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground"
+      >
+        <p>{t('loadFailed')}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void refetch()}
+        >
+          {tReports('retry')}
+        </Button>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
+    <figure
+      aria-label={t('title')}
+      className="space-y-4"
+    >
       <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -85,7 +105,10 @@ export function RevenueChart() {
           width="100%"
           height={350}
         >
-          <LineChart data={chartData}>
+          <LineChart
+            data={chartData}
+            accessibilityLayer
+          >
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="hsl(var(--border))"
@@ -117,7 +140,9 @@ export function RevenueChart() {
                   : ''
               }
               formatter={(value) =>
-                value ? [formatMoney(Number(value)), t('revenue')] : ['N/A', t('revenue')]
+                value
+                  ? [formatMoney(Number(value)), t('revenue')]
+                  : [t('unavailable'), t('revenue')]
               }
             />
             <Line
@@ -126,10 +151,28 @@ export function RevenueChart() {
               stroke="hsl(var(--chart-1))"
               strokeWidth={2}
               dot={{ fill: 'hsl(var(--chart-1))' }}
+              isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>
       )}
-    </div>
+      <table className="sr-only">
+        <caption>{t('title')}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('date')}</th>
+            <th scope="col">{t('revenue')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {chartData.map((point) => (
+            <tr key={point.date}>
+              <th scope="row">{formatDate(new Date(point.date), { locale, timeZone: 'UTC' })}</th>
+              <td>{formatMoney(point.revenue)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }

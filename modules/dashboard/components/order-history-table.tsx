@@ -128,16 +128,20 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   />
                 </TableCell>
                 <TableCell>
-                  {order.deliveredBy ? (
-                    <span className="text-sm">{order.deliveredBy.name}</span>
+                  {order.orderType === 'delivery' ? (
+                    order.deliveredBy ? (
+                      <span className="text-sm">{order.deliveredBy.name}</span>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{t('unassigned')}</span>
+                    )
                   ) : (
-                    <span className="text-sm text-muted-foreground">{t('unassigned')}</span>
+                    <span className="text-sm text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell className="text-right">
                   <p className="font-mono text-sm font-semibold">{formatMoney(order.total)}</p>
                   {order.orderType === 'delivery' && (
-                    <p className="font-mono text-[10px] text-muted-foreground">
+                    <p className="font-mono text-xs text-muted-foreground">
                       {tRow('foodTotal')} {formatMoney(order.subtotal)}
                       {' · '}
                       {tRow('deliveryFee')}{' '}
@@ -193,9 +197,11 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
             </div>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0 text-xs text-muted-foreground">
-                <p>
-                  {t('columns.driver')}: {order.deliveredBy?.name ?? t('unassigned')}
-                </p>
+                {order.orderType === 'delivery' && (
+                  <p>
+                    {t('columns.driver')}: {order.deliveredBy?.name ?? t('unassigned')}
+                  </p>
+                )}
                 {order.orderType === 'delivery' && (
                   <p className="font-mono">
                     {tRow('foodTotal')} {formatMoney(order.subtotal)}
@@ -215,6 +221,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   size="sm"
                   className="mt-1.5"
                   onClick={() => setSelectedId(order.id)}
+                  aria-label={`${tRow('viewDetails')} #${order.id.slice(0, 8).toUpperCase()}`}
                 >
                   <Eye
                     className="size-3.5"

@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { ClipboardList, Package, Users } from 'lucide-react';
+import { ClipboardList, Package, Plus, Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
 import { hasAdminRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
@@ -18,17 +19,29 @@ export default async function DashboardOverview() {
     return <DeliveryDashboard orders={orders} />;
   }
 
-  const [t, summary] = await Promise.all([
+  const [t, tOrders, summary] = await Promise.all([
     getTranslations('Features.dashboard.overview'),
+    getTranslations('Features.dashboard.orders'),
     getDashboardSummary(),
   ]);
   const isAdmin = hasAdminRole(session?.roles);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('description')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
+          <p className="text-muted-foreground">{t('description')}</p>
+        </div>
+        <Button asChild>
+          <Link href="/dashboard/orders/new">
+            <Plus
+              className="size-4"
+              aria-hidden="true"
+            />
+            {tOrders('newOrder')}
+          </Link>
+        </Button>
       </div>
 
       <OverviewCards summary={summary} />
@@ -49,53 +62,63 @@ export default async function DashboardOverview() {
             <CardTitle>{t('quickActions.title')}</CardTitle>
             <CardDescription>{t('quickActions.description')}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="-mx-2 space-y-1">
             <Link
               href="/dashboard/orders"
-              className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
+              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
             >
-              <div>
-                <h3 className="font-medium">{t('quickActions.orders.title')}</h3>
-                <p className="text-sm text-muted-foreground">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <ClipboardList
+                  className="size-4"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{t('quickActions.orders.title')}</span>
+                <span className="block text-xs text-muted-foreground">
                   {t('quickActions.orders.description')}
-                </p>
-              </div>
-              <ClipboardList
-                className="h-6 w-6 text-primary"
-                aria-hidden="true"
-              />
+                </span>
+              </span>
             </Link>
             {isAdmin && (
               <Link
                 href="/dashboard/customers"
-                className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
+                className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
               >
-                <div>
-                  <h3 className="font-medium">{t('quickActions.customers.title')}</h3>
-                  <p className="text-sm text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Users
+                    className="size-4"
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">
+                    {t('quickActions.customers.title')}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
                     {t('quickActions.customers.description')}
-                  </p>
-                </div>
-                <Users
-                  className="h-6 w-6 text-primary"
-                  aria-hidden="true"
-                />
+                  </span>
+                </span>
               </Link>
             )}
             <Link
               href="/dashboard/products"
-              className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-accent"
+              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
             >
-              <div>
-                <h3 className="font-medium">{t('quickActions.products.title')}</h3>
-                <p className="text-sm text-muted-foreground">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Package
+                  className="size-4"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">
+                  {t('quickActions.products.title')}
+                </span>
+                <span className="block text-xs text-muted-foreground">
                   {t('quickActions.products.description')}
-                </p>
-              </div>
-              <Package
-                className="h-6 w-6 text-primary"
-                aria-hidden="true"
-              />
+                </span>
+              </span>
             </Link>
           </CardContent>
         </Card>

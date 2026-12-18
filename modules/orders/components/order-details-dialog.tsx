@@ -20,6 +20,7 @@ import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
+import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
   Dialog,
   DialogContent,
@@ -135,9 +136,22 @@ export function OrderDetailsDialog({
   const [isFeeSaving, setIsFeeSaving] = useState(false);
   const [isDriverSaving, setIsDriverSaving] = useState(false);
   const [feeInput, setFeeInput] = useState(order.deliveryFee ?? '');
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const nextStatus = NEXT_STATUS[status];
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
+  const needsFee =
+    isDelivery &&
+    order.deliveryFee === null &&
+    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
+  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
+  const nextStatusBlocked = needsFee || needsDriver;
+  const nextStatusBlockedReason = needsFee
+    ? t('deliveryFeeHint')
+    : needsDriver
+      ? t('deliveryDriverHint')
+      : undefined;
+
   const activity: ActivityEvent[] = [
     ...statusHistory.map((entry) => ({
       kind: 'status' as const,
@@ -161,21 +175,28 @@ export function OrderDetailsDialog({
     onOpenChange?.(nextOpen);
   };
 
-  const changeStatus = async (newStatus: OrderStatus) => {
+  const changeStatus = async (newStatus: OrderStatus): Promise<boolean> => {
     try {
       setIsUpdating(true);
       await updateStatus(order.id, newStatus);
       onUpdated(order.id, { status: newStatus });
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('errors.updateStatus'),
         description: (error as Error).message,
         variant: 'destructive',
       });
+      return false;
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const confirmCancel = async () => {
+    const ok = await changeStatus(ORDER_STATUS.CANCELLED);
+    if (ok) setCancelOpen(false);
   };
 
   const togglePayment = async () => {
@@ -237,297 +258,324 @@ export function OrderDetailsDialog({
     'h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50';
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={handleOpenChange}
-    >
-      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
-      <DialogContent
-        className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && busy) e.preventDefault();
-        }}
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={handleOpenChange}
       >
-        <DialogHeader>
-          <DialogTitle>{order.contactName || tOrders('unnamedCustomer')}</DialogTitle>
-          <DialogDescription>
-            <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-            {' · '}
-            {formatDateTime(order.createdAt, { locale, month: 'short' })}
-          </DialogDescription>
-        </DialogHeader>
+        {children && <DialogTrigger asChild>{children}</DialogTrigger>}
+        <DialogContent
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && busy) e.preventDefault();
+          }}
+        >
+          <DialogHeader className="shrink-0 px-6 pb-3 pt-6 pr-12">
+            <DialogTitle>{order.contactName || tOrders('unnamedCustomer')}</DialogTitle>
+            <DialogDescription>
+              <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
+              {' · '}
+              {formatDateTime(order.createdAt, { locale, month: 'short' })}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <OrderSourceBadge source={order.source} />
-          <OrderTypeBadge orderType={order.orderType} />
-          <PaymentStatusBadge
-            status={paymentStatus}
-            method={order.paymentMethod}
-          />
-          <OrderStatusBadge status={status} />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <section className="space-y-2.5 rounded-xl border p-3">
-            <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <User
-                className="size-3.5"
-                aria-hidden="true"
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <OrderSourceBadge source={order.source} />
+              <OrderTypeBadge orderType={order.orderType} />
+              <PaymentStatusBadge
+                status={paymentStatus}
+                method={order.paymentMethod}
               />
-              {t('contact')}
-            </h3>
-            <dl className="space-y-2 text-sm">
-              <div className="flex items-start gap-2">
-                <Phone
-                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
-                  <dd className="break-all font-mono text-xs">{order.contactPhone || '—'}</dd>
-                </div>
-              </div>
-              {isDelivery && (
-                <div className="flex items-start gap-2">
-                  <MapPin
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
-                    <dd>{order.deliveryAddress || '—'}</dd>
-                  </div>
-                </div>
-              )}
-              {order.notes && (
-                <div className="flex items-start gap-2">
-                  <MessageSquareText
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-                    <dd>{order.notes}</dd>
-                  </div>
-                </div>
-              )}
-            </dl>
-          </section>
-
-          <section className="space-y-2.5 rounded-xl border p-3">
-            <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <Truck
-                className="size-3.5"
-                aria-hidden="true"
-              />
-              {t('fulfillment')}
-            </h3>
-            <dl className="space-y-2 text-sm">
-              <div className="flex items-start gap-2">
-                <User
-                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{t('takenBy')}</dt>
-                  <dd>{order.takenBy?.name ?? '—'}</dd>
-                </div>
-              </div>
-              {isDelivery && (
-                <div className="flex items-start gap-2">
-                  <Truck
-                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t('deliveryDriver')}</dt>
-                    <dd>{order.deliveredBy?.name ?? t('unassignedDriver')}</dd>
-                  </div>
-                </div>
-              )}
-            </dl>
-            <div className="border-t pt-2.5">
-              <OrderMoneySummary
-                subtotal={order.subtotal}
-                deliveryFee={order.deliveryFee}
-                total={order.total}
-              />
+              <OrderStatusBadge status={status} />
             </div>
-          </section>
-        </div>
 
-        {isDelivery && !isTerminal && !readOnly && (
-          <div className="space-y-3 rounded-xl border p-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="detail-delivery-fee"
-                  className="text-xs font-medium"
-                >
-                  {t('deliveryFee')}
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    id="detail-delivery-fee"
-                    inputMode="decimal"
-                    value={feeInput}
-                    onChange={(event) => setFeeInput(event.target.value)}
-                    placeholder={t('feePlaceholder')}
-                    disabled={isFeeSaving}
+              <section className="space-y-2.5 rounded-xl border p-3">
+                <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <User
+                    className="size-3.5"
+                    aria-hidden="true"
                   />
+                  {t('contact')}
+                </h3>
+                <dl className="space-y-2 text-sm">
+                  <div className="flex items-start gap-2">
+                    <Phone
+                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
+                      <dd className="break-all font-mono text-xs">{order.contactPhone || '—'}</dd>
+                    </div>
+                  </div>
+                  {isDelivery && (
+                    <div className="flex items-start gap-2">
+                      <MapPin
+                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
+                        <dd>{order.deliveryAddress || '—'}</dd>
+                      </div>
+                    </div>
+                  )}
+                  {order.notes && (
+                    <div className="flex items-start gap-2">
+                      <MessageSquareText
+                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
+                        <dd>{order.notes}</dd>
+                      </div>
+                    </div>
+                  )}
+                </dl>
+              </section>
+
+              <section className="space-y-2.5 rounded-xl border p-3">
+                <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <Truck
+                    className="size-3.5"
+                    aria-hidden="true"
+                  />
+                  {t('fulfillment')}
+                </h3>
+                <dl className="space-y-2 text-sm">
+                  <div className="flex items-start gap-2">
+                    <User
+                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">{t('takenBy')}</dt>
+                      <dd>{order.takenBy?.name ?? '—'}</dd>
+                    </div>
+                  </div>
+                  {isDelivery && (
+                    <div className="flex items-start gap-2">
+                      <Truck
+                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">{t('deliveryDriver')}</dt>
+                        <dd>{order.deliveredBy?.name ?? t('unassignedDriver')}</dd>
+                      </div>
+                    </div>
+                  )}
+                </dl>
+                <div className="border-t pt-2.5">
+                  <OrderMoneySummary
+                    subtotal={order.subtotal}
+                    deliveryFee={order.deliveryFee}
+                    total={order.total}
+                  />
+                </div>
+              </section>
+            </div>
+
+            {isDelivery && !isTerminal && !readOnly && (
+              <div className="space-y-3 rounded-xl border p-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="detail-delivery-fee"
+                      className="text-xs font-medium"
+                    >
+                      {t('deliveryFee')}
+                    </label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="detail-delivery-fee"
+                        inputMode="decimal"
+                        value={feeInput}
+                        onChange={(event) => setFeeInput(event.target.value)}
+                        placeholder={t('feePlaceholder')}
+                        disabled={isFeeSaving}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void saveDeliveryFee()}
+                        disabled={isFeeSaving}
+                      >
+                        {isFeeSaving && (
+                          <Loader2
+                            className="size-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {isFeeSaving ? t('savingFee') : t('saveFee')}
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="detail-delivery-driver"
+                      className="text-xs font-medium"
+                    >
+                      {t('deliveryDriver')}
+                    </label>
+                    <select
+                      id="detail-delivery-driver"
+                      value={order.deliveredBy?.id ?? ''}
+                      onChange={(event) => void changeDriver(event.target.value)}
+                      disabled={isDriverSaving}
+                      className={selectClass}
+                    >
+                      <option value="">{t('unassignedDriver')}</option>
+                      {drivers.map((driver) => (
+                        <option
+                          key={driver.id}
+                          value={driver.id}
+                        >
+                          {driver.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {order.deliveryFee === null && (
+                  <p
+                    role="status"
+                    className="text-xs text-warning"
+                  >
+                    {t('deliveryFeeHint')}
+                  </p>
+                )}
+                {order.deliveryFee !== null && !order.deliveredBy && (
+                  <p
+                    role="status"
+                    className="text-xs text-warning"
+                  >
+                    {t('deliveryDriverHint')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+                <ShoppingBag
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {t('items')}
+              </h3>
+              <ul className="space-y-1.5">
+                {items.map(({ id, name, quantity, subtotal }) => (
+                  <li
+                    key={id}
+                    className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-sm"
+                  >
+                    <span>
+                      <span className="font-mono text-muted-foreground">{quantity}×</span> {name}
+                    </span>
+                    <span className="font-mono text-xs">{formatMoney(subtotal)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+                <History
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {t('activity')}
+              </h3>
+              <ol className="space-y-2 border-l-2 border-border pl-4">
+                {activity.map((event) => (
+                  <li
+                    key={`${event.kind}-${event.id}`}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      {event.kind === 'status' ? (
+                        <OrderStatusBadge status={event.status} />
+                      ) : (
+                        <PaymentStatusBadge
+                          status={event.paymentStatus}
+                          method={order.paymentMethod}
+                        />
+                      )}
+                      {event.actor && (
+                        <span className="truncate text-muted-foreground">{event.actor.name}</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-mono text-muted-foreground">
+                      {formatDateTime(event.createdAt, { locale, month: 'short' })}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+
+          {!readOnly && (
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-6 py-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void togglePayment()}
+                disabled={busy}
+              >
+                {paymentStatus === PAYMENT_STATUS.PAID ? t('markUnpaid') : t('markPaid')}
+              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {canCancel(status) && (
+                  <Button
+                    type="button"
+                    variant="destructive-soft"
+                    size="sm"
+                    onClick={() => setCancelOpen(true)}
+                    disabled={busy}
+                  >
+                    {tRow('actions.cancelled')}
+                  </Button>
+                )}
+                {nextStatus && (
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
-                    onClick={() => void saveDeliveryFee()}
-                    disabled={isFeeSaving}
+                    onClick={() => void changeStatus(nextStatus)}
+                    disabled={busy || nextStatusBlocked}
+                    title={nextStatusBlockedReason}
                   >
-                    {isFeeSaving && <Loader2 className="size-3.5 animate-spin" />}
-                    {isFeeSaving ? t('savingFee') : t('saveFee')}
+                    {isUpdating && (
+                      <Loader2
+                        className="mr-1.5 size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {nextStatusLabel}
                   </Button>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="detail-delivery-driver"
-                  className="text-xs font-medium"
-                >
-                  {t('deliveryDriver')}
-                </label>
-                <select
-                  id="detail-delivery-driver"
-                  value={order.deliveredBy?.id ?? ''}
-                  onChange={(event) => void changeDriver(event.target.value)}
-                  disabled={isDriverSaving}
-                  className={selectClass}
-                >
-                  <option value="">{t('unassignedDriver')}</option>
-                  {drivers.map((driver) => (
-                    <option
-                      key={driver.id}
-                      value={driver.id}
-                    >
-                      {driver.name}
-                    </option>
-                  ))}
-                </select>
+                )}
               </div>
             </div>
-            {order.deliveryFee === null && (
-              <p
-                role="status"
-                className="text-xs text-warning"
-              >
-                {t('deliveryFeeHint')}
-              </p>
-            )}
-            {order.deliveryFee !== null && !order.deliveredBy && (
-              <p
-                role="status"
-                className="text-xs text-warning"
-              >
-                {t('deliveryDriverHint')}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div>
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-            <ShoppingBag
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            {t('items')}
-          </h3>
-          <ul className="space-y-1.5">
-            {items.map(({ id, name, quantity, subtotal }) => (
-              <li
-                key={id}
-                className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-sm"
-              >
-                <span>
-                  <span className="font-mono text-muted-foreground">{quantity}×</span> {name}
-                </span>
-                <span className="font-mono text-xs">{formatMoney(subtotal)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-            <History
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            {t('activity')}
-          </h3>
-          <ol className="space-y-2 border-l-2 border-border pl-4">
-            {activity.map((event) => (
-              <li
-                key={`${event.kind}-${event.id}`}
-                className="flex items-center justify-between gap-2 text-xs"
-              >
-                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  {event.kind === 'status' ? (
-                    <OrderStatusBadge status={event.status} />
-                  ) : (
-                    <PaymentStatusBadge
-                      status={event.paymentStatus}
-                      method={order.paymentMethod}
-                    />
-                  )}
-                  {event.actor && (
-                    <span className="truncate text-muted-foreground">{event.actor.name}</span>
-                  )}
-                </span>
-                <span className="shrink-0 font-mono text-muted-foreground">
-                  {formatDateTime(event.createdAt, { locale, month: 'short' })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {!readOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void togglePayment()}
-              disabled={busy}
-            >
-              {paymentStatus === PAYMENT_STATUS.PAID ? t('markUnpaid') : t('markPaid')}
-            </Button>
-            <div className="flex flex-wrap items-center gap-2">
-              {canCancel(status) && (
-                <Button
-                  type="button"
-                  variant="destructive-soft"
-                  size="sm"
-                  onClick={() => void changeStatus(ORDER_STATUS.CANCELLED)}
-                  disabled={busy}
-                >
-                  {tRow('actions.cancelled')}
-                </Button>
-              )}
-              {nextStatus && (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => void changeStatus(nextStatus)}
-                  disabled={busy}
-                >
-                  {isUpdating && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-                  {nextStatusLabel}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+          )}
+        </DialogContent>
+      </Dialog>
+      <ConfirmationDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title={tOrders('cancelConfirmTitle')}
+        description={tOrders('cancelConfirmDescription', {
+          name: order.contactName || tOrders('unnamedCustomer'),
+        })}
+        onConfirm={() => void confirmCancel()}
+        isLoading={isUpdating}
+        cancelText={tOrders('cancelKeep')}
+        confirmText={tRow('actions.cancelled')}
+      />
+    </>
   );
 }

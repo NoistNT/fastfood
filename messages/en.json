@@ -78,11 +78,11 @@
         }
       },
       "reports": {
-        "title": "Reports & Analytics",
-        "description": "Comprehensive business insights and performance metrics",
+        "title": "Reports",
+        "description": "Revenue, order status, and forecast at a glance.",
         "revenueChart": {
           "title": "Revenue Overview",
-          "description": "Monthly revenue trends",
+          "description": "Revenue over the selected period.",
           "loadFailed": "Could not load revenue chart.",
           "revenue": "Revenue",
           "empty": "No orders in this period.",
@@ -93,13 +93,18 @@
             "6m": "6 Months",
             "1y": "1 Year",
             "all": "All Time"
-          }
+          },
+          "perOrder": "Orders",
+          "unavailable": "No data",
+          "date": "Date",
+          "share": "Share"
         },
         "statusChart": {
           "title": "Orders by Status",
-          "description": "Current order distribution",
+          "description": "Order mix over the last 30 days.",
           "loadFailed": "Could not load status data.",
-          "empty": "No orders in this period."
+          "empty": "No orders in this period.",
+          "status": "Status"
         },
         "forecast": {
           "title": "Revenue Forecast",
@@ -115,7 +120,8 @@
           "previous": "Previous 30 days",
           "noBaseline": "No prior period to compare",
           "noBaselineHint": "A forecast needs revenue from the 30 days before the current period."
-        }
+        },
+        "retry": "Try again"
       },
       "totalSales": "Total Sales",
       "newOrder": "New order",
@@ -212,7 +218,7 @@
         "loadingMessage": "Loading order form…",
         "productsLoadFailed": "Couldn't load the product catalog.",
         "retry": "Retry",
-        "source": "Order channel",
+        "source": "Order source",
         "sourcePhone": "Phone",
         "sourceText": "Text",
         "sourceWalkIn": "Walk-in",
@@ -228,7 +234,9 @@
         "deliveryFeeInvalid": "Enter a valid non-negative delivery fee (up to 2 decimals)",
         "foodSubtotal": "Food",
         "deliveryFeeShort": "Delivery",
-        "createFailed": "Could not create the order."
+        "createFailed": "Could not create the order.",
+        "searchHint": "Not finding them? Create a new contact.",
+        "deliveryFeePending": "fee pending"
       },
       "details": {
         "items": "Items",
@@ -310,7 +318,14 @@
           "none": "None",
           "confirm": "Merge customer",
           "merging": "Merging…",
-          "cancel": "Cancel"
+          "cancel": "Cancel",
+          "searchFailed": "Could not search customers. Try again.",
+          "noMatches": "No matching customers found.",
+          "fields": {
+            "phone": "Phone",
+            "address": "Address",
+            "notes": "Notes"
+          }
         },
         "form": {
           "titleCreate": "Add customer",
@@ -391,11 +406,13 @@
         "toast": {
           "created": "Product added",
           "updated": "Product updated"
-        }
+        },
+        "loadFailed": "Could not load products.",
+        "empty": "No products yet. Add your first item to start taking orders."
       },
       "inventory": {
-        "title": "Inventory Management",
-        "description": "Track and manage your ingredient stock levels",
+        "title": "Inventory",
+        "description": "Track ingredient stock levels and thresholds.",
         "stats": {
           "totalItems": "Total Items",
           "totalItemsDesc": "Total ingredients tracked",
@@ -406,7 +423,7 @@
           "totalValue": "Total Value",
           "totalValueDesc": "Estimated inventory value",
           "lowStockBadge": "Low",
-          "outOfStockBadge": "Critical"
+          "outOfStockBadge": "Out of stock"
         },
         "alerts": {
           "title": "Stock Alerts",
@@ -478,7 +495,8 @@
             "save": "Save movement",
             "saving": "Saving…",
             "failed": "Could not adjust stock.",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "currentStock": "Current stock: {quantity} {unit}."
           },
           "edit": {
             "title": "Edit ingredient",
@@ -492,21 +510,26 @@
             "confirm": "Delete",
             "cancel": "Cancel",
             "failed": "Could not delete the ingredient."
-          }
+          },
+          "noItems": "No ingredients yet. Add the first one to start tracking stock.",
+          "clearSearch": "Clear search"
         },
         "toast": {
-          "updated": "Inventory updated"
+          "created": "Ingredient added",
+          "updated": "Inventory updated",
+          "deleted": "Ingredient deleted",
+          "adjusted": "Stock adjusted"
         }
       },
       "orders": {
         "title": "Orders",
-        "subtitle": "{count} orders in view",
+        "subtitle": "{count, plural, one {# order in view} other {# orders in view}}",
         "newOrder": "New order",
-        "searchPlaceholder": "Search orders, customers, phone…",
+        "searchPlaceholder": "Search name, phone, order ID, or notes…",
         "statusFilter": "Filter by status",
-        "sourceFilter": "Filter by channel",
+        "sourceFilter": "Filter by source",
         "allStatuses": "All statuses",
-        "allSources": "All channels",
+        "allSources": "All sources",
         "clearFilters": "Clear filters",
         "noMatches": "No orders match these filters.",
         "details": "Details",
@@ -521,7 +544,12 @@
         "noOrdersDay": "No orders for this day.",
         "viewToggle": "Order layout",
         "viewGrid": "Grid view",
-        "viewList": "List view"
+        "viewList": "List view",
+        "orderActionsFor": "Order actions for {name}",
+        "cancelConfirmTitle": "Cancel this order?",
+        "cancelConfirmDescription": "Cancel {name}'s order? This cannot be undone.",
+        "cancelKeep": "Keep order",
+        "orderHistoryLoading": "Loading order history"
       },
       "loading": {
         "dashboard": "Loading dashboard",
@@ -530,7 +558,8 @@
         "products": "Loading products",
         "inventory": "Loading inventory",
         "reports": "Loading reports",
-        "staff": "Loading staff"
+        "staff": "Loading staff",
+        "customerDetail": "Loading customer"
       },
       "staff": {
         "title": "Staff",
@@ -580,7 +609,16 @@
           "copied": "Copied",
           "close": "Close"
         },
-        "makeDelivery": "Make delivery"
+        "makeDelivery": "Make delivery",
+        "actionSuccess": "Staff account updated.",
+        "empty": "No staff accounts yet. Add the first one to get started.",
+        "confirm": "Confirm",
+        "confirmRoleTitle": "Change role?",
+        "confirmRoleDescription": "Change {name}'s role to {role}? This takes effect immediately.",
+        "confirmDeactivateTitle": "Deactivate account?",
+        "confirmDeactivateDescription": "Deactivate {name}? They will no longer be able to sign in.",
+        "confirmReactivateTitle": "Reactivate account?",
+        "confirmReactivateDescription": "Reactivate {name} so they can sign in again."
       },
       "delivery": {
         "title": "My deliveries",
@@ -605,18 +643,21 @@
         "paid": "Paid",
         "unpaid": "Unpaid",
         "waitingFee": "Fee pending",
-        "refresh": "Refresh"
+        "refresh": "Refresh",
+        "confirmDeliveredTitle": "Mark as delivered?",
+        "confirmDeliveredDescription": "Confirm the order was handed to the customer. This completes the delivery.",
+        "confirmDeliveredCancel": "Not yet"
       },
       "orderHistory": {
         "title": "Order history",
         "description": "Complete order record with status, payment, and delivery actor history.",
         "searchPlaceholder": "Search customer, phone, notes, or order ID…",
         "statusFilter": "Filter by status",
-        "sourceFilter": "Filter by channel",
+        "sourceFilter": "Filter by source",
         "paymentFilter": "Filter by payment status",
         "driverFilter": "Filter by delivery driver",
         "allStatuses": "All statuses",
-        "allSources": "All channels",
+        "allSources": "All sources",
         "allPayments": "All payments",
         "allDrivers": "All delivery drivers",
         "from": "From",
@@ -639,7 +680,7 @@
           "order": "Order",
           "customer": "Customer",
           "status": "Status",
-          "channel": "Channel",
+          "channel": "Source",
           "payment": "Payment",
           "driver": "Delivery driver",
           "total": "Total",
@@ -675,7 +716,11 @@
         "passwordLabel": "Password",
         "submit": "Sign In",
         "submitting": "Signing In...",
-        "tryAsDelivery": "Try as delivery"
+        "tryAsDelivery": "Try as delivery",
+        "validation": {
+          "emailInvalid": "Please enter a valid email address",
+          "passwordRequired": "Password is required"
+        }
       },
       "forgotPassword": {
         "title": "Forgot Password?",
@@ -701,7 +746,8 @@
             "title": "Error",
             "description": "An error occurred. Please try again."
           }
-        }
+        },
+        "emailInvalid": "Please enter a valid email address"
       },
       "resetPassword": {
         "title": "Reset Your Password",
@@ -728,7 +774,15 @@
             "title": "Invalid Link",
             "description": "This password reset link is invalid or expired."
           }
-        }
+        },
+        "passwordMin": "Password must be at least 8 characters",
+        "passwordMax": "Password must be less than 100 characters",
+        "passwordPattern": "Password must contain at least one lowercase letter, one uppercase letter, and one number",
+        "passwordMismatch": "Passwords don't match",
+        "passwordRequirements": "At least 8 characters, including uppercase, lowercase, and a number.",
+        "showConfirmPassword": "Show confirmation password",
+        "hideConfirmPassword": "Hide confirmation password",
+        "redirecting": "Redirecting…"
       },
       "logout": {
         "title": "Sign out",
@@ -841,12 +895,23 @@
     "header": {
       "userMenu": "User menu",
       "avatarAlt": "User avatar",
-      "backTo": "Back to {section}"
+      "backTo": "Back to {section}",
+      "newOrder": "New order",
+      "orderHistory": "Order history",
+      "customer": "Customer"
     },
     "errors": {
       "general": {
         "title": "Something went wrong",
-        "description": "An unexpected error occurred. Please try again or contact support if the problem persists."
+        "description": "An unexpected error occurred. Please try again or contact support if the problem persists.",
+        "tryAgain": "Try again",
+        "goHome": "Go home",
+        "reload": "Reload page",
+        "errorDetails": "Error details (development)",
+        "errorName": "Error",
+        "errorMessage": "Message",
+        "errorDigest": "Digest",
+        "errorStack": "Stack"
       },
       "notFound": {
         "title": "404 PAGE NOT FOUND",
@@ -894,6 +959,9 @@
       "collapseSidebar": "Collapse sidebar",
       "expandSidebar": "Expand sidebar",
       "staff": "Staff"
+    },
+    "common": {
+      "close": "Close"
     }
   },
   "CustomerDetail": {

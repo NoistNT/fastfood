@@ -10,6 +10,7 @@ import { Eye, Loader2, MessageSquareText, MoreHorizontal, Phone, Store, X } from
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
+import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +57,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
   const router = useRouter();
   const [isUpdating, setIsUpdating] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
@@ -68,18 +70,20 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
     (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
   const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
 
-  const quickChange = async (newStatus: OrderStatus) => {
+  const quickChange = async (newStatus: OrderStatus): Promise<boolean> => {
     try {
       setIsUpdating(true);
       await updateStatus(order.id, newStatus);
       onUpdated(order.id, { status: newStatus });
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('updateFailed'),
         description: (error as Error).message,
         variant: 'destructive',
       });
+      return false;
     } finally {
       setIsUpdating(false);
     }
@@ -190,7 +194,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
             type="button"
             variant="outline"
             size="icon-sm"
-            aria-label={t('orderActions')}
+            aria-label={t('orderActionsFor', { name: customerName })}
           >
             <MoreHorizontal
               className="size-4"
@@ -210,7 +214,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               disabled={isUpdating}
-              onSelect={() => void quickChange(ORDER_STATUS.CANCELLED)}
+              onSelect={() => setCancelOpen(true)}
             >
               <X
                 className="size-4"
@@ -254,6 +258,23 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
     />
   );
 
+  const cancelDialog = (
+    <ConfirmationDialog
+      open={cancelOpen}
+      onOpenChange={setCancelOpen}
+      title={t('cancelConfirmTitle')}
+      description={t('cancelConfirmDescription', { name: customerName })}
+      onConfirm={() => {
+        void quickChange(ORDER_STATUS.CANCELLED).then((ok) => {
+          if (ok) setCancelOpen(false);
+        });
+      }}
+      isLoading={isUpdating}
+      cancelText={t('cancelKeep')}
+      confirmText={tRow('actions.cancelled')}
+    />
+  );
+
   if (isList) {
     return (
       <article
@@ -286,6 +307,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
           </div>
         </div>
         {dialog}
+        {cancelDialog}
       </article>
     );
   }
@@ -317,6 +339,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
         />
       </div>
       {dialog}
+      {cancelDialog}
     </article>
   );
 }

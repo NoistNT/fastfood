@@ -32,6 +32,14 @@ export default function DashboardHeader() {
   const sectionKey = ['customers', 'staff', 'products', 'inventory', 'orders', 'reports'].find(
     (key) => pathname === `/dashboard/${key}` || pathname.startsWith(`/dashboard/${key}/`)
   );
+  const childKey =
+    pathname === '/dashboard/orders/new'
+      ? 'newOrder'
+      : pathname === '/dashboard/orders/history'
+        ? 'orderHistory'
+        : /^\/dashboard\/customers\/[^/]+$/.test(pathname)
+          ? 'customer'
+          : null;
   const backTarget = BACK_TARGETS.find(({ pattern }) => pattern.test(pathname)) ?? null;
 
   return (
@@ -66,6 +74,12 @@ export default function DashboardHeader() {
             <>
               <span className="text-muted-foreground/60">/</span>
               <span className="truncate font-medium text-foreground">{t(sectionKey)}</span>
+            </>
+          )}
+          {childKey && (
+            <>
+              <span className="text-muted-foreground/60">/</span>
+              <span className="truncate font-medium text-foreground">{tHeader(childKey)}</span>
             </>
           )}
         </nav>

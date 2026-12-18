@@ -26,8 +26,8 @@ system rules. Run it against every UI diff before merging a PR.
   `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
-  layout; otherwise add a sibling `loading.tsx` (known gap:
-  `customers/[id]` currently inherits the customers list skeleton).
+  layout; otherwise add a sibling `loading.tsx` (customer detail has its own
+  `CustomerDetailSkeleton` fixture).
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -95,10 +95,10 @@ system rules. Run it against every UI diff before merging a PR.
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
-  mobile (`components.spec`), including Customers/Staff directory section
-  baselines; route-shaped skeletons cover page layouts (including order history
-  and the delivery-only dashboard); new routes add their own when the parent
-  skeleton does not match
+  mobile (`components.spec`), including Customers/Staff directory and customer
+  detail section baselines; route-shaped skeletons cover page layouts
+  (including order history and the delivery-only dashboard); new routes add
+  their own when the parent skeleton does not match
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp
