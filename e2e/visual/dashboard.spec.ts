@@ -7,11 +7,7 @@ test.describe('Dashboard Visual Regression', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/login');
-    await page.getByLabel('Email').fill('john.doe@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
-    await page.getByRole('button', { name: 'Sign In' }).click();
-    await page.waitForURL('**/dashboard');
+    await page.goto('/dashboard');
     await expect(page.getByText("Today's orders")).toBeVisible({ timeout: 10000 });
   });
 

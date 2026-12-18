@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  timeout: 60_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -24,25 +25,37 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'setup',
+      testMatch: /auth\.setup\.ts$/,
+    },
+    {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testMatch: /.*\.spec\.ts$/,
       testIgnore: 'e2e/visual/**/*',
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testMatch: /.*\.spec\.ts$/,
       testIgnore: 'e2e/visual/**/*',
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testMatch: /.*\.spec\.ts$/,
       testIgnore: 'e2e/visual/**/*',
     },
-    // Visual regression tests only run on chromium for consistency
+    // Visual regression tests only run on chromium for consistency; they reuse
+    // one admin login per run through the setup project's storage state.
     {
       name: 'visual',
       testDir: './e2e/visual',
-      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'e2e/.auth/admin.json',
+      },
     },
   ],
   webServer: {
@@ -51,5 +64,11 @@ export default defineConfig({
     command: '[ -f .env.development ] && dotenv -e .env.development -- next start || next start',
     port: 3000,
     reuseExistingServer: true,
+    env: {
+      // Keep local/CI E2E deterministic: use the in-memory rate limiter rather
+      // than a shared Upstash instance across server restarts.
+      UPSTASH_REDIS_REST_URL: '',
+      UPSTASH_REDIS_REST_TOKEN: '',
+    },
   },
 });
