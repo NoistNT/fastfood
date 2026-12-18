@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
+import { CustomerEditButton } from '@/modules/dashboard/components/customer-edit-button';
 import { getCustomerById, getRecentCustomerOrders } from '@/modules/customers/queries';
 
 interface Props {
@@ -33,7 +34,10 @@ export default async function CustomerDetailPage({ params }: Props) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-lg border bg-card p-6">
-          <h2 className="mb-4 text-base font-semibold">{t('contact')}</h2>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">{t('contact')}</h2>
+            <CustomerEditButton customer={customer} />
+          </div>
           <dl className="space-y-3">
             <div>
               <dt className="text-sm font-medium text-muted-foreground">{t('phone')}</dt>
@@ -61,25 +65,25 @@ export default async function CustomerDetailPage({ params }: Props) {
               {recentOrders.map((order) => (
                 <li
                   key={order.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2 text-sm"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <Link
                       href="/dashboard/orders"
                       className="font-mono text-xs font-medium hover:underline"
                     >
                       #{order.id.slice(0, 8).toUpperCase()}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(new Date(order.createdAt), { locale, month: 'short' })}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {isValidStatus(order.status) && <OrderStatusBadge status={order.status} />}
+                      <span className="text-xs tabular-nums text-muted-foreground">
+                        {formatDate(new Date(order.createdAt), { locale, month: 'short' })}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {isValidStatus(order.status) && <OrderStatusBadge status={order.status} />}
-                    <span className="font-mono text-sm font-medium">
-                      {formatMoney(order.total)}
-                    </span>
-                  </div>
+                  <span className="shrink-0 text-right font-mono text-sm font-medium tabular-nums">
+                    {formatMoney(order.total)}
+                  </span>
                 </li>
               ))}
             </ul>
