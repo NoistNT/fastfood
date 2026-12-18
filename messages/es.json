@@ -780,6 +780,7 @@
     "notes": "Notas",
     "notProvided": "No informado",
     "recentOrders": "Pedidos recientes",
-    "noRecentOrders": "Este cliente aún no tiene pedidos."
+    "noRecentOrders": "Este cliente aún no tiene pedidos.",
+    "edit": "Editar"
   }
 }

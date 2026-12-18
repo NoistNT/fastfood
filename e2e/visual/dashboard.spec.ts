@@ -45,6 +45,12 @@ test.describe('Dashboard Visual Regression', () => {
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
+
+    await page.goto('/dashboard/customers');
+    await page.getByRole('link', { name: 'Jane Smith', exact: true }).click();
+    await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('customer-detail.png');
   });
 
   test('order intake and order details match baselines', async ({ page }) => {
