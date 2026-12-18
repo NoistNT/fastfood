@@ -117,8 +117,11 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   before `ready`/`completed`, and an assigned active `delivery`-role driver
   (`orders.delivered_by_id`, required before `completed`); drivers sign in to
   a scoped `/dashboard` delivery board, see only their own assigned orders,
-  and can only mark their own ready orders delivered. No public checkout,
-  cart, customer self-registration, or online payment flow
+  and can only mark their own ready orders delivered. Admin-only
+  `/dashboard/orders/history` (linked from Orders) is the complete searchable,
+  paginated record with driver earnings totals and read-only actor/payment
+  timelines. No public checkout, cart, customer self-registration, or online
+  payment flow
 - Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml` (showcase only; forks leave it unset)
 - Customers are contacts in the separate `customers` table (`name`, normalized
   digits-only `phone_number` optional but unique among live customers,
@@ -165,7 +168,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Auth-only app shell: large rounded app panel inside a warm `bg-background` frame. Narrow collapsible left sidebar (`DashboardSidebar`) with brand mark, primary-tinted active nav rows, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`; content scrolls in the rounded panel
 - Order cards show one status badge, a muted meta line for source → type → payment (`Paid · Cash` / `Unpaid · Transfer`), and a fixed footer with the total (plus food/delivery breakdown on delivery orders) on the left plus the primary next-step action and `⋯` menu (View details, Cancel order) on the right; terminal cards keep the same footer with the menu only. The details dialog uses the compact chip row: source → type → payment → status
 - Orders cards and details dialog show the taker and assigned delivery driver; delivery details include editable fee/driver controls with fee/driver hints until terminal, and status/payment timelines show actor + timestamp. Cancel lives in the card action menu and action menu/controls disappear on terminal states
-- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome
+- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Admin Orders links to Order history (`/dashboard/orders/history`). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome
 - Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`
 - Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu
 - Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (which offers Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts)

@@ -166,7 +166,11 @@ as the Playwright visual-regression fixture.
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts and a forecast
-  computed from the last two real 30-day periods.
+  computed from the last two real 30-day periods. Admin order history
+  (`/dashboard/orders/history`, linked from Orders) offers server-side
+  search/date/status/channel/payment/driver filters, pagination, per-driver
+  completed-delivery fee totals, and read-only details with full
+  status/payment actor timelines.
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)

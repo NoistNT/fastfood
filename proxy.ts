@@ -21,6 +21,7 @@ const authorizedRoutes: { path: string; roles: USER_ROLES[] }[] = [
   { path: '/dashboard/reports', roles: [USER_ROLES.ADMIN] },
   { path: '/dashboard/customers', roles: [USER_ROLES.ADMIN] },
   { path: '/dashboard/staff', roles: [USER_ROLES.ADMIN] },
+  { path: '/dashboard/orders/history', roles: [USER_ROLES.ADMIN] },
   { path: '/dashboard/orders', roles: [...OPERATIONAL_ROLES] },
   { path: '/dashboard/products', roles: [...OPERATIONAL_ROLES] },
   { path: '/dashboard/inventory', roles: [...OPERATIONAL_ROLES] },

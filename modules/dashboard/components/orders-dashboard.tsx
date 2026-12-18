@@ -6,7 +6,7 @@ import type { OrderDetailsPatch } from '@/modules/orders/components/order-detail
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, X } from 'lucide-react';
+import { History, Plus, Search, X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
@@ -22,12 +22,13 @@ import {
 interface Props {
   orders: DashboardOrderView[];
   drivers: DeliveryDriverOption[];
+  isAdmin: boolean;
 }
 
 type StatusFilter = 'all' | OrderStatus;
 type SourceFilter = 'all' | OrderSource;
 
-export default function OrdersDashboard({ orders, drivers }: Props) {
+export default function OrdersDashboard({ orders, drivers, isAdmin }: Props) {
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
@@ -82,12 +83,25 @@ export default function OrdersDashboard({ orders, drivers }: Props) {
             {t('subtitle', { count: filtered.length })}
           </p>
         </div>
-        <Button asChild>
-          <Link href="/dashboard/orders/new">
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t('newOrder')}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Button
+              asChild
+              variant="outline"
+            >
+              <Link href="/dashboard/orders/history">
+                <History className="mr-1.5 h-4 w-4" />
+                {t('historyLink')}
+              </Link>
+            </Button>
+          )}
+          <Button asChild>
+            <Link href="/dashboard/orders/new">
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t('newOrder')}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">

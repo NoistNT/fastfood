@@ -30,6 +30,7 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Delivery fee** — order-specific delivery cost (`orders.delivery_fee`); `NULL` means not detailed yet, `0.00` is explicit free delivery, pickup orders are always `0.00`. Must be set before a delivery order moves to `ready` or `completed`, editable while non-terminal, and locked once terminal.
 - **Food subtotal / total** — `orders.subtotal` is the server-computed food snapshot; `orders.total = subtotal + delivery_fee`.
 - **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
+- **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with status/payment actor timelines.
 - **Delivery address** — order-specific address; prefilled from the selected customer for that order only and editable without changing the customer's saved address.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup.
 

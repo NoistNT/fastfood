@@ -84,6 +84,12 @@ describe('route protection matrix', () => {
     await expectPassThrough('/dashboard/inventory', sessionWith('staff'));
   });
 
+  it('reserves order history for admin', async () => {
+    await expectPassThrough('/dashboard/orders/history', sessionWith('admin'));
+    await expectRedirect('/dashboard/orders/history', sessionWith('staff'), '/forbidden');
+    await expectRedirect('/dashboard/orders/history', sessionWith('delivery'), '/forbidden');
+  });
+
   it('scopes delivery accounts to the driver dashboard only', async () => {
     await expectPassThrough('/dashboard', sessionWith('delivery'));
     await expectRedirect('/dashboard/orders', sessionWith('delivery'), '/forbidden');

@@ -1,0 +1,118 @@
+import type { DashboardOrderView } from '@/modules/orders/types';
+
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next-intl', () => ({
+  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) =>
+    `${namespace ? `${namespace}.` : ''}${key}${values ? `:${JSON.stringify(values)}` : ''}`,
+  useLocale: () => 'en',
+}));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
+vi.mock('@/modules/core/hooks/use-toast', () => ({
+  toast: vi.fn(),
+}));
+
+vi.mock('@/modules/orders/actions/actions', () => ({
+  updateStatus: vi.fn(),
+  updatePaymentStatus: vi.fn(),
+  updateDeliveryFee: vi.fn(),
+  assignDeliveryDriver: vi.fn(),
+}));
+
+import { OrderHistoryTable } from '@/modules/dashboard/components/order-history-table';
+
+const createdAt = new Date('2026-12-16T10:00:00Z');
+
+const view = {
+  order: {
+    id: 'order-12345678',
+    customerId: 'c1',
+    takenById: 'u1',
+    deliveredById: 'd1',
+    subtotal: '20.00',
+    deliveryFee: '3.50',
+    total: '23.50',
+    status: 'completed',
+    orderType: 'delivery',
+    source: 'phone',
+    paymentMethod: 'cash',
+    paymentStatus: 'paid',
+    contactName: 'Jane Smith',
+    contactPhone: '5491133333333',
+    deliveryAddress: 'Calle 1',
+    notes: '',
+    createdAt,
+    updatedAt: createdAt,
+    takenBy: { id: 'u1', name: 'Bob Brown' },
+    deliveredBy: { id: 'd1', name: 'Dana Driver' },
+    statusHistory: [
+      {
+        id: 'h1',
+        orderId: 'order-12345678',
+        status: 'pending',
+        changedById: 'u1',
+        createdAt,
+        updatedAt: createdAt,
+        changedBy: { id: 'u1', name: 'Bob Brown' },
+      },
+      {
+        id: 'h2',
+        orderId: 'order-12345678',
+        status: 'completed',
+        changedById: 'd1',
+        createdAt: new Date('2026-12-16T10:30:00Z'),
+        updatedAt: new Date('2026-12-16T10:30:00Z'),
+        changedBy: { id: 'd1', name: 'Dana Driver' },
+      },
+    ],
+    paymentHistory: [
+      {
+        id: 'p1',
+        orderId: 'order-12345678',
+        paymentStatus: 'unpaid',
+        createdAt,
+        changedBy: { id: 'u1', name: 'Bob Brown' },
+      },
+      {
+        id: 'p2',
+        orderId: 'order-12345678',
+        paymentStatus: 'paid',
+        createdAt: new Date('2026-12-16T10:20:00Z'),
+        changedBy: { id: 'u1', name: 'Bob Brown' },
+      },
+    ],
+  },
+  items: [{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '17.98' }],
+} as unknown as DashboardOrderView;
+
+describe('OrderHistoryTable', () => {
+  it('shows driver, fee breakdown, and opens a read-only details dialog with timelines', async () => {
+    const user = userEvent.setup();
+    render(<OrderHistoryTable orders={[view]} />);
+
+    expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$23.50').length).toBeGreaterThan(0);
+
+    const detailButtons = screen.getAllByRole('button', {
+      name: /Features\.dashboard\.table\.row\.viewDetails/,
+    });
+    await user.click(detailButtons[0]);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Bob Brown').length).toBeGreaterThan(0);
+    expect(screen.getByText('Features.dashboard.details.paymentHistory')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.details.markPaid' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).not.toBeInTheDocument();
+  });
+});
