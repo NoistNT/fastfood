@@ -42,6 +42,9 @@ error-logs/
 *.tsbuildinfo
 next-env.d.ts
 
+# playwright generated auth state
+e2e/.auth/
+
 # opencode session artifacts
 .openchamber/
 .opencode/plans/

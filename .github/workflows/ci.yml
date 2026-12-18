@@ -33,6 +33,9 @@ jobs:
       - name: Lint and Type Check
         run: pnpm lint
 
+      - name: Verify i18n key sync
+        run: pnpm i18n:check
+
       - name: Security Audit
         run: pnpm audit --audit-level moderate
 
@@ -107,18 +110,19 @@ jobs:
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright
 
-      # Applies the repo's canonical SQL pair (single source of truth with
-      # db/schema.ts); doubles as a drift canary on every PR run.
+      # Applies the canonical SQL pair + seed invariant guard through the
+      # shared runner; doubles as a drift canary on every PR run.
       - name: Reset and seed database
-        run: |
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/sql/dev-reset.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/sql/dev-seed-minimal.sql
+        run: pnpm exec tsx scripts/dev-reset.ts
 
       - name: Build Application
         run: pnpm build
 
       - name: Start server for journey E2E
         run: pnpm start &
+        env:
+          UPSTASH_REDIS_REST_URL: ''
+          UPSTASH_REDIS_REST_TOKEN: ''
 
       - name: Wait for server to be ready
         run: npx wait-on http://localhost:3000 --timeout 60000

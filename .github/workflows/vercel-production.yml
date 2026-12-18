@@ -37,6 +37,9 @@ jobs:
       - name: Lint and Type Check
         run: pnpm lint
 
+      - name: Verify i18n key sync
+        run: pnpm i18n:check
+
       - name: Unit Tests
         run: pnpm test:run
 

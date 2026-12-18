@@ -23,7 +23,6 @@ import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { formatMoney } from '@/lib/money';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
-import { toastNotifications } from '@/lib/toast-notifications';
 
 interface CustomerRecord {
   id: string;
@@ -363,15 +362,17 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
       if (!response.ok) {
         const errorBody = await response.json();
-        throw new Error(errorBody.error?.message ?? 'Failed to create order');
+        throw new Error(errorBody.error?.message ?? t('createFailed'));
       }
 
       toast({ description: t('successToast') });
       router.push('/dashboard/orders');
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : 'Failed to create order'
-      );
+      toast({
+        variant: 'destructive',
+        title: t('createFailed'),
+        description: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       setIsSaving(false);
     }

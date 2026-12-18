@@ -17,21 +17,28 @@ export function logTargetHost(label: string, dbUrl: string) {
   console.log(`${label} target host: ${new URL(dbUrl).hostname}`);
 }
 
-export async function applySqlFiles(sql: SqlClient, files: string[]) {
-  for (const file of files) {
-    const codes = statements(file)
-      .map((part) =>
-        part
-          .split('\n')
-          .filter((line) => !line.trim().startsWith('--'))
-          .join('\n')
-          .trim()
-      )
-      .filter((code) => code && !/^BEGIN;?$/i.test(code) && !/^COMMIT;?$/i.test(code));
+function sqlCodes(file: string): string[] {
+  return statements(file)
+    .map((part) =>
+      part
+        .split('\n')
+        .filter((line) => !line.trim().startsWith('--'))
+        .join('\n')
+        .trim()
+    )
+    .filter((code) => code && !/^BEGIN;?$/i.test(code) && !/^COMMIT;?$/i.test(code));
+}
 
-    // One non-interactive transaction: a mid-sequence failure rolls everything
-    // back instead of leaving a half-reset database behind.
-    await sql.transaction((txn) => codes.map((code) => txn.query(code)));
-    console.log(`applied ${file}`);
-  }
+export async function applySqlFiles(
+  sql: SqlClient,
+  files: string[],
+  finalStatements: string[] = []
+) {
+  const codes = [...files.flatMap(sqlCodes), ...finalStatements];
+
+  // One non-interactive transaction across every file and the final guard:
+  // a mid-sequence failure or invariant violation rolls everything back
+  // instead of leaving a half-reset/broken database behind.
+  await sql.transaction((txn) => codes.map((code) => txn.query(code)));
+  for (const file of files) console.log(`applied ${file}`);
 }

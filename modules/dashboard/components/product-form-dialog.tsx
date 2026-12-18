@@ -31,7 +31,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 interface ProductFormDialogProps {
   open: boolean;
@@ -50,6 +50,7 @@ export function ProductFormDialog({
 }: ProductFormDialogProps) {
   const t = useTranslations('Features.dashboard.products.form');
   const tProducts = useTranslations('Features.dashboard.products');
+  const tToast = useTranslations('Features.dashboard.products.toast');
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
   const [ingredientSearch, setIngredientSearch] = useState('');
@@ -111,21 +112,19 @@ export function ProductFormDialog({
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error?.message ?? 'Failed to save product');
+        throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      if (product) {
-        toastNotifications.success.productUpdated();
-      } else {
-        toastNotifications.success.productCreated();
-      }
+      toast({ title: product ? tToast('updated') : tToast('created') });
 
       onSuccess();
       onOpenChange(false);
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : 'Failed to save product'
-      );
+      toast({
+        title: t('saveFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }

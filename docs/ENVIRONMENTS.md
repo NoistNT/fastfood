@@ -113,12 +113,13 @@ its own hostname) and are managed in the **Neon dashboard**.
    values (§2.1). If you no longer have the values, pull them from the Neon
    dashboard (branch `development`) and generate a fresh `SESSION_SECRET` with
    `openssl rand -base64 32`.
-3. **Local DB schema + seed:** apply the canonical SQL pair against whatever
-   `DB_URL` points at — Neon SQL Editor, or `psql -v ON_ERROR_STOP=1 "$DB_URL"
--f scripts/sql/dev-reset.sql -f scripts/sql/dev-seed-minimal.sql` when your
-   network allows direct Postgres access. For the full showcase dataset
-   locally run `pnpm db:reset:showcase` (minimal + showcase seed: expanded
-   menu/inventory, 3 delivery drivers, history with actor/payment timelines).
+3. **Local DB schema + seed:** run `pnpm db:reset` against whatever `DB_URL`
+   points at (the shared seed runner applies reset + minimal seed and a
+   transactional invariant guard). For the full showcase dataset locally run
+   `pnpm db:reset:showcase` (minimal + showcase seed: expanded menu/inventory,
+   3 delivery drivers, history with actor/payment timelines). The underlying
+   SQL files remain available for Neon SQL Editor/manual execution, but the
+   runner is preferred because it checks invariants before commit.
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
    | Role                                                                      | Email                   |
@@ -181,7 +182,11 @@ its own hostname) and are managed in the **Neon dashboard**.
   `.env.production` even when you pass `dotenv -e .env.development`, including
   any Upstash keys — rate limits then persist across server restarts. For
   local visual/E2E smoke runs, start with empty Upstash vars
-  (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`).
+  (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`); when
+  Playwright boots its managed `webServer` it also forces the in-memory
+  limiter, and the visual suite reuses one admin storage state from the setup
+  project (`e2e/.auth/`, gitignored; requires `E2E_DB_URL`) instead of logging
+  in per test. If an existing server is reused, blank the Upstash vars yourself.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.

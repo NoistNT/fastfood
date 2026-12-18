@@ -16,11 +16,8 @@ vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
   useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
 }));
 
-vi.mock('@/lib/toast-notifications', () => ({
-  toastNotifications: {
-    success: { customerUpdated: vi.fn() },
-    error: { genericError: vi.fn() },
-  },
+vi.mock('@/modules/core/hooks/use-toast', () => ({
+  toast: vi.fn(),
 }));
 
 import { CustomerEditButton } from '@/modules/dashboard/components/customer-edit-button';

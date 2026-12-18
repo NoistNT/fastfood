@@ -6,7 +6,8 @@
  */
 import { neon } from '@neondatabase/serverless';
 
-import { applySqlFiles, logTargetHost } from '@/scripts/sql-apply';
+import { applySeed, SHOWCASE_SEED_FILES } from '@/scripts/seed-runner';
+import { logTargetHost } from '@/scripts/sql-apply';
 
 const dbUrl = process.env.DB_URL;
 if (!dbUrl) {
@@ -16,11 +17,7 @@ if (!dbUrl) {
 logTargetHost('showcase-reset', dbUrl);
 const sql = neon(dbUrl);
 
-await applySqlFiles(sql, [
-  'scripts/sql/dev-reset.sql',
-  'scripts/sql/dev-seed-minimal.sql',
-  'scripts/sql/showcase-seed.sql',
-]);
+await applySeed(sql, SHOWCASE_SEED_FILES);
 
 const rows = await sql`SELECT
   (SELECT count(*)::int FROM public.customers) AS customers,
