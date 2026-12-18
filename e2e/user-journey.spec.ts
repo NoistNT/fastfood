@@ -12,6 +12,10 @@ test.describe('Staff operations journey', () => {
     const customerName = `Walk-in ${Date.now()}`;
     const suffix = Date.now().toString().slice(-8);
     const customerPhone = `+54 9 11 ${suffix.slice(0, 4)}-${suffix.slice(4)}`;
+    const createdOrder = (layout?: 'grid' | 'list') =>
+      page
+        .locator(layout ? `article[data-layout="${layout}"]` : 'article')
+        .filter({ hasText: customerName });
 
     await test.step('Sign in as staff', async () => {
       await page.goto('/login');
@@ -34,7 +38,8 @@ test.describe('Staff operations journey', () => {
 
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
       await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
-      const card = page.locator('article').filter({ hasText: customerName });
+      const card = createdOrder();
+      await expect(card).toHaveCount(1);
       await expect(card.getByRole('heading', { name: customerName })).toBeVisible();
       await expect(card.getByText('Taken by Bob Brown')).toBeVisible();
       await expect(card.getByText('Unpaid · Cash')).toBeVisible();
@@ -48,26 +53,23 @@ test.describe('Staff operations journey', () => {
       await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
       await page.getByRole('button', { name: 'Today' }).click();
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
-      await expect(
-        page.locator('article[data-layout="grid"]').filter({ hasText: customerName })
-      ).toBeVisible();
+      await expect(createdOrder('grid')).toHaveCount(1);
+      await expect(createdOrder('grid')).toBeVisible();
 
       await page.getByRole('button', { name: 'List view' }).click();
-      await expect(
-        page.locator('article[data-layout="list"]').filter({ hasText: customerName })
-      ).toBeVisible();
+      await expect(createdOrder('list')).toHaveCount(1);
+      await expect(createdOrder('list')).toBeVisible();
       await page.reload();
-      await expect(
-        page.locator('article[data-layout="list"]').filter({ hasText: customerName })
-      ).toBeVisible();
+      await expect(createdOrder('list')).toHaveCount(1);
+      await expect(createdOrder('list')).toBeVisible();
       await page.getByRole('button', { name: 'Grid view' }).click();
-      await expect(
-        page.locator('article[data-layout="grid"]').filter({ hasText: customerName })
-      ).toBeVisible();
+      await expect(createdOrder('grid')).toHaveCount(1);
+      await expect(createdOrder('grid')).toBeVisible();
     });
 
     await test.step('Open details and advance status', async () => {
-      const card = page.locator('article').filter({ hasText: customerName });
+      const card = createdOrder();
+      await expect(card).toHaveCount(1);
       await card.getByRole('button', { name: 'Order actions' }).click();
       await page.getByRole('menuitem', { name: 'View Details' }).click();
       await expect(page.getByRole('dialog')).toBeVisible();

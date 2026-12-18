@@ -81,7 +81,7 @@ export function DataTableSkeleton({ rows = 5, columns = 5 }: { rows?: number; co
         ))}
       </div>
       <div className="flex items-center justify-end gap-2 py-4">
-        <Skeleton className="h-8 w-20 rounded-md" />
+        <Skeleton className="hidden h-8 w-20 rounded-md md:block" />
         <Skeleton className="h-8 w-16 rounded-md" />
       </div>
     </div>
@@ -340,23 +340,75 @@ export function ProductsPageSkeleton() {
   );
 }
 
-// Customers page skeleton (header + search form + DataTable card)
+// Customers page skeleton (header + toolbar card + directory card + pagination)
 export function CustomersPageSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1.5">
         <Skeleton className="h-7 w-36" />
-        <Skeleton className="h-9 w-36 rounded-md" />
+        <Skeleton className="h-4 w-64" />
       </div>
-      <div className="flex items-center gap-2">
-        <Skeleton className="h-9 w-full max-w-sm rounded-md" />
-        <Skeleton className="h-9 w-20 rounded-md" />
+      <div className="rounded-xl border bg-card p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-9 min-w-0 flex-1 basis-full rounded-md sm:min-w-56 sm:basis-auto" />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Skeleton className="h-8 w-24 rounded-md" />
+            <Skeleton className="h-8 w-20 rounded-md" />
+            <Skeleton className="h-8 w-32 rounded-md" />
+          </div>
+        </div>
       </div>
-      <div className="overflow-hidden rounded-lg border border-border bg-card px-2 py-0">
-        <DataTableSkeleton
-          rows={6}
-          columns={5}
-        />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="hidden md:block">
+          <div className="flex items-center gap-4 border-b px-2 py-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className={cn('h-4 flex-1', i === 4 && 'max-w-10')}
+              />
+            ))}
+          </div>
+          {Array.from({ length: 6 }).map((_, rowIndex) => (
+            <div
+              key={rowIndex}
+              className="flex items-center gap-4 border-b px-2 py-3 last:border-b-0"
+            >
+              {Array.from({ length: 5 }).map((_, colIndex) => (
+                <Skeleton
+                  key={colIndex}
+                  className={cn('h-4 flex-1', colIndex === 4 && 'max-w-10')}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+        <ul className="divide-y md:hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <li
+              key={i}
+              className="space-y-3 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+                <Skeleton className="size-8 rounded-md" />
+              </div>
+              <div className="space-y-1.5">
+                <Skeleton className="h-3 w-44" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-3 w-40" />
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-20 rounded-md" />
+          <Skeleton className="h-8 w-16 rounded-md" />
+        </div>
       </div>
     </div>
   );
@@ -373,54 +425,52 @@ export function StaffPageSkeleton() {
         </div>
         <Skeleton className="h-9 w-32 rounded-md" />
       </div>
-      <Card>
-        <CardContent className="p-0">
-          <div className="hidden md:block">
-            <div className="flex items-center gap-4 border-b px-3 py-2.5">
-              {Array.from({ length: 6 }).map((_, i) => (
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="hidden md:block">
+          <div className="flex items-center gap-4 border-b px-3 py-2.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className="h-4 flex-1"
+              />
+            ))}
+          </div>
+          {Array.from({ length: 5 }).map((_, rowIndex) => (
+            <div
+              key={rowIndex}
+              className="flex items-center gap-4 border-b px-3 py-3 last:border-b-0"
+            >
+              {Array.from({ length: 6 }).map((_, colIndex) => (
                 <Skeleton
-                  key={i}
-                  className="h-4 flex-1"
+                  key={colIndex}
+                  className={cn('h-4 flex-1', colIndex === 5 && 'max-w-8')}
                 />
               ))}
             </div>
-            {Array.from({ length: 5 }).map((_, rowIndex) => (
-              <div
-                key={rowIndex}
-                className="flex items-center gap-4 border-b px-3 py-3 last:border-b-0"
-              >
-                {Array.from({ length: 6 }).map((_, colIndex) => (
-                  <Skeleton
-                    key={colIndex}
-                    className={cn('h-4 flex-1', colIndex === 5 && 'max-w-8')}
-                  />
-                ))}
+          ))}
+        </div>
+        <ul className="divide-y md:hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <li
+              key={i}
+              className="p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-40" />
+                </div>
+                <Skeleton className="size-8 rounded-md" />
               </div>
-            ))}
-          </div>
-          <ul className="divide-y md:hidden">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <li
-                key={i}
-                className="p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-28" />
-                    <Skeleton className="h-3 w-40" />
-                  </div>
-                  <Skeleton className="size-8 rounded-md" />
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <Skeleton className="h-5 w-14 rounded-md" />
-                  <Skeleton className="h-5 w-16 rounded-md" />
-                </div>
-                <Skeleton className="mt-2 h-3 w-36" />
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
+              <div className="mt-2 flex gap-2">
+                <Skeleton className="h-5 w-14 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+              </div>
+              <Skeleton className="mt-2 h-3 w-36" />
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

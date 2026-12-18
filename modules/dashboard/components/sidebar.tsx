@@ -167,7 +167,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
 
       <div className="mt-4 shrink-0 border-t pt-4">
         {user && (
-          <div className={cn('h-12', collapsed && 'flex items-center justify-center')}>
+          <div className={cn('flex h-12 items-center', collapsed && 'pl-2')}>
             <UserMenu
               variant={collapsed ? 'icon' : 'sidebar'}
               user={{

@@ -233,9 +233,10 @@
         "createFailed": "Could not create the order."
       },
       "details": {
-        "title": "Order Details",
         "items": "Items",
-        "statusHistory": "Status History",
+        "contact": "Contact",
+        "fulfillment": "Fulfillment",
+        "activity": "Activity",
         "confirmation": {
           "title": "Confirm Status Update",
           "description": "Are you sure you want to change the status from",
@@ -244,12 +245,9 @@
           "updating": "Updating...",
           "confirm": "Confirm"
         },
-        "customer": "Customer",
         "phone": "Phone",
         "deliveryAddress": "Delivery address",
         "notes": "Notes",
-        "paymentMethod": "Payment",
-        "total": "Total",
         "markPaid": "Mark paid",
         "markUnpaid": "Mark unpaid",
         "errors": {
@@ -259,23 +257,23 @@
           "updateDriver": "Could not update the delivery driver"
         },
         "takenBy": "Taken by",
-        "subtotal": "Food total",
         "deliveryFee": "Delivery fee",
-        "deliveryFeeNotSet": "Not set",
         "deliveryFeeHint": "Add a delivery fee before marking this order ready or completed.",
         "feePlaceholder": "e.g. 3.50",
         "saveFee": "Save fee",
         "savingFee": "Saving…",
         "deliveryDriver": "Delivery driver",
         "unassignedDriver": "Unassigned",
-        "deliveryDriverHint": "Assign a driver before completing this delivery.",
-        "paymentHistory": "Payment history"
+        "deliveryDriverHint": "Assign a driver before completing this delivery."
       },
       "customers": {
         "title": "Customers",
+        "description": "Manage customer contacts for order intake.",
         "newPerson": "New customer",
+        "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# customer} other {# customers}}",
         "search": {
-          "placeholder": "Search customers by name or phone..."
+          "placeholder": "Search name, phone, address, or notes...",
+          "clear": "Clear search"
         },
         "actionsMenu": "Actions for {name}",
         "table": {
@@ -766,7 +764,6 @@
     "ui": {
       "loading": "Loading...",
       "loadingProducts": "Loading products...",
-      "search": "Search",
       "filter": "Filter"
     },
     "status": {

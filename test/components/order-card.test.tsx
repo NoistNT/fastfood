@@ -39,6 +39,8 @@ function makeView(
       id: 'order-123456',
       customerId: 'c1',
       takenById: 'u1',
+      subtotal: '17.98',
+      deliveryFee: '0.00',
       total: '21.97',
       status,
       orderType: 'pickup',
@@ -186,11 +188,11 @@ describe('OrderCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps grid footer structure consistent and moves delivery breakdown into the body', () => {
+  it('keeps grid footer structure consistent with food and delivery breakdown for pickup and delivery', () => {
     render(
       <>
         <OrderCard
-          view={makeView('pending')}
+          view={makeView('pending', { subtotal: '17.98', deliveryFee: '0.00' })}
           onUpdated={vi.fn()}
         />
         <OrderCard
@@ -213,11 +215,13 @@ describe('OrderCard', () => {
 
     const footers = document.querySelectorAll('[data-slot="order-footer"]');
     expect(footers).toHaveLength(2);
-    const breakdown = screen.getByText(/Features\.dashboard\.table\.row\.foodTotal/);
-    expect(footers[1].contains(breakdown)).toBe(false);
-    expect(footers[0].textContent).toContain('Features.dashboard.table.row.total');
-    expect(footers[1].textContent).toContain('Features.dashboard.table.row.total');
-    expect(footers[1].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
+    for (const footer of footers) {
+      expect(footer.textContent).toContain('Features.dashboard.table.row.total');
+      expect(footer.textContent).toContain('Features.dashboard.table.row.foodTotal');
+      expect(footer.textContent).toContain('Features.dashboard.table.row.deliveryFee');
+    }
+    expect(footers[0].textContent).toContain('$0.00');
+    expect(footers[1].textContent).toContain('$3.50');
   });
 
   it('renders a compact list row with the same next action and details menu', async () => {

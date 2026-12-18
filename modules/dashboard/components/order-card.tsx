@@ -12,15 +12,16 @@ import {
   MessageSquareText,
   MoreHorizontal,
   Phone,
+  ShoppingBag,
   Store,
   Truck,
   User,
+  Wallet,
   X,
 } from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import {
   DropdownMenu,
@@ -28,6 +29,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
+import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
 import {
   OrderDetailsDialog,
   type OrderDetailsPatch,
@@ -71,6 +73,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
 
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
+  const TypeIcon = order.orderType === 'delivery' ? Truck : ShoppingBag;
   const nextStatus = NEXT_STATUS[status];
   const isDelivery = order.orderType === 'delivery';
   const isList = layout === 'list';
@@ -108,80 +111,84 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
   );
 
   const timestamp = (
-    <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+    <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
       <Clock
-        className="size-3"
+        className="size-3 shrink-0"
         aria-hidden="true"
       />
-      {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
-      <span aria-hidden="true">·</span>#{order.id.slice(0, 6).toUpperCase()}
+      <span className="whitespace-nowrap">
+        {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
+      </span>
+      <span aria-hidden="true">·</span>
+      <span className="whitespace-nowrap">#{order.id.slice(0, 6).toUpperCase()}</span>
     </p>
   );
 
   const metaLine = (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-      <span>{tSource(order.source)}</span>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1">
+        <SourceIcon
+          className="size-3"
+          aria-hidden="true"
+        />
+        {tSource(order.source)}
+      </span>
       <span aria-hidden="true">·</span>
-      <span>{tType(order.orderType)}</span>
+      <span className="inline-flex items-center gap-1">
+        <TypeIcon
+          className="size-3"
+          aria-hidden="true"
+        />
+        {tType(order.orderType)}
+      </span>
       <span aria-hidden="true">·</span>
-      <span>
+      <span className="inline-flex items-center gap-1">
+        <Wallet
+          className="size-3"
+          aria-hidden="true"
+        />
         {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
       </span>
     </p>
   );
 
-  const hasPeopleAndWarnings =
-    order.takenBy != null || order.deliveredBy != null || needsFee || needsDriver;
+  const hasPeople = Boolean(order.takenBy ?? order.deliveredBy);
+  const customerName = order.contactName ? order.contactName : t('unnamedCustomer');
 
-  const peopleAndWarnings = (
-    <>
+  const peopleRow = hasPeople && (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
       {order.takenBy && (
-        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <p className="flex min-w-0 items-center gap-1">
           <User
-            className="size-3"
+            className="size-3 shrink-0"
             aria-hidden="true"
           />
-          {tRow('takenBy', { name: order.takenBy.name })}
+          <span className="truncate">{tRow('takenBy', { name: order.takenBy.name })}</span>
         </p>
       )}
       {order.deliveredBy && (
-        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+        <p className="ml-auto flex min-w-0 items-center gap-1">
           <Truck
-            className="size-3"
+            className="size-3 shrink-0"
             aria-hidden="true"
           />
-          {tRow('deliveredBy', { name: order.deliveredBy.name })}
+          <span className="truncate">{tRow('deliveredBy', { name: order.deliveredBy.name })}</span>
         </p>
       )}
-      {(needsFee || needsDriver) && (
-        <p
-          role="status"
-          className="text-[11px] text-warning"
-        >
-          {needsFee ? tRow('deliveryFeeRequired') : tRow('driverRequired')}
-        </p>
-      )}
-    </>
-  );
-
-  const deliveryBreakdown = isDelivery && (
-    <p className="font-mono text-[10px] text-muted-foreground">
-      {tRow('foodTotal')} {formatMoney(order.subtotal)}
-      {' · '}
-      {tRow('deliveryFee')}{' '}
-      {order.deliveryFee !== null ? formatMoney(order.deliveryFee) : tRow('deliveryFeePending')}
-    </p>
-  );
-
-  const totalBlock = (
-    <div className="min-w-0">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{tRow('total')}</p>
-      <p className="font-mono text-base font-semibold">{formatMoney(order.total)}</p>
     </div>
   );
 
+  const warnings = (needsFee || needsDriver) && (
+    <p
+      role="status"
+      className="text-[11px] text-warning"
+    >
+      {needsFee ? tRow('deliveryFeeRequired') : tRow('driverRequired')}
+    </p>
+  );
+
   const actions = (
-    <div className="flex items-center gap-2">
+    <div className="ml-auto flex shrink-0 items-center gap-2 self-end">
       {nextStatus && (
         <Button
           type="button"
@@ -272,37 +279,37 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
     return (
       <article
         data-layout="list"
-        className="flex flex-col gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-border/80 sm:flex-row sm:items-center sm:px-4"
+        className="flex flex-col rounded-xl border bg-card p-3 transition-colors hover:border-border/80 sm:p-4"
       >
-        <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           {sourceIcon}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="min-w-0 truncate text-sm font-semibold">
-                {order.contactName || t('unnamedCustomer')}
-              </h2>
-              <OrderStatusBadge status={status} />
-            </div>
-            {timestamp}
-            {metaLine}
-            <p className="truncate text-xs text-muted-foreground">{itemsSummary}</p>
-            {order.notes && (
-              <p className="line-clamp-1 text-xs text-muted-foreground">“{order.notes}”</p>
-            )}
-            {(hasPeopleAndWarnings || deliveryBreakdown) && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {peopleAndWarnings}
-                {deliveryBreakdown}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h2 className="min-w-0 truncate text-sm font-semibold">{customerName}</h2>
+                <OrderStatusBadge status={status} />
               </div>
+              {timestamp}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{itemsSummary}</p>
+            {order.notes && (
+              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">“{order.notes}”</p>
             )}
+            <div className="mt-2">{metaLine}</div>
+            {hasPeople && <div className="mt-2">{peopleRow}</div>}
+            {(needsFee || needsDriver) && <div className="mt-1.5">{warnings}</div>}
           </div>
         </div>
         <div
           data-slot="order-footer"
-          className="flex shrink-0 items-center justify-between gap-3 border-t pt-3 sm:w-auto sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0"
+          className="mt-3 shrink-0 border-t pt-3"
         >
-          {totalBlock}
-          {actions}
+          <OrderMoneySummary
+            subtotal={order.subtotal}
+            deliveryFee={order.deliveryFee}
+            total={order.total}
+            actions={actions}
+          />
         </div>
         {dialog}
       </article>
@@ -318,37 +325,34 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
         {sourceIcon}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="min-w-0 truncate text-sm font-semibold">
-              {order.contactName || t('unnamedCustomer')}
-            </h2>
+            <h2 className="min-w-0 truncate text-sm font-semibold">{customerName}</h2>
             <OrderStatusBadge status={status} />
           </div>
-          {timestamp}
+          <div className="mt-0.5">{timestamp}</div>
         </div>
       </div>
 
-      <div className="mt-3">{metaLine}</div>
-
-      <p className="mt-3 min-h-10 flex-1 text-xs leading-relaxed text-muted-foreground">
-        {itemsSummary}
-      </p>
+      <p className="mt-3 flex-1 text-xs leading-relaxed text-muted-foreground">{itemsSummary}</p>
 
       {order.notes && (
         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">“{order.notes}”</p>
       )}
 
-      {hasPeopleAndWarnings && <div className="mt-2 space-y-1">{peopleAndWarnings}</div>}
-
-      {deliveryBreakdown && <div className="mt-2">{deliveryBreakdown}</div>}
+      <div className="mt-2">{metaLine}</div>
+      {hasPeople && <div className="mt-2">{peopleRow}</div>}
+      {(needsFee || needsDriver) && <div className="mt-1.5">{warnings}</div>}
 
       <div
         data-slot="order-footer"
-        className="mt-4 flex shrink-0 items-center justify-between gap-2 border-t pt-3"
+        className="mt-4 shrink-0 border-t pt-3"
       >
-        {totalBlock}
-        {actions}
+        <OrderMoneySummary
+          subtotal={order.subtotal}
+          deliveryFee={order.deliveryFee}
+          total={order.total}
+          actions={actions}
+        />
       </div>
-
       {dialog}
     </article>
   );

@@ -5,7 +5,16 @@ import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import {
+  History,
+  Loader2,
+  MapPin,
+  MessageSquareText,
+  Phone,
+  ShoppingBag,
+  Truck,
+  User,
+} from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
@@ -26,6 +35,7 @@ import {
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
+import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
@@ -84,6 +94,22 @@ interface Props {
   readOnly?: boolean;
 }
 
+type ActivityEvent =
+  | {
+      kind: 'status';
+      id: string;
+      createdAt: Date;
+      actor: OrderActor | null;
+      status: OrderStatus;
+    }
+  | {
+      kind: 'payment';
+      id: string;
+      createdAt: Date;
+      actor: OrderActor | null;
+      paymentStatus: PaymentStatus;
+    };
+
 export function OrderDetailsDialog({
   order,
   items,
@@ -97,6 +123,7 @@ export function OrderDetailsDialog({
   readOnly = false,
 }: Props) {
   const t = useTranslations('Features.dashboard.details');
+  const tOrders = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const router = useRouter();
@@ -111,12 +138,22 @@ export function OrderDetailsDialog({
 
   const nextStatus = NEXT_STATUS[status];
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
-  const sortedHistory = [...statusHistory].sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-  );
-  const sortedPaymentHistory = [...paymentHistory].sort(
-    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-  );
+  const activity: ActivityEvent[] = [
+    ...statusHistory.map((entry) => ({
+      kind: 'status' as const,
+      id: entry.id || `${entry.status}-${new Date(entry.createdAt).getTime()}`,
+      createdAt: new Date(entry.createdAt),
+      actor: entry.changedBy,
+      status: entry.status,
+    })),
+    ...paymentHistory.map((entry) => ({
+      kind: 'payment' as const,
+      id: entry.id,
+      createdAt: new Date(entry.createdAt),
+      actor: entry.changedBy,
+      paymentStatus: entry.paymentStatus,
+    })),
+  ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   const busy = isUpdating || isFeeSaving || isDriverSaving;
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -212,7 +249,7 @@ export function OrderDetailsDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{order.contactName || tOrders('unnamedCustomer')}</DialogTitle>
           <DialogDescription>
             <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
             {' · '}
@@ -230,59 +267,97 @@ export function OrderDetailsDialog({
           <OrderStatusBadge status={status} />
         </div>
 
-        <dl className="grid gap-3 rounded-xl border bg-muted/30 p-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('customer')}</dt>
-            <dd className="font-medium">{order.contactName || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
-            <dd className="font-mono">{order.contactPhone || '—'}</dd>
-          </div>
-          {isDelivery && (
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
-              <dd>{order.deliveryAddress || '—'}</dd>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <section className="space-y-2.5 rounded-xl border p-3">
+            <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <User
+                className="size-3.5"
+                aria-hidden="true"
+              />
+              {t('contact')}
+            </h3>
+            <dl className="space-y-2 text-sm">
+              <div className="flex items-start gap-2">
+                <Phone
+                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
+                  <dd className="break-all font-mono text-xs">{order.contactPhone || '—'}</dd>
+                </div>
+              </div>
+              {isDelivery && (
+                <div className="flex items-start gap-2">
+                  <MapPin
+                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
+                    <dd>{order.deliveryAddress || '—'}</dd>
+                  </div>
+                </div>
+              )}
+              {order.notes && (
+                <div className="flex items-start gap-2">
+                  <MessageSquareText
+                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
+                    <dd>{order.notes}</dd>
+                  </div>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section className="space-y-2.5 rounded-xl border p-3">
+            <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <Truck
+                className="size-3.5"
+                aria-hidden="true"
+              />
+              {t('fulfillment')}
+            </h3>
+            <dl className="space-y-2 text-sm">
+              <div className="flex items-start gap-2">
+                <User
+                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{t('takenBy')}</dt>
+                  <dd>{order.takenBy?.name ?? '—'}</dd>
+                </div>
+              </div>
+              {isDelivery && (
+                <div className="flex items-start gap-2">
+                  <Truck
+                    className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{t('deliveryDriver')}</dt>
+                    <dd>{order.deliveredBy?.name ?? t('unassignedDriver')}</dd>
+                  </div>
+                </div>
+              )}
+            </dl>
+            <div className="border-t pt-2.5">
+              <OrderMoneySummary
+                subtotal={order.subtotal}
+                deliveryFee={order.deliveryFee}
+                total={order.total}
+              />
             </div>
-          )}
-          {order.notes && (
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-              <dd>{order.notes}</dd>
-            </div>
-          )}
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('takenBy')}</dt>
-            <dd>{order.takenBy?.name ?? '—'}</dd>
-          </div>
-          {isDelivery && (
-            <>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('deliveryDriver')}</dt>
-                <dd>{order.deliveredBy?.name ?? t('unassignedDriver')}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('subtotal')}</dt>
-                <dd className="font-mono">{formatMoney(order.subtotal)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('deliveryFee')}</dt>
-                <dd className="font-mono">
-                  {order.deliveryFee !== null
-                    ? formatMoney(order.deliveryFee)
-                    : t('deliveryFeeNotSet')}
-                </dd>
-              </div>
-            </>
-          )}
-          <div>
-            <dt className="text-xs text-muted-foreground">{t('total')}</dt>
-            <dd className="font-mono font-semibold">{formatMoney(order.total)}</dd>
-          </div>
-        </dl>
+          </section>
+        </div>
 
         {isDelivery && !isTerminal && !readOnly && (
-          <div className="space-y-3 rounded-xl border p-4">
+          <div className="space-y-3 rounded-xl border p-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label
@@ -358,7 +433,13 @@ export function OrderDetailsDialog({
         )}
 
         <div>
-          <h3 className="mb-2 text-sm font-medium">{t('items')}</h3>
+          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+            <ShoppingBag
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {t('items')}
+          </h3>
           <ul className="space-y-1.5">
             {items.map(({ id, name, quantity, subtotal }) => (
               <li
@@ -375,55 +456,39 @@ export function OrderDetailsDialog({
         </div>
 
         <div>
-          <h3 className="mb-2 text-sm font-medium">{t('statusHistory')}</h3>
-          <ol className="space-y-1.5 border-l-2 border-border pl-4">
-            {sortedHistory.map(({ status: historyStatus, createdAt, changedBy }, index) => (
+          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+            <History
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {t('activity')}
+          </h3>
+          <ol className="space-y-2 border-l-2 border-border pl-4">
+            {activity.map((event) => (
               <li
-                key={`${historyStatus}-${new Date(createdAt).getTime()}-${index}`}
+                key={`${event.kind}-${event.id}`}
                 className="flex items-center justify-between gap-2 text-xs"
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <OrderStatusBadge status={historyStatus} />
-                  {changedBy && (
-                    <span className="truncate text-muted-foreground">{changedBy.name}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  {event.kind === 'status' ? (
+                    <OrderStatusBadge status={event.status} />
+                  ) : (
+                    <PaymentStatusBadge
+                      status={event.paymentStatus}
+                      method={order.paymentMethod}
+                    />
+                  )}
+                  {event.actor && (
+                    <span className="truncate text-muted-foreground">{event.actor.name}</span>
                   )}
                 </span>
                 <span className="shrink-0 font-mono text-muted-foreground">
-                  {formatDateTime(createdAt, { locale, month: 'short' })}
+                  {formatDateTime(event.createdAt, { locale, month: 'short' })}
                 </span>
               </li>
             ))}
           </ol>
         </div>
-
-        {sortedPaymentHistory.length > 0 && (
-          <div>
-            <h3 className="mb-2 text-sm font-medium">{t('paymentHistory')}</h3>
-            <ol className="space-y-1.5 border-l-2 border-border pl-4">
-              {sortedPaymentHistory.map(
-                ({ paymentStatus: historyStatus, createdAt, changedBy }, index) => (
-                  <li
-                    key={`${historyStatus}-${new Date(createdAt).getTime()}-${index}`}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <PaymentStatusBadge
-                        status={historyStatus}
-                        method={order.paymentMethod}
-                      />
-                      {changedBy && (
-                        <span className="truncate text-muted-foreground">{changedBy.name}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-mono text-muted-foreground">
-                      {formatDateTime(createdAt, { locale, month: 'short' })}
-                    </span>
-                  </li>
-                )
-              )}
-            </ol>
-          </div>
-        )}
 
         {!readOnly && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
