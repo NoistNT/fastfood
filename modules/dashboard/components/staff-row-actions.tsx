@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
 
 interface StaffRowActionsProps {
@@ -57,10 +57,8 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
       const data = (await action()) as Record<string, unknown>;
       onSuccess?.(data);
       router.refresh();
-    } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('actionFailed')
-      );
+    } catch (_error) {
+      toast({ title: t('actionFailed'), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

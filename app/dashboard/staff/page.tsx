@@ -18,10 +18,8 @@ import { StaffRowActions } from '@/modules/dashboard/components/staff-row-action
 import { UserRoleBadge } from '@/modules/dashboard/components/user-role-badge';
 
 function RoleCell({ role }: { role: string | null }) {
-  if (role === 'admin' || role === 'staff' || role === 'delivery') {
-    return <UserRoleBadge role={role} />;
-  }
-  return <span className="text-sm text-muted-foreground">—</span>;
+  if (!role) return <span className="text-sm text-muted-foreground">—</span>;
+  return <UserRoleBadge role={role} />;
 }
 
 export default async function StaffPage() {

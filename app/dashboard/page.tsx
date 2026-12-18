@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
-import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
+import { hasAdminRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
 import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
 import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
@@ -13,7 +13,7 @@ import { findDriverOrders } from '@/modules/orders/queries';
 
 export default async function DashboardOverview() {
   const session = await getSession();
-  if (session && hasDeliveryRole(session.roles) && !hasOperationalRole(session.roles)) {
+  if (session && isDeliveryOnlyRole(session.roles)) {
     const orders = await findDriverOrders();
     return <DeliveryDashboard orders={orders} />;
   }
@@ -22,7 +22,7 @@ export default async function DashboardOverview() {
     getTranslations('Features.dashboard.overview'),
     getDashboardSummary(),
   ]);
-  const isAdmin = session?.roles.some((role) => role.name === 'admin') ?? false;
+  const isAdmin = hasAdminRole(session?.roles);
 
   return (
     <div className="space-y-6">

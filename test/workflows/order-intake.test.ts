@@ -174,6 +174,7 @@ describe('createIntakeOrder', () => {
       contactName: 'Ana',
       contactPhone: '5491123456789',
       deliveryAddress: '',
+      deliveryFee: '0.00',
       orderType: 'pickup',
       source: 'text',
       paymentMethod: 'transfer',
@@ -194,6 +195,17 @@ describe('createIntakeOrder', () => {
       total: '29.00',
     });
     expect(result.total).toBe('29.00');
+  });
+
+  it('stores an explicit zero delivery fee for pickup orders', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(
+      intakeInput({ orderType: 'pickup', deliveryFee: '9.99' })
+    );
+
+    expect(ordersValues[0]).toMatchObject({ deliveryFee: '0.00', total: '25.50' });
+    expect(result.deliveryFee).toBe('0.00');
   });
 
   it('leaves delivery fee unset when not detailed yet', async () => {

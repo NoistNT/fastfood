@@ -23,6 +23,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/modules/core/ui
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/modules/core/ui/tooltip';
 import { UserMenu } from '@/modules/core/components/user-menu';
 import { useAuth } from '@/modules/auth/context/auth-context';
+import { hasAdminRole } from '@/lib/auth/roles';
 import { cn } from '@/lib/utils';
 
 const SIDEBAR_COLLAPSED_KEY = 'fastfood.sidebar.collapsed';
@@ -78,7 +79,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
   const pathname = usePathname();
   const tNav = useTranslations('Components.sidebar');
   const { user } = useAuth();
-  const isAdmin = user?.roles.some((role) => role.name === 'admin') ?? false;
+  const isAdmin = hasAdminRole(user?.roles);
   const visibleNavigation = navigation.filter((item) => isAdmin || !('adminOnly' in item));
 
   const isActive = (href: string) =>

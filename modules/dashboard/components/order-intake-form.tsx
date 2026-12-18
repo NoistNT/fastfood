@@ -21,6 +21,8 @@ import { Input } from '@/modules/core/ui/input';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { normalizePhoneNumber } from '@/lib/phone';
+import { formatMoney } from '@/lib/money';
+import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
 import { toastNotifications } from '@/lib/toast-notifications';
 
 interface CustomerRecord {
@@ -129,7 +131,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           if (
             value.orderType === 'delivery' &&
             value.deliveryFee?.trim() &&
-            !/^\d+(\.\d{1,2})?$/.test(value.deliveryFee.trim())
+            !isValidDeliveryFee(value.deliveryFee)
           ) {
             ctx.addIssue({
               code: 'custom',
@@ -312,7 +314,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const estimatedDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    if (orderType !== 'delivery' || !/^\d+(\.\d{1,2})?$/.test(trimmed)) return 0;
+    if (orderType !== 'delivery' || !isValidDeliveryFee(trimmed)) return 0;
     return parseFloat(trimmed);
   }, [deliveryFeeInput, orderType]);
 
@@ -673,8 +675,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               </Button>
               <span className="font-mono text-xs text-muted-foreground sm:text-sm">
                 {orderType === 'delivery'
-                  ? `${t('foodSubtotal')}: $${estimatedSubtotal.toFixed(2)} · ${t('deliveryFeeShort')}: $${estimatedDeliveryFee.toFixed(2)} · ${t('estimatedTotal')}: $${estimatedTotal.toFixed(2)}`
-                  : `${t('estimatedTotal')}: $${estimatedSubtotal.toFixed(2)}`}
+                  ? `${t('foodSubtotal')}: ${formatMoney(estimatedSubtotal)} · ${t('deliveryFeeShort')}: ${formatMoney(estimatedDeliveryFee)} · ${t('estimatedTotal')}: ${formatMoney(estimatedTotal)}`
+                  : `${t('estimatedTotal')}: ${formatMoney(estimatedSubtotal)}`}
               </span>
             </div>
             <FormField

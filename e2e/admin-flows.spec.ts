@@ -144,10 +144,10 @@ test.describe('Admin operations flows', () => {
 
       await page.getByRole('searchbox', { name: /Search customer/ }).fill('Alice');
       await page.getByRole('button', { name: 'Apply filters' }).click();
-      await page.waitForURL(/\/dashboard\/orders\/history\?.*q=Alice/);
       const row = page.getByRole('row').filter({ hasText: 'Alice Johnson' });
       await expect(row).toBeVisible();
       await expect(page.getByRole('row').filter({ hasText: 'Jane Smith' })).toHaveCount(0);
+      await expect(page).toHaveURL(/\/dashboard\/orders\/history$/);
 
       await row.getByRole('button', { name: /View Details/ }).click();
       const dialog = page.getByRole('dialog');
@@ -159,8 +159,8 @@ test.describe('Admin operations flows', () => {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
 
-      await page.getByRole('link', { name: 'Clear filters' }).click();
-      await page.waitForURL('**/dashboard/orders/history');
+      await page.getByRole('button', { name: 'Clear filters' }).click();
+      await expect(page.getByRole('row').filter({ hasText: 'Jane Smith' }).first()).toBeVisible();
     });
 
     await test.step('Adjust stock from inventory actions', async () => {

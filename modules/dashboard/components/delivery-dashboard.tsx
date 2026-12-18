@@ -109,8 +109,16 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
           {t('activeSection')}
         </h2>
         {active.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-card/50 px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('emptyActive')}
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-4 py-8 text-center">
+            <p className="text-sm text-muted-foreground">{t('emptyActive')}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => router.refresh()}
+            >
+              {t('refresh')}
+            </Button>
           </div>
         ) : (
           <div className="grid gap-4">
@@ -229,8 +237,16 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
           {t('completedSection')}
         </h2>
         {completed.length === 0 ? (
-          <div className="rounded-xl border border-dashed bg-card/50 px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('emptyCompleted')}
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-4 py-8 text-center">
+            <p className="text-sm text-muted-foreground">{t('emptyCompleted')}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => router.refresh()}
+            >
+              {t('refresh')}
+            </Button>
           </div>
         ) : (
           <ul className="divide-y overflow-hidden rounded-xl border bg-card">
