@@ -48,8 +48,8 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
      unavailable. The review reads both checklists above.
   3. Record a verdict table in the session covering Security, Correctness,
      Data integrity, Privacy, and Maintenance (plus the UI lenses for UI
-     diffs), naming each finding and fix/skip reason. **No PR is presented
-     or merged until the verdict table exists and valid findings are fixed.**
+     diffs), naming each finding and fix/skip reason. **No PR is merged until
+     the verdict table exists and valid findings are fixed.**
   4. After any review fix, re-run `code-review` on the updated diff before
      merge.
 - **Distill in the resolving PR**: every finding that teaches a durable rule
