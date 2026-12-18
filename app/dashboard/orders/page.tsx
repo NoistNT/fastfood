@@ -1,5 +1,6 @@
 import OrdersDashboard from '@/modules/dashboard/components/orders-dashboard';
 import { findAll } from '@/modules/orders/actions/actions';
+import { listDeliveryDrivers } from '@/modules/orders/queries';
 import { businessDayFromKey } from '@/lib/dates';
 
 interface Props {
@@ -11,7 +12,15 @@ export default async function Page({ searchParams }: Props) {
   // Optional day filter (?date=YYYY-MM-DD); without it the board shows the
   // latest orders across days.
   const dayWindow = date ? businessDayFromKey(date) : null;
-  const orders = await findAll(dayWindow?.start, 100);
+  const [orders, drivers] = await Promise.all([
+    findAll(dayWindow?.start, 100),
+    listDeliveryDrivers(),
+  ]);
 
-  return <OrdersDashboard orders={orders} />;
+  return (
+    <OrdersDashboard
+      orders={orders}
+      drivers={drivers}
+    />
+  );
 }

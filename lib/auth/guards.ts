@@ -1,4 +1,4 @@
-import { hasOperationalRole } from '@/lib/auth/roles';
+import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 
 export type RoleGuardResult =
@@ -36,6 +36,21 @@ export async function requireOperationalRole(): Promise<RoleGuardResult> {
   if (!user) return { ok: false, reason: 'unauthorized' };
 
   if (!hasOperationalRole(user.roles)) return { ok: false, reason: 'forbidden' };
+
+  return { ok: true, user };
+}
+
+/**
+ * Guards delivery-driver operations. Delivery accounts are scoped to their
+ * own assigned orders in the server actions/queries; the guard only proves
+ * the caller holds the delivery role (or an operational role operating the
+ * same endpoint is handled by the dedicated operational actions).
+ */
+export async function requireDeliveryRole(): Promise<RoleGuardResult> {
+  const user = await getSession();
+  if (!user) return { ok: false, reason: 'unauthorized' };
+
+  if (!hasDeliveryRole(user.roles)) return { ok: false, reason: 'forbidden' };
 
   return { ok: true, user };
 }

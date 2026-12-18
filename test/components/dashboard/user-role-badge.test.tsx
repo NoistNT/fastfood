@@ -24,6 +24,14 @@ describe('UserRoleBadge', () => {
     );
   });
 
+  it('renders delivery badge with correct styling', () => {
+    render(<UserRoleBadge role={USER_ROLES.DELIVERY} />);
+
+    const badge = screen.getByText('Features.dashboard.customers.roleBadges.delivery');
+    expect(badge).toBeInTheDocument();
+    expect(badge).toHaveClass('border-border/60', 'bg-muted/20', 'text-muted-foreground');
+  });
+
   it('renders staff badge with correct styling', () => {
     render(<UserRoleBadge role={USER_ROLES.STAFF} />);
 

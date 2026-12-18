@@ -15,6 +15,8 @@ export function UserRoleBadge({ role }: UserRoleBadgeProps) {
       return <Badge variant="destructive">{t('admin')}</Badge>;
     case USER_ROLES.STAFF:
       return <Badge variant="info">{t('staff')}</Badge>;
+    case USER_ROLES.DELIVERY:
+      return <Badge variant="secondary">{t('delivery')}</Badge>;
     default:
       return <Badge variant="secondary">{role}</Badge>;
   }

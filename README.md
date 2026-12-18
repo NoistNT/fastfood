@@ -144,13 +144,20 @@ as the Playwright visual-regression fixture.
 - JWT session cookie (`jose`, HS256, 1-day expiry) via `lib/auth/session.ts`
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
-  Roles encode powers: `ADMIN`/`STAFF` operational roles. `proxy.ts` +
-  `requireAdmin`/`requireOperationalRole()` guards enforce it: `/dashboard`
-  needs an operational role; `reports`, `customers`, and `staff` need ADMIN.
+  Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
+  drivers. `proxy.ts` + `requireAdmin`/`requireOperationalRole()`/
+  `requireDeliveryRole()` guards enforce it: `/dashboard` admits operators
+  and delivery accounts (drivers see only their own assigned delivery board),
+  other dashboard surfaces need operational roles, and `reports`, `customers`,
+  and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. No online payment processing is integrated.
+  Delivery orders track a separate delivery fee (required before `ready`/
+  `completed`, editable until terminal) and an assigned active delivery
+  driver (required before `completed`; drivers mark their own ready orders
+  delivered). Status and payment changes keep actor-attributed history.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
   are ADMIN-only; customers are contacts/order history, while staff accounts
   live in `users` (add, role, deactivate/reactivate, setup/reset link via the

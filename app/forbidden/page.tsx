@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArrowLeft } from 'lucide-react';
 
-import { hasOperationalRole } from '@/lib/auth/roles';
+import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import { SignOutButton } from '@/modules/auth/components/sign-out-button';
 import { Button } from '@/modules/core/ui/button';
@@ -79,6 +79,8 @@ export default async function Forbidden() {
   const t = await getTranslations('Components.errors.forbidden');
   const session = await getSession();
   const canReturn = session ? hasOperationalRole(session.roles) : false;
+  const canReturnToDeliveries = session ? hasDeliveryRole(session.roles) && !canReturn : false;
+  const hasReturn = canReturn || canReturnToDeliveries;
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center bg-background p-6">
@@ -88,7 +90,11 @@ export default async function Forbidden() {
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">
-            {canReturn ? t('description') : t('descriptionNoRole')}
+            {canReturn
+              ? t('description')
+              : canReturnToDeliveries
+                ? t('descriptionDelivery')
+                : t('descriptionNoRole')}
           </p>
         </div>
 
@@ -101,7 +107,15 @@ export default async function Forbidden() {
               </Link>
             </Button>
           )}
-          <SignOutButton variant={canReturn ? 'outline' : 'default'} />
+          {canReturnToDeliveries && (
+            <Button asChild>
+              <Link href="/dashboard">
+                <ArrowLeft aria-hidden="true" />
+                {t('backToDeliveries')}
+              </Link>
+            </Button>
+          )}
+          <SignOutButton variant={hasReturn ? 'outline' : 'default'} />
         </div>
       </div>
     </div>

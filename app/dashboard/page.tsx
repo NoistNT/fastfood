@@ -4,14 +4,22 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
+import { hasDeliveryRole, hasOperationalRole } from '@/lib/auth/roles';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
 import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
 import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
+import { DeliveryDashboard } from '@/modules/dashboard/components/delivery-dashboard';
+import { findDriverOrders } from '@/modules/orders/queries';
 
 export default async function DashboardOverview() {
-  const [t, session, summary] = await Promise.all([
+  const session = await getSession();
+  if (session && hasDeliveryRole(session.roles) && !hasOperationalRole(session.roles)) {
+    const orders = await findDriverOrders();
+    return <DeliveryDashboard orders={orders} />;
+  }
+
+  const [t, summary] = await Promise.all([
     getTranslations('Features.dashboard.overview'),
-    getSession(),
     getDashboardSummary(),
   ]);
   const isAdmin = session?.roles.some((role) => role.name === 'admin') ?? false;

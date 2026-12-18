@@ -35,7 +35,12 @@
         "unauthorized": "Inicia sesión para continuar.",
         "deliveryFeeRequired": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
         "invalidDeliveryFee": "El costo de envío debe ser un monto válido no negativo.",
-        "deliveryFeeLocked": "El costo de envío no se puede cambiar después de completar o cancelar el pedido."
+        "deliveryFeeLocked": "El costo de envío no se puede cambiar después de completar o cancelar el pedido.",
+        "deliveryDriverRequired": "Asigná un repartidor antes de completar este pedido de envío.",
+        "deliveryDriverInvalid": "Elegí un repartidor activo.",
+        "assignmentNotDelivery": "Solo se puede asignar repartidor a pedidos de envío.",
+        "assignmentLocked": "El repartidor no se puede cambiar después de completar o cancelar el pedido.",
+        "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de reparto."
       }
     },
     "dashboard": {
@@ -156,7 +161,13 @@
             "paid": "Pagado"
           },
           "total": "Total",
-          "takenBy": "Tomado por {name}"
+          "takenBy": "Tomado por {name}",
+          "deliveredBy": "Entregado por {name}",
+          "foodTotal": "Comida",
+          "deliveryFee": "Envío",
+          "deliveryFeePending": "envío pendiente",
+          "deliveryFeeRequired": "Agregá el costo de envío para continuar",
+          "driverRequired": "Asigná un repartidor para completar"
         },
         "empty": "No hay ventas registradas para este período."
       },
@@ -212,7 +223,13 @@
         "transfer": "Transferencia",
         "unpaid": "Sin pagar",
         "paid": "Pagado",
-        "notesPlaceholder": "Sin cebolla, dejar en la puerta…"
+        "notesPlaceholder": "Sin cebolla, dejar en la puerta…",
+        "deliveryFee": "Costo de envío",
+        "deliveryFeePlaceholder": "ej. 3.50",
+        "deliveryFeeHint": "Dejalo vacío si todavía no está definido — se debe agregar antes de marcar el pedido como listo o completado.",
+        "deliveryFeeInvalid": "Ingresá un costo de envío válido no negativo (hasta 2 decimales)",
+        "foodSubtotal": "Comida",
+        "deliveryFeeShort": "Envío"
       },
       "details": {
         "title": "Detalles del pedido",
@@ -236,9 +253,22 @@
         "markUnpaid": "Marcar sin pagar",
         "errors": {
           "updateStatus": "No se pudo actualizar el estado",
-          "updatePayment": "No se pudo actualizar el pago"
+          "updatePayment": "No se pudo actualizar el estado de pago",
+          "updateDeliveryFee": "No se pudo actualizar el costo de envío",
+          "updateDriver": "No se pudo actualizar el repartidor"
         },
-        "takenBy": "Tomado por"
+        "takenBy": "Tomado por",
+        "subtotal": "Total de comida",
+        "deliveryFee": "Costo de envío",
+        "deliveryFeeNotSet": "Sin definir",
+        "deliveryFeeHint": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
+        "feePlaceholder": "ej. 3.50",
+        "saveFee": "Guardar envío",
+        "savingFee": "Guardando…",
+        "deliveryDriver": "Repartidor",
+        "unassignedDriver": "Sin asignar",
+        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío.",
+        "paymentHistory": "Historial de pagos"
       },
       "customers": {
         "title": "Clientes",
@@ -307,7 +337,8 @@
         },
         "roleBadges": {
           "admin": "Admin",
-          "staff": "Staff"
+          "staff": "Staff",
+          "delivery": "Reparto"
         },
         "unauthorized": "Se requiere acceso de administrador."
       },
@@ -518,7 +549,8 @@
           "saving": "Agregando…",
           "saveFailed": "No se pudo agregar la cuenta del personal.",
           "nameRequired": "El nombre es obligatorio",
-          "emailInvalid": "Ingresá un email válido"
+          "emailInvalid": "Ingresá un email válido",
+          "roleDelivery": "Reparto"
         },
         "setup": {
           "title": "Enlace de configuración",
@@ -528,7 +560,32 @@
           "copy": "Copiar enlace",
           "copied": "Copiado",
           "close": "Cerrar"
-        }
+        },
+        "makeDelivery": "Hacer repartidor"
+      },
+      "delivery": {
+        "title": "Mis entregas",
+        "description": "Pedidos asignados a vos. Esta vista se actualiza automáticamente.",
+        "activeSection": "Entregas activas",
+        "completedSection": "Entregas completadas",
+        "activeCount": "Activas",
+        "completedCount": "Completadas",
+        "totalEarned": "Total ganado",
+        "deliveryFee": "Costo de envío",
+        "address": "Dirección de entrega",
+        "phone": "Teléfono",
+        "items": "Pedido",
+        "notes": "Notas",
+        "markDelivered": "Marcar entregado",
+        "markDeliveredFailed": "No se pudo marcar este pedido como entregado",
+        "markDeliveredSuccess": "Marcado como entregado",
+        "waitingKitchen": "Esperando cocina",
+        "emptyActive": "No tenés entregas activas asignadas.",
+        "emptyCompleted": "Todavía no hay entregas completadas.",
+        "earnedPerOrder": "Ganado",
+        "paid": "Pagado",
+        "unpaid": "Pendiente",
+        "waitingFee": "Envío pendiente"
       }
     },
     "auth": {
@@ -722,7 +779,9 @@
         "descriptionNoRole": "Tu cuenta todavía no tiene un rol operativo asignado. Cierra sesión y pide a un dueño que te dé acceso.",
         "backToOrders": "Volver a pedidos",
         "signOut": "Cerrar sesión",
-        "signingOut": "Cerrando sesión…"
+        "signingOut": "Cerrando sesión…",
+        "descriptionDelivery": "Tu cuenta de reparto solo abre el tablero de entregas. Volvé a tus entregas o cerrá sesión para cambiar de cuenta.",
+        "backToDeliveries": "Volver a mis entregas"
       },
       "network": {
         "title": "Error de Conexión",
