@@ -7,7 +7,7 @@ real shipped-or-caught bug; check the file, not the intent.
 
 - Every route: authentication level correct for its consumers? (only auth
   recovery routes are public; dashboard mutations need operational roles —
-  #35/#56)
+  #35/#56; inventory/alerts reads need operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
@@ -16,6 +16,8 @@ real shipped-or-caught bug; check the file, not the intent.
 - Reads scoped by role/destination — order/customer access must never trust
   client-supplied ids; project safe columns, never spread full rows to
   clients (#90)?
+- Role-scoped actions re-check active account/role liveness at write time,
+  not only JWT claims or assignment-time validation (#198)?
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server, including legacy cookies read back
   through `decrypt` (ops revamp)?
@@ -26,13 +28,16 @@ real shipped-or-caught bug; check the file, not the intent.
 
 - Empty vs. absent distinguished? (`''` must clear, missing must skip — #76)
 - Numeric validation matches the complete input? (`parseFloat` accepts
-  prefixes, `parseInt` truncates — #81)
+  prefixes, `parseInt` truncates — #81; query-string page/filters reject
+  trailing garbage like `3abc` — #198)
+- Numeric validators share one helper bounded to the DB column precision
+  (e.g. `modules/orders/delivery-fee.ts` for `numeric(10,2)` — #198)
 - Malformed JSON bodies answer 400, never 500? (#81)
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
-- Dialog Cancel must route through the busy guard like every other
-  dismissal path? (#75)
+- Every dialog dismissal path — Cancel, Escape, X, overlay, and
+  `onOpenChange` — must route through the busy guard (#75/#198)
 - Submit gates cover all invalid states, not just the obvious ones?
   (delivery-without-address had no `<form>`, so `required` was inert — #60)
 - Async races closed? (stale request closing a reopened dialog; submit
@@ -55,7 +60,9 @@ real shipped-or-caught bug; check the file, not the intent.
 ## Data integrity
 
 - Every check-then-write atomic or re-guarded at write time? (conditional
-  `UPDATE … RETURNING`; liveness predicate in the UPDATE — #40, #76)
+  `UPDATE … RETURNING`; liveness predicate in the UPDATE; single
+  data-modifying CTE pattern from `lib/inventory-management.ts` → `deductStock`
+  when neon-http has no interactive transactions — #40, #76, #198)
 - Destructive scripts: run atomically when the driver supports transactions,
   else ensure idempotent re-runnability (demo reseed — #79)
 - Unique constraints: pre-check → 400 path AND race catch?
@@ -72,6 +79,9 @@ real shipped-or-caught bug; check the file, not the intent.
   (order items/history cascade vs. soft-delete non-cascade — #64)
 - Migrations: `schema.ts` ↔ `dev-reset.sql` ↔ `drizzle/` all three move
   together? (#64)
+- Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
+  (e.g. pickup `delivery_fee = 0.00`; showcase-seed invariants asserted by the
+  reset/reseed script — #198)?
 
 ## Privacy
 
@@ -80,13 +90,17 @@ real shipped-or-caught bug; check the file, not the intent.
 - Order intake keeps immutable contact snapshots and records no online
   payment secrets; manual payment status only (#64)
 - The PII ban targets exfiltration surfaces (URLs, logs, payloads,
-  responses). Same-device staff intake drafts, if added, never transmit
-  except via the existing submit payload (#88)
+  responses). Free-text customer search/PII travels in POST bodies, never URL
+  query strings or paginated links (#88/#198). Same-device staff intake
+  drafts, if added, never transmit except via the existing submit payload
 
 ## Maintenance
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
+- Every PR records a verdict table across Security, Correctness, Data
+  integrity, Privacy, and Maintenance before presentation/merge; review fixes
+  are re-reviewed with the `code-review` skill (see `AGENTS.md` review gate).
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that

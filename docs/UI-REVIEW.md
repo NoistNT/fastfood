@@ -10,6 +10,11 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - New/changed surfaces render in the `app/components-test/page.tsx`
   fixture (primitives) or carry their own route coverage (flows).
+- **New-route checklist:** each route ships a sibling `loading.tsx` whose
+  route-shaped skeleton lives in `skeleton-components.tsx` and the skeletons
+  fixture; desktop + mobile visual baselines (or a documented skip reason);
+  and a coverage-map entry below. Missing loading/empty/error states are
+  findings (#198).
 - Route baselines exist at 1440 / 768 / 390 in `e2e/visual/` (en locale),
   including loading, empty, and error states — not just the happy path.
 - Baselines update in the _same PR_ that changes the pixels (mirrors the
@@ -40,8 +45,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - Baselines run en only; es gets an eyeball pass on preview (es strings run
   longer — watch truncation, wrapping, and overflow in buttons, chips, tables).
-- No string literals in JSX (keys in both `en.json` and `es.json`,
-  `pnpm i18n:check`).
+- No string literals in JSX or toast/error helpers (keys in both `en.json`
+  and `es.json`, `pnpm i18n:check` — enforced in CI).
+- Currency displays through `formatMoney` / locale formatting, never literal
+  `$` in JSX or template strings (#198).
 
 ### 5. Fork-safety — trunk stays neutral
 
@@ -51,16 +58,19 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 ## Procedure
 
-1. Build against the fixture first for primitives; route coverage for flows.
-2. Run the affected visual specs locally against a production `next start`
+1. Self-check the diff against this file during implementation; the PR review
+   gate (`AGENTS.md`) runs `code-review` and records the UI verdict table
+   before presentation/merge.
+2. Build against the fixture first for primitives; route coverage for flows.
+3. Run the affected visual specs locally against a production `next start`
    (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
    not serve stale rows) — not `next dev` (dev overlay changes pixels). Commit
    intended baseline updates, revert the rest.
-3. Eyeball the preview deployment at mobile + desktop (both locales) and
+4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body.
-4. CodeRabbit cannot do visual review — never treat its silence on pixels
+5. CodeRabbit cannot do visual review — never treat its silence on pixels
    as approval; the baselines + your eyes are the gate.
-5. Visual CI stays manual dispatch (flakes and data-dependence don't belong
+6. Visual CI stays manual dispatch (flakes and data-dependence don't belong
    in the merge gate); running it is required-by-process on UI PRs.
 
 ## Coverage map (living list — extend as routes land)
