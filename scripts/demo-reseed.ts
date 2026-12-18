@@ -25,9 +25,17 @@ await applySqlFiles(sql, [
 
 const tables = await sql`SELECT
   (SELECT count(*)::int FROM public.products) AS products,
+  (SELECT count(*)::int FROM public.ingredients) AS ingredients,
+  (SELECT count(*)::int FROM public.users) AS users,
   (SELECT count(*)::int FROM public.orders) AS orders,
   (SELECT count(*)::int FROM public.customers) AS customers`;
-const counts = tables[0] as { products: number; orders: number; customers: number };
+const counts = tables[0] as {
+  products: number;
+  ingredients: number;
+  users: number;
+  orders: number;
+  customers: number;
+};
 console.log(
-  `showcase after reseed: ${counts.products} products, ${counts.orders} orders, ${counts.customers} customers`
+  `showcase after reseed: ${counts.products} products, ${counts.ingredients} ingredients, ${counts.users} users, ${counts.orders} orders, ${counts.customers} customers`
 );

@@ -12,7 +12,7 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-import { computeOrderTotal } from '@/modules/orders/pricing';
+import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
 
 describe('computeOrderTotal', () => {
   beforeEach(() => {
@@ -39,6 +39,12 @@ describe('computeOrderTotal', () => {
     ]);
 
     expect(total).toBe('10.00');
+  });
+
+  it('adds the delivery fee to the food subtotal without float drift', () => {
+    expect(calculateOrderTotal('25.50', '3.50')).toBe('29.00');
+    expect(calculateOrderTotal('10.99', '0.01')).toBe('11.00');
+    expect(calculateOrderTotal('10.99', null)).toBe('10.99');
   });
 
   it('rejects unknown product ids', async () => {

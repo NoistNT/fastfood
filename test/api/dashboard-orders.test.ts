@@ -72,6 +72,8 @@ const CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440001';
 const createdResult = {
   id: 'o1',
   customerId: CUSTOMER_ID,
+  subtotal: '25.00',
+  deliveryFee: null,
   total: '25.00',
   status: 'pending' as const,
   orderType: 'pickup' as const,

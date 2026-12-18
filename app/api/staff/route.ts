@@ -17,7 +17,7 @@ import {
 const createStaffSchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.email().max(120),
-  roleName: z.enum(['admin', 'staff']),
+  roleName: z.enum(['admin', 'staff', 'delivery']),
 });
 
 /** POST /api/staff — adds a staff account and returns its setup link. ADMIN only. */

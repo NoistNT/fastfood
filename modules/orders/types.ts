@@ -47,10 +47,29 @@ export interface OrderProductView {
   subtotal: string;
 }
 
+export interface OrderActor {
+  id: string;
+  name: string;
+}
+
+export interface OrderStatusHistoryView extends OrderStatusHistory {
+  changedBy: OrderActor | null;
+}
+
+export interface OrderPaymentHistoryView {
+  id: string;
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  createdAt: Date;
+  changedBy: OrderActor | null;
+}
+
 // View model for an order
 export interface OrderView extends Order {
-  statusHistory: OrderStatusHistory[];
-  takenBy: { id: string; name: string } | null;
+  statusHistory: OrderStatusHistoryView[];
+  paymentHistory: OrderPaymentHistoryView[];
+  takenBy: OrderActor | null;
+  deliveredBy: OrderActor | null;
 }
 
 // View model for an order with its items (products)

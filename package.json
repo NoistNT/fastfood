@@ -18,6 +18,7 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:reset": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
+    "db:reset:showcase": "dotenv -e .env.development -- tsx scripts/dev-reset-showcase.ts",
     "i18n:check": "tsx ./scripts/i18n-check.ts",
     "test": "dotenv -e .env.test -- vitest",
     "test:ui": "vitest --ui",

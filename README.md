@@ -36,8 +36,11 @@ Open http://localhost:3000
 
 Seeded logins (demo only — reseeded regularly): admin
 `john.doe@example.com` / `AdminDemo2026`, staff `bob.brown@example.com` /
-`StaffDemo2026`. Seeded customers (Jane Smith, Alice Johnson) live in the
-customer directory and cannot sign in.
+`StaffDemo2026`. The showcase seed (`pnpm db:reset:showcase`) adds a richer
+menu/inventory/order history and three delivery drivers — demo driver
+`dana.driver@example.com` / `DeliveryDemo2026`. Seeded customers (Jane Smith,
+Alice Johnson, plus showcase contacts) live in the customer directory and
+cannot sign in.
 
 > **External configuration** (Neon branches, Vercel dashboard vars, GitHub
 > Actions secrets, secret rotation, bootstrap-from-scratch) is documented in
@@ -63,7 +66,8 @@ customer directory and cannot sign in.
 | `pnpm db:push`          | Push Drizzle schema to DB                         |
 | `pnpm db:studio`        | Drizzle Kit Studio                                |
 | `pnpm db:generate`      | Generate Drizzle migrations                       |
-| `pnpm db:reset`         | Reset + seed local dev DB from `.env.development` |
+| `pnpm db:reset`         | Reset + minimal seed local dev DB                 |
+| `pnpm db:reset:showcase` | Reset + minimal + showcase seed (drivers/menu/history) |
 | `pnpm i18n:check`       | Verify en/es locale keys are in sync              |
 | `pnpm test:performance` | Lighthouse CI audit                               |
 
@@ -144,13 +148,20 @@ as the Playwright visual-regression fixture.
 - JWT session cookie (`jose`, HS256, 1-day expiry) via `lib/auth/session.ts`
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
-  Roles encode powers: `ADMIN`/`STAFF` operational roles. `proxy.ts` +
-  `requireAdmin`/`requireOperationalRole()` guards enforce it: `/dashboard`
-  needs an operational role; `reports`, `customers`, and `staff` need ADMIN.
+  Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
+  drivers. `proxy.ts` + `requireAdmin`/`requireOperationalRole()`/
+  `requireDeliveryRole()` guards enforce it: `/dashboard` admits operators
+  and delivery accounts (drivers see only their own assigned delivery board),
+  other dashboard surfaces need operational roles, and `reports`, `customers`,
+  and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. No online payment processing is integrated.
+  Delivery orders track a separate delivery fee (required before `ready`/
+  `completed`, editable until terminal) and an assigned active delivery
+  driver (required before `completed`; drivers mark their own ready orders
+  delivered). Status and payment changes keep actor-attributed history.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
   are ADMIN-only; customers are contacts/order history, while staff accounts
   live in `users` (add, role, deactivate/reactivate, setup/reset link via the
@@ -159,7 +170,11 @@ as the Playwright visual-regression fixture.
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts and a forecast
-  computed from the last two real 30-day periods.
+  computed from the last two real 30-day periods. Admin order history
+  (`/dashboard/orders/history`, linked from Orders) offers server-side
+  search/date/status/channel/payment/driver filters, pagination, per-driver
+  completed-delivery fee totals, and read-only details with full
+  status/payment actor timelines.
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)

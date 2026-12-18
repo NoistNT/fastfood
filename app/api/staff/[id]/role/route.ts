@@ -14,7 +14,7 @@ import {
   StaffRoleNotFoundError,
 } from '@/modules/staff/staff';
 
-const roleSchema = z.object({ roleName: z.enum(['admin', 'staff']) });
+const roleSchema = z.object({ roleName: z.enum(['admin', 'staff', 'delivery']) });
 
 /** POST /api/staff/[id]/role — changes a staff role with self/last-admin guards. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

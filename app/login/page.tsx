@@ -140,7 +140,7 @@ export default function LoginPage() {
         {/* Links */}
         <div className="mt-6 space-y-4 text-center">
           {isDemoMode && (
-            <div className="flex justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -156,6 +156,14 @@ export default function LoginPage() {
                 onClick={() => fillDemoCredentials('john.doe@example.com', 'AdminDemo2026')}
               >
                 {t('tryAsAdmin')}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => fillDemoCredentials('dana.driver@example.com', 'DeliveryDemo2026')}
+              >
+                {t('tryAsDelivery')}
               </Button>
             </div>
           )}

@@ -82,6 +82,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           paymentMethod: z.enum(['cash', 'transfer']),
           paymentStatus: z.enum(['unpaid', 'paid']),
           deliveryAddress: z.string().trim().max(500).optional(),
+          deliveryFee: z.string().trim().optional(),
           notes: z.string().trim().max(500).optional(),
         })
         .superRefine((value, ctx) => {
@@ -124,6 +125,18 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               message: t('addressRequired'),
             });
           }
+
+          if (
+            value.orderType === 'delivery' &&
+            value.deliveryFee?.trim() &&
+            !/^\d+(\.\d{1,2})?$/.test(value.deliveryFee.trim())
+          ) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['deliveryFee'],
+              message: t('deliveryFeeInvalid'),
+            });
+          }
         }),
     [customerMode, selectedCustomer, t]
   );
@@ -143,6 +156,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       paymentMethod: 'cash',
       paymentStatus: 'unpaid',
       deliveryAddress: '',
+      deliveryFee: '',
       notes: '',
     },
   });
@@ -150,6 +164,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const items = useWatch({ control: form.control, name: 'items' });
   const orderType = useWatch({ control: form.control, name: 'orderType' });
   const source = useWatch({ control: form.control, name: 'source' });
+  const deliveryFeeInput = useWatch({ control: form.control, name: 'deliveryFee' });
 
   const selectCustomer = useCallback(
     (customer: CustomerRecord) => {
@@ -288,12 +303,20 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
-  const estimatedTotal = useMemo(() => {
+  const estimatedSubtotal = useMemo(() => {
     return items.reduce((sum, item) => {
       const product = products.find((candidate) => candidate.id === item.productId);
       return sum + (product ? parseFloat(product.price) * item.quantity : 0);
     }, 0);
   }, [items, products]);
+
+  const estimatedDeliveryFee = useMemo(() => {
+    const trimmed = deliveryFeeInput?.trim() ?? '';
+    if (orderType !== 'delivery' || !/^\d+(\.\d{1,2})?$/.test(trimmed)) return 0;
+    return parseFloat(trimmed);
+  }, [deliveryFeeInput, orderType]);
+
+  const estimatedTotal = estimatedSubtotal + estimatedDeliveryFee;
 
   const optionalText = (value?: string) => {
     const trimmed = value?.trim();
@@ -331,6 +354,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           paymentMethod: values.paymentMethod,
           paymentStatus: values.paymentStatus,
           deliveryAddress: values.orderType === 'delivery' ? values.deliveryAddress?.trim() : null,
+          deliveryFee: values.orderType === 'delivery' ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
         }),
       });
@@ -647,8 +671,10 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 <Plus className="mr-1 h-4 w-4" />
                 {t('addItem')}
               </Button>
-              <span className="font-mono text-sm text-muted-foreground">
-                {t('estimatedTotal')}: ${estimatedTotal.toFixed(2)}
+              <span className="font-mono text-xs text-muted-foreground sm:text-sm">
+                {orderType === 'delivery'
+                  ? `${t('foodSubtotal')}: $${estimatedSubtotal.toFixed(2)} · ${t('deliveryFeeShort')}: $${estimatedDeliveryFee.toFixed(2)} · ${t('estimatedTotal')}: $${estimatedTotal.toFixed(2)}`
+                  : `${t('estimatedTotal')}: $${estimatedSubtotal.toFixed(2)}`}
               </span>
             </div>
             <FormField
@@ -764,6 +790,25 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                             {...field}
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="deliveryFee"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel htmlFor="intake-delivery-fee">{t('deliveryFee')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            id="intake-delivery-fee"
+                            inputMode="decimal"
+                            placeholder={t('deliveryFeePlaceholder')}
+                            {...field}
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">{t('deliveryFeeHint')}</p>
                         <FormMessage />
                       </FormItem>
                     )}

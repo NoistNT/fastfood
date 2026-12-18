@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Admin operations flows', () => {
+  test.describe.configure({ timeout: 60_000 });
   // Requires a real (seeded) database, same as the staff journey. Skipped by
   // default in CI; set E2E_DB_URL to run against a seeded database.
   test.skip(
@@ -131,6 +132,35 @@ test.describe('Admin operations flows', () => {
       await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
       await page.getByRole('menuitem', { name: 'Reactivate' }).click();
       await expect(row.getByText('Active', { exact: true })).toBeVisible();
+    });
+
+    await test.step('Admin reviews complete order history and actor timelines', async () => {
+      await page.goto('/dashboard/orders');
+      await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+      await page.getByRole('link', { name: 'Order history' }).click();
+      await page.waitForURL('**/dashboard/orders/history', { timeout: 10000 });
+      await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible();
+      await expect(page.getByText('No completed deliveries in this range.')).toBeVisible();
+
+      await page.getByRole('searchbox', { name: /Search customer/ }).fill('Alice');
+      await page.getByRole('button', { name: 'Apply filters' }).click();
+      await page.waitForURL(/\/dashboard\/orders\/history\?.*q=Alice/);
+      const row = page.getByRole('row').filter({ hasText: 'Alice Johnson' });
+      await expect(row).toBeVisible();
+      await expect(page.getByRole('row').filter({ hasText: 'Jane Smith' })).toHaveCount(0);
+
+      await row.getByRole('button', { name: /View Details/ }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText('Status History')).toBeVisible();
+      await expect(dialog.getByText('Payment history')).toBeVisible();
+      await expect(dialog.getByText('John Doe').first()).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      await page.getByRole('link', { name: 'Clear filters' }).click();
+      await page.waitForURL('**/dashboard/orders/history');
     });
 
     await test.step('Adjust stock from inventory actions', async () => {
