@@ -70,7 +70,8 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Dashboard shell + orders card board (authenticated visual run with
   `E2E_DB_URL`; `dashboard.spec`)
 - Management pages: inventory, products, customers, staff, reports desktop +
-  mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`)
+  mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`); customer
+  detail (contact edit + recent-orders alignment) desktop baseline
 - Flows: new-order intake and order-details dialog (`dashboard.spec`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
   mobile (`components.spec`); every route `loading.tsx` mirrors its page

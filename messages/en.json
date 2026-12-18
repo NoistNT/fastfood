@@ -780,6 +780,7 @@
     "notes": "Notes",
     "notProvided": "Not provided",
     "recentOrders": "Recent orders",
-    "noRecentOrders": "No orders for this customer yet."
+    "noRecentOrders": "No orders for this customer yet.",
+    "edit": "Edit"
   }
 }

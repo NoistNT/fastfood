@@ -69,6 +69,21 @@ test.describe('Admin operations flows', () => {
       await expect(page.getByText('No orders for this customer yet.')).toBeVisible();
     });
 
+    await test.step('Edit customer contact details from the detail page', async () => {
+      await page.getByRole('button', { name: 'Edit' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue(customerName);
+      const updatedAddress = 'Calle Actualizada 456, Buenos Aires';
+      const updatedNotes = 'Updated from customer record';
+      await dialog.getByLabel('Address').fill(updatedAddress);
+      await dialog.getByLabel('Notes').fill(updatedNotes);
+      await dialog.getByRole('button', { name: 'Save customer' }).click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByText(updatedAddress)).toBeVisible();
+      await expect(page.getByText(updatedNotes)).toBeVisible();
+    });
+
     await test.step('Staff guards block self-demotion and self-deactivation', async () => {
       await page.goto('/dashboard/staff');
       await expect(page.getByRole('heading', { name: 'Staff' })).toBeVisible();
