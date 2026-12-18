@@ -9,8 +9,12 @@ recruiters and curious visitors can click through a working product.
 
 - **Database**: an isolated Neon branch containing only demo seed data.
   Nothing real ever lives there. The showcase reseed applies the minimal seed
-  plus `scripts/sql/showcase-seed.sql` (~60 days of order history so Reports
-  charts/forecast are populated, extra customers, and low/out-of-stock alerts).
+  plus `scripts/sql/showcase-seed.sql`: ~60 days of order history (Reports
+  charts/forecast), an expanded 21-product/19-ingredient menu and inventory
+  with low/out-of-stock alerts, extra customers, three delivery drivers,
+  live assigned deliveries, completed delivery earnings, and actor-attributed
+  status/payment histories. Locally reproduce it with `pnpm db:reset:showcase`
+  (minimal seed stays stable for CI/E2E/visual).
 - **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
   every 6 hours, and can be triggered manually from the Actions tab when the
   showcase is defaced mid-cycle (`workflow_dispatch`).
@@ -24,13 +28,17 @@ recruiters and curious visitors can click through a working product.
 ### Demo access
 
 - `NEXT_PUBLIC_DEMO_MODE=true` on the showcase deployment shows a demo
-  banner and staff/admin quick-fill buttons on `/login`. Absent on forks:
-  nothing renders.
+  banner and staff/admin/delivery quick-fill buttons on `/login`. Absent on
+  forks: nothing renders.
 - Demo accounts (seeded, safe to publish):
   - Admin: `john.doe@example.com` / `AdminDemo2026`
   - Staff: `bob.brown@example.com` / `StaffDemo2026`
-- Both roles are worth touring: staff runs the operational order board/intake,
-  admin adds reports, the customer directory, and the merge tool.
+  - Delivery: `dana.driver@example.com` / `DeliveryDemo2026` (showcase seed
+    also seeds Leo Rossi and Maya Chen with completed delivery history)
+- All three roles are worth touring: staff runs the operational order
+  board/intake, admin adds reports, the customer directory, merge tool, and
+  order history/payouts, and delivery shows the scoped driver board with
+  active assignments, **Mark delivered**, and completed-delivery earnings.
 
 ### Secrets
 
@@ -60,7 +68,7 @@ tags as they land.
 
 - New Neon branch for the client. Apply every migration in `drizzle/` once
   via SQL Editor, in numeric order (`0000_…` through the latest,
-  `0004_staff_customers_cleanup.sql`). Never run `scripts/sql/dev-reset.sql`
+  currently `0005_fluffy_wallop.sql`). Never run `scripts/sql/dev-reset.sql`
   outside dev/CI — it drops everything.
 
 ### 4. Seed decision
@@ -78,7 +86,8 @@ run once in the Neon SQL Editor (replace values, generate the hash with
 ```sql
 INSERT INTO roles (name, description) VALUES
   ('admin', 'Administrator'),
-  ('staff', 'Staff operations')
+  ('staff', 'Staff operations'),
+  ('delivery', 'Delivery driver')
 ON CONFLICT DO NOTHING;
 
 WITH new_owner AS (
@@ -106,5 +115,7 @@ neither. The `ON CONFLICT` guard makes the step safely re-runnable.)
 
 Login → take a phone/text/walk-in order (pickup + delivery, cash/transfer,
 paid/unpaid) → advance status through the kitchen flow → toggle payment status
-→ dashboard as admin (reports, customers, merge tool, staff management) and as
-staff (orders, intake, products, inventory; confirm `/forbidden` on admin surfaces).
+→ dashboard as admin (reports, customers, merge tool, staff management, order
+history) and as staff (orders, intake, products, inventory; confirm `/forbidden`
+on admin surfaces). If delivery accounts are used, confirm their board only
+shows assigned orders and only allows Mark delivered on their own ready orders.

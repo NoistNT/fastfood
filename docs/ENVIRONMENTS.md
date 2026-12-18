@@ -116,13 +116,16 @@ its own hostname) and are managed in the **Neon dashboard**.
 3. **Local DB schema + seed:** apply the canonical SQL pair against whatever
    `DB_URL` points at — Neon SQL Editor, or `psql -v ON_ERROR_STOP=1 "$DB_URL"
 -f scripts/sql/dev-reset.sql -f scripts/sql/dev-seed-minimal.sql` when your
-   network allows direct Postgres access.
+   network allows direct Postgres access. For the full showcase dataset
+   locally run `pnpm db:reset:showcase` (minimal + showcase seed: expanded
+   menu/inventory, 3 delivery drivers, history with actor/payment timelines).
 4. **Run:** `pnpm dev` → http://localhost:3000
-5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`):
+5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
    | Role                                                                      | Email                   |
    | ------------------------------------------------------------------------- | ----------------------- |
    | admin                                                                     | `john.doe@example.com`  |
    | staff                                                                     | `bob.brown@example.com` |
+   | delivery (showcase seed)                                                  | `dana.driver@example.com` (also `leo.driver@` / `maya.driver@`) |
    | Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials. |
 6. **CI:** no action needed — workflows run on push/PR. If `e2e-journey` shows
    skipped, the two CI secrets (§2.3) are missing or the `ci-e2e` Neon branch
@@ -172,6 +175,7 @@ its own hostname) and are managed in the **Neon dashboard**.
 - **`scripts/sql/dev-reset.sql` is destructive** — it drops and recreates every
   table. Only run it (plus `dev-seed-minimal.sql`) on the `development`
   (local/preview) or `ci-e2e` branches. Locally use `pnpm db:reset` (or
+  `pnpm db:reset:showcase` for the showcase dataset, or
   `pnpm exec tsx scripts/dev-reset.ts` with `DB_URL`).
 - **Local `next start` loads `.env.production`:** production mode reads
   `.env.production` even when you pass `dotenv -e .env.development`, including

@@ -652,7 +652,8 @@
         "emailLabel": "Email",
         "passwordLabel": "Contraseña",
         "submit": "Iniciar sesión",
-        "submitting": "Iniciando sesión..."
+        "submitting": "Iniciando sesión...",
+        "tryAsDelivery": "Probar como repartidor"
       },
       "forgotPassword": {
         "title": "¿Olvidaste tu Contraseña?",
