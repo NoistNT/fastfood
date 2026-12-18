@@ -502,7 +502,8 @@
         "details": "Details",
         "unnamedCustomer": "Unnamed customer",
         "updateFailed": "Could not update order",
-        "orderActions": "Order actions"
+        "orderActions": "Order actions",
+        "historyLink": "Order history"
       },
       "loading": {
         "dashboard": "Loading dashboard",
@@ -586,6 +587,45 @@
         "paid": "Paid",
         "unpaid": "Unpaid",
         "waitingFee": "Fee pending"
+      },
+      "orderHistory": {
+        "title": "Order history",
+        "description": "Complete order record with status, payment, and delivery actor history.",
+        "searchPlaceholder": "Search customer, phone, notes, or order ID…",
+        "statusFilter": "Filter by status",
+        "sourceFilter": "Filter by channel",
+        "paymentFilter": "Filter by payment status",
+        "driverFilter": "Filter by delivery driver",
+        "allStatuses": "All statuses",
+        "allSources": "All channels",
+        "allPayments": "All payments",
+        "allDrivers": "All delivery drivers",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply filters",
+        "clear": "Clear filters",
+        "empty": "No orders match these filters.",
+        "pageInfo": "Page {page} of {totalPages} · {total} orders",
+        "previous": "Previous",
+        "next": "Next",
+        "payoutTitle": "Driver earnings",
+        "payoutDescription": "Completed delivery fees in the selected date range.",
+        "payoutEmpty": "No completed deliveries in this range.",
+        "payoutDriver": "Driver",
+        "payoutCompleted": "Completed",
+        "payoutEarned": "Fees earned",
+        "unassigned": "Unassigned",
+        "unnamedCustomer": "Unnamed customer",
+        "columns": {
+          "order": "Order",
+          "customer": "Customer",
+          "status": "Status",
+          "channel": "Channel",
+          "payment": "Payment",
+          "driver": "Delivery driver",
+          "total": "Total",
+          "actions": "Actions"
+        }
       }
     },
     "auth": {

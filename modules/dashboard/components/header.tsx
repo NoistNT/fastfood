@@ -12,6 +12,11 @@ import { UserMenu } from '@/modules/core/components/user-menu';
 const BACK_TARGETS = [
   { pattern: /^\/dashboard\/orders\/new$/, href: '/dashboard/orders', labelKey: 'orders' },
   {
+    pattern: /^\/dashboard\/orders\/history$/,
+    href: '/dashboard/orders',
+    labelKey: 'orders',
+  },
+  {
     pattern: /^\/dashboard\/customers\/[^/]+$/,
     href: '/dashboard/customers',
     labelKey: 'customers',

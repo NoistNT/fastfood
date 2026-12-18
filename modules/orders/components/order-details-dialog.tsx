@@ -81,6 +81,7 @@ interface Props {
   children?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  readOnly?: boolean;
 }
 
 export function OrderDetailsDialog({
@@ -93,6 +94,7 @@ export function OrderDetailsDialog({
   children,
   open,
   onOpenChange,
+  readOnly = false,
 }: Props) {
   const t = useTranslations('Features.dashboard.details');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -274,7 +276,7 @@ export function OrderDetailsDialog({
           </div>
         </dl>
 
-        {isDelivery && !isTerminal && (
+        {isDelivery && !isTerminal && !readOnly && (
           <div className="space-y-3 rounded-xl border p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -418,41 +420,43 @@ export function OrderDetailsDialog({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void togglePayment()}
-            disabled={busy}
-          >
-            {paymentStatus === PAYMENT_STATUS.PAID ? t('markUnpaid') : t('markPaid')}
-          </Button>
-          <div className="flex flex-wrap items-center gap-2">
-            {canCancel(status) && (
-              <Button
-                type="button"
-                variant="destructive-soft"
-                size="sm"
-                onClick={() => void changeStatus(ORDER_STATUS.CANCELLED)}
-                disabled={busy}
-              >
-                {tRow('actions.cancelled')}
-              </Button>
-            )}
-            {nextStatus && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void changeStatus(nextStatus)}
-                disabled={busy}
-              >
-                {isUpdating && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-                {nextStatusLabel}
-              </Button>
-            )}
+        {!readOnly && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void togglePayment()}
+              disabled={busy}
+            >
+              {paymentStatus === PAYMENT_STATUS.PAID ? t('markUnpaid') : t('markPaid')}
+            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {canCancel(status) && (
+                <Button
+                  type="button"
+                  variant="destructive-soft"
+                  size="sm"
+                  onClick={() => void changeStatus(ORDER_STATUS.CANCELLED)}
+                  disabled={busy}
+                >
+                  {tRow('actions.cancelled')}
+                </Button>
+              )}
+              {nextStatus && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void changeStatus(nextStatus)}
+                  disabled={busy}
+                >
+                  {isUpdating && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+                  {nextStatusLabel}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   );

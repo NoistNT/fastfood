@@ -502,7 +502,8 @@
         "details": "Detalles",
         "unnamedCustomer": "Cliente sin nombre",
         "updateFailed": "No se pudo actualizar el pedido",
-        "orderActions": "Acciones del pedido"
+        "orderActions": "Acciones del pedido",
+        "historyLink": "Historial de pedidos"
       },
       "loading": {
         "dashboard": "Cargando panel",
@@ -586,6 +587,45 @@
         "paid": "Pagado",
         "unpaid": "Pendiente",
         "waitingFee": "Envío pendiente"
+      },
+      "orderHistory": {
+        "title": "Historial de pedidos",
+        "description": "Registro completo de pedidos con historial de estados, pagos y repartidores.",
+        "searchPlaceholder": "Buscá por cliente, teléfono, notas o ID de pedido…",
+        "statusFilter": "Filtrar por estado",
+        "sourceFilter": "Filtrar por canal",
+        "paymentFilter": "Filtrar por estado de pago",
+        "driverFilter": "Filtrar por repartidor",
+        "allStatuses": "Todos los estados",
+        "allSources": "Todos los canales",
+        "allPayments": "Todos los pagos",
+        "allDrivers": "Todos los repartidores",
+        "from": "Desde",
+        "to": "Hasta",
+        "apply": "Aplicar filtros",
+        "clear": "Limpiar filtros",
+        "empty": "Ningún pedido coincide con estos filtros.",
+        "pageInfo": "Página {page} de {totalPages} · {total} pedidos",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "payoutTitle": "Ganancias por repartidor",
+        "payoutDescription": "Costos de envío completados en el rango de fechas seleccionado.",
+        "payoutEmpty": "No hay entregas completadas en este rango.",
+        "payoutDriver": "Repartidor",
+        "payoutCompleted": "Completadas",
+        "payoutEarned": "Envíos ganados",
+        "unassigned": "Sin asignar",
+        "unnamedCustomer": "Cliente sin nombre",
+        "columns": {
+          "order": "Pedido",
+          "customer": "Cliente",
+          "status": "Estado",
+          "channel": "Canal",
+          "payment": "Pago",
+          "driver": "Repartidor",
+          "total": "Total",
+          "actions": "Acciones"
+        }
       }
     },
     "auth": {
