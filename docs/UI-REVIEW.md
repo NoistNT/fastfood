@@ -10,22 +10,23 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - New/changed surfaces render in the `app/components-test/page.tsx`
   fixture (primitives) or carry their own route coverage (flows).
-- Route baselines exist at 1440 / 768 / 390 in `e2e/visual/` (en locale),
-  including loading, empty, and error states — not just the happy path.
-  Every new route ships its desktop + mobile baselines (or a documented skip
-  reason) and a coverage-map entry below (#198).
+- Route baselines exist at desktop 1280×720, tablet 768×1024, and mobile
+  375×667 in `e2e/visual/` (en locale), including loading, empty, and error
+  states — not just the happy path. Every new route ships its desktop +
+  mobile baselines (or a documented skip reason) and a coverage-map entry
+  below (#198).
 - Baselines update in the _same PR_ that changes the pixels (mirrors the
   distill-in-resolving-PR rule). Unrelated baseline churn is reverted, never
   committed.
 - The authenticated shell stays mounted across route navigation: never key a
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
-- Loading states are real: each route's loading boundary has a skeleton in
+- Loading states are real: each route's loading boundary uses a skeleton in
   `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
-  layout; otherwise add a sibling `loading.tsx` (avoid reusing a list skeleton
-  for a distinct detail page).
+  layout; otherwise add a sibling `loading.tsx` (known gap:
+  `customers/[id]` currently inherits the customers list skeleton).
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -78,10 +79,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders card board (authenticated visual run with
   `E2E_DB_URL`; `dashboard.spec`)
-- Management pages: inventory, products, customers, staff, reports desktop +
-  mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`); customer
-  detail (contact edit + recent-orders alignment) desktop baseline; admin
-  order history desktop + mobile baselines (`order-history-page.png`,
+- Management pages: inventory, products, customers, staff desktop + mobile;
+  reports desktop (`dashboard.spec`, authenticated subset with `E2E_DB_URL`);
+  customer detail (contact edit + recent-orders alignment) desktop baseline;
+  admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`)
 - Flows: new-order intake and order-details dialog (`dashboard.spec`);
   admin order-history filters/details covered by `admin-flows.spec.ts`;

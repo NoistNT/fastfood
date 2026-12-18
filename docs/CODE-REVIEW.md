@@ -5,9 +5,10 @@ real shipped-or-caught bug; check the file, not the intent.
 
 ## Security
 
-- Every route: authentication level correct for its consumers? (only auth
-  recovery routes are public; dashboard mutations need operational roles —
-  #35/#56; inventory/alerts reads need operational roles too — #198)
+- Every route: authentication level correct for its consumers? (only the
+  auth routes `/login`, `/forgot-password`, `/reset-password` are public;
+  dashboard mutations need operational roles — #35/#56; inventory/alerts reads
+  need operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
@@ -22,8 +23,9 @@ real shipped-or-caught bug; check the file, not the intent.
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server, including legacy cookies read back
   through `decrypt` (ops revamp)?
-- No PII in URLs, client/browser storage, logs, or error responses?
-  (register-URL params → sessionStorage → removed entirely — #60)
+- No PII in URLs, logs, or error responses? (register-URL params →
+  sessionStorage → removed entirely — #60; same-device local drafts are
+  governed by the Privacy rule — #88)
 
 ## Correctness
 
