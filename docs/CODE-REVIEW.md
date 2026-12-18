@@ -80,8 +80,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - Migrations: `schema.ts` ↔ `dev-reset.sql` ↔ `drizzle/` all three move
   together? (#64)
 - Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
-  (e.g. pickup `delivery_fee = 0.00`; showcase-seed invariants asserted by the
-  reset/reseed script — #198)?
+  (e.g. pickup `delivery_fee = 0.00` — #198)?
 
 ## Privacy
 
@@ -90,9 +89,10 @@ real shipped-or-caught bug; check the file, not the intent.
 - Order intake keeps immutable contact snapshots and records no online
   payment secrets; manual payment status only (#64)
 - The PII ban targets exfiltration surfaces (URLs, logs, payloads,
-  responses). Free-text customer search/PII travels in POST bodies, never URL
-  query strings or paginated links (#88/#198). Same-device staff intake
-  drafts, if added, never transmit except via the existing submit payload
+  responses). New or changed free-text search surfaces with PII use POST
+  bodies, never URL query strings or paginated links (order history via
+  `/api/orders/history` — #88/#198). Same-device staff intake drafts, if
+  added, never transmit except via the existing submit payload
 
 ## Maintenance
 
@@ -106,4 +106,4 @@ real shipped-or-caught bug; check the file, not the intent.
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
-  four lenses above; fix valid-only; one-line skip reasons.
+  five lenses above; fix valid-only; one-line skip reasons.

@@ -198,8 +198,8 @@ as the Playwright visual-regression fixture.
 
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
-`pnpm lint` → `pnpm test:run` → `pnpm build` → start server → Playwright
-chromium E2E. PR CI also runs `pnpm audit --audit-level moderate`. A separate
+`pnpm lint` → `pnpm i18n:check` → `pnpm test:run` → `pnpm build` → start server →
+Playwright chromium E2E. PR CI also runs `pnpm audit --audit-level moderate`. A separate
 `e2e-journey` job runs the database-backed user journey and admin flows against
 the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` secrets are configured).
@@ -208,7 +208,7 @@ the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 
 | Workflow                | Purpose                                        |
 | ----------------------- | ---------------------------------------------- |
-| `ci.yml`                | Lint, unit tests, build, E2E                   |
+| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E        |
 | `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`          |
 | `vercel-production.yml` | Quality gates + deploy to production on `main` |
 | `monitoring.yml`        | Health check every 30 min + email alert        |

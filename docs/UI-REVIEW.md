@@ -10,23 +10,20 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - New/changed surfaces render in the `app/components-test/page.tsx`
   fixture (primitives) or carry their own route coverage (flows).
-- **New-route checklist:** each route ships a sibling `loading.tsx` whose
-  route-shaped skeleton lives in `skeleton-components.tsx` and the skeletons
-  fixture; desktop + mobile visual baselines (or a documented skip reason);
-  and a coverage-map entry below. Missing loading/empty/error states are
-  findings (#198).
 - Route baselines exist at 1440 / 768 / 390 in `e2e/visual/` (en locale),
   including loading, empty, and error states — not just the happy path.
+  Every new route ships its desktop + mobile baselines (or a documented skip
+  reason) and a coverage-map entry below (#198).
 - Baselines update in the _same PR_ that changes the pixels (mirrors the
   distill-in-resolving-PR rule). Unrelated baseline churn is reverted, never
   committed.
 - The authenticated shell stays mounted across route navigation: never key a
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
-- Loading states are real: each route `loading.tsx` mirrors its page's
-  header/cards/columns using shared route-shaped skeletons in
-  `skeleton-components.tsx`, and `/components-test?fixture=skeletons` keeps
-  them baseline-covered.
+- Loading states are real: each route has a `loading.tsx` (sibling or
+  inherited from its parent segment, e.g. `customers/[id]`) whose skeleton
+  mirrors the page's header/cards/columns, lives in `skeleton-components.tsx`,
+  and is covered by `/components-test?fixture=skeletons`.
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -45,8 +42,8 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - Baselines run en only; es gets an eyeball pass on preview (es strings run
   longer — watch truncation, wrapping, and overflow in buttons, chips, tables).
-- No string literals in JSX or toast/error helpers (keys in both `en.json`
-  and `es.json`, `pnpm i18n:check` — enforced in CI).
+- No string literals in JSX or toast/error helpers (keys synced in both
+  `en.json` and `es.json`; `pnpm i18n:check` in CI verifies key-set parity).
 - Currency displays through `formatMoney` / locale formatting, never literal
   `$` in JSX or template strings (#198).
 

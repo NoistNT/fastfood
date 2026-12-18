@@ -42,9 +42,10 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - **Mandatory review gate** (every PR, before presenting for approval/merge):
   1. Self-check the diff against `docs/CODE-REVIEW.md` during implementation;
      for user-facing diffs also run `docs/UI-REVIEW.md`.
-  2. Invoke the `code-review` skill on the open PR/diff against its fixed
-     point and spec (Standards + Spec axes; the review reads both checklists
-     above).
+  2. Invoke the `code-review` skill on the branch/diff against the base branch
+     (`dev`) and the issue/spec (issue body, ticket, or approved plan) — or do
+     the equivalent two-axis Standards + Spec review if the skill is
+     unavailable. The review reads both checklists above.
   3. Record a verdict table in the session covering Security, Correctness,
      Data integrity, Privacy, and Maintenance (plus the UI lenses for UI
      diffs), naming each finding and fix/skip reason. **No PR is presented
@@ -52,8 +53,10 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   4. After any review fix, re-run `code-review` on the updated diff before
      merge.
 - **Distill in the resolving PR**: every finding that teaches a durable rule
-  lands its checklist/config line in the _same PR that fixes it_ — never a
-  later hygiene PR (deferred documentation is never done).
+  lands its checklist/config line in the _same PR that fixes the behavior_ —
+  never a later code PR (deferred documentation is never done). A standalone
+  workflow/retro PR may batch rules from already-merged fixes; code PRs carry
+  their own distillation.
 - Finish every change with the quality gates before reporting done:
   `pnpm lint` → `pnpm test:run` → `pnpm build`
 - Keep diffs minimal and scoped to what was agreed
@@ -207,7 +210,7 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
 - Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` after `pnpm db:reset` and clearing `.next/cache` (dev overlay and `unstable_cache` drift the pixels)
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
-- CI order mirrors gates then E2E: lint → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
+- CI order mirrors gates then E2E: lint → i18n:check → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
   correlation IDs (order/ingredient) and curated messages required;
   never log PII, bodies, tokens, or user agents
