@@ -1,5 +1,5 @@
 import { db } from '@/db/drizzle';
-import { orderItem, orderStatusHistory, orders } from '@/db/schema';
+import { orderItem, orderPaymentHistory, orderStatusHistory, orders } from '@/db/schema';
 import { normalizePhoneNumber } from '@/lib/phone';
 import {
   createCustomer,
@@ -7,7 +7,7 @@ import {
   type CustomerInput,
   type CustomerRecord,
 } from '@/modules/customers/customers';
-import { computeOrderTotal } from '@/modules/orders/pricing';
+import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -37,14 +37,17 @@ export interface IntakeOrderInput {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   deliveryAddress?: string | null;
+  deliveryFee?: string | null;
   notes?: string | null;
   /** Staff account transcribing the order; set server-side from the session. */
-  takenById?: string | null;
+  takenById: string;
 }
 
 export interface IntakeOrderResult {
   id: string;
   customerId: string;
+  subtotal: string;
+  deliveryFee: string | null;
   total: string;
   status: typeof ORDER_STATUS.PENDING;
   orderType: OrderType;
@@ -104,11 +107,14 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
  */
 export async function createIntakeOrder(input: IntakeOrderInput): Promise<IntakeOrderResult> {
   const customer = await resolveCustomer(input);
-  const total = await computeOrderTotal(input.items);
-
+  const subtotal = await computeOrderTotal(input.items);
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
+  const feeInput = input.deliveryFee?.trim();
+  const deliveryFee = isDelivery && feeInput ? feeInput : null;
+  const total = calculateOrderTotal(subtotal, deliveryFee);
+
   // neon-http has no interactive transactions; db.batch() is the atomic
-  // unit — all three statements succeed together or none do. The order id
+  // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
   const orderId = crypto.randomUUID();
 
@@ -116,7 +122,9 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     db.insert(orders).values({
       id: orderId,
       customerId: customer.id,
-      takenById: input.takenById ?? null,
+      takenById: input.takenById,
+      subtotal,
+      deliveryFee,
       total,
       orderType: input.orderType,
       source: input.source,
@@ -130,6 +138,12 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     db.insert(orderStatusHistory).values({
       orderId,
       status: ORDER_STATUS.PENDING,
+      changedById: input.takenById,
+    }),
+    db.insert(orderPaymentHistory).values({
+      orderId,
+      paymentStatus: input.paymentStatus,
+      changedById: input.takenById,
     }),
     db.insert(orderItem).values(
       input.items.map(({ productId, quantity }) => ({
@@ -143,6 +157,8 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   return {
     id: orderId,
     customerId: customer.id,
+    subtotal,
+    deliveryFee,
     total,
     status: ORDER_STATUS.PENDING,
     orderType: input.orderType,

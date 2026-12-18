@@ -17,7 +17,7 @@ describe('hasOperationalRole', () => {
     expect(hasOperationalRole(undefined)).toBe(false);
   });
 
-  it('keeps OPERATIONAL_ROLES exhaustive over USER_ROLES', () => {
-    expect([...OPERATIONAL_ROLES].sort()).toEqual(Object.values(USER_ROLES).sort());
+  it('keeps OPERATIONAL_ROLES to admin and staff (delivery is scoped separately)', () => {
+    expect([...OPERATIONAL_ROLES].sort()).toEqual([USER_ROLES.ADMIN, USER_ROLES.STAFF].sort());
   });
 });
