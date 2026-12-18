@@ -50,26 +50,37 @@ cannot sign in.
 
 ## Commands
 
-| Command                 | What it does                                      |
-| ----------------------- | ------------------------------------------------- |
-| `pnpm dev`              | Next.js dev server                                |
-| `pnpm build`            | Production build                                  |
-| `pnpm start`            | Start production build                            |
-| `pnpm lint`             | ESLint + `tsc --noEmit` (both must pass)          |
-| `pnpm type-check`       | `tsc --noEmit`                                    |
-| `pnpm format`           | ESLint --fix + Prettier --write                   |
-| `pnpm test`             | Vitest watcher (uses `.env.test` if present)      |
-| `pnpm test:run`         | Vitest, single run                                |
-| `pnpm test:e2e`         | Playwright E2E (server auto-boots via config)     |
-| `pnpm test:visual`      | Update Playwright visual snapshots                |
-| `pnpm test:visual:ci`   | Run visual tests without updating                 |
-| `pnpm db:push`          | Push Drizzle schema to DB                         |
-| `pnpm db:studio`        | Drizzle Kit Studio                                |
-| `pnpm db:generate`      | Generate Drizzle migrations                       |
-| `pnpm db:reset`         | Reset + minimal seed local dev DB                 |
+| Command                  | What it does                                           |
+| ------------------------ | ------------------------------------------------------ |
+| `pnpm dev`               | Next.js dev server                                     |
+| `pnpm build`             | Production build                                       |
+| `pnpm start`             | Start production build                                 |
+| `pnpm lint`              | ESLint + `tsc --noEmit` (both must pass)               |
+| `pnpm type-check`        | `tsc --noEmit`                                         |
+| `pnpm format`            | ESLint --fix + Prettier --write                        |
+| `pnpm test`              | Vitest watcher (uses `.env.test` if present)           |
+| `pnpm test:run`          | Vitest, single run                                     |
+| `pnpm test:e2e`          | Playwright E2E (server auto-boots via config)          |
+| `pnpm test:visual`       | Update Playwright visual snapshots                     |
+| `pnpm test:visual:ci`    | Run visual tests without updating                      |
+| `pnpm db:push`           | Push Drizzle schema to DB                              |
+| `pnpm db:studio`         | Drizzle Kit Studio                                     |
+| `pnpm db:generate`       | Generate Drizzle migrations                            |
+| `pnpm db:reset`          | Reset + minimal seed local dev DB                      |
 | `pnpm db:reset:showcase` | Reset + minimal + showcase seed (drivers/menu/history) |
-| `pnpm i18n:check`       | Verify en/es locale keys are in sync              |
-| `pnpm test:performance` | Lighthouse CI audit                               |
+| `pnpm i18n:check`        | Verify en/es locale keys are in sync                   |
+| `pnpm test:performance`  | Lighthouse CI audit                                    |
+
+---
+
+## Review & quality workflow
+
+Every diff passes `pnpm lint` → `pnpm test:run` → `pnpm build`; CI also
+verifies locale key sync with `pnpm i18n:check`. Before presenting a PR for
+approval or merging, self-check `docs/CODE-REVIEW.md` (and
+`docs/UI-REVIEW.md` for UI changes), run the `code-review` skill on the full
+diff (Standards + Spec), record the verdict table, and re-review any fixes. The exact gate lives in
+[`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -187,8 +198,8 @@ as the Playwright visual-regression fixture.
 
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
-`pnpm lint` → `pnpm test:run` → `pnpm build` → start server → Playwright
-chromium E2E. PR CI also runs `pnpm audit --audit-level moderate`. A separate
+`pnpm lint` → `pnpm i18n:check` → `pnpm audit --audit-level moderate` →
+`pnpm test:run` → `pnpm build` → start server → Playwright chromium E2E. A separate
 `e2e-journey` job runs the database-backed user journey and admin flows against
 the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` secrets are configured).
@@ -197,7 +208,7 @@ the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 
 | Workflow                | Purpose                                        |
 | ----------------------- | ---------------------------------------------- |
-| `ci.yml`                | Lint, unit tests, build, E2E                   |
+| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E        |
 | `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`          |
 | `vercel-production.yml` | Quality gates + deploy to production on `main` |
 | `monitoring.yml`        | Health check every 30 min + email alert        |

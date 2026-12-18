@@ -10,18 +10,23 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - New/changed surfaces render in the `app/components-test/page.tsx`
   fixture (primitives) or carry their own route coverage (flows).
-- Route baselines exist at 1440 / 768 / 390 in `e2e/visual/` (en locale),
-  including loading, empty, and error states — not just the happy path.
+- Route baselines exist at desktop 1280×720, tablet 768×1024, and mobile
+  375×667 in `e2e/visual/` (en locale), including loading, empty, and error
+  states — not just the happy path. Every new route ships its desktop +
+  mobile baselines (or a documented skip reason) and a coverage-map entry
+  below (#198).
 - Baselines update in the _same PR_ that changes the pixels (mirrors the
   distill-in-resolving-PR rule). Unrelated baseline churn is reverted, never
   committed.
 - The authenticated shell stays mounted across route navigation: never key a
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
-- Loading states are real: each route `loading.tsx` mirrors its page's
-  header/cards/columns using shared route-shaped skeletons in
-  `skeleton-components.tsx`, and `/components-test?fixture=skeletons` keeps
-  them baseline-covered.
+- Loading states are real: each route's loading boundary uses a skeleton in
+  `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
+  that mirrors the page's header/cards/columns. A nested route may inherit a
+  parent segment `loading.tsx` only when that skeleton still matches its
+  layout; otherwise add a sibling `loading.tsx` (known gap:
+  `customers/[id]` currently inherits the customers list skeleton).
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -40,8 +45,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - Baselines run en only; es gets an eyeball pass on preview (es strings run
   longer — watch truncation, wrapping, and overflow in buttons, chips, tables).
-- No string literals in JSX (keys in both `en.json` and `es.json`,
-  `pnpm i18n:check`).
+- No string literals in JSX or toast/error helpers (keys synced in both
+  `en.json` and `es.json`; `pnpm i18n:check` in CI verifies key-set parity).
+- Currency displays through `formatMoney` / locale formatting, never literal
+  `$` in JSX or template strings (#198).
 
 ### 5. Fork-safety — trunk stays neutral
 
@@ -51,16 +58,19 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 ## Procedure
 
-1. Build against the fixture first for primitives; route coverage for flows.
-2. Run the affected visual specs locally against a production `next start`
+1. Self-check the diff against this file during implementation; the PR review
+   gate (`AGENTS.md`) runs `code-review` and records the UI verdict table
+   before presentation/merge.
+2. Build against the fixture first for primitives; route coverage for flows.
+3. Run the affected visual specs locally against a production `next start`
    (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
    not serve stale rows) — not `next dev` (dev overlay changes pixels). Commit
    intended baseline updates, revert the rest.
-3. Eyeball the preview deployment at mobile + desktop (both locales) and
+4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body.
-4. CodeRabbit cannot do visual review — never treat its silence on pixels
+5. CodeRabbit cannot do visual review — never treat its silence on pixels
    as approval; the baselines + your eyes are the gate.
-5. Visual CI stays manual dispatch (flakes and data-dependence don't belong
+6. Visual CI stays manual dispatch (flakes and data-dependence don't belong
    in the merge gate); running it is required-by-process on UI PRs.
 
 ## Coverage map (living list — extend as routes land)
@@ -69,10 +79,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders card board (authenticated visual run with
   `E2E_DB_URL`; `dashboard.spec`)
-- Management pages: inventory, products, customers, staff, reports desktop +
-  mobile (`dashboard.spec`, authenticated subset with `E2E_DB_URL`); customer
-  detail (contact edit + recent-orders alignment) desktop baseline; admin
-  order history desktop + mobile baselines (`order-history-page.png`,
+- Management pages: inventory, products, customers, staff desktop + mobile;
+  reports desktop (`dashboard.spec`, authenticated subset with `E2E_DB_URL`);
+  customer detail (contact edit + recent-orders alignment) desktop baseline;
+  admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`)
 - Flows: new-order intake and order-details dialog (`dashboard.spec`);
   admin order-history filters/details covered by `admin-flows.spec.ts`;
@@ -80,9 +90,9 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
-  mobile (`components.spec`); every route `loading.tsx` mirrors its page
-  header/cards/columns and reuses these skeletons (including order history
-  and the delivery-only dashboard)
+  mobile (`components.spec`); route-shaped skeletons cover page layouts
+  (including order history and the delivery-only dashboard); new routes add
+  their own when the parent skeleton does not match
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp
