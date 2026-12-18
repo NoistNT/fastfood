@@ -29,7 +29,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 interface AdjustStockDialogProps {
   item: InventoryItem | null;
@@ -38,6 +38,7 @@ interface AdjustStockDialogProps {
 
 export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps) {
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.adjust');
+  const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
@@ -90,12 +91,12 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
         const error = await response.json();
         throw new Error(error.error?.message ?? t('failed'));
       }
-      toastNotifications.success.inventoryUpdated();
+      toast({ title: tToast('updated') });
       form.reset();
       onOpenChange(false);
       router.refresh();
-    } catch (error) {
-      toastNotifications.error.genericError(error instanceof Error ? error.message : t('failed'));
+    } catch (_error) {
+      toast({ title: t('failed'), variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }

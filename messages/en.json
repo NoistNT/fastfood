@@ -229,7 +229,8 @@
         "deliveryFeeHint": "Leave blank if not set yet — it must be added before the order is marked ready or completed.",
         "deliveryFeeInvalid": "Enter a valid non-negative delivery fee (up to 2 decimals)",
         "foodSubtotal": "Food",
-        "deliveryFeeShort": "Delivery"
+        "deliveryFeeShort": "Delivery",
+        "createFailed": "Could not create the order."
       },
       "details": {
         "title": "Order Details",
@@ -340,7 +341,13 @@
           "staff": "Staff",
           "delivery": "Delivery"
         },
-        "unauthorized": "Administrator access required."
+        "unauthorized": "Administrator access required.",
+        "toast": {
+          "deleted": "Customer deleted",
+          "created": "Customer added",
+          "updated": "Customer updated",
+          "merged": "Customers merged"
+        }
       },
       "products": {
         "title": "Products",
@@ -372,7 +379,8 @@
           "save": "Save product",
           "saving": "Saving...",
           "ingredientsSearch": "Search ingredients...",
-          "ingredientsNoMatches": "No ingredients match your search."
+          "ingredientsNoMatches": "No ingredients match your search.",
+          "saveFailed": "Could not save the product."
         },
         "archive": {
           "title": "Archive product?",
@@ -383,7 +391,11 @@
           "failed": "Failed to archive product"
         },
         "viewDescription": "View full description",
-        "ingredientsOverflow": "Show all ingredients ({count} more)"
+        "ingredientsOverflow": "Show all ingredients ({count} more)",
+        "toast": {
+          "created": "Product added",
+          "updated": "Product updated"
+        }
       },
       "inventory": {
         "title": "Inventory Management",
@@ -485,6 +497,9 @@
             "cancel": "Cancel",
             "failed": "Could not delete the ingredient."
           }
+        },
+        "toast": {
+          "updated": "Inventory updated"
         }
       },
       "orders": {

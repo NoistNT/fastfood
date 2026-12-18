@@ -29,7 +29,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 export type { DirectoryCustomer };
 
@@ -53,6 +53,7 @@ export function CustomerFormDialog({
   onOpenExisting,
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
+  const tToast = useTranslations('Features.dashboard.customers.toast');
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
@@ -118,18 +119,12 @@ export function CustomerFormDialog({
         throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      if (customer) {
-        toastNotifications.success.customerUpdated();
-      } else {
-        toastNotifications.success.customerCreated();
-      }
+      toast({ title: customer ? tToast('updated') : tToast('created') });
 
       onSuccess();
       onOpenChange(false);
-    } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('saveFailed')
-      );
+    } catch (_error) {
+      toast({ title: t('saveFailed'), variant: 'destructive' });
     } finally {
       setIsSaving(false);
     }

@@ -12,7 +12,7 @@ import { Loader2, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
 import { useAuth } from '@/modules/auth/context/auth-context';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 const loginSchema = z.object({
   email: z.email('Please enter a valid email address'),
@@ -55,10 +55,18 @@ export default function LoginPage() {
     try {
       const success = await login(data.email, data.password);
       if (!success) {
-        toastNotifications.error.loginFailed();
+        toast({
+          variant: 'destructive',
+          title: t('toast.error.title'),
+          description: t('toast.error.description'),
+        });
       }
     } catch (_error) {
-      toastNotifications.error.genericError();
+      toast({
+        variant: 'destructive',
+        title: t('toast.error.title'),
+        description: t('toast.error.description'),
+      });
     } finally {
       setIsSubmitting(false);
     }

@@ -30,7 +30,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/mod
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { formatDate } from '@/lib/dates';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { exportToCSV } from '@/lib/utils';
 import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
 import { IngredientFormDialog } from '@/modules/dashboard/components/ingredient-form-dialog';
@@ -107,13 +107,11 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         const error = await response.json();
         throw new Error(error.error?.message ?? t('inventoryTable.deleteIngredient.failed'));
       }
-      toastNotifications.success.inventoryUpdated();
+      toast({ title: t('toast.updated') });
       setDeletingItem(null);
       router.refresh();
-    } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('inventoryTable.deleteIngredient.failed')
-      );
+    } catch (_error) {
+      toast({ title: t('inventoryTable.deleteIngredient.failed'), variant: 'destructive' });
     } finally {
       setIsDeleting(false);
     }

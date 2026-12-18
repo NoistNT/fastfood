@@ -23,13 +23,6 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
 
-vi.mock('@/lib/toast-notifications', () => ({
-  toastNotifications: {
-    error: { genericError: vi.fn() },
-  },
-}));
-
-import { toastNotifications } from '@/lib/toast-notifications';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
 
 const customers = [
@@ -199,7 +192,6 @@ describe('OrderIntakeForm', () => {
       address: null,
       notes: null,
     });
-    expect(toastNotifications.error.genericError).not.toHaveBeenCalled();
   });
 
   it('requires a phone for phone/text orders and deliveries', async () => {
