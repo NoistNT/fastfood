@@ -20,10 +20,12 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 - The authenticated shell stays mounted across route navigation: never key a
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
-- Loading states are real: each route has a `loading.tsx` (sibling or
-  inherited from its parent segment, e.g. `customers/[id]`) whose skeleton
-  mirrors the page's header/cards/columns, lives in `skeleton-components.tsx`,
-  and is covered by `/components-test?fixture=skeletons`.
+- Loading states are real: each route's loading boundary has a skeleton in
+  `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
+  that mirrors the page's header/cards/columns. A nested route may inherit a
+  parent segment `loading.tsx` only when that skeleton still matches its
+  layout; otherwise add a sibling `loading.tsx` (avoid reusing a list skeleton
+  for a distinct detail page).
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -87,9 +89,9 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
-  mobile (`components.spec`); every route `loading.tsx` mirrors its page
-  header/cards/columns and reuses these skeletons (including order history
-  and the delivery-only dashboard)
+  mobile (`components.spec`); route-shaped skeletons cover page layouts
+  (including order history and the delivery-only dashboard); new routes add
+  their own when the parent skeleton does not match
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp

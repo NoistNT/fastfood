@@ -16,22 +16,24 @@ real shipped-or-caught bug; check the file, not the intent.
 - Reads scoped by role/destination — order/customer access must never trust
   client-supplied ids; project safe columns, never spread full rows to
   clients (#90)?
-- Role-scoped actions re-check active account/role liveness at write time,
-  not only JWT claims or assignment-time validation (#198)?
+- Delivery-role actions re-check active delivery-role liveness
+  (assignment write predicate; completion/delivery checks — #198); apply the
+  same liveness rule when touching operational/admin guards?
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server, including legacy cookies read back
   through `decrypt` (ops revamp)?
-- No PII in URLs, storage, logs, or error responses? (register-URL params →
-  sessionStorage → removed entirely — #60)
+- No PII in URLs, client/browser storage, logs, or error responses?
+  (register-URL params → sessionStorage → removed entirely — #60)
 
 ## Correctness
 
 - Empty vs. absent distinguished? (`''` must clear, missing must skip — #76)
 - Numeric validation matches the complete input? (`parseFloat` accepts
-  prefixes, `parseInt` truncates — #81; query-string page/filters reject
-  trailing garbage like `3abc` — #198)
-- Numeric validators share one helper bounded to the DB column precision
-  (e.g. `modules/orders/delivery-fee.ts` for `numeric(10,2)` — #198)
+  prefixes, `parseInt` truncates — #81; request/body page and filter params
+  reject trailing garbage like `3abc` — #198)
+- Numeric validators reused across API/form/action share one helper bounded
+  to the DB column precision (e.g. `modules/orders/delivery-fee.ts` for
+  `numeric(10,2)` — #198)
 - Malformed JSON bodies answer 400, never 500? (#81)
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
@@ -91,8 +93,8 @@ real shipped-or-caught bug; check the file, not the intent.
 - The PII ban targets exfiltration surfaces (URLs, logs, payloads,
   responses). New or changed free-text search surfaces with PII use POST
   bodies, never URL query strings or paginated links (order history via
-  `/api/orders/history` — #88/#198). Same-device staff intake drafts, if
-  added, never transmit except via the existing submit payload
+  `/api/orders/history` — #198). Same-device staff intake drafts, if added,
+  never transmit except via the existing submit payload (#88)
 
 ## Maintenance
 

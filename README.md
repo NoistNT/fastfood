@@ -76,10 +76,10 @@ cannot sign in.
 ## Review & quality workflow
 
 Every diff passes `pnpm lint` → `pnpm test:run` → `pnpm build`; CI also
-verifies locale key sync with `pnpm i18n:check`. Before opening or merging a
-PR, self-check `docs/CODE-REVIEW.md` (and `docs/UI-REVIEW.md` for UI changes),
-run the `code-review` skill on the full diff (Standards + Spec), record the
-verdict table, and re-review any fixes. The exact gate lives in
+verifies locale key sync with `pnpm i18n:check`. Before presenting a PR for
+approval or merging, self-check `docs/CODE-REVIEW.md` (and
+`docs/UI-REVIEW.md` for UI changes), run the `code-review` skill on the full
+diff (Standards + Spec), record the verdict table, and re-review any fixes. The exact gate lives in
 [`AGENTS.md`](AGENTS.md).
 
 ---
@@ -198,8 +198,8 @@ as the Playwright visual-regression fixture.
 
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
-`pnpm lint` → `pnpm i18n:check` → `pnpm test:run` → `pnpm build` → start server →
-Playwright chromium E2E. PR CI also runs `pnpm audit --audit-level moderate`. A separate
+`pnpm lint` → `pnpm i18n:check` → `pnpm audit --audit-level moderate` →
+`pnpm test:run` → `pnpm build` → start server → Playwright chromium E2E. A separate
 `e2e-journey` job runs the database-backed user journey and admin flows against
 the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` secrets are configured).
