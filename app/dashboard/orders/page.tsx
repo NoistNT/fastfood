@@ -4,6 +4,7 @@ import { listDeliveryDrivers } from '@/modules/orders/queries';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import { businessDayFromKey } from '@/lib/dates';
+import { resolveOrdersDay } from '@/modules/orders/day';
 
 interface Props {
   searchParams: Promise<{ date?: string }>;
@@ -11,11 +12,12 @@ interface Props {
 
 export default async function Page({ searchParams }: Props) {
   const { date } = await searchParams;
-  // Optional day filter (?date=YYYY-MM-DD); without it the board shows the
-  // latest orders across days.
-  const dayWindow = date ? businessDayFromKey(date) : null;
+  const { selectedDay, todayKey } = resolveOrdersDay(date);
+  const dayWindow = businessDayFromKey(selectedDay);
+  if (!dayWindow) throw new Error('Invalid business day');
+
   const [orders, drivers, session] = await Promise.all([
-    findAll(dayWindow?.start, 100),
+    findAll(dayWindow.start, 100),
     listDeliveryDrivers(),
     getSession(),
   ]);
@@ -25,6 +27,8 @@ export default async function Page({ searchParams }: Props) {
       orders={orders}
       drivers={drivers}
       isAdmin={hasAdminRole(session?.roles)}
+      selectedDay={selectedDay}
+      todayKey={todayKey}
     />
   );
 }

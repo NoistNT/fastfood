@@ -518,7 +518,15 @@
         "unnamedCustomer": "Cliente sin nombre",
         "updateFailed": "No se pudo actualizar el pedido",
         "orderActions": "Acciones del pedido",
-        "historyLink": "Historial de pedidos"
+        "historyLink": "Historial de pedidos",
+        "previousDay": "Día anterior",
+        "nextDay": "Día siguiente",
+        "selectDay": "Elegir día",
+        "today": "Hoy",
+        "noOrdersDay": "No hay pedidos para este día.",
+        "viewToggle": "Diseño de pedidos",
+        "viewGrid": "Vista de cuadrícula",
+        "viewList": "Vista de lista"
       },
       "loading": {
         "dashboard": "Cargando panel",

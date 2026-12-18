@@ -191,6 +191,13 @@ export function toDateKey(value: Date | string | number): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Shifts a valid `YYYY-MM-DD` calendar-day key by whole days in UTC arithmetic. */
+export function shiftDateKey(key: string, days: number): string | null {
+  if (!businessDayFromKey(key)) return null;
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**

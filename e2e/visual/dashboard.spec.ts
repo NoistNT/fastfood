@@ -15,6 +15,12 @@ test.describe('Dashboard Visual Regression', () => {
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-overview.png');
 
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await page.waitForTimeout(300);
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-overview-collapsed.png');
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await page.waitForTimeout(300);
+
     await page.goto('/dashboard/orders');
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders.png');
@@ -66,6 +72,9 @@ test.describe('Dashboard Visual Regression', () => {
     await page.goto('/dashboard/orders');
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-list.png');
+    await page.getByRole('button', { name: 'Grid view' }).click();
     await page.getByRole('button', { name: 'Order actions' }).first().click();
     await page.getByRole('menuitem', { name: 'View Details' }).click();
     const dialog = page.getByRole('dialog');

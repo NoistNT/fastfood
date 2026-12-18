@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     >
       <body
         className={cn(
-          'min-h-screen flex flex-col font-sans antialiased',
+          'flex h-dvh flex-col overflow-hidden font-sans antialiased',
           fontSans.variable,
           fontMono.variable
         )}
@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <DemoBanner />
                 <main
                   id="main-content"
-                  className="grow"
+                  className="min-h-0 flex-1 overflow-y-auto"
                   role="main"
                   aria-label={t('main.landmark')}
                 >

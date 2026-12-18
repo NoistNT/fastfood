@@ -167,7 +167,9 @@ as the Playwright visual-regression fixture.
 - Staff register orders from phone/text/walk-in with server-computed totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
-  `unpaid`/`paid` toggle. No online payment processing is integrated.
+  `unpaid`/`paid` toggle. The orders board opens on today's business day with
+  prev/next/Today and a calendar picker for any day, and a persisted grid/list
+  view switch. No online payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders

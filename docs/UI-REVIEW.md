@@ -77,8 +77,8 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 - Primitives fixture: buttons, badges, cards, forms, misc (`components.spec`)
 - Auth pages: login + responsive components fixture (`components.spec`)
-- Dashboard shell + orders card board (authenticated visual run with
-  `E2E_DB_URL`; `dashboard.spec`)
+- Dashboard shell + orders card board, grid/list views and collapsed sidebar
+  (authenticated visual run with `E2E_DB_URL`; `dashboard.spec`)
 - Management pages: inventory, products, customers, staff desktop + mobile;
   reports desktop (`dashboard.spec`, authenticated subset with `E2E_DB_URL`);
   customer detail (contact edit + recent-orders alignment) desktop baseline;

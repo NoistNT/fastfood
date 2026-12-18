@@ -518,7 +518,15 @@
         "unnamedCustomer": "Unnamed customer",
         "updateFailed": "Could not update order",
         "orderActions": "Order actions",
-        "historyLink": "Order history"
+        "historyLink": "Order history",
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "selectDay": "Choose day",
+        "today": "Today",
+        "noOrdersDay": "No orders for this day.",
+        "viewToggle": "Order layout",
+        "viewGrid": "Grid view",
+        "viewList": "List view"
       },
       "loading": {
         "dashboard": "Loading dashboard",
