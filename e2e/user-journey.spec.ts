@@ -40,6 +40,32 @@ test.describe('Staff operations journey', () => {
       await expect(card.getByText('Unpaid · Cash')).toBeVisible();
     });
 
+    await test.step('Browse days and switch grid/list views', async () => {
+      await page.getByRole('button', { name: 'Previous day' }).click();
+      await page.waitForURL(/\/dashboard\/orders\?date=\d{4}-\d{2}-\d{2}/, {
+        timeout: 10000,
+      });
+      await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
+      await page.getByRole('button', { name: 'Today' }).click();
+      await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+      await expect(
+        page.locator('article[data-layout="grid"]').filter({ hasText: customerName })
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: 'List view' }).click();
+      await expect(
+        page.locator('article[data-layout="list"]').filter({ hasText: customerName })
+      ).toBeVisible();
+      await page.reload();
+      await expect(
+        page.locator('article[data-layout="list"]').filter({ hasText: customerName })
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Grid view' }).click();
+      await expect(
+        page.locator('article[data-layout="grid"]').filter({ hasText: customerName })
+      ).toBeVisible();
+    });
+
     await test.step('Open details and advance status', async () => {
       const card = page.locator('article').filter({ hasText: customerName });
       await card.getByRole('button', { name: 'Order actions' }).click();
@@ -53,12 +79,28 @@ test.describe('Staff operations journey', () => {
 
     await test.step('Collapse and persist the desktop sidebar', async () => {
       const sidebar = page.locator('#dashboard-sidebar');
+      const avatar = sidebar.locator('[data-slot="user-avatar"]');
+      const before = await avatar.boundingBox();
       await page.getByRole('button', { name: 'Collapse sidebar' }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+      await page.waitForTimeout(300);
+      const after = await avatar.boundingBox();
+      expect(before).not.toBeNull();
+      expect(after).not.toBeNull();
+      expect(Math.abs(after!.x - before!.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after!.width - before!.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after!.height - before!.height)).toBeLessThanOrEqual(1);
+
       await page.reload();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
       await page.getByRole('button', { name: 'Expand sidebar' }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+      await page.waitForTimeout(300);
+      const expanded = await avatar.boundingBox();
+      expect(expanded).not.toBeNull();
+      expect(Math.abs(expanded!.x - before!.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(expanded!.y - before!.y)).toBeLessThanOrEqual(1);
     });
 
     await test.step('Log out from the sidebar account menu', async () => {
@@ -113,6 +155,36 @@ test.describe('Staff operations journey', () => {
       return false;
     });
     expect(shellHasMotion).toBe(false);
+
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    const scrollMetrics = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('[data-dashboard-scroll]');
+      const sidebar = document.querySelector('#dashboard-sidebar');
+      const account = document.querySelector('#dashboard-sidebar [data-slot="user-menu-trigger"]');
+      if (!scroller || !sidebar || !account) return null;
+      const spacer = document.createElement('div');
+      spacer.style.height = '2000px';
+      scroller.firstElementChild?.appendChild(spacer);
+      scroller.scrollTop = 600;
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const accountRect = account.getBoundingClientRect();
+      const metrics = {
+        windowScrollY: window.scrollY,
+        scrollerTop: scroller.scrollTop,
+        sidebarBottom: sidebarRect.bottom,
+        accountBottom: accountRect.bottom,
+        innerHeight: window.innerHeight,
+      };
+      spacer.remove();
+      scroller.scrollTop = 0;
+      return metrics;
+    });
+    expect(scrollMetrics).not.toBeNull();
+    expect(scrollMetrics!.windowScrollY).toBe(0);
+    expect(scrollMetrics!.scrollerTop).toBeGreaterThan(0);
+    expect(scrollMetrics!.sidebarBottom).toBeLessThanOrEqual(scrollMetrics!.innerHeight + 1);
+    expect(scrollMetrics!.accountBottom).toBeLessThanOrEqual(scrollMetrics!.innerHeight + 1);
   });
 
   test('unauthenticated user cannot access protected or retired routes', async ({ page }) => {
@@ -120,6 +192,46 @@ test.describe('Staff operations journey', () => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login/);
     }
+  });
+
+  test('orders controls work from the keyboard', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('john.doe@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+
+    const previousDay = page.getByRole('button', { name: 'Previous day' });
+    await previousDay.focus();
+    await expect(previousDay).toBeFocused();
+    await previousDay.press('Enter');
+    await page.waitForURL(/\/dashboard\/orders\?date=\d{4}-\d{2}-\d{2}/, {
+      timeout: 10000,
+    });
+
+    const today = page.getByRole('button', { name: 'Today' });
+    await today.focus();
+    await today.press('Enter');
+    await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+
+    const chooseDay = page.getByRole('button', { name: /Choose day/ });
+    await chooseDay.focus();
+    await chooseDay.press('Enter');
+    await expect(page.locator('[data-slot="calendar"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-slot="calendar"]')).toHaveCount(0);
+
+    const listView = page.getByRole('button', { name: 'List view' });
+    await listView.focus();
+    await listView.press('Enter');
+    await expect(page.locator('article[data-layout="list"]').first()).toBeVisible();
+
+    const gridView = page.getByRole('button', { name: 'Grid view' });
+    await gridView.focus();
+    await gridView.press('Space');
+    await expect(page.locator('article[data-layout="grid"]').first()).toBeVisible();
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {

@@ -29,7 +29,10 @@ vi.mock('@/modules/orders/actions/actions', () => ({
 
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 
-function makeView(status: OrderStatus): DashboardOrderView {
+function makeView(
+  status: OrderStatus,
+  overrides: Record<string, unknown> = {}
+): DashboardOrderView {
   const createdAt = new Date('2026-12-16T10:00:00Z');
   return {
     order: {
@@ -52,6 +55,7 @@ function makeView(status: OrderStatus): DashboardOrderView {
       statusHistory: [
         { id: 'h1', orderId: 'order-123456', status, createdAt, updatedAt: createdAt },
       ],
+      ...overrides,
     },
     items: [{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '17.98' }],
   } as unknown as DashboardOrderView;
@@ -180,5 +184,65 @@ describe('OrderCard', () => {
     expect(
       screen.queryByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps grid footer structure consistent and moves delivery breakdown into the body', () => {
+    render(
+      <>
+        <OrderCard
+          view={makeView('pending')}
+          onUpdated={vi.fn()}
+        />
+        <OrderCard
+          view={makeView('pending', {
+            orderType: 'delivery',
+            subtotal: '20.00',
+            deliveryFee: '3.50',
+            total: '23.50',
+            deliveryAddress: 'Calle 1',
+            deliveredBy: { id: 'd1', name: 'Dana Driver' },
+          })}
+          onUpdated={vi.fn()}
+        />
+      </>
+    );
+
+    const articles = document.querySelectorAll('article[data-layout="grid"]');
+    expect(articles).toHaveLength(2);
+    expect(articles[0]).toHaveClass('h-full');
+
+    const footers = document.querySelectorAll('[data-slot="order-footer"]');
+    expect(footers).toHaveLength(2);
+    const breakdown = screen.getByText(/Features\.dashboard\.table\.row\.foodTotal/);
+    expect(footers[1].contains(breakdown)).toBe(false);
+    expect(footers[0].textContent).toContain('Features.dashboard.table.row.total');
+    expect(footers[1].textContent).toContain('Features.dashboard.table.row.total');
+    expect(footers[1].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
+  });
+
+  it('renders a compact list row with the same next action and details menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        layout="list"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(document.querySelector('article[data-layout="list"]')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).toBeInTheDocument();
   });
 });

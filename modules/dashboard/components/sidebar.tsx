@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -23,40 +23,14 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/modules/core/ui
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/modules/core/ui/tooltip';
 import { UserMenu } from '@/modules/core/components/user-menu';
 import { useAuth } from '@/modules/auth/context/auth-context';
+import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { cn } from '@/lib/utils';
 
 const SIDEBAR_COLLAPSED_KEY = 'fastfood.sidebar.collapsed';
-const sidebarListeners = new Set<() => void>();
 
-function subscribeToSidebarPreference(callback: () => void) {
-  sidebarListeners.add(callback);
-  window.addEventListener('storage', callback);
-  return () => {
-    sidebarListeners.delete(callback);
-    window.removeEventListener('storage', callback);
-  };
-}
-
-function getSidebarCollapsedSnapshot() {
-  try {
-    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-function getSidebarCollapsedServerSnapshot() {
-  return false;
-}
-
-function setSidebarCollapsedPreference(collapsed: boolean) {
-  try {
-    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
-  } catch {
-    // Keep the in-memory preference when storage is unavailable.
-  }
-  sidebarListeners.forEach((listener) => listener());
+function isCollapsedValue(value: string): value is 'true' | 'false' {
+  return value === 'true' || value === 'false';
 }
 
 const navigation = [
@@ -93,7 +67,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
         href="/dashboard"
         onClick={onNavigate}
         aria-label={tNav('home')}
-        className="flex items-center gap-3 px-1.5 pb-6 pt-1"
+        className="flex shrink-0 items-center gap-3 px-1.5 pb-6 pt-1"
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <UtensilsCrossed
@@ -110,7 +84,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
       </Link>
 
       <nav
-        className="flex flex-1 flex-col gap-1"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         aria-label={tNav('navigation')}
       >
         {visibleNavigation.map((item) => {
@@ -150,7 +124,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
       </nav>
 
       {onToggleCollapse && (
-        <div className={cn('mt-3 flex border-t pt-3', collapsed ? 'pl-2' : 'pl-1')}>
+        <div className={cn('mt-3 flex shrink-0 border-t pt-3', collapsed ? 'pl-2' : 'pl-1')}>
           {collapsed ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -191,9 +165,9 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
         </div>
       )}
 
-      <div className="mt-4 border-t pt-4">
+      <div className="mt-4 shrink-0 border-t pt-4">
         {user && (
-          <div className={cn(collapsed && 'flex justify-center py-2.5')}>
+          <div className={cn('h-12', collapsed && 'flex items-center justify-center')}>
             <UserMenu
               variant={collapsed ? 'icon' : 'sidebar'}
               user={{
@@ -211,15 +185,16 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
 
 export default function DashboardSidebar() {
   const [open, setOpen] = useState(false);
-  const collapsed = useSyncExternalStore(
-    subscribeToSidebarPreference,
-    getSidebarCollapsedSnapshot,
-    getSidebarCollapsedServerSnapshot
+  const [collapsedValue, setCollapsedValue] = usePersistedValue(
+    SIDEBAR_COLLAPSED_KEY,
+    'false',
+    isCollapsedValue
   );
+  const collapsed = collapsedValue === 'true';
   const tNav = useTranslations('Components.sidebar');
 
   const toggleCollapsed = () => {
-    setSidebarCollapsedPreference(!collapsed);
+    setCollapsedValue(collapsed ? 'false' : 'true');
   };
 
   return (

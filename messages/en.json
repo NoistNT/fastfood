@@ -513,12 +513,19 @@
         "allSources": "All channels",
         "clearFilters": "Clear filters",
         "noMatches": "No orders match these filters.",
-        "empty": "No orders yet. Take the first order by phone, text, or walk-in.",
         "details": "Details",
         "unnamedCustomer": "Unnamed customer",
         "updateFailed": "Could not update order",
         "orderActions": "Order actions",
-        "historyLink": "Order history"
+        "historyLink": "Order history",
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "selectDay": "Choose day",
+        "today": "Today",
+        "noOrdersDay": "No orders for this day.",
+        "viewToggle": "Order layout",
+        "viewGrid": "Grid view",
+        "viewList": "List view"
       },
       "loading": {
         "dashboard": "Loading dashboard",

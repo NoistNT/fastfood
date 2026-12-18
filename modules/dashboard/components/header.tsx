@@ -35,7 +35,7 @@ export default function DashboardHeader() {
   const backTarget = BACK_TARGETS.find(({ pattern }) => pattern.test(pathname)) ?? null;
 
   return (
-    <header className="border-b bg-card pl-16 pr-4 md:pl-6 md:pr-6">
+    <header className="shrink-0 border-b bg-card pl-16 pr-4 md:pl-6 md:pr-6">
       <div className="flex h-14 items-center justify-between gap-4">
         <nav
           className="flex min-w-0 items-center gap-2 text-sm"

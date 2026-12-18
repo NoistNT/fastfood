@@ -136,6 +136,7 @@ test.describe('Admin operations flows', () => {
     await test.step('Admin reviews complete order history and actor timelines', async () => {
       await page.goto('/dashboard/orders');
       await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+      await page.getByRole('button', { name: 'Choose day' }).click();
       await page.getByRole('link', { name: 'Order history' }).click();
       await page.waitForURL('**/dashboard/orders/history', { timeout: 10000 });
       await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible();
