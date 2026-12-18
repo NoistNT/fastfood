@@ -513,7 +513,6 @@
         "allSources": "Todos los canales",
         "clearFilters": "Limpiar filtros",
         "noMatches": "Ningún pedido coincide con estos filtros.",
-        "empty": "Aún no hay pedidos. Tomá el primero por teléfono, mensaje o mostrador.",
         "details": "Detalles",
         "unnamedCustomer": "Cliente sin nombre",
         "updateFailed": "No se pudo actualizar el pedido",

@@ -241,5 +241,8 @@ describe('OrderCard', () => {
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    ).toBeInTheDocument();
   });
 });

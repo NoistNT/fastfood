@@ -2,7 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-const listeners = new Set<() => void>();
+const listenersByKey = new Map<string, Set<() => void>>();
+const memoryValues = new Map<string, string>();
 
 /**
  * Reads a validated localStorage string preference with SSR-safe fallback and
@@ -15,13 +16,22 @@ export function usePersistedValue<T extends string>(
 ): [T, (value: T) => void] {
   const subscribe = useCallback(
     (callback: () => void) => {
-      listeners.add(callback);
+      let keyListeners = listenersByKey.get(key);
+      if (!keyListeners) {
+        keyListeners = new Set();
+        listenersByKey.set(key, keyListeners);
+      }
+      keyListeners.add(callback);
       const onStorage = (event: StorageEvent) => {
-        if (event.key === key) callback();
+        if (event.key === key) {
+          memoryValues.delete(key);
+          callback();
+        }
       };
       window.addEventListener('storage', onStorage);
       return () => {
-        listeners.delete(callback);
+        keyListeners?.delete(callback);
+        if (keyListeners?.size === 0) listenersByKey.delete(key);
         window.removeEventListener('storage', onStorage);
       };
     },
@@ -29,12 +39,16 @@ export function usePersistedValue<T extends string>(
   );
 
   const getSnapshot = useCallback(() => {
+    // A value held in memory wins after a failed write or blocked storage read.
+    const memory = memoryValues.get(key);
+    if (memory !== undefined && isValid(memory)) return memory;
     try {
       const stored = window.localStorage.getItem(key);
-      return stored !== null && isValid(stored) ? stored : fallback;
+      if (stored !== null && isValid(stored)) return stored;
     } catch {
-      return fallback;
+      // Storage is unavailable; use the fallback below.
     }
+    return fallback;
   }, [key, fallback, isValid]);
 
   const getServerSnapshot = useCallback(() => fallback, [fallback]);
@@ -45,10 +59,11 @@ export function usePersistedValue<T extends string>(
     (next: T) => {
       try {
         window.localStorage.setItem(key, next);
+        memoryValues.delete(key);
       } catch {
-        // Keep the preference working for this tab even when storage is blocked.
+        memoryValues.set(key, next);
       }
-      listeners.forEach((listener) => listener());
+      listenersByKey.get(key)?.forEach((listener) => listener());
     },
     [key]
   );

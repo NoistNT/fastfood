@@ -513,7 +513,6 @@
         "allSources": "All channels",
         "clearFilters": "Clear filters",
         "noMatches": "No orders match these filters.",
-        "empty": "No orders yet. Take the first order by phone, text, or walk-in.",
         "details": "Details",
         "unnamedCustomer": "Unnamed customer",
         "updateFailed": "Could not update order",

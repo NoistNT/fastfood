@@ -56,6 +56,10 @@ test.describe('Staff operations journey', () => {
       await expect(
         page.locator('article[data-layout="list"]').filter({ hasText: customerName })
       ).toBeVisible();
+      await page.reload();
+      await expect(
+        page.locator('article[data-layout="list"]').filter({ hasText: customerName })
+      ).toBeVisible();
       await page.getByRole('button', { name: 'Grid view' }).click();
       await expect(
         page.locator('article[data-layout="grid"]').filter({ hasText: customerName })
@@ -188,6 +192,46 @@ test.describe('Staff operations journey', () => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login/);
     }
+  });
+
+  test('orders controls work from the keyboard', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('john.doe@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+
+    const previousDay = page.getByRole('button', { name: 'Previous day' });
+    await previousDay.focus();
+    await expect(previousDay).toBeFocused();
+    await previousDay.press('Enter');
+    await page.waitForURL(/\/dashboard\/orders\?date=\d{4}-\d{2}-\d{2}/, {
+      timeout: 10000,
+    });
+
+    const today = page.getByRole('button', { name: 'Today' });
+    await today.focus();
+    await today.press('Enter');
+    await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+
+    const chooseDay = page.getByRole('button', { name: /Choose day/ });
+    await chooseDay.focus();
+    await chooseDay.press('Enter');
+    await expect(page.locator('[data-slot="calendar"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-slot="calendar"]')).toHaveCount(0);
+
+    const listView = page.getByRole('button', { name: 'List view' });
+    await listView.focus();
+    await listView.press('Enter');
+    await expect(page.locator('article[data-layout="list"]').first()).toBeVisible();
+
+    const gridView = page.getByRole('button', { name: 'Grid view' });
+    await gridView.focus();
+    await gridView.press('Space');
+    await expect(page.locator('article[data-layout="grid"]').first()).toBeVisible();
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {

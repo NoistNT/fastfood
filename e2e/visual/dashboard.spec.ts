@@ -8,7 +8,9 @@ test.describe('Dashboard Visual Regression', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
-    await expect(page.getByText("Today's orders")).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole('heading', { name: "Today's orders" }).filter({ visible: true }).first()
+    ).toBeVisible({ timeout: 10000 });
   });
 
   test('dashboard pages match baselines', async ({ page }) => {
@@ -80,6 +82,12 @@ test.describe('Dashboard Visual Regression', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveScreenshot('order-details-dialog.png');
+
+    await page.goto('/dashboard/orders?date=2020-01-01');
+    await expect(page.getByText('No orders for this day.').first()).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-empty.png');
   });
 
   test('dashboard responsive design', async ({ page }) => {
@@ -87,9 +95,25 @@ test.describe('Dashboard Visual Regression', () => {
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-tablet.png');
 
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-tablet.png');
+
+    await page.goto('/dashboard');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-mobile.png');
+
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile-list.png');
+    await page.getByRole('button', { name: 'Grid view' }).click();
 
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],

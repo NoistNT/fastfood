@@ -75,7 +75,7 @@ describe('OrdersDayNav', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'selectDay' }));
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
     expect(screen.queryByRole('link', { name: 'historyLink' })).not.toBeInTheDocument();
 
     rerender(
@@ -89,5 +89,34 @@ describe('OrdersDayNav', () => {
       'href',
       '/dashboard/orders/history'
     );
+  });
+
+  it('selects a calendar day and disables future dates', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrdersDayNav
+        selectedDay="2026-12-18"
+        todayKey="2026-12-20"
+        isAdmin={false}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    const previousDate = new Date(2026, 11, 17, 12).toLocaleDateString();
+    const previousDay = document.querySelector<HTMLButtonElement>(
+      `[data-slot="calendar"] button[data-day="${previousDate}"]`
+    );
+    expect(previousDay).not.toBeNull();
+    await user.click(previousDay!);
+    expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-17', {
+      scroll: false,
+    });
+
+    await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    const futureDate = new Date(2026, 11, 21, 12).toLocaleDateString();
+    const futureDay = document.querySelector<HTMLButtonElement>(
+      `[data-slot="calendar"] button[data-day="${futureDate}"]`
+    );
+    expect(futureDay).toBeDisabled();
   });
 });

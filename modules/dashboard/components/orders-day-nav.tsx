@@ -31,6 +31,13 @@ export function OrdersDayNav({ selectedDay, todayKey, isAdmin }: OrdersDayNavPro
   const [open, setOpen] = useState(false);
 
   const selectedDate = keyToLocalDate(selectedDay);
+  const selectedLabel = formatDayKey(selectedDay, {
+    locale,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: undefined,
+  });
   const previousDay = shiftDateKey(selectedDay, -1);
   const nextDay = shiftDateKey(selectedDay, 1);
   const canGoNext = nextDay !== null && nextDay <= todayKey;
@@ -65,17 +72,10 @@ export function OrdersDayNav({ selectedDay, todayKey, isAdmin }: OrdersDayNavPro
               type="button"
               variant="ghost"
               size="sm"
-              aria-label={t('selectDay')}
+              aria-label={`${t('selectDay')}: ${selectedLabel}`}
             >
               <CalendarDays aria-hidden="true" />
-              <span>
-                {formatDayKey(selectedDay, {
-                  locale,
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
+              <span aria-live="polite">{selectedLabel}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent
@@ -90,8 +90,8 @@ export function OrdersDayNav({ selectedDay, todayKey, isAdmin }: OrdersDayNavPro
                 if (date) goToDay(toDateKey(date));
               }}
               disabled={(date) => toDateKey(date) > todayKey}
+              today={keyToLocalDate(todayKey)}
               locale={locale === 'es' ? es : enUS}
-              weekStartsOn={1}
             />
             {isAdmin && (
               <div className="border-t p-2">
