@@ -1,0 +1,260 @@
+import type { UserWithRoles } from '@/types/auth';
+
+import type { Mock } from 'vitest';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/db/drizzle', () => ({
+  db: {
+    query: { orders: { findFirst: vi.fn() } },
+    batch: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
+    select: vi.fn(),
+  },
+}));
+
+vi.mock('@/lib/auth/session', () => ({
+  getSession: vi.fn(),
+}));
+
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(() => Promise.resolve((key: string) => key)),
+}));
+
+vi.mock('next/cache', () => ({
+  updateTag: vi.fn(),
+  unstable_cache: (fn: unknown) => fn,
+}));
+
+import { updateTag } from 'next/cache';
+
+import { db } from '@/db/drizzle';
+import { getSession } from '@/lib/auth/session';
+import {
+  assignDeliveryDriver,
+  markOrderDelivered,
+  updateDeliveryFee,
+  updatePaymentStatus,
+  updateStatus,
+} from '@/modules/orders/actions/actions';
+
+const dbMock = vi.mocked(db);
+const findFirstMock = db.query.orders.findFirst as unknown as Mock;
+const getSessionMock = vi.mocked(getSession);
+const updateTagMock = vi.mocked(updateTag);
+
+function sessionWith(...roleNames: string[]): UserWithRoles {
+  return {
+    id: 'u1',
+    name: 'Sam',
+    email: null,
+    lastLoginAt: null,
+    deletedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    roles: roleNames.map((name, index) => ({ id: index + 1, name, description: null })),
+  };
+}
+
+const baseOrder = {
+  id: 'o1',
+  customerId: 'c1',
+  takenById: 'u1',
+  deliveredById: null as string | null,
+  subtotal: '20.00',
+  deliveryFee: null as string | null,
+  total: '20.00',
+  status: 'preparing',
+  orderType: 'delivery',
+  source: 'phone',
+  paymentMethod: 'cash',
+  paymentStatus: 'unpaid',
+  contactName: 'Ana',
+  contactPhone: '5491111111111',
+  deliveryAddress: 'Calle 1',
+  notes: '',
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+const insertValuesMock = vi.fn();
+const returningMock = vi.fn();
+const updateWhereMock = vi.fn();
+const updateSetMock = vi.fn();
+const batchMock = vi.fn();
+
+function mockDriverLookup(rows: unknown[]) {
+  const limit = vi.fn().mockResolvedValue(rows);
+  const where = vi.fn().mockReturnValue({ limit });
+  const innerJoin2 = vi.fn().mockReturnValue({ where });
+  const innerJoin1 = vi.fn().mockReturnValue({ innerJoin: innerJoin2 });
+  const from = vi.fn().mockReturnValue({ innerJoin: innerJoin1 });
+  dbMock.select.mockReturnValue({ from } as never);
+}
+
+describe('delivery order actions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    insertValuesMock.mockReturnValue({});
+    returningMock.mockResolvedValue([{ id: 'o1' }]);
+    updateWhereMock.mockReturnValue({ returning: returningMock });
+    updateSetMock.mockReturnValue({ where: updateWhereMock });
+    dbMock.insert.mockReturnValue({ values: insertValuesMock } as never);
+    dbMock.update.mockReturnValue({ set: updateSetMock } as never);
+    batchMock.mockResolvedValue([{ id: 'o1' }, {}]);
+    dbMock.batch.mockImplementation(batchMock);
+  });
+
+  it('blocks marking a delivery order ready while delivery fee is not set', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+
+    await expect(updateStatus('o1', 'ready')).rejects.toThrow('deliveryFeeRequired');
+    expect(batchMock).not.toHaveBeenCalled();
+  });
+
+  it('allows marking delivery ready when an explicit zero fee is set', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      deliveryFee: '0.00',
+    });
+
+    await expect(updateStatus('o1', 'ready')).resolves.toEqual({ success: true });
+    expect(batchMock).toHaveBeenCalledTimes(1);
+    expect(updateTagMock).toHaveBeenCalledWith('orders');
+  });
+
+  it('requires a delivery driver before completing a delivery order', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      deliveryFee: '3.00',
+      total: '23.00',
+    });
+
+    await expect(updateStatus('o1', 'completed')).rejects.toThrow('deliveryDriverRequired');
+    expect(batchMock).not.toHaveBeenCalled();
+  });
+
+  it('records the operational actor when completing an assigned delivery', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      deliveryFee: '3.00',
+      total: '23.00',
+      deliveredById: 'd1',
+    });
+
+    await expect(updateStatus('o1', 'completed')).resolves.toEqual({ success: true });
+    expect(insertValuesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'completed', changedById: 'u1' })
+    );
+  });
+
+  it('rejects assigning a driver that is not an active delivery account', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+    mockDriverLookup([]);
+
+    await expect(assignDeliveryDriver('o1', 'missing')).rejects.toThrow('deliveryDriverInvalid');
+    expect(dbMock.update).not.toHaveBeenCalled();
+  });
+
+  it('assigns and clears a valid delivery driver while the order is open', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+    mockDriverLookup([{ id: 'd1' }]);
+
+    await expect(assignDeliveryDriver('o1', 'd1')).resolves.toEqual({ success: true });
+    expect(updateSetMock).toHaveBeenCalledWith(expect.objectContaining({ deliveredById: 'd1' }));
+
+    await expect(assignDeliveryDriver('o1', null)).resolves.toEqual({ success: true });
+    expect(updateSetMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ deliveredById: null })
+    );
+    expect(updateTagMock).toHaveBeenCalledWith('orders');
+  });
+
+  it('rejects assignment changes on terminal orders', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'completed',
+      deliveryFee: '3.00',
+      deliveredById: 'd1',
+    });
+
+    await expect(assignDeliveryDriver('o1', null)).rejects.toThrow('assignmentLocked');
+  });
+
+  it('lets a delivery driver mark only their own ready order delivered', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('delivery'));
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      deliveryFee: '3.00',
+      total: '23.00',
+      deliveredById: 'other-driver',
+    });
+
+    await expect(markOrderDelivered('o1')).rejects.toThrow('notAssignedToDriver');
+    expect(batchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects delivery completion from non-delivery or staff accounts', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      deliveryFee: '3.00',
+      deliveredById: 'u1',
+    });
+
+    await expect(markOrderDelivered('o1')).rejects.toThrow('unauthorized');
+  });
+
+  it('marks the driver’s assigned ready order completed with their actor id', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('delivery'));
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      deliveryFee: '3.00',
+      total: '23.00',
+      deliveredById: 'u1',
+    });
+
+    await expect(markOrderDelivered('o1')).resolves.toEqual({ success: true });
+    expect(insertValuesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'completed', changedById: 'u1' })
+    );
+    expect(updateTagMock).toHaveBeenCalledWith('orders');
+  });
+
+  it('updates delivery fee and returns recalculated total for open delivery orders', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+
+    await expect(updateDeliveryFee('o1', '3.50')).resolves.toEqual({
+      success: true,
+      deliveryFee: '3.50',
+      total: '23.50',
+    });
+    expect(updateSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ deliveryFee: '3.50', total: '23.50' })
+    );
+  });
+
+  it('locks delivery fee edits after completion', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'completed',
+      deliveryFee: '3.00',
+    });
+
+    await expect(updateDeliveryFee('o1', '5.00')).rejects.toThrow('deliveryFeeLocked');
+  });
+
+  it('records the payment history actor', async () => {
+    await expect(updatePaymentStatus('o1', 'paid')).resolves.toEqual({ success: true });
+    expect(insertValuesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentStatus: 'paid', changedById: 'u1' })
+    );
+  });
+});

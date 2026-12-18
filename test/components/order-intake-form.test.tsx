@@ -247,6 +247,42 @@ describe('OrderIntakeForm', () => {
     expect(calls.some(([url]) => String(url).startsWith('/api/customers/c1'))).toBe(false);
   });
 
+  it('submits a delivery fee for delivery orders', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    await user.type(await screen.findByLabelText('deliveryFee'), '3.50');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(call[1].body));
+    expect(body.deliveryFee).toBe('3.50');
+  });
+
+  it('sends a null delivery fee when left blank and rejects invalid amounts', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    const feeInput = await screen.findByLabelText('deliveryFee');
+    await user.type(feeInput, '3.555');
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    expect(await screen.findByText('deliveryFeeInvalid')).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+
+    await user.clear(feeInput);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body)).deliveryFee).toBeNull();
+  });
+
   it('requires an address for delivery orders', async () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');

@@ -35,7 +35,12 @@
         "unauthorized": "Please sign in to continue.",
         "deliveryFeeRequired": "Add a delivery fee before marking this order ready or completed.",
         "invalidDeliveryFee": "Delivery fee must be a valid non-negative amount.",
-        "deliveryFeeLocked": "Delivery fee cannot be changed after the order is completed or cancelled."
+        "deliveryFeeLocked": "Delivery fee cannot be changed after the order is completed or cancelled.",
+        "deliveryDriverRequired": "Assign a delivery driver before completing this delivery order.",
+        "deliveryDriverInvalid": "Choose an active delivery driver.",
+        "assignmentNotDelivery": "Delivery drivers can only be assigned to delivery orders.",
+        "assignmentLocked": "The delivery driver cannot be changed after the order is completed or cancelled.",
+        "notAssignedToDriver": "This order is not assigned to your delivery account."
       }
     },
     "dashboard": {
@@ -156,7 +161,13 @@
             "paid": "Paid"
           },
           "total": "Total",
-          "takenBy": "Taken by {name}"
+          "takenBy": "Taken by {name}",
+          "deliveredBy": "Delivered by {name}",
+          "foodTotal": "Food",
+          "deliveryFee": "Delivery",
+          "deliveryFeePending": "fee pending",
+          "deliveryFeeRequired": "Add the delivery fee to continue",
+          "driverRequired": "Assign a driver to complete"
         },
         "empty": "There are no registered sales for this period."
       },
@@ -212,7 +223,13 @@
         "transfer": "Transfer",
         "unpaid": "Unpaid",
         "paid": "Paid",
-        "notesPlaceholder": "No onions, leave at door…"
+        "notesPlaceholder": "No onions, leave at door…",
+        "deliveryFee": "Delivery fee",
+        "deliveryFeePlaceholder": "e.g. 3.50",
+        "deliveryFeeHint": "Leave blank if not set yet — it must be added before the order is marked ready or completed.",
+        "deliveryFeeInvalid": "Enter a valid non-negative delivery fee (up to 2 decimals)",
+        "foodSubtotal": "Food",
+        "deliveryFeeShort": "Delivery"
       },
       "details": {
         "title": "Order Details",
@@ -236,9 +253,22 @@
         "markUnpaid": "Mark unpaid",
         "errors": {
           "updateStatus": "Could not update status",
-          "updatePayment": "Could not update payment status"
+          "updatePayment": "Could not update payment status",
+          "updateDeliveryFee": "Could not update the delivery fee",
+          "updateDriver": "Could not update the delivery driver"
         },
-        "takenBy": "Taken by"
+        "takenBy": "Taken by",
+        "subtotal": "Food total",
+        "deliveryFee": "Delivery fee",
+        "deliveryFeeNotSet": "Not set",
+        "deliveryFeeHint": "Add a delivery fee before marking this order ready or completed.",
+        "feePlaceholder": "e.g. 3.50",
+        "saveFee": "Save fee",
+        "savingFee": "Saving…",
+        "deliveryDriver": "Delivery driver",
+        "unassignedDriver": "Unassigned",
+        "deliveryDriverHint": "Assign a driver before completing this delivery.",
+        "paymentHistory": "Payment history"
       },
       "customers": {
         "title": "Customers",
@@ -307,7 +337,8 @@
         },
         "roleBadges": {
           "admin": "Admin",
-          "staff": "Staff"
+          "staff": "Staff",
+          "delivery": "Delivery"
         },
         "unauthorized": "Administrator access required."
       },
@@ -518,7 +549,8 @@
           "saving": "Adding…",
           "saveFailed": "Could not add the staff account.",
           "nameRequired": "Name is required",
-          "emailInvalid": "Enter a valid email address"
+          "emailInvalid": "Enter a valid email address",
+          "roleDelivery": "Delivery"
         },
         "setup": {
           "title": "Setup link",
@@ -528,7 +560,32 @@
           "copy": "Copy link",
           "copied": "Copied",
           "close": "Close"
-        }
+        },
+        "makeDelivery": "Make delivery"
+      },
+      "delivery": {
+        "title": "My deliveries",
+        "description": "Orders assigned to you. This view refreshes automatically.",
+        "activeSection": "Active deliveries",
+        "completedSection": "Completed deliveries",
+        "activeCount": "Active",
+        "completedCount": "Completed",
+        "totalEarned": "Total earned",
+        "deliveryFee": "Delivery fee",
+        "address": "Delivery address",
+        "phone": "Phone",
+        "items": "Order",
+        "notes": "Notes",
+        "markDelivered": "Mark delivered",
+        "markDeliveredFailed": "Could not mark this order as delivered",
+        "markDeliveredSuccess": "Marked as delivered",
+        "waitingKitchen": "Waiting for the kitchen",
+        "emptyActive": "No active deliveries assigned to you.",
+        "emptyCompleted": "No completed deliveries yet.",
+        "earnedPerOrder": "Earned",
+        "paid": "Paid",
+        "unpaid": "Unpaid",
+        "waitingFee": "Fee pending"
       }
     },
     "auth": {
@@ -741,7 +798,9 @@
         "descriptionNoRole": "Your account isn't assigned an operational role yet. Sign out and ask an owner to grant access.",
         "backToOrders": "Back to orders",
         "signOut": "Sign out",
-        "signingOut": "Signing out…"
+        "signingOut": "Signing out…",
+        "descriptionDelivery": "Your delivery account only opens the deliveries board. Head back to your deliveries, or sign out to switch accounts.",
+        "backToDeliveries": "Back to my deliveries"
       },
       "network": {
         "title": "Connection Error",

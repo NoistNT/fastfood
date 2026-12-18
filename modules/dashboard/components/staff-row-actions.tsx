@@ -68,6 +68,12 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
 
   const isSelf = staff.id === currentUserId;
   const isAdmin = staff.role === 'admin';
+  const isStaff = staff.role === 'staff';
+  const isDelivery = staff.role === 'delivery';
+  const cannotChangeOwnAdminRole = isSelf && isAdmin;
+  const changeRole = (roleName: 'admin' | 'staff' | 'delivery') => {
+    void runAction(() => postJson(`/api/staff/${staff.id}/role`, { roleName }));
+  };
 
   return (
     <>
@@ -90,15 +96,27 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            disabled={isSelf && isAdmin}
-            onSelect={() => {
-              const nextRole = isAdmin ? 'staff' : 'admin';
-              void runAction(() => postJson(`/api/staff/${staff.id}/role`, { roleName: nextRole }));
-            }}
-          >
-            {isAdmin ? t('makeStaff') : t('makeAdmin')}
-          </DropdownMenuItem>
+          {!isAdmin && (
+            <DropdownMenuItem onSelect={() => changeRole('admin')}>
+              {t('makeAdmin')}
+            </DropdownMenuItem>
+          )}
+          {!isStaff && (
+            <DropdownMenuItem
+              disabled={cannotChangeOwnAdminRole}
+              onSelect={() => changeRole('staff')}
+            >
+              {t('makeStaff')}
+            </DropdownMenuItem>
+          )}
+          {!isDelivery && (
+            <DropdownMenuItem
+              disabled={cannotChangeOwnAdminRole}
+              onSelect={() => changeRole('delivery')}
+            >
+              {t('makeDelivery')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             disabled={isSelf && staff.active}
             onSelect={() => {

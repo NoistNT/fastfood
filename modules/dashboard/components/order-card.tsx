@@ -1,5 +1,7 @@
 'use client';
 
+import type { DeliveryDriverOption } from '@/modules/orders/queries';
+
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -11,6 +13,7 @@ import {
   MoreHorizontal,
   Phone,
   Store,
+  Truck,
   User,
   X,
 } from 'lucide-react';
@@ -27,7 +30,7 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import {
   OrderDetailsDialog,
-  type OrderDetailsData,
+  type OrderDetailsPatch,
 } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { updateStatus } from '@/modules/orders/actions/actions';
@@ -48,13 +51,11 @@ const sourceIcons = {
 
 interface Props {
   view: DashboardOrderView;
-  onUpdated: (
-    id: string,
-    patch: Partial<Pick<OrderDetailsData, 'status' | 'paymentStatus'>>
-  ) => void;
+  drivers?: DeliveryDriverOption[];
+  onUpdated: (id: string, patch: OrderDetailsPatch) => void;
 }
 
-export function OrderCard({ view, onUpdated }: Props) {
+export function OrderCard({ view, drivers = [], onUpdated }: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -70,6 +71,12 @@ export function OrderCard({ view, onUpdated }: Props) {
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
   const nextStatus = NEXT_STATUS[status];
+  const isDelivery = order.orderType === 'delivery';
+  const needsFee =
+    isDelivery &&
+    order.deliveryFee === null &&
+    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
+  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
   const itemsSummary = items.map((item) => `${item.quantity}× ${item.name}`).join(' · ');
 
   const quickChange = async (newStatus: OrderStatus) => {
@@ -144,12 +151,41 @@ export function OrderCard({ view, onUpdated }: Props) {
         </p>
       )}
 
+      {order.deliveredBy && (
+        <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+          <Truck
+            className="size-3"
+            aria-hidden="true"
+          />
+          {tRow('deliveredBy', { name: order.deliveredBy.name })}
+        </p>
+      )}
+
+      {(needsFee || needsDriver) && (
+        <p
+          role="status"
+          className="mt-2 text-[11px] text-warning"
+        >
+          {needsFee ? tRow('deliveryFeeRequired') : tRow('driverRequired')}
+        </p>
+      )}
+
       <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
             {tRow('total')}
           </p>
           <p className="font-mono text-base font-semibold">{formatMoney(order.total)}</p>
+          {isDelivery && (
+            <p className="font-mono text-[10px] text-muted-foreground">
+              {tRow('foodTotal')} {formatMoney(order.subtotal)}
+              {' · '}
+              {tRow('deliveryFee')}{' '}
+              {order.deliveryFee !== null
+                ? formatMoney(order.deliveryFee)
+                : tRow('deliveryFeePending')}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {nextStatus && (
@@ -208,28 +244,35 @@ export function OrderCard({ view, onUpdated }: Props) {
         </div>
       </div>
 
-      <OrderDetailsDialog
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
-        order={{
-          id: order.id,
-          total: order.total,
-          status,
-          source: order.source,
-          orderType: order.orderType,
-          paymentMethod: order.paymentMethod,
-          paymentStatus: order.paymentStatus,
-          contactName: order.contactName,
-          contactPhone: order.contactPhone,
-          deliveryAddress: order.deliveryAddress,
-          notes: order.notes,
-          createdAt: order.createdAt,
-          takenBy: order.takenBy,
-        }}
-        items={items}
-        statusHistory={order.statusHistory}
-        onUpdated={onUpdated}
-      />
+      {detailsOpen && (
+        <OrderDetailsDialog
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+          order={{
+            id: order.id,
+            subtotal: order.subtotal,
+            deliveryFee: order.deliveryFee,
+            total: order.total,
+            status,
+            source: order.source,
+            orderType: order.orderType,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: order.paymentStatus,
+            contactName: order.contactName,
+            contactPhone: order.contactPhone,
+            deliveryAddress: order.deliveryAddress,
+            notes: order.notes,
+            createdAt: order.createdAt,
+            takenBy: order.takenBy,
+            deliveredBy: order.deliveredBy ?? null,
+          }}
+          items={items}
+          drivers={drivers}
+          statusHistory={order.statusHistory}
+          paymentHistory={order.paymentHistory ?? []}
+          onUpdated={onUpdated}
+        />
+      )}
     </article>
   );
 }

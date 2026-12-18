@@ -9,9 +9,10 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 
 ## People
 
-- **Staff account** — row in `users` with an operational role (`admin` or `staff`) and optional login credentials. Can be deactivated via `deleted_at`; never hard-deleted so order history survives.
+- **Staff account** — row in `users` with a role (`admin`, `staff`, or `delivery`) and optional login credentials. Can be deactivated via `deleted_at`; never hard-deleted so order history survives.
   - **Admin** — full access, including Customers, Staff, and Reports.
   - **Staff** — operational access: Overview, Orders, Products, Inventory.
+  - **Delivery driver** — `delivery` role scoped to its own assigned orders on the `/dashboard` deliveries board; read-only except marking its own assigned `ready` delivery orders delivered (`completed`). Never offered as a driver once deactivated.
 - **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`, optional `address`, `notes`). Not a login account; never lives in `users`.
   - **Live customer** — `deleted_at IS NULL`; phone is unique among live customers.
   - **Contact snapshot** — contact name/phone/address/notes copied onto an order at intake time so later edits to the customer do not rewrite history.
@@ -22,8 +23,13 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Order type** — `pickup` or `delivery`.
 - **Payment method** — `cash` or `transfer`; recorded manually, never processed online.
 - **Payment status** — `unpaid` or `paid`.
-- **Kitchen status** — `pending → preparing → ready → completed`; `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only.
+- **Kitchen status** — `pending → preparing → ready → completed`; `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only, and each entry records its `changed_by_id` actor.
+- **Payment history** — `order_payment_history` records every `payment_status` change with its actor and timestamp.
 - **Taken by** — `orders.taken_by_id`, the staff account that transcribed the order.
+- **Delivered by** — `orders.delivered_by_id`, the active `delivery`-role account assigned to deliver the order; required before a delivery order can be marked `completed`.
+- **Delivery fee** — order-specific delivery cost (`orders.delivery_fee`); `NULL` means not detailed yet, `0.00` is explicit free delivery, pickup orders are always `0.00`. Must be set before a delivery order moves to `ready` or `completed`, editable while non-terminal, and locked once terminal.
+- **Food subtotal / total** — `orders.subtotal` is the server-computed food snapshot; `orders.total = subtotal + delivery_fee`.
+- **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
 - **Delivery address** — order-specific address; prefilled from the selected customer for that order only and editable without changing the customer's saved address.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup.
 
@@ -46,6 +52,6 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 
 ## Money & time
 
-- **Money** — stored as `numeric(10,2)` strings end-to-end; display with `formatMoney`; totals computed server-side with `computeOrderTotal`.
+- **Money** — stored as `numeric(10,2)` strings end-to-end; display with `formatMoney`; subtotals computed server-side with `computeOrderTotal`, totals with `calculateOrderTotal`.
 - **Business day** — day bucket in `NEXT_PUBLIC_BUSINESS_TIMEZONE` (default UTC) used for today's counters, order day filters, and report buckets.
 - **Forecast** — revenue projection from the last two real 30-day periods; no assumed growth rate, and no baseline state when the prior period is zero.

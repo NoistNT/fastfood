@@ -136,6 +136,22 @@ describe('/api/staff', () => {
     });
   });
 
+  it('creates a delivery driver account', async () => {
+    mockCreateStaff.mockResolvedValue({ ...staffTarget, role: 'delivery' });
+    const response = await createStaffRoute(
+      post('/api/staff', { name: 'Dana', email: 'dana@example.com', roleName: 'delivery' })
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body.data.staff.role).toBe('delivery');
+    expect(mockCreateStaff).toHaveBeenCalledWith({
+      name: 'Dana',
+      email: 'dana@example.com',
+      roleName: 'delivery',
+    });
+  });
+
   it('blocks self-demotion', async () => {
     mockFindStaffAccount.mockResolvedValue(adminTarget);
     const response = await changeRoleRoute(

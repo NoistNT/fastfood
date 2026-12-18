@@ -32,7 +32,7 @@ import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 type StaffFormValues = {
   name: string;
   email: string;
-  roleName: 'admin' | 'staff';
+  roleName: 'admin' | 'staff' | 'delivery';
 };
 
 interface StaffFormDialogProps {
@@ -51,7 +51,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
       z.object({
         name: z.string().trim().min(1, t('form.nameRequired')),
         email: z.email(t('form.emailInvalid')),
-        roleName: z.enum(['admin', 'staff']),
+        roleName: z.enum(['admin', 'staff', 'delivery']),
       }),
     [t]
   );
@@ -64,6 +64,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
   const roleOptions = useMemo(
     () => [
       { value: 'staff' as const, label: t('form.roleStaff') },
+      { value: 'delivery' as const, label: t('form.roleDelivery') },
       { value: 'admin' as const, label: t('form.roleAdmin') },
     ],
     [t]

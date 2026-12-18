@@ -1,15 +1,23 @@
 'use server';
 
-import { and, count, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt, type SQL } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
 import { updateTag, unstable_cache as cache } from 'next/cache';
 
 import { db } from '@/db/drizzle';
-import { orders, orderPaymentHistory, orderStatusHistory } from '@/db/schema';
+import {
+  orders,
+  orderPaymentHistory,
+  orderStatusHistory,
+  roles,
+  userRoles,
+  users,
+} from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
-import { requireOperationalRole } from '@/lib/auth/guards';
+import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
 import { canTransition, isValidStatus } from '@/modules/orders/helpers';
+import { orderWith } from '@/modules/orders/order-query';
 import { mapOrder } from '@/modules/orders/mappers';
 import { calculateOrderTotal } from '@/modules/orders/pricing';
 import {
@@ -20,19 +28,6 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from '@/modules/orders/types';
-
-const orderWith = {
-  orderItems: {
-    columns: { quantity: true },
-    with: { product: { columns: { id: true, name: true, price: true } } },
-  },
-  statusHistory: {
-    columns: { status: true, createdAt: true, id: true, orderId: true, updatedAt: true },
-  },
-  takenBy: {
-    columns: { id: true, name: true },
-  },
-} as const;
 
 async function assertOperational() {
   const guard = await requireOperationalRole();
@@ -93,12 +88,16 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   }
   if (!order) throw new Error(t('orderNotFound'));
   if (!canTransition(order.status, newStatus)) throw new Error(t('invalidTransition'));
-  if (
-    order.orderType === ORDER_TYPE.DELIVERY &&
-    order.deliveryFee === null &&
-    (newStatus === ORDER_STATUS.READY || newStatus === ORDER_STATUS.COMPLETED)
-  ) {
-    throw new Error(t('deliveryFeeRequired'));
+  if (order.orderType === ORDER_TYPE.DELIVERY) {
+    if (
+      order.deliveryFee === null &&
+      (newStatus === ORDER_STATUS.READY || newStatus === ORDER_STATUS.COMPLETED)
+    ) {
+      throw new Error(t('deliveryFeeRequired'));
+    }
+    if (newStatus === ORDER_STATUS.COMPLETED && !order.deliveredById) {
+      throw new Error(t('deliveryDriverRequired'));
+    }
   }
 
   try {
@@ -119,6 +118,75 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
 
   updateTag('orders');
 
+  return { success: true };
+};
+
+export const assignDeliveryDriver = async (orderId: string, driverId: string | null) => {
+  await assertOperational();
+  await assertDemoActionLimit();
+  const t = await getTranslations('Features.orders.errors');
+
+  const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  if (!order) throw new Error(t('orderNotFound'));
+  if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('assignmentNotDelivery'));
+  if (order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED) {
+    throw new Error(t('assignmentLocked'));
+  }
+
+  if (driverId) {
+    const [driver] = await db
+      .select({ id: users.id })
+      .from(users)
+      .innerJoin(userRoles, eq(users.id, userRoles.userId))
+      .innerJoin(roles, eq(userRoles.roleId, roles.id))
+      .where(and(eq(users.id, driverId), isNull(users.deletedAt), eq(roles.name, 'delivery')))
+      .limit(1);
+    if (!driver) throw new Error(t('deliveryDriverInvalid'));
+  }
+
+  try {
+    await db
+      .update(orders)
+      .set({ deliveredById: driverId, updatedAt: new Date() })
+      .where(eq(orders.id, orderId));
+  } catch (_error) {
+    throw new Error(t('updateStatusError', { orderId }));
+  }
+  updateTag('orders');
+  return { success: true };
+};
+
+export const markOrderDelivered = async (orderId: string) => {
+  const guard = await requireDeliveryRole();
+  const t = await getTranslations('Features.orders.errors');
+  if (!guard.ok) throw new Error(t('unauthorized'));
+  await assertDemoActionLimit();
+
+  const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  if (!order) throw new Error(t('orderNotFound'));
+  if (order.deliveredById !== guard.user.id) throw new Error(t('notAssignedToDriver'));
+  if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('assignmentNotDelivery'));
+  if (order.deliveryFee === null) throw new Error(t('deliveryFeeRequired'));
+  if (!canTransition(order.status, ORDER_STATUS.COMPLETED)) {
+    throw new Error(t('invalidTransition'));
+  }
+
+  try {
+    await db.batch([
+      db.insert(orderStatusHistory).values({
+        orderId,
+        status: ORDER_STATUS.COMPLETED,
+        changedById: guard.user.id,
+      }),
+      db
+        .update(orders)
+        .set({ status: ORDER_STATUS.COMPLETED, updatedAt: new Date() })
+        .where(eq(orders.id, orderId)),
+    ]);
+  } catch (_error) {
+    throw new Error(t('updateStatusError', { orderId }));
+  }
+  updateTag('orders');
   return { success: true };
 };
 
@@ -186,7 +254,7 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
     throw new Error(t('updateStatusError', { orderId }));
   }
   updateTag('orders');
-  return { success: true };
+  return { success: true, deliveryFee: fee, total };
 };
 
 export async function findAllWithPages(

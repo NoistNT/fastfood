@@ -1,6 +1,7 @@
 'use client';
 
-import type { OrderDetailsData } from '@/modules/orders/components/order-details-dialog';
+import type { DeliveryDriverOption } from '@/modules/orders/queries';
+import type { OrderDetailsPatch } from '@/modules/orders/components/order-details-dialog';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -20,26 +21,22 @@ import {
 
 interface Props {
   orders: DashboardOrderView[];
+  drivers: DeliveryDriverOption[];
 }
 
 type StatusFilter = 'all' | OrderStatus;
 type SourceFilter = 'all' | OrderSource;
 
-export default function OrdersDashboard({ orders }: Props) {
+export default function OrdersDashboard({ orders, drivers }: Props) {
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
-  const [overrides, setOverrides] = useState<
-    Record<string, Partial<Pick<OrderDetailsData, 'status' | 'paymentStatus'>>>
-  >({});
+  const [overrides, setOverrides] = useState<Record<string, OrderDetailsPatch>>({});
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
 
-  const handleUpdated = (
-    id: string,
-    patch: Partial<Pick<OrderDetailsData, 'status' | 'paymentStatus'>>
-  ) => {
+  const handleUpdated = (id: string, patch: OrderDetailsPatch) => {
     setOverrides((previous) => ({
       ...previous,
       [id]: { ...previous[id], ...patch },
@@ -182,6 +179,7 @@ export default function OrdersDashboard({ orders }: Props) {
             <OrderCard
               key={view.order.id}
               view={view}
+              drivers={drivers}
               onUpdated={handleUpdated}
             />
           ))}

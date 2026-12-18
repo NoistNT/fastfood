@@ -7,7 +7,7 @@ vi.mock('@/lib/auth/session', () => ({
 }));
 
 import { getSession } from '@/lib/auth/session';
-import { requireAdmin, requireOperationalRole } from '@/lib/auth/guards';
+import { requireAdmin, requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 
 const getSessionMock = vi.mocked(getSession);
 
@@ -51,5 +51,24 @@ describe('requireOperationalRole', () => {
     getSessionMock.mockResolvedValue(userWithRoles('staff'));
     expect((await requireAdmin()).ok).toBe(false);
     expect((await requireOperationalRole()).ok).toBe(true);
+  });
+});
+
+describe('requireDeliveryRole', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects anonymous callers as unauthorized', async () => {
+    getSessionMock.mockResolvedValue(null);
+    await expect(requireDeliveryRole()).resolves.toEqual({ ok: false, reason: 'unauthorized' });
+  });
+
+  it('admits delivery accounts and rejects operational-only accounts here', async () => {
+    getSessionMock.mockResolvedValue(userWithRoles('delivery'));
+    expect((await requireDeliveryRole()).ok).toBe(true);
+
+    getSessionMock.mockResolvedValue(userWithRoles('staff'));
+    await expect(requireDeliveryRole()).resolves.toEqual({ ok: false, reason: 'forbidden' });
   });
 });
