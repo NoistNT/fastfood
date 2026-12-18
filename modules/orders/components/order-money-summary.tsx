@@ -41,13 +41,13 @@ export function OrderMoneySummary({
         </div>
         {actions}
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-muted-foreground">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground">
         <span className="inline-flex items-center gap-1 whitespace-nowrap">
           <Utensils
             className="size-3"
             aria-hidden="true"
           />
-          {t('foodTotal')} {formatMoney(subtotal)}
+          {t('foodTotal')} <span className="font-mono">{formatMoney(subtotal)}</span>
         </span>
         <span aria-hidden="true">·</span>
         <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -56,7 +56,11 @@ export function OrderMoneySummary({
             aria-hidden="true"
           />
           {t('deliveryFee')}{' '}
-          {deliveryFee !== null ? formatMoney(deliveryFee) : t('deliveryFeePending')}
+          {deliveryFee !== null ? (
+            <span className="font-mono">{formatMoney(deliveryFee)}</span>
+          ) : (
+            t('deliveryFeePending')
+          )}
         </span>
       </div>
     </div>
