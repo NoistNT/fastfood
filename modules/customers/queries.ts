@@ -1,9 +1,7 @@
-import { and, desc, eq, ilike, isNull, like, or } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
-import { normalizePhoneNumber } from '@/lib/phone';
-import { escapeLikePattern } from '@/modules/customers/customers';
 
 export interface CustomerListItem {
   id: string;
@@ -22,18 +20,8 @@ export interface CustomerRecentOrder {
   createdAt: Date;
 }
 
-/** Live customers for the directory list, optionally filtered by name/phone. */
-export async function listCustomers(search?: string): Promise<CustomerListItem[]> {
-  const query = search?.trim();
-  let searchCondition;
-  if (query) {
-    const digits = normalizePhoneNumber(query);
-    const pattern = `%${escapeLikePattern(query)}%`;
-    const conditions = [ilike(customers.name, pattern)];
-    if (digits) conditions.push(like(customers.phoneNumber, `%${digits}%`));
-    searchCondition = or(...conditions);
-  }
-
+/** Live customers for the client-side directory, ordered by name. */
+export async function listCustomers(): Promise<CustomerListItem[]> {
   return db
     .select({
       id: customers.id,
@@ -45,7 +33,7 @@ export async function listCustomers(search?: string): Promise<CustomerListItem[]
       updatedAt: customers.updatedAt,
     })
     .from(customers)
-    .where(and(isNull(customers.deletedAt), searchCondition))
+    .where(isNull(customers.deletedAt))
     .orderBy(customers.name);
 }
 

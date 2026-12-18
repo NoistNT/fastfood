@@ -58,6 +58,25 @@ test.describe('Admin operations flows', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 
+    await test.step('Search customers live from the keyboard, clear the empty state, and export CSV', async () => {
+      const search = page.getByRole('searchbox', {
+        name: 'Search name, phone, address, or notes...',
+      });
+      await search.focus();
+      await page.keyboard.type('No matching customer 9');
+      await expect(page.getByText('No results.')).toBeVisible();
+
+      const clear = page.getByRole('button', { name: 'Clear search' });
+      await clear.focus();
+      await clear.press('Enter');
+      await expect(search).toHaveValue('');
+      await expect(page.getByRole('row').filter({ hasText: customerName })).toBeVisible();
+
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export CSV' }).click();
+      expect((await downloadPromise).suggestedFilename()).toBe('customers.csv');
+    });
+
     await test.step('Customer detail shows contact fields and recent orders section', async () => {
       await page.getByRole('link', { name: customerName, exact: true }).click();
       await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });

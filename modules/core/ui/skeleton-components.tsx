@@ -81,7 +81,7 @@ export function DataTableSkeleton({ rows = 5, columns = 5 }: { rows?: number; co
         ))}
       </div>
       <div className="flex items-center justify-end gap-2 py-4">
-        <Skeleton className="h-8 w-20 rounded-md" />
+        <Skeleton className="hidden h-8 w-20 rounded-md md:block" />
         <Skeleton className="h-8 w-16 rounded-md" />
       </div>
     </div>

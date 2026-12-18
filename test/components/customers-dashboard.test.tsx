@@ -105,7 +105,7 @@ describe('CustomersDashboard', () => {
     expect(screen.queryAllByText('Customer 03')).toHaveLength(0);
 
     await user.clear(search);
-    await user.type(search, 'no-such-customer');
+    await user.type(search, 'No match 2');
     expect(screen.getByText('Common.table.noResults')).toBeInTheDocument();
 
     await user.click(
@@ -126,11 +126,33 @@ describe('CustomersDashboard', () => {
       name: 'Features.dashboard.customers.newPerson',
     });
     expect(newButtons).toHaveLength(2);
+    expect(newButtons.filter((button) => button.className.includes('bg-primary'))).toHaveLength(1);
 
     await user.click(newButtons[1]);
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByRole('heading', { name: 'Features.dashboard.customers.form.titleCreate' })
     ).toBeInTheDocument();
+  });
+
+  it('sorts rows and hides a column from the directory toolbar', async () => {
+    const user = userEvent.setup();
+    render(<CustomersDashboard initialCustomers={[...customers].reverse()} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.customers.table.columns.name' })
+    );
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('Customer 01');
+
+    await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
+    await user.click(
+      await screen.findByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.phone',
+      })
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.customers.table.columns.phone' })
+    ).not.toBeInTheDocument();
   });
 });

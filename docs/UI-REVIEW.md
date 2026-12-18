@@ -81,8 +81,9 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   baselines) and collapsed sidebar (`dashboard.spec`); calendar popover is
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
-- Management pages: inventory, products, customers, staff desktop + mobile;
-  reports desktop (`dashboard.spec`, authenticated subset with `E2E_DB_URL`);
+- Management pages: inventory, products, customers (including filtered empty
+  state), staff desktop + mobile; reports desktop (`dashboard.spec`,
+  authenticated subset with `E2E_DB_URL`);
   customer detail (contact edit + recent-orders alignment) desktop baseline;
   admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`)

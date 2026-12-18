@@ -233,7 +233,6 @@
         "createFailed": "No se pudo crear el pedido."
       },
       "details": {
-        "title": "Detalles del pedido",
         "items": "Productos",
         "contact": "Contacto",
         "fulfillment": "Preparación y entrega",
@@ -246,12 +245,9 @@
           "updating": "Actualizando...",
           "confirm": "Confirmar"
         },
-        "customer": "Cliente",
         "phone": "Teléfono",
         "deliveryAddress": "Dirección de envío",
         "notes": "Notas",
-        "paymentMethod": "Pago",
-        "total": "Total",
         "markPaid": "Marcar pagado",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
@@ -261,9 +257,7 @@
           "updateDriver": "No se pudo actualizar el repartidor"
         },
         "takenBy": "Tomado por",
-        "subtotal": "Total de comida",
         "deliveryFee": "Costo de envío",
-        "deliveryFeeNotSet": "Sin definir",
         "deliveryFeeHint": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
         "feePlaceholder": "ej. 3.50",
         "saveFee": "Guardar envío",
@@ -278,7 +272,7 @@
         "newPerson": "Nuevo cliente",
         "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscar clientes por nombre o teléfono...",
+          "placeholder": "Buscá por nombre, teléfono, dirección o notas...",
           "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
@@ -770,7 +764,6 @@
     "ui": {
       "loading": "Cargando...",
       "loadingProducts": "Cargando productos...",
-      "search": "Buscar",
       "filter": "Filtrar"
     },
     "status": {

@@ -108,6 +108,14 @@ describe('OrderHistoryTable', () => {
     expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(1);
     expect(screen.getAllByText('Bob Brown').length).toBeGreaterThan(0);
     expect(screen.getByText('Features.dashboard.details.activity')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    const activityEvents = Array.from(dialog.querySelectorAll('ol > li'));
+    expect(activityEvents).toHaveLength(4);
+    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
+    expect(activityEvents[activityEvents.length - 1]).toHaveTextContent(
+      'Features.dashboard.table.row.status.completed'
+    );
+    expect(activityEvents[activityEvents.length - 1]).toHaveTextContent('Dana Driver');
     expect(screen.getByText('Features.dashboard.details.contact')).toBeInTheDocument();
     expect(screen.getByText('Features.dashboard.details.fulfillment')).toBeInTheDocument();
     expect(

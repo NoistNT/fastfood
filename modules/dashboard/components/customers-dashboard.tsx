@@ -31,7 +31,10 @@ import {
 import { CustomerActionsCell } from '@/modules/dashboard/components/customer-actions-cell';
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
-import { createColumns } from '@/modules/dashboard/components/customers-columns';
+import {
+  createColumns,
+  getCustomerColumnLabels,
+} from '@/modules/dashboard/components/customers-columns';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { exportToCSV } from '@/lib/utils';
 
@@ -40,6 +43,16 @@ interface CustomersDashboardProps {
 }
 
 const PAGE_SIZE = 10;
+
+function toDirectoryCustomer(customer: CustomerRow): DirectoryCustomer {
+  return {
+    id: customer.id,
+    name: customer.name,
+    phoneNumber: customer.phoneNumber,
+    address: customer.address,
+    notes: customer.notes,
+  };
+}
 
 export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps) {
   const t = useTranslations('Features.dashboard');
@@ -61,6 +74,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     const query = search.trim().toLowerCase();
     if (!query) return initialCustomers;
     const digits = normalizePhoneNumber(query);
+    const phoneQuery = digits.length > 0 && !/\p{L}/u.test(query);
 
     return initialCustomers.filter((customer) => {
       const haystack = [customer.name, customer.address, customer.notes]
@@ -70,7 +84,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
       if (haystack.includes(query)) return true;
       if (!customer.phoneNumber) return false;
       if (customer.phoneNumber.toLowerCase().includes(query)) return true;
-      return Boolean(digits && normalizePhoneNumber(customer.phoneNumber).includes(digits));
+      return Boolean(phoneQuery && normalizePhoneNumber(customer.phoneNumber).includes(digits));
     });
   }, [initialCustomers, search]);
 
@@ -93,24 +107,12 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
   };
 
   const handleEditCustomer = (customer: CustomerRow) => {
-    setEditingCustomer({
-      id: customer.id,
-      name: customer.name,
-      phoneNumber: customer.phoneNumber,
-      address: customer.address,
-      notes: customer.notes,
-    });
+    setEditingCustomer(toDirectoryCustomer(customer));
     setDialogOpen(true);
   };
 
   const handleMergeCustomer = (customer: CustomerRow) => {
-    setMergingCustomer({
-      id: customer.id,
-      name: customer.name,
-      phoneNumber: customer.phoneNumber,
-      address: customer.address,
-      notes: customer.notes,
-    });
+    setMergingCustomer(toDirectoryCustomer(customer));
     setMergeOpen(true);
   };
 
@@ -130,12 +132,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     onPaginationChange: setPagination,
   });
 
-  const columnLabels: Record<string, string> = {
-    name: t('customers.table.columns.name'),
-    phoneNumber: t('customers.table.columns.phone'),
-    address: t('customers.table.columns.address'),
-    notes: t('customers.table.columns.notes'),
-  };
+  const columnLabels = getCustomerColumnLabels(t);
   const pageRows = table.getRowModel().rows;
   const pageCount = Math.max(table.getPageCount(), 1);
 
@@ -146,7 +143,10 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
         <p className="mt-1 text-sm text-muted-foreground">{t('customers.description')}</p>
       </div>
 
-      <div className="rounded-xl border bg-card p-3">
+      <div
+        role="search"
+        className="rounded-xl border bg-card p-3"
+      >
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-full sm:min-w-56 sm:basis-auto">
             <Search
@@ -171,32 +171,34 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
             >
               {tTable('exportCsv')}
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                >
-                  {tTable('columnsToggle')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                    >
-                      {columnLabels[column.id] ?? column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="hidden md:block">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                  >
+                    {tTable('columnsToggle')}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {table
+                    .getAllColumns()
+                    .filter((column) => column.getCanHide())
+                    .map((column) => (
+                      <DropdownMenuCheckboxItem
+                        key={column.id}
+                        className="capitalize"
+                        checked={column.getIsVisible()}
+                        onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                      >
+                        {columnLabels[column.id] ?? column.id}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <Button
               type="button"
               size="sm"
@@ -215,7 +217,13 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
       <div className="overflow-hidden rounded-xl border bg-card">
         {filteredCustomers.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <p className="text-sm text-muted-foreground">{tTable('noResults')}</p>
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-sm text-muted-foreground"
+            >
+              {tTable('noResults')}
+            </p>
             {search.trim() ? (
               <Button
                 type="button"
@@ -228,6 +236,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
             ) : (
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
                 onClick={handleNewCustomer}
               >
@@ -273,7 +282,9 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
             <ul className="divide-y md:hidden">
               {pageRows.map((row) => {
                 const customer = row.original;
-                const hasDetails = Boolean(customer.address ?? customer.notes);
+                const hasDetails = [customer.address, customer.notes].some((value) =>
+                  Boolean(value?.trim())
+                );
                 return (
                   <li
                     key={customer.id}
@@ -327,7 +338,11 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
 
       {filteredCustomers.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs text-muted-foreground"
+          >
             {t('customers.pageInfo', {
               page: pagination.pageIndex + 1,
               totalPages: pageCount,
