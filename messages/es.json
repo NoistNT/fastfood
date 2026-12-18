@@ -32,7 +32,10 @@
         "updateStatusError": "Error al actualizar el estado para el pedido {orderId}",
         "invalidPaymentStatus": "Estado de pago inválido",
         "updatePaymentError": "Error al actualizar el pago para el pedido {orderId}",
-        "unauthorized": "Inicia sesión para continuar."
+        "unauthorized": "Inicia sesión para continuar.",
+        "deliveryFeeRequired": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
+        "invalidDeliveryFee": "El costo de envío debe ser un monto válido no negativo.",
+        "deliveryFeeLocked": "El costo de envío no se puede cambiar después de completar o cancelar el pedido."
       }
     },
     "dashboard": {

@@ -58,6 +58,15 @@ export const intakeOrderSchema = z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
     deliveryAddress: z.string().trim().max(500).optional().nullable(),
+    deliveryFee: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+      z
+        .string()
+        .trim()
+        .regex(/^\d+(\.\d{1,2})?$/, 'Delivery fee must be a non-negative amount')
+        .optional()
+        .nullable()
+    ),
     notes: z.string().trim().max(500).optional().nullable(),
   })
   .superRefine((value, ctx) => {

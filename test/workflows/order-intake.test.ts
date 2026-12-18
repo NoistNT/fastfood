@@ -61,6 +61,7 @@ function intakeInput(overrides: Partial<IntakeOrderInput> = {}): IntakeOrderInpu
     source: 'phone',
     paymentMethod: 'cash',
     paymentStatus: 'unpaid',
+    takenById: 'u-staff',
     ...overrides,
   };
 }
@@ -154,9 +155,9 @@ describe('createIntakeOrder', () => {
 
     const result = await createIntakeOrder(intakeInput());
 
-    expect(batches[0]).toHaveLength(3);
+    expect(batches[0]).toHaveLength(4);
     expect(ordersValues[0].id).toBe(result.id);
-    expect(dependentValues).toHaveLength(3);
+    expect(dependentValues).toHaveLength(4);
     expect(dependentValues.every((value) => value.orderId === result.id)).toBe(true);
   });
 
@@ -169,7 +170,7 @@ describe('createIntakeOrder', () => {
 
     expect(ordersValues[0]).toMatchObject({
       customerId: 'c1',
-      takenById: null,
+      takenById: 'u-staff',
       contactName: 'Ana',
       contactPhone: '5491123456789',
       deliveryAddress: '',
@@ -178,6 +179,36 @@ describe('createIntakeOrder', () => {
       paymentMethod: 'transfer',
       paymentStatus: 'paid',
     });
+  });
+
+  it('adds a delivery fee to the subtotal for delivery orders', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(
+      intakeInput({ orderType: 'delivery', deliveryAddress: 'Calle 1', deliveryFee: '3.50' })
+    );
+
+    expect(ordersValues[0]).toMatchObject({
+      subtotal: '25.50',
+      deliveryFee: '3.50',
+      total: '29.00',
+    });
+    expect(result.total).toBe('29.00');
+  });
+
+  it('leaves delivery fee unset when not detailed yet', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(
+      intakeInput({ orderType: 'delivery', deliveryAddress: 'Calle 1' })
+    );
+
+    expect(ordersValues[0]).toMatchObject({
+      subtotal: '25.50',
+      deliveryFee: null,
+      total: '25.50',
+    });
+    expect(result.deliveryFee).toBeNull();
   });
 
   it('stamps the staff member who transcribed the order', async () => {

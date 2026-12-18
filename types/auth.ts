@@ -4,6 +4,7 @@ import type { users, roles } from '@/db/schema';
 export enum USER_ROLES {
   ADMIN = 'admin',
   STAFF = 'staff',
+  DELIVERY = 'delivery',
 }
 
 export type User = InferSelectModel<typeof users>;

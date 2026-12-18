@@ -15,6 +15,7 @@ DROP TABLE IF EXISTS public.inventory_alerts      CASCADE;
 DROP TABLE IF EXISTS public.inventory_movements   CASCADE;
 DROP TABLE IF EXISTS public.inventory             CASCADE;
 DROP TABLE IF EXISTS public.password_reset_tokens CASCADE;
+DROP TABLE IF EXISTS public.order_payment_history  CASCADE;
 DROP TABLE IF EXISTS public.order_status_history  CASCADE;
 DROP TABLE IF EXISTS public.order_item            CASCADE;
 DROP TABLE IF EXISTS public.orders                CASCADE;
@@ -110,6 +111,9 @@ CREATE TABLE public.orders (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "customer_id" uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
   "taken_by_id" uuid REFERENCES public.users(id) ON DELETE SET NULL,
+  "delivered_by_id" uuid REFERENCES public.users(id) ON DELETE RESTRICT,
+  "subtotal" numeric(10,2) NOT NULL,
+  "delivery_fee" numeric(10,2),
   "total" numeric(10,2) NOT NULL,
   "status" order_status NOT NULL DEFAULT 'pending',
   "order_type" order_type NOT NULL DEFAULT 'pickup',
@@ -127,6 +131,7 @@ CREATE TABLE public.orders (
 );
 CREATE INDEX customer_id_idx ON public.orders (customer_id);
 CREATE INDEX taken_by_id_idx ON public.orders (taken_by_id);
+CREATE INDEX delivered_by_id_idx ON public.orders (delivered_by_id);
 CREATE INDEX created_at_idx  ON public.orders (created_at);
 
 CREATE TABLE public.order_item (
@@ -140,9 +145,19 @@ CREATE TABLE public.order_status_history (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "order_id" uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   "status" order_status NOT NULL,
+  "changed_by_id" uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
+
+CREATE TABLE public.order_payment_history (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "order_id" uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  "payment_status" payment_status NOT NULL,
+  "changed_by_id" uuid NOT NULL REFERENCES public.users(id) ON DELETE RESTRICT,
+  "created_at" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX order_payment_history_order_id_idx ON public.order_payment_history (order_id);
 
 CREATE TABLE public.password_reset_tokens (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

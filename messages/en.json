@@ -32,7 +32,10 @@
         "updateStatusError": "Error updating status for order {orderId}",
         "invalidPaymentStatus": "Invalid payment status",
         "updatePaymentError": "Error updating payment for order {orderId}",
-        "unauthorized": "Please sign in to continue."
+        "unauthorized": "Please sign in to continue.",
+        "deliveryFeeRequired": "Add a delivery fee before marking this order ready or completed.",
+        "invalidDeliveryFee": "Delivery fee must be a valid non-negative amount.",
+        "deliveryFeeLocked": "Delivery fee cannot be changed after the order is completed or cancelled."
       }
     },
     "dashboard": {

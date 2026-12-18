@@ -80,6 +80,9 @@ INSERT INTO public.orders (
   id,
   customer_id,
   taken_by_id,
+  delivered_by_id,
+  subtotal,
+  delivery_fee,
   total,
   status,
   order_type,
@@ -97,7 +100,10 @@ SELECT
   s.id,
   s.customer_id,
   s.taken_by_id,
+  NULL,
   t.total,
+  CASE WHEN s.order_type = 'delivery'::order_type THEN 3.00::numeric(10,2) ELSE NULL END,
+  CASE WHEN s.order_type = 'delivery'::order_type THEN t.total + 3.00 ELSE t.total END,
   s.status,
   s.order_type,
   s.source,
@@ -117,22 +123,26 @@ INSERT INTO public.order_item (order_id, product_id, quantity)
 SELECT order_id, product_id, quantity
 FROM showcase_order_items_seed;
 
-INSERT INTO public.order_status_history (order_id, status, created_at, updated_at)
-SELECT id, 'pending'::order_status, created_at, created_at
+INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)
+SELECT id, 'pending'::order_status, taken_by_id, created_at, created_at
 FROM showcase_orders_seed;
 
-INSERT INTO public.order_status_history (order_id, status, created_at, updated_at)
-SELECT id, 'preparing'::order_status, created_at + interval '10 minutes', created_at + interval '10 minutes'
+INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)
+SELECT id, 'preparing'::order_status, taken_by_id, created_at + interval '10 minutes', created_at + interval '10 minutes'
 FROM showcase_orders_seed
 WHERE status = 'completed'::order_status;
 
-INSERT INTO public.order_status_history (order_id, status, created_at, updated_at)
-SELECT id, 'ready'::order_status, created_at + interval '25 minutes', created_at + interval '25 minutes'
+INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)
+SELECT id, 'ready'::order_status, taken_by_id, created_at + interval '25 minutes', created_at + interval '25 minutes'
 FROM showcase_orders_seed
 WHERE status = 'completed'::order_status;
 
-INSERT INTO public.order_status_history (order_id, status, created_at, updated_at)
-SELECT id, status, created_at + interval '35 minutes', created_at + interval '35 minutes'
+INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)
+SELECT id, status, taken_by_id, created_at + interval '35 minutes', created_at + interval '35 minutes'
+FROM showcase_orders_seed;
+
+INSERT INTO public.order_payment_history (order_id, payment_status, changed_by_id, created_at)
+SELECT id, payment_status, taken_by_id, created_at + interval '40 minutes'
 FROM showcase_orders_seed;
 
 -- Showcase stock alerts: Cheese is low, Bread is out.

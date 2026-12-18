@@ -70,6 +70,9 @@ export const users = pgTable(
 
 export const usersRelations = relations(users, ({ many }) => ({
   ordersTaken: many(orders, { relationName: 'orderTakenBy' }),
+  ordersDelivered: many(orders, { relationName: 'orderDeliveredBy' }),
+  statusHistoryChanges: many(orderStatusHistory, { relationName: 'orderStatusChangedBy' }),
+  paymentHistoryChanges: many(orderPaymentHistory, { relationName: 'orderPaymentChangedBy' }),
   userRoles: many(userRoles),
 }));
 
@@ -212,6 +215,11 @@ export const orders = pgTable(
       .references(() => customers.id, { onDelete: 'cascade' }),
     // Staff account that transcribed the order (server-set from the session).
     takenById: uuid('taken_by_id').references(() => users.id, { onDelete: 'set null' }),
+    // Active delivery-role account assigned to deliver this order.
+    deliveredById: uuid('delivered_by_id').references(() => users.id, { onDelete: 'restrict' }),
+    subtotal: numeric('subtotal', { precision: 10, scale: 2 }).notNull(),
+    // NULL on delivery orders means the fee has not been detailed yet.
+    deliveryFee: numeric('delivery_fee', { precision: 10, scale: 2 }),
     total: numeric('total', { precision: 10, scale: 2 }).notNull(),
     status: orderStatusEnum('status').notNull().default(ORDER_STATUS.PENDING),
     orderType: orderTypeEnum('order_type').notNull().default(ORDER_TYPE.PICKUP),
@@ -230,6 +238,7 @@ export const orders = pgTable(
   (table) => [
     index('customer_id_idx').on(table.customerId),
     index('taken_by_id_idx').on(table.takenById),
+    index('delivered_by_id_idx').on(table.deliveredById),
     index('created_at_idx').on(table.createdAt),
   ]
 );
@@ -244,8 +253,14 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     references: [users.id],
     relationName: 'orderTakenBy',
   }),
+  deliveredBy: one(users, {
+    fields: [orders.deliveredById],
+    references: [users.id],
+    relationName: 'orderDeliveredBy',
+  }),
   orderItems: many(orderItem),
   statusHistory: many(orderStatusHistory),
+  paymentHistory: many(orderPaymentHistory),
 }));
 
 export const orderItem = pgTable('order_item', {
@@ -276,6 +291,9 @@ export const orderStatusHistory = pgTable('order_status_history', {
     .notNull()
     .references(() => orders.id, { onDelete: 'cascade' }),
   status: orderStatusEnum('status').notNull(),
+  changedById: uuid('changed_by_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'restrict' }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
@@ -284,6 +302,39 @@ export const orderStatusHistoryRelations = relations(orderStatusHistory, ({ one 
   order: one(orders, {
     fields: [orderStatusHistory.orderId],
     references: [orders.id],
+  }),
+  changedBy: one(users, {
+    fields: [orderStatusHistory.changedById],
+    references: [users.id],
+    relationName: 'orderStatusChangedBy',
+  }),
+}));
+
+export const orderPaymentHistory = pgTable(
+  'order_payment_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    paymentStatus: paymentStatusEnum('payment_status').notNull(),
+    changedById: uuid('changed_by_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('order_payment_history_order_id_idx').on(table.orderId)]
+);
+
+export const orderPaymentHistoryRelations = relations(orderPaymentHistory, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderPaymentHistory.orderId],
+    references: [orders.id],
+  }),
+  changedBy: one(users, {
+    fields: [orderPaymentHistory.changedById],
+    references: [users.id],
+    relationName: 'orderPaymentChangedBy',
   }),
 }));
 

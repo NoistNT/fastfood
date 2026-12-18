@@ -5,13 +5,16 @@ import { getTranslations } from 'next-intl/server';
 import { updateTag, unstable_cache as cache } from 'next/cache';
 
 import { db } from '@/db/drizzle';
-import { orders, orderStatusHistory } from '@/db/schema';
+import { orders, orderPaymentHistory, orderStatusHistory } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
 import { requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
 import { canTransition, isValidStatus } from '@/modules/orders/helpers';
 import { mapOrder } from '@/modules/orders/mappers';
+import { calculateOrderTotal } from '@/modules/orders/pricing';
 import {
+  ORDER_STATUS,
+  ORDER_TYPE,
   PAYMENT_STATUS,
   type DashboardOrderView,
   type OrderStatus,
@@ -37,6 +40,7 @@ async function assertOperational() {
     const t = await getTranslations('Features.orders.errors');
     throw new Error(t('unauthorized'));
   }
+  return guard.user;
 }
 
 async function queryOrders(options: { where?: SQL; limit?: number; offset?: number }) {
@@ -76,7 +80,7 @@ const cachedFindAll = cache(
 );
 
 export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-  await assertOperational();
+  const user = await assertOperational();
   await assertDemoActionLimit();
   const t = await getTranslations('Features.orders.errors');
   if (!isValidStatus(newStatus)) throw new Error(t('invalidStatus'));
@@ -89,13 +93,26 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   }
   if (!order) throw new Error(t('orderNotFound'));
   if (!canTransition(order.status, newStatus)) throw new Error(t('invalidTransition'));
+  if (
+    order.orderType === ORDER_TYPE.DELIVERY &&
+    order.deliveryFee === null &&
+    (newStatus === ORDER_STATUS.READY || newStatus === ORDER_STATUS.COMPLETED)
+  ) {
+    throw new Error(t('deliveryFeeRequired'));
+  }
 
   try {
-    await db.insert(orderStatusHistory).values({ orderId, status: newStatus });
-    await db
-      .update(orders)
-      .set({ status: newStatus, updatedAt: new Date() })
-      .where(eq(orders.id, orderId));
+    await db.batch([
+      db.insert(orderStatusHistory).values({
+        orderId,
+        status: newStatus,
+        changedById: user.id,
+      }),
+      db
+        .update(orders)
+        .set({ status: newStatus, updatedAt: new Date() })
+        .where(eq(orders.id, orderId)),
+    ]);
   } catch (_error) {
     throw new Error(t('updateStatusError', { orderId }));
   }
@@ -106,7 +123,7 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
 };
 
 export const updatePaymentStatus = async (orderId: string, paymentStatus: PaymentStatus) => {
-  await assertOperational();
+  const user = await assertOperational();
   await assertDemoActionLimit();
   const t = await getTranslations('Features.orders.errors');
   if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
@@ -114,11 +131,18 @@ export const updatePaymentStatus = async (orderId: string, paymentStatus: Paymen
   }
 
   try {
-    const updated = await db
-      .update(orders)
-      .set({ paymentStatus, updatedAt: new Date() })
-      .where(eq(orders.id, orderId))
-      .returning({ id: orders.id });
+    const [updated] = await db.batch([
+      db
+        .update(orders)
+        .set({ paymentStatus, updatedAt: new Date() })
+        .where(eq(orders.id, orderId))
+        .returning({ id: orders.id }),
+      db.insert(orderPaymentHistory).values({
+        orderId,
+        paymentStatus,
+        changedById: user.id,
+      }),
+    ]);
     if (updated.length === 0) throw new Error(t('orderNotFound'));
   } catch (error) {
     if (error instanceof Error && error.message === t('orderNotFound')) throw error;
@@ -127,6 +151,41 @@ export const updatePaymentStatus = async (orderId: string, paymentStatus: Paymen
 
   updateTag('orders');
 
+  return { success: true };
+};
+
+export const updateDeliveryFee = async (orderId: string, deliveryFee: string | null) => {
+  await assertOperational();
+  await assertDemoActionLimit();
+  const t = await getTranslations('Features.orders.errors');
+
+  let order: Awaited<ReturnType<typeof db.query.orders.findFirst>>;
+  try {
+    order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  } catch (_error) {
+    throw new Error(t('updateStatusError', { orderId }));
+  }
+  if (!order) throw new Error(t('orderNotFound'));
+  if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('invalidDeliveryFee'));
+  if (order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED) {
+    throw new Error(t('deliveryFeeLocked'));
+  }
+
+  const trimmed = deliveryFee?.trim() ?? '';
+  if (trimmed && !/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    throw new Error(t('invalidDeliveryFee'));
+  }
+  const fee = trimmed || null;
+  const total = calculateOrderTotal(order.subtotal, fee);
+  try {
+    await db
+      .update(orders)
+      .set({ deliveryFee: fee, total, updatedAt: new Date() })
+      .where(eq(orders.id, orderId));
+  } catch (_error) {
+    throw new Error(t('updateStatusError', { orderId }));
+  }
+  updateTag('orders');
   return { success: true };
 };
 
