@@ -17,7 +17,7 @@ import {
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 interface MergeCandidate {
   id: string;
@@ -52,6 +52,7 @@ export function CustomerMergeDialog({
   onSuccess,
 }: CustomerMergeDialogProps) {
   const t = useTranslations('Features.dashboard.customers.merge');
+  const tToast = useTranslations('Features.dashboard.customers.toast');
   const { getToken } = useCSRFToken();
   const [query, setQuery] = useState('');
   const [candidates, setCandidates] = useState<MergeCandidate[]>([]);
@@ -119,9 +120,11 @@ export function CustomerMergeDialog({
       const result = await response.json();
       setPreview(result.data);
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('previewFailed')
-      );
+      toast({
+        title: t('previewFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
       setWinner(null);
     } finally {
       setLoadingPreview(false);
@@ -145,13 +148,15 @@ export function CustomerMergeDialog({
         const error = await response.json();
         throw new Error(error.error?.message ?? t('mergeFailed'));
       }
-      toastNotifications.success.customerMerged();
+      toast({ title: tToast('merged') });
       onSuccess();
       onOpenChange(false);
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('mergeFailed')
-      );
+      toast({
+        title: t('mergeFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsMerging(false);
     }

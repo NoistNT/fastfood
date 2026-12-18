@@ -229,7 +229,8 @@
         "deliveryFeeHint": "Dejalo vacío si todavía no está definido — se debe agregar antes de marcar el pedido como listo o completado.",
         "deliveryFeeInvalid": "Ingresá un costo de envío válido no negativo (hasta 2 decimales)",
         "foodSubtotal": "Comida",
-        "deliveryFeeShort": "Envío"
+        "deliveryFeeShort": "Envío",
+        "createFailed": "No se pudo crear el pedido."
       },
       "details": {
         "title": "Detalles del pedido",
@@ -340,7 +341,13 @@
           "staff": "Staff",
           "delivery": "Reparto"
         },
-        "unauthorized": "Se requiere acceso de administrador."
+        "unauthorized": "Se requiere acceso de administrador.",
+        "toast": {
+          "deleted": "Cliente eliminado",
+          "created": "Cliente agregado",
+          "updated": "Cliente actualizado",
+          "merged": "Clientes fusionados"
+        }
       },
       "products": {
         "title": "Productos",
@@ -372,7 +379,8 @@
           "save": "Guardar producto",
           "saving": "Guardando...",
           "ingredientsSearch": "Buscar ingredientes...",
-          "ingredientsNoMatches": "Ningún ingrediente coincide con tu búsqueda."
+          "ingredientsNoMatches": "Ningún ingrediente coincide con tu búsqueda.",
+          "saveFailed": "No se pudo guardar el producto."
         },
         "archive": {
           "title": "¿Archivar producto?",
@@ -383,7 +391,11 @@
           "failed": "Error al archivar el producto"
         },
         "viewDescription": "Ver descripción completa",
-        "ingredientsOverflow": "Ver todos los ingredientes ({count} más)"
+        "ingredientsOverflow": "Ver todos los ingredientes ({count} más)",
+        "toast": {
+          "created": "Producto agregado",
+          "updated": "Producto actualizado"
+        }
       },
       "inventory": {
         "title": "Gestión de Inventario",
@@ -485,6 +497,9 @@
             "cancel": "Cancelar",
             "failed": "No se pudo eliminar el ingrediente."
           }
+        },
+        "toast": {
+          "updated": "Inventario actualizado"
         }
       },
       "orders": {
@@ -647,7 +662,8 @@
           "error": {
             "title": "Error en el Inicio de Sesión",
             "description": "Hubo un error al intentar iniciar sesión."
-          }
+          },
+          "genericError": "Algo salió mal. Intentá de nuevo."
         },
         "brand": "FastFood Operaciones",
         "checkingSession": "Verificando sesión...",

@@ -29,7 +29,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 interface IngredientFormDialogProps {
   open: boolean;
@@ -40,6 +40,7 @@ interface IngredientFormDialogProps {
 export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFormDialogProps) {
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.form');
   const tEdit = useTranslations('Features.dashboard.inventory.inventoryTable.edit');
+  const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
@@ -107,14 +108,16 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
         throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      toastNotifications.success.inventoryUpdated();
+      toast({ title: tToast('updated') });
       onOpenChange(false);
       form.reset();
       router.refresh();
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('saveFailed')
-      );
+      toast({
+        title: t('saveFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }

@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
-import { toastNotifications } from '@/lib/toast-notifications';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 interface CustomerActionsCellProps {
   customer: CustomerRow;
@@ -28,6 +28,7 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
   const router = useRouter();
   const t = useTranslations('Features.dashboard.customers');
   const common = useTranslations('Common');
+  const tToast = useTranslations('Features.dashboard.customers.toast');
   const { getToken } = useCSRFToken();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -48,13 +49,15 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
         throw new Error(error.error?.message ?? t('deleteFailed'));
       }
 
-      toastNotifications.success.customerDeleted();
+      toast({ title: tToast('deleted') });
       setConfirmOpen(false);
       router.refresh();
     } catch (error) {
-      toastNotifications.error.genericError(
-        error instanceof Error ? error.message : t('deleteFailed')
-      );
+      toast({
+        title: t('deleteFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsDeleting(false);
     }

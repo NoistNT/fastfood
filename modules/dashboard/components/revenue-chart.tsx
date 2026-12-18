@@ -15,6 +15,7 @@ import {
 import { Button } from '@/modules/core/ui/button';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { formatDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -104,7 +105,7 @@ export function RevenueChart() {
               tick={AXIS_TICK}
               tickLine={AXIS_LINE}
               axisLine={AXIS_LINE}
-              tickFormatter={(value) => `$${value.toFixed(0)}`}
+              tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0 })}
             />
             <Tooltip
               contentStyle={TOOLTIP_CONTENT_STYLE}
@@ -116,7 +117,7 @@ export function RevenueChart() {
                   : ''
               }
               formatter={(value) =>
-                value ? [`$${Number(value).toFixed(2)}`, t('revenue')] : ['N/A', t('revenue')]
+                value ? [formatMoney(Number(value)), t('revenue')] : ['N/A', t('revenue')]
               }
             />
             <Line
