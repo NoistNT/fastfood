@@ -119,8 +119,12 @@ export function ProductFormDialog({
 
       onSuccess();
       onOpenChange(false);
-    } catch (_error) {
-      toast({ title: t('saveFailed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('saveFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }

@@ -367,10 +367,11 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
       toast({ description: t('successToast') });
       router.push('/dashboard/orders');
-    } catch (_error) {
+    } catch (error) {
       toast({
         variant: 'destructive',
         title: t('createFailed'),
+        description: error instanceof Error ? error.message : undefined,
       });
     } finally {
       setIsSaving(false);

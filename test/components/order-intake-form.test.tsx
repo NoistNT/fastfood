@@ -23,6 +23,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
 
+import { toast } from '@/modules/core/hooks/use-toast';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
 
 const customers = [
@@ -192,6 +193,32 @@ describe('OrderIntakeForm', () => {
       address: null,
       notes: null,
     });
+    expect(toast).toHaveBeenCalledWith({ description: 'successToast' });
+  });
+
+  it('shows a destructive toast with server detail when order creation fails', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(await screen.findByRole('button', { name: 'addItem' }));
+    const baseFetch = global.fetch as unknown as (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => Promise<unknown>;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/dashboard/orders') {
+        return jsonResponse({ error: { message: 'Server says no' } }, false);
+      }
+      return baseFetch(input, init);
+    }) as unknown as typeof fetch;
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        variant: 'destructive',
+        title: 'createFailed',
+        description: 'Server says no',
+      })
+    );
   });
 
   it('requires a phone for phone/text orders and deliveries', async () => {

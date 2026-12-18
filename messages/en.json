@@ -662,7 +662,8 @@
           "error": {
             "title": "Login Failed",
             "description": "Invalid email or password."
-          }
+          },
+          "genericError": "Something went wrong. Please try again."
         },
         "brand": "FastFood Operations",
         "checkingSession": "Checking session...",

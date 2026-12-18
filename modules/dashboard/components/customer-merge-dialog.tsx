@@ -119,8 +119,12 @@ export function CustomerMergeDialog({
       }
       const result = await response.json();
       setPreview(result.data);
-    } catch (_error) {
-      toast({ title: t('previewFailed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('previewFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
       setWinner(null);
     } finally {
       setLoadingPreview(false);
@@ -147,8 +151,12 @@ export function CustomerMergeDialog({
       toast({ title: tToast('merged') });
       onSuccess();
       onOpenChange(false);
-    } catch (_error) {
-      toast({ title: t('mergeFailed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('mergeFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsMerging(false);
     }

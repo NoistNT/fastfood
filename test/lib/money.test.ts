@@ -17,7 +17,7 @@ describe('formatMoney', () => {
   });
 
   it('uses the configured fork currency', () => {
-    vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'ARS');
-    expect(formatMoney('10')).toContain('10.00');
+    vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'EUR');
+    expect(formatMoney('10')).toBe('€10.00');
   });
 });

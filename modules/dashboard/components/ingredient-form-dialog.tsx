@@ -112,8 +112,12 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
       onOpenChange(false);
       form.reset();
       router.refresh();
-    } catch (_error) {
-      toast({ title: t('saveFailed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('saveFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }

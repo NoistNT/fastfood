@@ -95,8 +95,12 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
       form.reset();
       onOpenChange(false);
       router.refresh();
-    } catch (_error) {
-      toast({ title: t('failed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('failed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }

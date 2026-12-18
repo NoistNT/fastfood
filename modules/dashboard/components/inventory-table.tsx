@@ -110,8 +110,12 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
       toast({ title: t('toast.updated') });
       setDeletingItem(null);
       router.refresh();
-    } catch (_error) {
-      toast({ title: t('inventoryTable.deleteIngredient.failed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('inventoryTable.deleteIngredient.failed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsDeleting(false);
     }

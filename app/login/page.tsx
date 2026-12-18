@@ -65,7 +65,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: t('toast.error.title'),
-        description: t('toast.error.description'),
+        description: t('toast.genericError'),
       });
     } finally {
       setIsSubmitting(false);

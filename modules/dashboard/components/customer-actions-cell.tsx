@@ -52,8 +52,12 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
       toast({ title: tToast('deleted') });
       setConfirmOpen(false);
       router.refresh();
-    } catch (_error) {
-      toast({ title: t('deleteFailed'), variant: 'destructive' });
+    } catch (error) {
+      toast({
+        title: t('deleteFailed'),
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'destructive',
+      });
     } finally {
       setIsDeleting(false);
     }

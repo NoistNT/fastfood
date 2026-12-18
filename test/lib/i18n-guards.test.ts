@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -15,16 +15,27 @@ function sourceFiles(dir: string): string[] {
 
 const files = ROOTS.flatMap(sourceFiles);
 
+function codeWithoutCommentLines(file: string): string {
+  return readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => {
+      const trimmed = line.trim();
+      return !(trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*'));
+    })
+    .join('\n');
+}
+
 function filesMatching(pattern: RegExp): string[] {
-  return files.filter((file) => pattern.test(readFileSync(file, 'utf8')));
+  return files.filter((file) => pattern.test(codeWithoutCommentLines(file)));
 }
 
 describe('source i18n/currency guardrails', () => {
   it('does not reintroduce the hardcoded English toast helper', () => {
+    expect(existsSync('lib/toast-notifications.ts')).toBe(false);
     expect(filesMatching(/toastNotifications|toast-notifications/)).toEqual([]);
   });
 
-  it('does not hardcode dollar-prefixed template strings in UI code', () => {
-    expect(filesMatching(/\$\$\{/)).toEqual([]);
+  it('does not hardcode dollar-prefixed currency strings in UI code', () => {
+    expect(filesMatching(/\$\$\{|['"]\$['"]|>\s*\$\s*</)).toEqual([]);
   });
 });

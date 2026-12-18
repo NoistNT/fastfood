@@ -662,7 +662,8 @@
           "error": {
             "title": "Error en el Inicio de Sesión",
             "description": "Hubo un error al intentar iniciar sesión."
-          }
+          },
+          "genericError": "Algo salió mal. Intentá de nuevo."
         },
         "brand": "FastFood Operaciones",
         "checkingSession": "Verificando sesión...",
