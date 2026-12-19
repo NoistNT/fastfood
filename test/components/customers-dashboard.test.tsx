@@ -135,6 +135,41 @@ describe('CustomersDashboard', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens edit and merge dialogs from the row actions for memoized columns', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<CustomersDashboard initialCustomers={customers} />);
+
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Features.dashboard.customers.actionsMenu:{"name":"Customer 01"}',
+      })[0]
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.edit' }));
+    const editDialog = await screen.findByRole('dialog');
+    expect(
+      within(editDialog).getByRole('heading', {
+        name: 'Features.dashboard.customers.form.titleEdit',
+      })
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<CustomersDashboard initialCustomers={customers} />);
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Features.dashboard.customers.actionsMenu:{"name":"Customer 01"}',
+      })[0]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.customers.merge.action' })
+    );
+    const mergeDialog = await screen.findByRole('dialog');
+    expect(
+      within(mergeDialog).getByRole('heading', {
+        name: 'Features.dashboard.customers.merge.title',
+      })
+    ).toBeInTheDocument();
+  });
+
   it('sorts rows and hides a column from the directory toolbar', async () => {
     const user = userEvent.setup();
     render(<CustomersDashboard initialCustomers={[...customers].reverse()} />);

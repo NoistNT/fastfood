@@ -6,10 +6,8 @@ import type { OrderSource, OrderStatus, PaymentStatus } from '@/modules/orders/t
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/modules/core/ui/input';
+import { Select } from '@/modules/core/ui/select';
 import { ORDER_SOURCE, ORDER_STATUS, PAYMENT_STATUS } from '@/modules/orders/types';
-
-const selectClass =
-  'h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50';
 
 const inputLabelClass = 'flex flex-col gap-1 text-xs text-muted-foreground';
 
@@ -28,11 +26,11 @@ export function OrderHistoryFilterSelects({
 }: OrderHistoryFilterSelectsProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
   const tRow = useTranslations('Features.dashboard.table.row');
-  const selectClassName = `${selectClass}${fullWidth ? ' w-full' : ''}`;
+  const selectClassName = fullWidth ? 'w-full' : undefined;
 
   return (
     <>
-      <select
+      <Select
         value={draft.status ?? ''}
         onChange={(event) =>
           patchDraft({ status: (event.target.value || undefined) as OrderStatus | undefined })
@@ -49,8 +47,8 @@ export function OrderHistoryFilterSelects({
             {tRow(`status.${status}`)}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         value={draft.source ?? ''}
         onChange={(event) =>
           patchDraft({ source: (event.target.value || undefined) as OrderSource | undefined })
@@ -67,8 +65,8 @@ export function OrderHistoryFilterSelects({
             {tRow(`source.${source}`)}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         value={draft.paymentStatus ?? ''}
         onChange={(event) =>
           patchDraft({
@@ -87,8 +85,8 @@ export function OrderHistoryFilterSelects({
             {tRow(`paymentStatus.${status}`)}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         value={draft.driverId ?? ''}
         onChange={(event) => patchDraft({ driverId: event.target.value || undefined })}
         aria-label={t('driverFilter')}
@@ -103,7 +101,7 @@ export function OrderHistoryFilterSelects({
             {driver.name}
           </option>
         ))}
-      </select>
+      </Select>
     </>
   );
 }

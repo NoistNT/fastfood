@@ -2,7 +2,7 @@
 
 import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PackageOpen, Plus } from 'lucide-react';
 
@@ -64,6 +64,11 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
     exportToCSV(products, 'products.csv');
   };
 
+  const columns = useMemo(
+    () => createColumns(setEditingProduct, tTable),
+    [setEditingProduct, tTable]
+  );
+
   if (loading && products.length === 0) {
     return (
       <div className="flex justify-center p-8">
@@ -111,7 +116,7 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
         <>
           <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
             <DataTable
-              columns={createColumns(setEditingProduct, tTable)}
+              columns={columns}
               data={products}
               onExportCSV={handleExportProductsCSV}
             />

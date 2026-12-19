@@ -172,6 +172,11 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Single-caller UI shells expose only props real callers use; dead options
+  (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
+  with the cleanup, and native selects stay on the shared `Select` primitive
+  class grammar (`modules/core/ui/select`) — never duplicate select Tailwind
+  class strings across pages/dialogs — #229
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —

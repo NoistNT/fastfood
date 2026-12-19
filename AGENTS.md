@@ -232,7 +232,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 - **Visual system:** [`DESIGN.md`](DESIGN.md) is the single source of truth for tokens, typography, layout, elevation, shapes, and component styling (frontmatter tokens are normative for the palette subset and component recipes they define; `app/globals.css` owns the exhaustive semantic token table). Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
 - Token values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`). When the visual system changes, update `DESIGN.md`, `.impeccable/design.json`, and the CSS together.
-- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` exports; assets `app/icon.svg`, `public/logo.svg`.
+- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Native selects use the shared `Select` primitive (`@/modules/core/ui/select`) so focus/disabled/coarse-pointer styling stays uniform. Metadata via `app/layout.tsx` exports; assets `app/icon.svg`, `public/logo.svg`.
 
 ### Navigation & chrome
 

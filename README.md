@@ -157,7 +157,9 @@ surfaces, an ember orange-red functional primary, border-first elevation, Inter
 for UI copy, JetBrains Mono for prices/order IDs/timestamps, and tinted status
 chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
 `app/components-test` renders every primitive and doubles as the Playwright
-visual-regression fixture.
+visual-regression fixture. Primitives deep-import from `modules/core/ui`; native
+selects use the shared `Select` primitive so focus, disabled, and touch-target
+styling stays uniform.
 
 ---
 

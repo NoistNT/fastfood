@@ -901,9 +901,7 @@
         "actions": "Acciones",
         "ingredients": "Ingredientes"
       },
-      "filterPlaceholder": "Filtrar {column}...",
       "exportCsv": "Exportar CSV",
-      "exportPdf": "Exportar PDF",
       "columnsToggle": "Columnas",
       "noResults": "Sin resultados.",
       "previous": "Anterior",

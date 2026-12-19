@@ -48,6 +48,10 @@ system rules. Run it against every UI diff before merging a PR.
   ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
   focus, and Escape/Tab focus handling stays with Radix primitives — never add
   global document Escape/Tab handlers (#224).
+- Native selects render through the shared `Select` primitive
+  (`@/modules/core/ui/select`) so focus rings, disabled opacity, and
+  coarse-pointer 44px styling stay uniform; never hand-roll select classes —
+  #229.
 - Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
 - WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 

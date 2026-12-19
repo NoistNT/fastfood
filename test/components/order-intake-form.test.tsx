@@ -128,6 +128,15 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it('renders the item product picker with the shared select primitive', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+
+    const itemSelect = screen.getAllByRole('combobox').at(-1);
+    expect(itemSelect).toHaveAttribute('data-slot', 'select');
+    expect(itemSelect).toHaveClass('flex-1');
+  });
+
   it('shows customer contact details in search results', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;

@@ -10,6 +10,7 @@ import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { FormField, FormItem, FormMessage } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { Select } from '@/modules/core/ui/select';
 
 export interface ProductOption {
   id: number;
@@ -48,11 +49,11 @@ export function OrderIntakeItemsEditor({
             key={index}
             className="flex items-center gap-2"
           >
-            <select
+            <Select
               aria-label={`${t('items')} ${index + 1}`}
               value={item.productId}
               onChange={(event) => onUpdateItem(index, { productId: Number(event.target.value) })}
-              className="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="flex-1"
             >
               <option
                 value={0}
@@ -68,7 +69,7 @@ export function OrderIntakeItemsEditor({
                   {product.name} · {formatMoney(product.price)}
                 </option>
               ))}
-            </select>
+            </Select>
             <Input
               type="number"
               min={1}
