@@ -3,7 +3,7 @@
 import type { DirectoryCustomer, CustomerRecord } from '@/modules/customers/types';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import {
@@ -51,6 +51,7 @@ export function CustomerMergeDialog({
   const [preview, setPreview] = useState<CustomerMergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
+  const previewRequestIdRef = useRef(0);
 
   useEffect(() => {
     if (query.trim().length < 2) return;
@@ -81,12 +82,14 @@ export function CustomerMergeDialog({
 
   const handleOpenChange = (next: boolean) => {
     if (next) {
+      previewRequestIdRef.current += 1;
       setQuery('');
       setCandidates([]);
       setSearching(false);
       setSearchError(false);
       setWinner(null);
       setPreview(null);
+      setLoadingPreview(false);
     } else if (isMerging || loadingPreview) {
       return;
     }
@@ -106,6 +109,8 @@ export function CustomerMergeDialog({
 
   const loadPreview = async (candidate: CustomerRecord) => {
     if (!loser) return;
+    const requestId = previewRequestIdRef.current + 1;
+    previewRequestIdRef.current = requestId;
     setWinner(candidate);
     setPreview(null);
     setLoadingPreview(true);
@@ -117,8 +122,10 @@ export function CustomerMergeDialog({
           fallbackErrorMessage: t('previewFailed'),
         }
       );
+      if (previewRequestIdRef.current !== requestId) return;
       setPreview(result);
     } catch (error) {
+      if (previewRequestIdRef.current !== requestId) return;
       toast({
         title: t('previewFailed'),
         description: error instanceof Error ? error.message : undefined,
@@ -126,7 +133,9 @@ export function CustomerMergeDialog({
       });
       setWinner(null);
     } finally {
-      setLoadingPreview(false);
+      if (previewRequestIdRef.current === requestId) {
+        setLoadingPreview(false);
+      }
     }
   };
 

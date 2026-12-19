@@ -63,7 +63,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await requestJson('/api/orders/history', {
+        const historyResult = await requestJson('/api/orders/history', {
           method: 'POST',
           json: filters,
           credentials: 'same-origin',
@@ -72,7 +72,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
           fallbackErrorMessage: t('loadFailed'),
         });
         if (requestIdRef.current !== requestId) return false;
-        setResult(result);
+        setResult(historyResult);
         setActive(filters);
         setDraft(filters);
         return true;

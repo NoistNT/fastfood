@@ -2,7 +2,7 @@
 
 import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PackageOpen, Plus } from 'lucide-react';
 
@@ -16,12 +16,10 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
-import { requestJson } from '@/modules/core/lib/api-client';
+import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
 import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
-
-export type { ProductCatalogItem, ProductWithIngredients } from '@/modules/products/types';
 
 interface ProductsDashboardProps {
   initialProducts: ProductCatalogItem[];
@@ -35,22 +33,42 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductCatalogItem | undefined>();
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const fetchProducts = async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
       const data = await requestJson('/api/products', {
+        signal: controller.signal,
         parse: parseProductsList,
         fallbackErrorMessage: t('loadFailed'),
       });
+      if (requestIdRef.current !== requestId) return;
       setProducts(data);
-    } catch (_error) {
+    } catch (error) {
+      if (requestIdRef.current !== requestId || isAbortError(error)) return;
       toast({
         title: t('loadFailed'),
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        abortRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
