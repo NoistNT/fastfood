@@ -15,7 +15,7 @@ vi.mock('@/db/drizzle', () => ({
 
 import { getSession } from '@/lib/auth/session';
 import { db } from '@/db/drizzle';
-import { GET } from '@/app/api/customers/search/route';
+import { POST } from '@/app/api/customers/search/route';
 
 const getSessionMock = vi.mocked(getSession);
 const dbMock = vi.mocked(db);
@@ -44,9 +44,11 @@ function mockSearchResult(rows: Record<string, unknown>[]) {
 }
 
 function requestFor(query: string) {
-  return new NextRequest(
-    `http://localhost:3000/api/customers/search?q=${encodeURIComponent(query)}`
-  );
+  return new NextRequest('http://localhost:3000/api/customers/search', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query }),
+  });
 }
 
 const customer = {
@@ -57,7 +59,7 @@ const customer = {
   notes: 'Portón verde',
 };
 
-describe('GET /api/customers/search', () => {
+describe('POST /api/customers/search', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -65,7 +67,7 @@ describe('GET /api/customers/search', () => {
   it('requires authentication', async () => {
     getSessionMock.mockResolvedValue(null);
 
-    const response = await GET(requestFor('ana'));
+    const response = await POST(requestFor('ana'));
 
     expect(response.status).toBe(401);
     expect((await response.json()).error.code).toBe('UNAUTHORIZED');
@@ -74,19 +76,41 @@ describe('GET /api/customers/search', () => {
   it('rejects civilians without operational roles', async () => {
     getSessionMock.mockResolvedValue(sessionWith('customer'));
 
-    const response = await GET(requestFor('ana'));
+    const response = await POST(requestFor('ana'));
 
     expect(response.status).toBe(403);
     expect((await response.json()).error.code).toBe('FORBIDDEN');
   });
 
-  it('validates the minimum query length', async () => {
+  it('returns 400 for malformed JSON bodies', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
 
-    const response = await GET(requestFor('a'));
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/customers/search', {
+        method: 'POST',
+        body: 'not-json',
+      })
+    );
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+    expect(dbMock.select).not.toHaveBeenCalled();
+  });
+
+  it('validates the query field and minimum length', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+
+    for (const body of [{}, { query: 'a' }, [], null]) {
+      const response = await POST(
+        new NextRequest('http://localhost:3000/api/customers/search', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      );
+      expect(response.status).toBe(400);
+      expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+    }
     expect(dbMock.select).not.toHaveBeenCalled();
   });
 
@@ -94,10 +118,31 @@ describe('GET /api/customers/search', () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     mockSearchResult([customer]);
 
-    const response = await GET(requestFor('ana'));
+    const response = await POST(requestFor('ana'));
     const body = await response.json();
 
     expect(response.status).toBe(200);
     expect(body.data.customers).toEqual([customer]);
+  });
+
+  it('returns a generic 500 and logs without the raw error when the query fails', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    dbMock.select.mockImplementation(() => {
+      throw new Error('db down for ana@example.com');
+    });
+
+    const response = await POST(requestFor('ana'));
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error.code).toBe('INTERNAL_ERROR');
+    expect(body.error.message).toBe('Failed to search customers');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[customers] Customer search failed',
+      expect.objectContaining({ errorName: 'Error' })
+    );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('ana@example.com');
+    errorSpy.mockRestore();
   });
 });

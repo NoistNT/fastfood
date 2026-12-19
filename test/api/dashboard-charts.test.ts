@@ -426,4 +426,57 @@ describe('/api/dashboard/charts', () => {
       expect(periodPreviousParams).toEqual([sharedWindowStart, periodStart, 'cancelled']);
     });
   });
+
+  it('returns 503 with a generic error and logs instead of fabricating data on DB failure', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockDb.select.mockReset();
+    mockDb.select
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            groupBy: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockRejectedValue(
+                Object.assign(new Error('ECONNREFUSED postgres://secret'), {
+                  code: 'ECONNREFUSED',
+                })
+              ),
+            }),
+          }),
+        }),
+      } as never)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            groupBy: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      } as never)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ current: '0', previous: '0' }]),
+        }),
+      } as never)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ total: '0' }]),
+        }),
+      } as never);
+
+    const request = new Request('http://localhost:3000/api/dashboard/charts');
+    const response = await getCharts(request);
+    const result = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(result.success).toBe(false);
+    expect(result.error.code).toBe('INTERNAL_ERROR');
+    expect(result.error.message).toBe('Failed to fetch chart data');
+    expect(result.data).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain('ECONNREFUSED');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[dashboard] Chart data query failed',
+      expect.objectContaining({ errorName: 'Error', errorCode: 'ECONNREFUSED' })
+    );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('postgres://secret');
+    errorSpy.mockRestore();
+  });
 });

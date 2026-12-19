@@ -8,7 +8,7 @@ import { customers, orders } from '@/db/schema';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
@@ -113,7 +113,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('customers', 'Merge preview failed', { cause: errorMessage(error) });
+    logError('customers', 'Merge preview failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to preview merge', { status: 500 });
   }
 }
@@ -234,7 +234,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('customers', 'Customer merge failed', { cause: errorMessage(error) });
+    logError('customers', 'Customer merge failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge customers', { status: 500 });
   }
 }

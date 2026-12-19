@@ -441,6 +441,25 @@ describe('/api/products', () => {
       expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
       expect(statement.values).toEqual(expect.arrayContaining(['Updated', 1, 3]));
     });
+
+    it('logs update failures with the product correlation id and no raw message', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockDb.execute.mockRejectedValueOnce(new Error('db down secret'));
+      const response = await updateProduct(
+        new NextRequest('http://localhost:3000/api/products/1', {
+          method: 'PATCH',
+          body: JSON.stringify({ name: 'Updated' }),
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(response.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalledWith('[products] Product update failed', {
+        productId: 1,
+        errorName: 'Error',
+      });
+      expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret');
+      errorSpy.mockRestore();
+    });
   });
 
   describe('DELETE /api/products/[id]', () => {

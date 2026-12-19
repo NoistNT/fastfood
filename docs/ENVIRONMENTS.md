@@ -213,5 +213,8 @@ share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
   state. If you need a fresh E2E DB, delete and recreate the Neon branch.
 - **API routes have a 30s max duration** on Vercel (`vercel.json` functions
   config). Long-running queries may time out in production.
-- **Repo deliberately has no logger/Sentry** for privacy. Errors are logged via
-  `console.error` (no PII).
+- **Repo deliberately has no logger/Sentry** for privacy. Server errors and
+  warnings go through `logError()` (`lib/log-error.ts`) with curated scoped
+  messages and allowlisted metadata only (no PII); `no-console` is enforced as
+  an error in `app/api/**` and `lib/**` outside `lib/log-error.ts`. Health
+  checks return 503 with a generic body when the database is unavailable.

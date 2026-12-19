@@ -6,7 +6,7 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { createStaffSetupLink } from '@/modules/staff/setup';
 import {
   createStaff,
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof StaffRoleNotFoundError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
-    logError('staff', 'Staff creation failed', { cause: errorMessage(error) });
+    logError('staff', 'Staff creation failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create staff account', { status: 500 });
   }
 }

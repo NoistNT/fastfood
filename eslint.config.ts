@@ -100,9 +100,21 @@ export default [
     },
   },
   {
-    files: ['app/api/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'],
+    files: ['scripts/**/*.ts'],
     rules: {
-      'no-console': 'off', // Allow console logging in API routes, utilities, and CLI scripts
+      'no-console': 'off', // CLI scripts may print progress
+    },
+  },
+  {
+    files: ['app/api/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-console': 'error', // Server code must log through logError() only
+    },
+  },
+  {
+    files: ['lib/log-error.ts'],
+    rules: {
+      'no-console': 'off', // The single logging choke point itself
     },
   },
   {

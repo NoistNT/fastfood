@@ -2,7 +2,7 @@ import { asc, desc, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 export interface InventoryItem {
   id: string;
@@ -68,7 +68,7 @@ export async function getInventoryStats(): Promise<InventoryStatsData> {
       outOfStockItems,
     };
   } catch (error) {
-    logError('inventory', 'Inventory stats query failed', { cause: errorMessage(error) });
+    logError('inventory', 'Inventory stats query failed', errorMeta(error));
     throw error;
   }
 }
@@ -112,7 +112,7 @@ export async function getLowStockAlerts(): Promise<LowStockAlertItem[]> {
       .where(sql`${inventory.quantity} <= ${inventory.minThreshold}`)
       .orderBy(asc(inventory.quantity));
   } catch (error) {
-    logError('inventory', 'Low stock alerts query failed', { cause: errorMessage(error) });
+    logError('inventory', 'Low stock alerts query failed', errorMeta(error));
     throw error;
   }
 }

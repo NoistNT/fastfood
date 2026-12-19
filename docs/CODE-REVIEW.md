@@ -44,6 +44,11 @@ real shipped-or-caught bug; check the file, not the intent.
 - No PII in URLs, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60; same-device local drafts are
   governed by the Privacy rule — #88)
+- Server logging goes through `logError()` only (`no-console` is an ESLint
+  error in `app/api/**` and `lib/**` except `lib/log-error.ts`): curated scoped
+  message plus allowlisted correlation IDs and safe error class/code
+  (`errorMeta`) — never raw error objects/messages, PII, bodies, tokens, search
+  queries, IPs, or user agents — #230
 
 ## Correctness
 
@@ -63,6 +68,10 @@ real shipped-or-caught bug; check the file, not the intent.
   set, hash before the statement) so concurrent reuse fails with 400; account
   email lookups use `lower(email)` consistently between login and reset request
   (audit C5).
+- Outages never fabricate data or leak DB driver error details: `/api/health` returns
+  503 with `database.connected: false` and a generic body (no raw DB error),
+  while analytics/chart routes return a generic error envelope (not mock
+  revenue/status/forecast) and log via `logError()` — #230
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
@@ -146,10 +155,11 @@ real shipped-or-caught bug; check the file, not the intent.
 - Order intake keeps immutable contact snapshots and records no online
   payment secrets; manual payment status only (#64)
 - The PII ban targets exfiltration surfaces (URLs, logs, payloads,
-  responses). New or changed free-text search surfaces with PII use POST
+  responses). New or changed free-text search surfaces with PII use POST JSON
   bodies, never URL query strings or paginated links (order history via
-  `/api/orders/history` — #198). Same-device staff intake drafts, if added,
-  never transmit except via the existing submit payload (#88)
+  `/api/orders/history` — #198; customer lookup via `/api/customers/search` —
+  #230). Same-device staff intake drafts, if added, never transmit except via
+  the existing submit payload (#88)
 
 ## Maintenance
 

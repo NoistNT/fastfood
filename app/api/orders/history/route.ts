@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/history';
 
 /**
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     const result = await findOrderHistory(filters);
     return apiSuccess(result);
   } catch (error) {
-    logError('orders', 'Order history query failed', { cause: errorMessage(error) });
+    logError('orders', 'Order history query failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to load order history', { status: 500 });
   }
 }

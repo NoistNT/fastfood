@@ -67,4 +67,18 @@ describe('ReportsAnalytics', () => {
     await waitFor(() => expect(window.location.search).toBe('?period=1w'));
     expect(screen.getByRole('button', { name: /revenueChart\.periods\.1w/ })).toBeInTheDocument();
   }, 10_000);
+
+  it('shows the unavailable summary and chart error state when chart data fails', async () => {
+    useDashboardChartsMock.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: vi.fn(),
+    });
+
+    render(<ReportsAnalytics initialPeriod="30d" />);
+
+    expect(screen.getAllByText('summary.unavailable').length).toBeGreaterThan(0);
+    expect(await screen.findAllByText('loadFailed', undefined, { timeout: 5000 })).toHaveLength(2);
+  }, 10_000);
 });

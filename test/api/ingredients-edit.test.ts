@@ -157,4 +157,20 @@ describe('/api/ingredients/[id]', () => {
     const response = await DELETE(request('DELETE'), params);
     expect(response.status).toBe(404);
   });
+
+  it('logs update failures with ingredient id and no raw message', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockDb.execute.mockRejectedValueOnce(new Error('db down secret'));
+    const response = await PATCH(
+      request('PATCH', { name: 'Flour', unit: 'kg', price: '2.50' }),
+      params
+    );
+    expect(response.status).toBe(500);
+    expect(errorSpy).toHaveBeenCalledWith('[inventory] Ingredient update failed', {
+      ingredientId: 1,
+      errorName: 'Error',
+    });
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret');
+    errorSpy.mockRestore();
+  });
 });

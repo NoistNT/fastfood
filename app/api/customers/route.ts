@@ -4,7 +4,7 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 import { createCustomer, DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { duplicateCustomerError, newCustomerSchema } from '@/modules/customers/validation';
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     if (error instanceof DuplicateCustomerPhoneError) {
       return duplicateCustomerError(error.existing);
     }
-    logError('customers', 'Customer creation failed', { cause: errorMessage(error) });
+    logError('customers', 'Customer creation failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create customer', { status: 500 });
   }
 }

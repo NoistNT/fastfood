@@ -43,15 +43,19 @@ describe('getBusinessTimeZone', () => {
     expect(getBusinessTimeZone()).toBe('UTC');
   });
 
-  it('warns once per invalid configured zone', () => {
+  it('logs once per invalid configured zone', () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv(TIME_ZONE_KEY, 'Bogus/Zone-Cache');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(getBusinessTimeZone()).toBe('UTC');
     expect(getBusinessTimeZone()).toBe('UTC');
 
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      '[dates] Invalid business timezone configured; falling back to UTC',
+      {}
+    );
   });
 });
 

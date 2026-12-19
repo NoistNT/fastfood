@@ -8,7 +8,7 @@ import { ingredients, inventory } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { isValidMoney, MAX_INT4, parseJsonBody } from '@/lib/validation';
@@ -35,7 +35,7 @@ export async function GET(_request: NextRequest) {
 
     return apiSuccess(allIngredients);
   } catch (error) {
-    console.error('Failed to retrieve ingredients:', error);
+    logError('inventory', 'Ingredient list failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve ingredients', { status: 500 });
   }
 }
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     if (isUniqueViolation(error)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
     }
-    logError('inventory', 'Ingredient creation failed', { cause: errorMessage(error) });
+    logError('inventory', 'Ingredient creation failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create ingredient', { status: 500 });
   }
 }

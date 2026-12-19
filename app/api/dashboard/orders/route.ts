@@ -9,6 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
+import { errorMeta, logError } from '@/lib/log-error';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { MAX_INT4, parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
@@ -127,10 +128,17 @@ export async function POST(request: NextRequest) {
     try {
       const { shortfalls } = await deductInventoryForOrder(order.id);
       if (shortfalls.length > 0) {
-        console.warn(`Order ${order.id} transcribed with insufficient inventory`);
+        logError('orders', 'Order transcribed with insufficient inventory', {
+          orderId: order.id,
+          shortfallCount: shortfalls.length,
+        });
       }
     } catch (error) {
-      console.error('Failed to deduct inventory for order:', order.id, error);
+      logError(
+        'orders',
+        'Inventory deduction failed for transcribed order',
+        errorMeta(error, { orderId: order.id })
+      );
     }
 
     return apiSuccess(order, { status: 201 });
@@ -157,7 +165,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof InvalidOrderProductError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
-    console.error('Order intake failed with a validation or database error');
+    logError('orders', 'Order intake failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });
   }
 }

@@ -10,6 +10,7 @@ import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parsePositiveIntId } from '@/lib/validation';
+import { errorMeta, logError } from '@/lib/log-error';
 
 export async function DELETE(
   request: NextRequest,
@@ -17,6 +18,7 @@ export async function DELETE(
 ) {
   const { id } = await params;
   const t = await getTranslations('Features.dashboard.products');
+  let productId: number | undefined;
 
   try {
     const demoLimited = await checkDemoMutationLimit(request);
@@ -36,10 +38,11 @@ export async function DELETE(
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    const productId = parsePositiveIntId(id);
-    if (!productId) {
+    const parsedId = parsePositiveIntId(id);
+    if (!parsedId) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
     }
+    productId = parsedId;
 
     // Soft delete by setting unavailable
     const updated = await db
@@ -53,7 +56,7 @@ export async function DELETE(
 
     return apiSuccess({});
   } catch (error) {
-    console.error('Delete product error:', error);
+    logError('products', 'Product archive failed', errorMeta(error, { productId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, t('deleteFailed'), { status: 500 });
   }
 }
