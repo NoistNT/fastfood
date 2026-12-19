@@ -190,11 +190,12 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
   only for charts/mutations
 - **Client API transport:** client reads/writes go through
-  `modules/core/lib/api-client.ts` (`requestJson` for safe reads, `mutateJson`
-  for CSRF-protected writes) with runtime contracts in
-  `modules/dashboard/client-contracts.ts` — no direct `fetch`/`response.json`/
-  `useCSRFToken` in client components or hooks; CSRF token fetch is
-  single-flight and cleared on login/logout/session change/cross-tab
+  `modules/core/lib/api-client.ts` (`requestJson` for safe reads and
+  unauthenticated auth POSTs, `mutateJson` for CSRF-protected writes) with
+  runtime contracts in `modules/dashboard/client-contracts.ts` — no direct
+  `fetch`/`response.json`/`useCSRFToken` in client components or hooks; CSRF
+  token fetch is single-flight and cleared on login/logout/session change/
+  cross-tab
 - Money: `numeric(10,2)` strings end-to-end, display via `formatMoney`
   (`lib/money.ts`); server-side totals (`computeOrderTotal` cents-based /
   `calculateOrderTotal`) and fee/order invariants live in

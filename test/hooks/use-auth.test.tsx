@@ -403,7 +403,16 @@ describe('useAuth', () => {
                 json: () =>
                   Promise.resolve({
                     data: {
-                      user: { id: '1', email: 'test@example.com', name: 'Test', roles: ['user'] },
+                      user: {
+                        id: '1',
+                        email: 'test@example.com',
+                        name: 'Test',
+                        lastLoginAt: null,
+                        deletedAt: null,
+                        createdAt: new Date(),
+                        updatedAt: new Date(),
+                        roles: [{ id: 1, name: 'user', description: 'User role' }],
+                      },
                     },
                   }),
               }),

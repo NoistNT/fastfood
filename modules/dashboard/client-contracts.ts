@@ -1,24 +1,31 @@
-import type { DirectoryCustomer } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 import type {
   DashboardChartsPayload,
   RevenuePoint,
   StatusDatum,
 } from '@/modules/dashboard/chart-types';
 import type { IntakeOrderResult } from '@/modules/orders/actions/intake';
-import type { OrderHistoryResult } from '@/modules/orders/history';
-import type { ProductWithIngredients } from '@/modules/products/types';
 import type {
-  DashboardOrderView,
+  DriverEarningsTotal,
+  OrderHistoryDriverOption,
+  OrderHistoryResult,
+} from '@/modules/orders/history';
+import type {
   OrderActor,
   OrderPaymentHistoryView,
+  OrderProductView,
+  OrderSource,
   OrderStatus,
   OrderStatusHistoryView,
   OrderType,
-  OrderSource,
   PaymentMethod,
   PaymentStatus,
 } from '@/modules/orders/types';
+import type { ProductWithIngredients } from '@/modules/products/types';
+import type { Role, UserWithRoles } from '@/types/auth';
 
+import { isRecord } from '@/lib/type-guards';
+import { REPORT_PERIODS, type ReportPeriod } from '@/modules/dashboard/reports-period';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -26,11 +33,6 @@ import {
   PAYMENT_METHOD,
   PAYMENT_STATUS,
 } from '@/modules/orders/types';
-import { REPORT_PERIODS, type ReportPeriod } from '@/modules/dashboard/reports-period';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -48,6 +50,10 @@ function isDateLike(value: unknown): value is string | Date {
   return value instanceof Date || typeof value === 'string';
 }
 
+function isNullableDateLike(value: unknown): value is string | Date | null {
+  return value === null || isDateLike(value);
+}
+
 function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === 'string' && allowed.some((item) => item === value);
 }
@@ -60,7 +66,70 @@ function invalidContract(contract: string): never {
   throw new Error(`Invalid ${contract} response`);
 }
 
-export function isDirectoryCustomer(value: unknown): value is DirectoryCustomer {
+function isNamedRecord(value: unknown): value is { id: string; name: string } {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+}
+
+export function parseJsonObject(data: unknown): Record<string, unknown> {
+  if (!isRecord(data)) invalidContract('object');
+  return data;
+}
+
+function isRole(value: unknown): value is Role {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value.id) &&
+    typeof value.name === 'string' &&
+    isStringOrNull(value.description)
+  );
+}
+
+function isUserWithRoles(value: unknown): value is UserWithRoles {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    isStringOrNull(value.email) &&
+    !('passwordHash' in value) &&
+    isNullableDateLike(value.lastLoginAt) &&
+    isNullableDateLike(value.deletedAt) &&
+    isDateLike(value.createdAt) &&
+    isDateLike(value.updatedAt) &&
+    isArrayOf(value.roles, isRole)
+  );
+}
+
+export interface SessionPayload {
+  user: UserWithRoles | null;
+}
+
+export function parseSessionPayload(data: unknown): SessionPayload {
+  if (!isRecord(data) || !('user' in data)) invalidContract('session');
+  const { user } = data;
+  if (user !== null && !isUserWithRoles(user)) invalidContract('session');
+  return { user };
+}
+
+export interface StaffCreateResult {
+  staff: { name: string };
+  setupUrl: string | null;
+  emailSent: boolean;
+}
+
+export function parseStaffCreateResult(data: unknown): StaffCreateResult {
+  if (!isRecord(data) || !isRecord(data.staff)) invalidContract('staff create');
+  const { staff, setupUrl, emailSent } = data;
+  if (
+    typeof staff.name !== 'string' ||
+    !isStringOrNull(setupUrl) ||
+    typeof emailSent !== 'boolean'
+  ) {
+    invalidContract('staff create');
+  }
+  return { staff: { name: staff.name }, setupUrl, emailSent };
+}
+
+export function isCustomerRecord(value: unknown): value is CustomerRecord {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -71,18 +140,18 @@ export function isDirectoryCustomer(value: unknown): value is DirectoryCustomer 
   );
 }
 
-export function parseCustomerSearchResult(data: unknown): DirectoryCustomer[] {
+export function parseCustomerSearchResult(data: unknown): CustomerRecord[] {
   if (!isRecord(data) || !Array.isArray(data.customers)) {
     invalidContract('customer search');
   }
-  if (!data.customers.every(isDirectoryCustomer)) {
+  if (!data.customers.every(isCustomerRecord)) {
     invalidContract('customer search');
   }
   return data.customers;
 }
 
-export function parseDuplicateCustomer(details: unknown): DirectoryCustomer | undefined {
-  if (!isRecord(details) || !isDirectoryCustomer(details.customer)) return undefined;
+export function parseDuplicateCustomer(details: unknown): CustomerRecord | undefined {
+  if (!isRecord(details) || !isCustomerRecord(details.customer)) return undefined;
   return details.customer;
 }
 
@@ -93,15 +162,11 @@ export interface CustomerMergePreview {
   fieldsFilling: string[];
 }
 
-function isMergeParty(value: unknown): value is { id: string; name: string } {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
-}
-
 export function parseCustomerMergePreview(data: unknown): CustomerMergePreview {
   if (
     !isRecord(data) ||
-    !isMergeParty(data.winner) ||
-    !isMergeParty(data.loser) ||
+    !isNamedRecord(data.winner) ||
+    !isNamedRecord(data.loser) ||
     !isFiniteNumber(data.ordersMoving) ||
     !Array.isArray(data.fieldsFilling) ||
     !data.fieldsFilling.every((field) => typeof field === 'string')
@@ -167,12 +232,8 @@ export function parseDashboardChartsPayload(data: unknown): DashboardChartsPaylo
   return data;
 }
 
-function isOrderActor(value: unknown): value is OrderActor {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
-}
-
 function isNullableOrderActor(value: unknown): value is OrderActor | null {
-  return value === null || isOrderActor(value);
+  return value === null || isNamedRecord(value);
 }
 
 function isStatusHistoryView(value: unknown): value is OrderStatusHistoryView {
@@ -184,7 +245,7 @@ function isStatusHistoryView(value: unknown): value is OrderStatusHistoryView {
     typeof value.changedById === 'string' &&
     isDateLike(value.createdAt) &&
     isDateLike(value.updatedAt) &&
-    (value.changedBy === null || isOrderActor(value.changedBy))
+    (value.changedBy === null || isNamedRecord(value.changedBy))
   );
 }
 
@@ -195,13 +256,11 @@ function isPaymentHistoryView(value: unknown): value is OrderPaymentHistoryView 
     typeof value.orderId === 'string' &&
     isOneOf<PaymentStatus>(value.paymentStatus, Object.values(PAYMENT_STATUS)) &&
     isDateLike(value.createdAt) &&
-    (value.changedBy === null || isOrderActor(value.changedBy))
+    (value.changedBy === null || isNamedRecord(value.changedBy))
   );
 }
 
-function isOrderItemView(
-  value: unknown
-): value is { id: number; name: string; quantity: number; subtotal: string } {
+function isOrderItemView(value: unknown): value is OrderProductView {
   return (
     isRecord(value) &&
     isFiniteNumber(value.id) &&
@@ -211,7 +270,7 @@ function isOrderItemView(
   );
 }
 
-function isDashboardOrderView(value: unknown): value is DashboardOrderView {
+function isDashboardOrderView(value: unknown): value is OrderHistoryResult['orders'][number] {
   if (!isRecord(value) || !isRecord(value.order) || !isArrayOf(value.items, isOrderItemView)) {
     return false;
   }
@@ -240,16 +299,11 @@ function isDashboardOrderView(value: unknown): value is DashboardOrderView {
   );
 }
 
-function isDriverOption(value: unknown): value is { id: string; name: string } {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+function isDriverOption(value: unknown): value is OrderHistoryDriverOption {
+  return isNamedRecord(value);
 }
 
-function isDriverEarningsTotal(value: unknown): value is {
-  driverId: string;
-  driverName: string;
-  completedCount: number;
-  totalEarned: string;
-} {
+function isDriverEarningsTotal(value: unknown): value is DriverEarningsTotal {
   return (
     isRecord(value) &&
     typeof value.driverId === 'string' &&
@@ -285,8 +339,9 @@ function isProductWithIngredients(value: unknown): value is ProductWithIngredien
     isStringOrNull(value.description) &&
     typeof value.price === 'string' &&
     typeof value.available === 'boolean' &&
-    isDateLike(value.createdAt) &&
-    isDateLike(value.updatedAt) &&
+    // GET /api/products returns the catalog projection without timestamps.
+    (value.createdAt === undefined || isDateLike(value.createdAt)) &&
+    (value.updatedAt === undefined || isDateLike(value.updatedAt)) &&
     Array.isArray(value.ingredients) &&
     value.ingredients.every((ingredient) => typeof ingredient === 'string') &&
     Array.isArray(value.ingredientIds) &&

@@ -233,6 +233,25 @@ describe('api client transport', () => {
     });
   });
 
+  it('propagates abort while reading an error body', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError')),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    let caught: unknown;
+    try {
+      await requestJson('/api/error', { fallbackErrorMessage: 'No se pudo guardar' });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(isAbortError(caught)).toBe(true);
+    expect(caught).not.toBeInstanceOf(ApiError);
+  });
+
   it('wraps network failures with the localized fallback', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     vi.stubGlobal('fetch', fetchMock);

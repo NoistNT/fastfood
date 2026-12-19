@@ -1,3 +1,5 @@
+import { isRecord } from '@/lib/type-guards';
+
 export interface ApiErrorOptions {
   details?: unknown;
   status?: number;
@@ -26,13 +28,16 @@ export interface RequestJsonOptions<T = unknown> {
   json?: unknown;
   /** Runtime contract parser for the envelope's `data` value. */
   parse?: (data: unknown) => T;
-  /** Localized fallback for errors without a server message. */
+  /** Localized fallback for errors surfaced to users without a server message. */
   fallbackErrorMessage?: string;
 }
 
-export interface MutateJsonOptions<T = unknown> extends RequestJsonOptions<T> {
-  method?: string;
-}
+export type MutateJsonOptions<T = unknown> = RequestJsonOptions<T>;
+
+type FetchInitOptions = Pick<
+  RequestJsonOptions,
+  'method' | 'headers' | 'credentials' | 'signal' | 'json'
+>;
 
 export const CSRF_INVALIDATION_STORAGE_KEY = 'fastfood.csrf.invalidated';
 
@@ -78,10 +83,6 @@ attachCsrfStorageListener();
 export function clearCSRFTokenCache() {
   resetCsrfTokenState();
   notifyOtherTabsOfCsrfClear();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function isAbortError(error: unknown): boolean {
@@ -163,13 +164,7 @@ function buildHeaders(
   return Object.keys(next).length > 0 ? next : undefined;
 }
 
-function buildInit(options: {
-  method?: string;
-  headers?: Record<string, string>;
-  credentials?: RequestCredentials;
-  signal?: AbortSignal;
-  json?: unknown;
-}): RequestInit | null {
+function buildInit(options: FetchInitOptions): RequestInit | null {
   const init: RequestInit = {};
   if (options.method) init.method = options.method;
   if (options.headers) init.headers = options.headers;
@@ -200,14 +195,16 @@ function errorFromPayload(
 }
 
 async function readApiError(response: Response, fallbackErrorMessage: string): Promise<ApiError> {
+  let payload: unknown;
   try {
-    const payload: unknown = await response.json();
-    return errorFromPayload(payload, response.status, fallbackErrorMessage);
-  } catch {
+    payload = await response.json();
+  } catch (error) {
+    if (isAbortError(error)) throw error;
     return new ApiError(`HTTP_${response.status}`, fallbackErrorMessage, {
       status: response.status,
     });
   }
+  return errorFromPayload(payload, response.status, fallbackErrorMessage);
 }
 
 async function executeJson<T>(

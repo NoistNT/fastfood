@@ -6,6 +6,8 @@ export interface DirectoryCustomer {
   notes: string | null;
 }
 
+export type CustomerRecord = DirectoryCustomer;
+
 export interface CustomerRow extends DirectoryCustomer {
   createdAt: Date;
   updatedAt: Date;

@@ -1,3 +1,5 @@
+import type { CustomerRecord } from '@/modules/customers/types';
+
 import { and, eq, ilike, isNull, like, ne, or } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
@@ -5,13 +7,7 @@ import { customers } from '@/db/schema';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { normalizePhoneNumber } from '@/lib/phone';
 
-export interface CustomerRecord {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
+export type { CustomerRecord };
 
 export interface CustomerInput {
   name?: string | null;

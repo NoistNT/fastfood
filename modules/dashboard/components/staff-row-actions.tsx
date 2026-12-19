@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { mutateJson } from '@/modules/core/lib/api-client';
+import { parseJsonObject } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
 
@@ -34,8 +35,9 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const [pendingStatus, setPendingStatus] = useState(false);
 
   const postJson = (url: string, body: Record<string, unknown>) =>
-    mutateJson<Record<string, unknown>>(url, {
+    mutateJson(url, {
       json: body,
+      parse: parseJsonObject,
       fallbackErrorMessage: t('actionFailed'),
     });
 
@@ -149,8 +151,8 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
                 (data) =>
                   setSetupLink({
                     staffName: staff.name,
-                    url: String(data.url ?? ''),
-                    emailSent: Boolean(data.emailSent),
+                    url: typeof data.url === 'string' ? data.url : '',
+                    emailSent: data.emailSent === true,
                   })
               );
             }}

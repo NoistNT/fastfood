@@ -13,6 +13,5 @@ export function requestCustomerSearch(
     json: { query },
     ...(signal ? { signal } : {}),
     parse: parseCustomerSearchResult,
-    fallbackErrorMessage: 'Customer search failed',
   });
 }

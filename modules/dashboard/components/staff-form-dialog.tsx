@@ -29,6 +29,7 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
 import { mutateJson } from '@/modules/core/lib/api-client';
+import { parseStaffCreateResult } from '@/modules/dashboard/client-contracts';
 
 type StaffFormValues = {
   name: string;
@@ -83,19 +84,15 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
     setIsSaving(true);
     setError(null);
     try {
-      const result = await mutateJson<{
-        staff?: { name?: string };
-        setupUrl?: string | null;
-        emailSent?: boolean;
-      }>('/api/staff', {
+      const result = await mutateJson('/api/staff', {
         json: values,
+        parse: parseStaffCreateResult,
         fallbackErrorMessage: t('form.saveFailed'),
       });
-      const createdName = result?.staff?.name ?? values.name;
       const state: StaffSetupLink = {
-        staffName: createdName,
-        url: String(result?.setupUrl ?? ''),
-        emailSent: Boolean(result?.emailSent),
+        staffName: result.staff.name || values.name,
+        url: result.setupUrl ?? '',
+        emailSent: result.emailSent,
       };
       form.reset();
       onCreated(state);

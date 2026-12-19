@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
+import { parseJsonObject, parseSessionPayload } from '@/modules/dashboard/client-contracts';
 import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
 
 interface AuthContextType {
@@ -20,10 +21,6 @@ interface AuthProviderProps {
   children: ReactNode;
   /** Server-seeded session user; omit to fall back to a client session fetch. */
   initialUser?: UserWithRoles | null;
-}
-
-interface SessionPayload {
-  user: UserWithRoles | null;
 }
 
 export function AuthProvider({ children, initialUser }: AuthProviderProps) {
@@ -50,9 +47,9 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     const fetchUser = async () => {
       try {
         setLoading(true);
-        const payload = await requestJson<SessionPayload>('/api/auth/session', {
+        const payload = await requestJson('/api/auth/session', {
           signal: controller.signal,
-          fallbackErrorMessage: 'Failed to retrieve session',
+          parse: parseSessionPayload,
         });
         if (cancelled) return;
         setUser(payload.user ?? null);
@@ -78,10 +75,10 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const login = async (email: string, password: string) => {
     setLoading(true);
     try {
-      const payload = await requestJson<SessionPayload>('/api/auth/login', {
+      const payload = await requestJson('/api/auth/login', {
         method: 'POST',
         json: { email, password },
-        fallbackErrorMessage: 'Login failed',
+        parse: parseSessionPayload,
       });
       clearCSRFTokenCache();
       setUser(payload.user ?? null);
@@ -102,7 +99,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     try {
       await requestJson('/api/auth/logout', {
         method: 'POST',
-        fallbackErrorMessage: 'Logout failed',
+        parse: parseJsonObject,
       });
 
       // Always clear user on logout attempt, regardless of response

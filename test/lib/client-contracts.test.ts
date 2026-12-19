@@ -7,8 +7,12 @@ import {
   parseCustomerSearchResult,
   parseDashboardChartsPayload,
   parseDuplicateCustomer,
+  parseIntakeOrderResult,
+  parseJsonObject,
   parseOrderHistoryResult,
   parseProductsList,
+  parseSessionPayload,
+  parseStaffCreateResult,
 } from '@/modules/dashboard/client-contracts';
 
 const chartsPayload = {
@@ -102,21 +106,62 @@ describe('client contracts', () => {
     expect(parseDuplicateCustomer(null)).toBeUndefined();
   });
 
-  it('validates product list payloads', () => {
+  it('validates product list payloads from the GET projection without timestamps', () => {
     const product = {
       id: 1,
       name: 'Burger',
       description: null,
       price: '10.00',
       available: true,
-      createdAt: '2026-01-15T10:00:00.000Z',
-      updatedAt: '2026-01-15T10:00:00.000Z',
       ingredients: ['Meat'],
       ingredientIds: [2],
     };
     expect(parseProductsList([product])).toEqual([product]);
     expect(() => parseProductsList({ products: [product] })).toThrow();
     expect(() => parseProductsList([{ ...product, ingredientIds: ['2'] }])).toThrow();
+  });
+
+  it('validates intake order results', () => {
+    const order = {
+      id: 'o1',
+      customerId: 'c1',
+      subtotal: '10.00',
+      deliveryFee: null,
+      total: '10.00',
+      status: 'pending',
+      orderType: 'pickup',
+      source: 'phone',
+      paymentMethod: 'cash',
+      paymentStatus: 'unpaid',
+    };
+    expect(parseIntakeOrderResult(order)).toEqual(order);
+    expect(() => parseIntakeOrderResult({ ...order, status: 'completed' })).toThrow();
+    expect(() => parseIntakeOrderResult({ ...order, orderType: 'drone' })).toThrow();
+  });
+
+  it('validates session, staff create, and generic object payloads', () => {
+    const user = {
+      id: 'u1',
+      email: 'staff@example.com',
+      name: 'Staff',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: '2026-01-15T10:00:00.000Z',
+      updatedAt: '2026-01-15T10:00:00.000Z',
+      roles: [{ id: 1, name: 'staff', description: 'Staff role' }],
+    };
+    expect(parseSessionPayload({ user })).toEqual({ user });
+    expect(parseSessionPayload({ user: null })).toEqual({ user: null });
+    expect(() => parseSessionPayload({ user: { ...user, passwordHash: 'secret' } })).toThrow();
+    expect(() => parseSessionPayload({})).toThrow();
+
+    const created = { staff: { name: 'Ana' }, setupUrl: null, emailSent: false };
+    expect(parseStaffCreateResult(created)).toEqual(created);
+    expect(() => parseStaffCreateResult({ ...created, emailSent: 'yes' })).toThrow();
+    expect(() => parseStaffCreateResult({ staff: {} })).toThrow();
+
+    expect(parseJsonObject({ ok: true })).toEqual({ ok: true });
+    expect(() => parseJsonObject(null)).toThrow();
   });
 
   it('validates customer merge preview payloads', () => {

@@ -76,11 +76,7 @@ export function useCustomerSearch({
           }
           setSearchState({ query: trimmedQuery, customers });
         })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setSearchState({ query: trimmedQuery, customers: [] });
-          }
-        })
+        .catch(() => undefined)
         .finally(() => {
           if (!controller.signal.aborted) setIsSearching(false);
         });
