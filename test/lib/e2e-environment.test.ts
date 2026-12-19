@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -141,5 +143,13 @@ describe('E2E environment contract', () => {
         shouldUseVisualFixedClock({}, ['node', 'playwright', 'test', '--project=chromium'])
       ).toBe(false);
     });
+  });
+
+  it('builds visual CI in showcase demo mode to match the committed baselines', () => {
+    const workflow = readFileSync('.github/workflows/visual-regression.yml', 'utf8');
+    const visualJob = workflow.split(/^ {2}visual-regression:\r?\n/m)[1] ?? '';
+    const jobEnv = visualJob.split(/^ {4}env:\r?\n/m)[1]?.split(/^ {4}steps:\r?\n/m)[0] ?? '';
+
+    expect(jobEnv).toMatch(/^ {6}NEXT_PUBLIC_DEMO_MODE:\s*['"]?true['"]?\s*$/m);
   });
 });
