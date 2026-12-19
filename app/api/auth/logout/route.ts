@@ -11,6 +11,7 @@ export async function POST() {
       scope: 'auth',
       logMessage: 'Logout failed',
       fallbackMessage: 'Internal server error',
+      mapZod: false,
     });
   }
 }

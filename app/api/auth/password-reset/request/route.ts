@@ -10,7 +10,7 @@ import { passwordResetRateLimit } from '@/lib/rate-limit';
 import { sendPasswordResetEmail } from '@/lib/mail';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
+import { isPlainJsonObject, parseSchema, readJsonBody } from '@/lib/api-route';
 import { getClientIp } from '@/lib/request-ip';
 
 const requestPasswordResetSchema = z.object({
@@ -32,11 +32,11 @@ export async function POST(req: Request) {
     const raw = await readJsonBody(req, { allowNull: true });
     if (!raw.ok) return raw.response;
 
-    if (!raw.body || typeof raw.body !== 'object' || Array.isArray(raw.body)) {
+    if (!isPlainJsonObject(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
     }
 
-    const record = raw.body as Record<string, unknown>;
+    const record = raw.body;
     // Sanitize email before validation
     const sanitizedBody = {
       email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
@@ -78,11 +78,9 @@ export async function POST(req: Request) {
       message: 'If your email is in our system, you will receive a password reset link.',
     });
   } catch (error) {
-    return routeError(error, {
-      scope: 'auth',
-      logMessage: 'Password reset request failed',
-      fallbackMessage: 'Internal server error',
-      zodMessage: 'Invalid email format',
-    });
+    if (error instanceof z.ZodError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
+    }
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
   }
 }

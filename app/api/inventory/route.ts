@@ -33,6 +33,7 @@ export async function GET() {
       scope: 'inventory',
       logMessage: 'Inventory retrieval failed',
       fallbackMessage: 'Failed to retrieve inventory',
+      mapZod: false,
     });
   }
 }

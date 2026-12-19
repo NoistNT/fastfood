@@ -30,6 +30,7 @@ export async function GET(_request: NextRequest) {
       scope: 'inventory',
       logMessage: 'Ingredient list failed',
       fallbackMessage: 'Failed to retrieve ingredients',
+      mapZod: false,
     });
   }
 }

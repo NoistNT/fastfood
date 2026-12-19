@@ -166,6 +166,7 @@ export async function GET(request: Request) {
       logMessage: 'Chart data query failed',
       fallbackMessage: 'Failed to fetch chart data',
       status: 503,
+      mapZod: false,
     });
   }
 }

@@ -1,9 +1,7 @@
 import type { NextRequest } from 'next/server';
 
-import { z } from 'zod';
-
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { authorizeMutation, routeError } from '@/lib/api-route';
+import { authorizeMutation, parseUuidParam, routeError } from '@/lib/api-route';
 import { createStaffSetupLink } from '@/modules/staff/setup';
 import { findStaffAccount } from '@/modules/staff/staff';
 
@@ -14,7 +12,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
-    const staffId = z.uuid('Invalid staff ID').parse(id);
+    const staffId = parseUuidParam(id, 'Invalid staff ID');
 
     const target = await findStaffAccount(staffId);
     if (!target) {

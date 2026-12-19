@@ -20,11 +20,19 @@ export function parsePositiveIntId(value: string): number | null {
   return Number.isSafeInteger(id) && id <= MAX_INT4 ? id : null;
 }
 
-/** Returns the parsed JSON body, or null when the request body is malformed. */
-export async function parseJsonBody(request: Request): Promise<unknown | null> {
+export type JsonBodyResult = { ok: true; body: unknown } | { ok: false };
+
+/** Parses a JSON body without collapsing valid JSON `null` into malformed. */
+export async function tryParseJsonBody(request: Request): Promise<JsonBodyResult> {
   try {
-    return await request.json();
+    return { ok: true, body: await request.json() };
   } catch {
-    return null;
+    return { ok: false };
   }
+}
+
+/** Returns the parsed JSON body, or null when malformed or JSON `null`. */
+export async function parseJsonBody(request: Request): Promise<unknown | null> {
+  const result = await tryParseJsonBody(request);
+  return result.ok ? result.body : null;
 }

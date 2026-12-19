@@ -17,7 +17,7 @@ import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
+import { isPlainJsonObject, parseSchema, readJsonBody, routeError } from '@/lib/api-route';
 import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
@@ -32,11 +32,11 @@ export async function POST(request: NextRequest) {
     const raw = await readJsonBody(request, { allowNull: true });
     if (!raw.ok) return raw.response;
 
-    if (!raw.body || typeof raw.body !== 'object' || Array.isArray(raw.body)) {
+    if (!isPlainJsonObject(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
     }
 
-    const record = raw.body as Record<string, unknown>;
+    const record = raw.body;
     // Emails are normalized; passwords are passed through untouched.
     const sanitizedBody = {
       email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',

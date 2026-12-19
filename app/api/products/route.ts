@@ -19,6 +19,7 @@ export async function GET() {
       scope: 'products',
       logMessage: 'Product catalog fetch failed',
       fallbackMessage: 'Failed to fetch products',
+      mapZod: false,
     });
   }
 }
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       scope: 'products',
       logMessage: 'Product creation failed',
       fallbackMessage: t('createFailed'),
+      mapZod: false,
     });
   }
 }

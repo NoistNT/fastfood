@@ -143,6 +143,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
       logMessage: 'Ingredient deletion failed',
       meta: { ingredientId },
       fallbackMessage: 'Failed to delete ingredient',
+      mapZod: false,
     });
   }
 }

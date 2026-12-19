@@ -12,7 +12,7 @@ import {
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { errorMeta, logError, type LogMeta } from '@/lib/log-error';
-import { parseJsonBody } from '@/lib/validation';
+import { tryParseJsonBody } from '@/lib/validation';
 
 export type RouteRole = 'admin' | 'operational' | 'delivery';
 
@@ -43,6 +43,15 @@ function guardFailure(reason: 'unauthorized' | 'forbidden'): ReturnType<typeof a
   return apiError(ERROR_CODES.UNAUTHORIZED, 'Authentication required', { status: 401 });
 }
 
+function validationResponse(
+  message: string | undefined,
+  issues: { message?: string }[]
+): ReturnType<typeof apiError> {
+  return apiError(ERROR_CODES.VALIDATION_ERROR, message ?? issues[0]?.message ?? 'Invalid input', {
+    status: 400,
+  });
+}
+
 /** Role guard for reads and POST-as-read endpoints (no CSRF/demo policy). */
 export async function authorizeRole(role: RouteRole): Promise<RouteAuthResult> {
   const guard = await runRoleGuard(role);
@@ -53,33 +62,37 @@ export async function authorizeRole(role: RouteRole): Promise<RouteAuthResult> {
 /**
  * Shared authenticated mutation policy. Fixed order: demo limit -> role guard
  * -> CSRF. CSRF is verified against the user id resolved by the guard so the
- * policy never re-reads the session. Demo and CSRF checks default on.
+ * policy never re-reads the session.
  */
 export async function authorizeMutation(
   request: Request,
-  options: { role: RouteRole; csrf?: boolean; demo?: boolean }
+  options: { role: RouteRole }
 ): Promise<RouteAuthResult> {
-  const { role, csrf = true, demo = true } = options;
+  const demoLimited = await checkDemoMutationLimit(request);
+  if (demoLimited) return { ok: false, response: demoLimited };
 
-  if (demo) {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return { ok: false, response: demoLimited };
-  }
-
-  const guard = await runRoleGuard(role);
+  const guard = await runRoleGuard(options.role);
   if (!guard.ok) return { ok: false, response: guardFailure(guard.reason) };
 
-  if (csrf) {
-    const token = await getCSRFTokenFromRequest(request);
-    if (!token || !(await verifyCSRFToken(token, guard.user.id))) {
-      return {
-        ok: false,
-        response: apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 }),
-      };
-    }
+  const token = await getCSRFTokenFromRequest(request);
+  if (!token || !(await verifyCSRFToken(token, guard.user.id))) {
+    return {
+      ok: false,
+      response: apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 }),
+    };
   }
 
   return { ok: true, user: guard.user };
+}
+
+/** Validates a UUID path parameter (ZodError is mapped to 400 by `routeError`). */
+export function parseUuidParam(value: string, message: string): string {
+  return z.uuid(message).parse(value);
+}
+
+/** Narrows a JSON value to a plain object (not null/array/primitive). */
+export function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function malformedJsonResponse(): ReturnType<typeof apiError> {
@@ -96,17 +109,12 @@ export async function readJsonBody(
   request: Request,
   options: { allowNull?: boolean } = {}
 ): Promise<RouteJsonResult> {
-  if (!options.allowNull) {
-    const body = await parseJsonBody(request);
-    if (body === null) return { ok: false, response: malformedJsonResponse() };
-    return { ok: true, body };
-  }
-
-  try {
-    return { ok: true, body: await request.json() };
-  } catch {
+  const result = await tryParseJsonBody(request);
+  if (!result.ok) return { ok: false, response: malformedJsonResponse() };
+  if (result.body === null && !options.allowNull) {
     return { ok: false, response: malformedJsonResponse() };
   }
+  return { ok: true, body: result.body };
 }
 
 /** Validates a parsed payload against a Zod schema, mapping failures to 400. */
@@ -119,11 +127,7 @@ export function parseSchema<T>(
   if (!parsed.success) {
     return {
       ok: false,
-      response: apiError(
-        ERROR_CODES.VALIDATION_ERROR,
-        options.validationMessage ?? parsed.error.issues[0]?.message ?? 'Invalid input',
-        { status: 400 }
-      ),
+      response: validationResponse(options.validationMessage, parsed.error.issues),
     };
   }
   return { ok: true, data: parsed.data };
@@ -145,9 +149,10 @@ export async function parseJsonRequest<T>(
 }
 
 /**
- * Maps route errors to the shared envelope: Zod validation issues -> 400,
- * route-specific domain errors via `map`, everything else logged through
- * `logError` and answered with a generic 500 (or custom status).
+ * Maps route errors to the shared envelope: Zod validation issues -> 400
+ * (unless `mapZod` is false for catch-all reads), route-specific domain errors
+ * via `map`, everything else logged through `logError` and answered with a
+ * generic 500 (or custom status).
  */
 export function routeError(
   error: unknown,
@@ -158,15 +163,12 @@ export function routeError(
     status?: number;
     meta?: LogMeta;
     zodMessage?: string;
+    mapZod?: boolean;
     map?: (error: unknown) => ReturnType<typeof apiError> | null;
   }
 ): ReturnType<typeof apiError> {
-  if (error instanceof z.ZodError) {
-    return apiError(
-      ERROR_CODES.VALIDATION_ERROR,
-      options.zodMessage ?? error.issues[0]?.message ?? 'Invalid input',
-      { status: 400 }
-    );
+  if (options.mapZod !== false && error instanceof z.ZodError) {
+    return validationResponse(options.zodMessage, error.issues);
   }
   const mapped = options.map?.(error);
   if (mapped) return mapped;

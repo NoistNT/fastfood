@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
+import { authorizeMutation, parseJsonRequest, parseUuidParam, routeError } from '@/lib/api-route';
 import { findStaffAccount, replaceStaffRole, StaffRoleNotFoundError } from '@/modules/staff/staff';
 
 const roleSchema = z.object({ roleName: z.enum(['admin', 'staff', 'delivery']) });
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
-    const staffId = z.uuid('Invalid staff ID').parse(id);
+    const staffId = parseUuidParam(id, 'Invalid staff ID');
 
     const parsed = await parseJsonRequest(request, roleSchema);
     if (!parsed.ok) return parsed.response;

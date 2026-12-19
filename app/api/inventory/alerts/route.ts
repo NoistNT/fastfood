@@ -39,6 +39,7 @@ export async function GET() {
       scope: 'inventory',
       logMessage: 'Alerts retrieval failed',
       fallbackMessage: 'Failed to retrieve alerts',
+      mapZod: false,
     });
   }
 }

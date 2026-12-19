@@ -34,6 +34,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       logMessage: 'Product fetch failed',
       meta: { productId },
       fallbackMessage: 'Failed to retrieve product',
+      mapZod: false,
     });
   }
 }
@@ -74,6 +75,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       logMessage: 'Product update failed',
       meta: { productId },
       fallbackMessage: t('updateFailed'),
+      mapZod: false,
     });
   }
 }

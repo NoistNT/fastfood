@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
+import { authorizeRole, isPlainJsonObject, readJsonBody, routeError } from '@/lib/api-route';
 import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/history';
 
 /**
@@ -17,11 +17,11 @@ export async function POST(request: NextRequest) {
     const raw = await readJsonBody(request, { allowNull: true });
     if (!raw.ok) return raw.response;
 
-    if (typeof raw.body !== 'object' || raw.body === null || Array.isArray(raw.body)) {
+    if (!isPlainJsonObject(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid history filters', { status: 400 });
     }
 
-    const record = raw.body as Record<string, unknown>;
+    const record = raw.body;
     const filters = parseOrderHistoryParams({
       q: typeof record.q === 'string' ? record.q : undefined,
       status: typeof record.status === 'string' ? record.status : undefined,
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
       scope: 'orders',
       logMessage: 'Order history query failed',
       fallbackMessage: 'Failed to load order history',
+      mapZod: false,
     });
   }
 }

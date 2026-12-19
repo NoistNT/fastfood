@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
+import { authorizeMutation, parseJsonRequest, parseUuidParam, routeError } from '@/lib/api-route';
 import { DuplicateCustomerPhoneError, updateCustomer } from '@/modules/customers/customers';
 import {
   duplicateCustomerError,
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!auth.ok) return auth.response;
 
     const { id } = await params;
-    const customerId = z.uuid('Invalid customer ID').parse(id);
+    const customerId = parseUuidParam(id, 'Invalid customer ID');
 
     const parsed = await parseJsonRequest(request, editCustomerSchema);
     if (!parsed.ok) return parsed.response;

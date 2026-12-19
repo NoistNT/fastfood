@@ -37,6 +37,7 @@ export async function DELETE(
       logMessage: 'Product archive failed',
       meta: { productId },
       fallbackMessage: t('deleteFailed'),
+      mapZod: false,
     });
   }
 }

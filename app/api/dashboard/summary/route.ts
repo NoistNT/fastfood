@@ -16,6 +16,7 @@ export async function GET() {
       scope: 'dashboard',
       logMessage: 'Dashboard summary query failed',
       fallbackMessage: 'Failed to fetch dashboard data',
+      mapZod: false,
     });
   }
 }

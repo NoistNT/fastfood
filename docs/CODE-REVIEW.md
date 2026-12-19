@@ -13,15 +13,19 @@ real shipped-or-caught bug; check the file, not the intent.
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Authenticated API handlers go through the shared route seam in
   `lib/api-route.ts`: `authorizeRole` for reads, `authorizeMutation` with fixed
-  demo-limit → role-guard → CSRF order, `parseJsonRequest`/`readJsonBody`, and
-  `routeError` (Zod 400 → domain map → `logError` generic 500). No local
+  demo-limit → role-guard → CSRF order, `parseJsonRequest`/`readJsonBody`/
+  `parseUuidParam`, and `routeError` (Zod 400 → domain map → `logError`
+  generic 500; `mapZod: false` for catch-all reads). No local
   guard/CSRF/demo/JSON/error copies; CSRF checks the guard-resolved user id
   (`verifyCSRFToken(token, user.id)`). Auth routes keep their distinct
-  throttling/CSRF policies and share only behavior-identical JSON/Zod helpers.
+  throttling/CSRF policies and share only behavior-identical JSON/Zod or
+  error-response helpers, never the role guard (server #2).
 - New or changed non-auth mutation routes parse JSON bodies via shared
-  `parseJsonBody` (or an equivalent 400-on-malformed catch; malformed JSON never 500) — legacy auth routes are tracked separately under C5; numeric path ids
-  use strict positive-int parsing bounded to int4 (`parsePositiveIntId`;
-  `"1abc"`/`"1.5"` → 400) — #228
+  `parseJsonRequest`/`readJsonBody` (or an equivalent 400-on-malformed catch;
+  malformed JSON never 500) — auth routes keep their tracked distinct policy;
+  numeric path ids use strict positive-int parsing bounded to int4
+  (`parsePositiveIntId`; `"1abc"`/`"1.5"` → 400) and UUID path params use
+  `parseUuidParam` — #228
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
   so spraying many accounts and targeting one account are both limited.

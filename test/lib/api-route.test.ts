@@ -21,8 +21,10 @@ import { apiError, ERROR_CODES } from '@/lib/api-response';
 import {
   authorizeMutation,
   authorizeRole,
+  isPlainJsonObject,
   parseJsonRequest,
   parseSchema,
+  parseUuidParam,
   readJsonBody,
   routeError,
 } from '@/lib/api-route';
@@ -161,6 +163,19 @@ describe('api route guard seam', () => {
     mockRequireOperational.mockResolvedValue({ ok: true, user });
     await authorizeRole('operational');
     expect(mockRequireOperational).toHaveBeenCalledTimes(1);
+
+    const mutation = await authorizeMutation(request(), { role: 'delivery' });
+    expect(mutation).toEqual({ ok: true, user });
+    expect(mockRequireDelivery).toHaveBeenCalledTimes(2);
+  });
+
+  it('validates UUID path params and plain JSON objects', () => {
+    expect(parseUuidParam(user.id, 'Invalid ID')).toBe(user.id);
+    expect(() => parseUuidParam('not-a-uuid', 'Invalid ID')).toThrow();
+    expect(isPlainJsonObject({ a: 1 })).toBe(true);
+    expect(isPlainJsonObject(null)).toBe(false);
+    expect(isPlainJsonObject([])).toBe(false);
+    expect(isPlainJsonObject('x')).toBe(false);
   });
 
   it('maps malformed JSON and schema failures to 400 envelopes', async () => {
@@ -257,5 +272,20 @@ describe('api route guard seam', () => {
     });
     expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret database detail');
     errorSpy.mockRestore();
+  });
+
+  it('keeps catch-all routes at their generic status for unexpected Zod errors', async () => {
+    const response = routeError(new z.ZodError([]), {
+      scope: 'test',
+      logMessage: 'Read failed',
+      fallbackMessage: 'Failed to read',
+      status: 503,
+      mapZod: false,
+    });
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toEqual({
+      code: ERROR_CODES.INTERNAL_ERROR,
+      message: 'Failed to read',
+    });
   });
 });
