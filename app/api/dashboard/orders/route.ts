@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { revalidateTag } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { ZodError } from 'zod';
 
@@ -98,6 +99,7 @@ export const intakeOrderSchema = z
  * walk-in). Operational roles only; totals are computed server-side.
  */
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('Features.orders.errors');
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -167,7 +169,7 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
     if (error instanceof InvalidMoneyError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid order amount', { status: 400 });
+      return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidOrderAmount'), { status: 400 });
     }
     logError('orders', 'Order intake failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });
