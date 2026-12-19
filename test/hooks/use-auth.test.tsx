@@ -388,6 +388,43 @@ describe('useAuth', () => {
     expect(await getCSRFToken()).toBe('token-3');
   });
 
+  it('clears the cached CSRF token when the fallback session resolves a user', async () => {
+    const mockUser: UserWithRoles = {
+      id: '1',
+      email: 'test@example.com',
+      name: 'Test User',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+    };
+    let csrfCount = 0;
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/csrf') {
+        csrfCount += 1;
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({ success: true, data: { csrf_token: `token-${csrfCount}` } }),
+        });
+      }
+      if (url === '/api/auth/session') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { user: mockUser } }),
+        });
+      }
+      return Promise.resolve({ ok: false });
+    });
+
+    expect(await getCSRFToken()).toBe('token-1');
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.user).toEqual(mockUser));
+    expect(await getCSRFToken()).toBe('token-2');
+  });
+
   it('sets loading state during operations', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false, // Initial session check fails
