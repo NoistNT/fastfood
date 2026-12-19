@@ -4,10 +4,10 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
+import { getSession } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
 import { SkipToContent } from '@/modules/core/components/skip-to-content';
-import { KeyboardShortcuts } from '@/modules/core/components/keyboard-shortcuts';
 import { ThemeProvider } from '@/modules/core/theme-provider';
 import { Toaster } from '@/modules/core/ui/toaster';
 import { AuthProvider } from '@/modules/auth/context/auth-context';
@@ -45,11 +45,26 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [messages, t, locale] = await Promise.all([
+  const [messages, t, locale, session] = await Promise.all([
     getMessages(),
     getTranslations('Components'),
     getLocale(),
+    getSession(),
   ]);
+  // Seed the client auth context with the safe session projection only, so
+  // authenticated renders don't flash a loading state or refetch /api/auth/session.
+  const initialUser = session
+    ? {
+        id: session.id,
+        name: session.name,
+        email: session.email,
+        lastLoginAt: session.lastLoginAt,
+        deletedAt: session.deletedAt,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        roles: session.roles,
+      }
+    : null;
 
   return (
     <html
@@ -64,7 +79,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         )}
       >
         <NextIntlClientProvider messages={messages}>
-          <AuthProvider>
+          <AuthProvider initialUser={initialUser}>
             <ThemeProvider
               disableTransitionOnChange
               enableSystem
@@ -72,7 +87,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               defaultTheme="system"
             >
               <SkipToContent />
-              <KeyboardShortcuts />
               <Toaster />
               <DemoBanner />
               <main

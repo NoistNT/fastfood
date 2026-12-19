@@ -52,6 +52,13 @@ real shipped-or-caught bug; check the file, not the intent.
   order state or clear the intake form — #60)
 - Auth-derived UI derived from server session, not client race state?
   (dashboard shell redirects on server session; #72)
+- Auth context seeded from the server session's safe projection in the root
+  layout; the client `/api/auth/session` fetch is only the unseeded fallback
+  and aborts on unmount (no login overlay race or duplicate request)?
+- Client API reads use the shared type-only contract module (e.g.
+  `modules/dashboard/chart-types.ts`) with domain guards (`isValidStatus`)
+  instead of `as`/`as never` casts, and React Query queryFns pass the
+  cancellation `signal` to `fetch`?
 - Persisted state has one authoritative source? (current order state reads
   `orders.status`, never re-derived from history rows that can share a
   timestamp; server actions re-check the operational role)
@@ -110,5 +117,11 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Module-level Intl formatter/timezone caches key every output-affecting
+  option and env value (locale, timeZone, formatted fields, currency,
+  fraction digits) so env stubs and option variants never read stale output.
+- Client islands import skeleton blocks from their domain module
+  (`skeleton-components/charts`, `/table`), never the all-routes barrel;
+  loading routes and the fixture page may use the barrel.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   five lenses above; fix valid-only; one-line skip reasons.

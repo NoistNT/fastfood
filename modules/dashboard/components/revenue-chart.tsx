@@ -1,5 +1,6 @@
 'use client';
 
+import type { RevenuePoint } from '@/modules/dashboard/chart-types';
 import type { ReportPeriod } from '@/modules/dashboard/reports-period';
 
 import { useLocale, useTranslations } from 'next-intl';
@@ -13,29 +14,21 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-import { Button } from '@/modules/core/ui/button';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-
-interface ChartData {
-  date: string;
-  revenue: number;
-  orders: number;
-}
+import {
+  CHART_PLOT_HEIGHT,
+  CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  ChartEmpty,
+  ChartError,
+} from '@/modules/dashboard/components/chart-primitives';
 
 const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const AXIS_LINE = { stroke: 'hsl(var(--border))' };
-
-const TOOLTIP_CONTENT_STYLE = {
-  backgroundColor: 'hsl(var(--card))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: 'var(--radius)',
-  color: 'hsl(var(--card-foreground))',
-};
-const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
-const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
 
 interface RevenueChartProps {
   period: ReportPeriod;
@@ -46,25 +39,17 @@ export function RevenueChart({ period }: RevenueChartProps) {
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
   const { data, isPending, isError, refetch } = useDashboardCharts(period);
-  const chartData = (data?.data as { revenueData?: ChartData[] } | undefined)?.revenueData ?? [];
+  const chartData: RevenuePoint[] = data?.data.revenueData ?? [];
 
   if (isPending) return <ChartSkeleton />;
 
   if (isError) {
     return (
-      <div
-        role="alert"
-        className="flex h-[350px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground"
-      >
-        <p>{t('loadFailed')}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-        >
-          {tReports('retry')}
-        </Button>
-      </div>
+      <ChartError
+        message={t('loadFailed')}
+        retryLabel={tReports('retry')}
+        onRetry={() => void refetch()}
+      />
     );
   }
 
@@ -76,9 +61,7 @@ export function RevenueChart({ period }: RevenueChartProps) {
       className="space-y-4"
     >
       {chartData.length === 0 ? (
-        <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-          {t('empty')}
-        </div>
+        <ChartEmpty message={t('empty')} />
       ) : chartData.length === 1 ? (
         <div className="flex h-[350px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -94,7 +77,7 @@ export function RevenueChart({ period }: RevenueChartProps) {
       ) : (
         <ResponsiveContainer
           width="100%"
-          height={350}
+          height={CHART_PLOT_HEIGHT}
         >
           <LineChart
             data={chartData}
@@ -122,9 +105,9 @@ export function RevenueChart({ period }: RevenueChartProps) {
               tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0 })}
             />
             <Tooltip
-              contentStyle={TOOLTIP_CONTENT_STYLE}
-              labelStyle={TOOLTIP_LABEL_STYLE}
-              itemStyle={TOOLTIP_ITEM_STYLE}
+              contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+              labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+              itemStyle={CHART_TOOLTIP_ITEM_STYLE}
               labelFormatter={(value) =>
                 typeof value === 'string' || typeof value === 'number'
                   ? formatDay(String(value))

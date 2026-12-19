@@ -23,7 +23,8 @@ system rules. Run it against every UI diff before merging a PR.
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
 - Loading states are real: each route's loading boundary uses a skeleton in
-  `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
+  `skeleton-components/` (barrel for loading routes/fixture; client islands
+  import their domain module) covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
   layout; otherwise add a sibling `loading.tsx` (customer detail has its own
@@ -38,7 +39,10 @@ system rules. Run it against every UI diff before merging a PR.
 ### 3. Accessibility — usable by everyone
 
 - Keyboard path reaches and operates every control; focus visible
-  (`skip-to-content`, visible rings).
+  (`skip-to-content`, visible rings). Keyboard shortcuts mount only in the
+  operational dashboard shell (not auth/delivery/forbidden), ignore editable
+  targets/defaultPrevented/dialog focus, and leave Escape/Tab focus handling
+  to Radix primitives — never add global document Escape/Tab handlers.
 - Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
 - WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 

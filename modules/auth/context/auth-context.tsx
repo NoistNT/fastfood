@@ -16,28 +16,54 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserWithRoles | null>(null);
-  const [loading, setLoading] = useState(true);
+interface AuthProviderProps {
+  children: ReactNode;
+  /** Server-seeded session user; omit to fall back to a client session fetch. */
+  initialUser?: UserWithRoles | null;
+}
+
+export function AuthProvider({ children, initialUser }: AuthProviderProps) {
+  const hasInitialUser = initialUser !== undefined;
+  const [user, setUser] = useState<UserWithRoles | null>(initialUser ?? null);
+  const [loading, setLoading] = useState(!hasInitialUser);
   const router = useRouter();
 
   useEffect(() => {
+    if (hasInitialUser) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+
     const fetchUser = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/auth/session');
+        const response = await fetch('/api/auth/session', { signal: controller.signal });
+        if (cancelled) return;
         if (response.ok) {
           const data = await response.json();
+          if (cancelled) return;
           setUser(data.data?.user ?? null);
         } else {
           setUser(null);
         }
+      } catch {
+        if (!cancelled) {
+          setUser(null);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
-    fetchUser();
-  }, []);
+
+    void fetchUser();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [hasInitialUser]);
 
   const login = async (email: string, password: string) => {
     setLoading(true);

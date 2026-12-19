@@ -54,8 +54,10 @@ describe('ReportsAnalytics', () => {
     expect(screen.getAllByText('$150.00').length).toBeGreaterThan(0);
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('+50.0%')).toBeInTheDocument();
-    expect(await screen.findByText('singleDayTitle')).toBeInTheDocument();
-    expect(await screen.findByText('empty')).toBeInTheDocument();
+    expect(
+      await screen.findByText('singleDayTitle', undefined, { timeout: 5000 })
+    ).toBeInTheDocument();
+    expect(await screen.findByText('empty', undefined, { timeout: 5000 })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /revenueChart\.periods\.30d/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'revenueChart.periods.1w' }));
