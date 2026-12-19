@@ -2,6 +2,7 @@
 
 import type { ReportPeriod } from '@/modules/dashboard/reports-period';
 
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -17,10 +18,22 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { Skeleton } from '@/modules/core/ui/skeleton';
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-import { OrdersStatusChart } from '@/modules/dashboard/components/orders-status-chart';
-import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
 import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
+
+const RevenueChart = dynamic(
+  () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),
+  { ssr: false, loading: () => <ChartSkeleton /> }
+);
+
+const OrdersStatusChart = dynamic(
+  () =>
+    import('@/modules/dashboard/components/orders-status-chart').then(
+      (mod) => mod.OrdersStatusChart
+    ),
+  { ssr: false, loading: () => <ChartSkeleton /> }
+);
 
 interface ReportsSummary {
   totalRevenue: number;

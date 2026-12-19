@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,6 +76,7 @@ describe('OrdersDayNav', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    await waitFor(() => expect(document.querySelector('[data-slot="calendar"]')).not.toBeNull());
     expect(screen.queryByRole('link', { name: 'historyLink' })).not.toBeInTheDocument();
 
     rerender(
@@ -85,7 +86,7 @@ describe('OrdersDayNav', () => {
         isAdmin
       />
     );
-    expect(screen.getByRole('link', { name: 'historyLink' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'historyLink' })).toHaveAttribute(
       'href',
       '/dashboard/orders/history'
     );
@@ -103,10 +104,13 @@ describe('OrdersDayNav', () => {
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
     const previousDate = new Date(2026, 11, 17, 12).toLocaleDateString();
-    const previousDay = document.querySelector<HTMLButtonElement>(
-      `[data-slot="calendar"] button[data-day="${previousDate}"]`
-    );
-    expect(previousDay).not.toBeNull();
+    let previousDay: HTMLButtonElement | null = null;
+    await waitFor(() => {
+      previousDay = document.querySelector<HTMLButtonElement>(
+        `[data-slot="calendar"] button[data-day="${previousDate}"]`
+      );
+      expect(previousDay).not.toBeNull();
+    });
     await user.click(previousDay!);
     expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-17', {
       scroll: false,
@@ -114,9 +118,13 @@ describe('OrdersDayNav', () => {
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
     const futureDate = new Date(2026, 11, 21, 12).toLocaleDateString();
-    const futureDay = document.querySelector<HTMLButtonElement>(
-      `[data-slot="calendar"] button[data-day="${futureDate}"]`
-    );
+    let futureDay: HTMLButtonElement | null = null;
+    await waitFor(() => {
+      futureDay = document.querySelector<HTMLButtonElement>(
+        `[data-slot="calendar"] button[data-day="${futureDate}"]`
+      );
+      expect(futureDay).not.toBeNull();
+    });
     expect(futureDay).toBeDisabled();
   });
 });
