@@ -36,6 +36,22 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
     ? (orders.find((view) => view.order.id === selectedId) ?? null)
     : null;
 
+  const deliveryFeeDetail = (order: DashboardOrderView['order']) => {
+    const feeBreakdown = getDeliveryFeeBreakdown(order);
+    if (!feeBreakdown.showDelivery) return null;
+    return (
+      <>
+        {' · '}
+        {tRow('deliveryFee')}{' '}
+        {order.deliveryFee !== null
+          ? formatMoney(order.deliveryFee)
+          : feeBreakdown.deliveryFeePending
+            ? tRow('deliveryFeePending')
+            : '—'}
+      </>
+    );
+  };
+
   const detailsDialog = selected && (
     <OrderDetailsDialog
       key={selected.order.id}
@@ -120,15 +136,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   {order.orderType === 'delivery' && (
                     <p className="font-mono text-xs text-muted-foreground">
                       {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                      {getDeliveryFeeBreakdown(order).showDelivery && (
-                        <>
-                          {' · '}
-                          {tRow('deliveryFee')}{' '}
-                          {order.deliveryFee !== null
-                            ? formatMoney(order.deliveryFee)
-                            : tRow('deliveryFeePending')}
-                        </>
-                      )}
+                      {deliveryFeeDetail(order)}
                     </p>
                   )}
                 </TableCell>
@@ -191,15 +199,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 {order.orderType === 'delivery' && (
                   <p className="font-mono">
                     {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                    {getDeliveryFeeBreakdown(order).showDelivery && (
-                      <>
-                        {' · '}
-                        {tRow('deliveryFee')}{' '}
-                        {order.deliveryFee !== null
-                          ? formatMoney(order.deliveryFee)
-                          : tRow('deliveryFeePending')}
-                      </>
-                    )}
+                    {deliveryFeeDetail(order)}
                   </p>
                 )}
               </div>

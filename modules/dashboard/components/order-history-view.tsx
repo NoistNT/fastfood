@@ -285,7 +285,7 @@ export function OrderHistoryView({ initialResult, initialFilters }: OrderHistory
   const errorAlert = error ? (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
     >
       <span>{t('staleResults', { message: error })}</span>
       <Button
@@ -468,23 +468,7 @@ export function OrderHistoryView({ initialResult, initialFilters }: OrderHistory
         </MobileFilterSheet>
       )}
 
-      {error && !filtersOpen && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-        >
-          <span>{t('staleResults', { message: error })}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void retryFailedLoad()}
-            disabled={isLoading}
-          >
-            {t('retry')}
-          </Button>
-        </div>
-      )}
+      {!filtersOpen && errorAlert}
 
       {isDesktop && payouts}
 

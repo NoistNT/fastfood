@@ -164,10 +164,6 @@ export default function OrdersDashboard({
     setSyncedDay(selectedDay);
     setDetailsOrderId(null);
   }
-  if (detailsOrderId && !orders.some((view) => view.order.id === detailsOrderId)) {
-    setDetailsOrderId(null);
-  }
-
   const handleUpdated = useCallback(
     (id: string, patch: OrderDetailsPatch) => {
       setOverridesState((previous) => {
@@ -233,6 +229,10 @@ export default function OrdersDashboard({
         return isTerminalStatus(a.order.status) ? bTime - aTime : aTime - bTime;
       });
   }, [normalizedOrders, search, activeFilters]);
+
+  if (detailsOrderId && !filtered.some((view) => view.order.id === detailsOrderId)) {
+    setDetailsOrderId(null);
+  }
 
   const hasFilters =
     search.trim() !== '' ||
