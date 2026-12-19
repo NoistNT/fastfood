@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { closeDialogWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Dashboard Visual Regression', () => {
@@ -168,8 +169,7 @@ test.describe('Dashboard Visual Regression', () => {
     const mobileDialog = page.getByRole('dialog');
     await expect(mobileDialog).toBeVisible();
     await expect(mobileDialog).toHaveScreenshot('order-details-dialog-mobile.png');
-    await page.keyboard.press('Escape');
-    await expect(mobileDialog).toHaveCount(0);
+    await closeDialogWithEscape(page, mobileDialog);
 
     await page.goto('/dashboard/orders/new');
     await expect(

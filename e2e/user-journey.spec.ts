@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { signIn } from '@/e2e/helpers/auth';
+import { closeDialogWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Staff operations journey', () => {
@@ -99,9 +100,9 @@ test.describe('Staff operations journey', () => {
       await page
         .getByRole('menuitem', { name: msg('Features.dashboard.table.row.viewDetails') })
         .click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByRole('dialog').getByText('Bob Brown').first()).toBeVisible();
-      await page.keyboard.press('Escape');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Bob Brown').first()).toBeVisible();
+      await closeDialogWithEscape(page, dialog);
 
       await card
         .getByRole('button', { name: msg('Features.dashboard.table.row.actions.preparing') })
@@ -296,9 +297,8 @@ test.describe('Staff operations journey', () => {
       .first();
     await addFee.focus();
     await addFee.press('Enter');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const dialog = page.getByRole('dialog');
+    await closeDialogWithEscape(page, dialog);
 
     await page.goto('/dashboard/orders/new');
     const customerSearch = page.getByRole('combobox', {

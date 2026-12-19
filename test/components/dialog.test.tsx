@@ -188,7 +188,7 @@ describe('Dialog', () => {
     expect(overlay).toHaveClass('fixed', 'inset-0', 'z-50', 'bg-black/50');
   });
 
-  it('handles escape key to close', () => {
+  it('closes on Escape', () => {
     render(
       <Dialog>
         <DialogTrigger>Open</DialogTrigger>
@@ -199,13 +199,11 @@ describe('Dialog', () => {
       </Dialog>
     );
 
-    // Open dialog
     fireEvent.click(screen.getByText('Open'));
     expect(screen.getByText('Test')).toBeInTheDocument();
 
-    // Press escape
-    fireEvent.keyDown(document, { key: 'Escape' });
-    // Note: This test might need adjustment based on Radix UI behavior
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    expect(screen.queryByText('Test')).not.toBeInTheDocument();
   });
 
   it('renders with proper accessibility attributes', () => {

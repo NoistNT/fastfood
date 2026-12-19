@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { signIn } from '@/e2e/helpers/auth';
+import { closeDialogWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Admin operations flows', () => {
@@ -49,8 +50,7 @@ test.describe('Admin operations flows', () => {
       .getByLabel(msg('Features.dashboard.orders.statusFilter'))
       .selectOption('completed');
     await expect(page).toHaveURL(/status=completed/);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await closeDialogWithEscape(page, ordersSheet);
 
     await page.goto('/dashboard/reports?period=1w');
     await expect(
@@ -117,7 +117,7 @@ test.describe('Admin operations flows', () => {
       const statusBox = await statusSelect.boundingBox();
       expect(statusBox).not.toBeNull();
       expect(statusBox!.height).toBeGreaterThanOrEqual(44);
-      await page.keyboard.press('Escape');
+      await closeDialogWithEscape(page, sheet);
 
       await page.goto('/dashboard/customers');
       await expect(
@@ -423,8 +423,7 @@ test.describe('Admin operations flows', () => {
       await expect(
         dialog.getByRole('button', { name: msg('Features.dashboard.details.markPaid') })
       ).toHaveCount(0);
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await closeDialogWithEscape(page, dialog);
 
       await page
         .getByRole('button', { name: msg('Features.dashboard.orderHistory.clear') })
