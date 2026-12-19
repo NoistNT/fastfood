@@ -61,22 +61,12 @@ jobs:
 
       - name: Reset and seed database at fixed visual clock
         run: pnpm exec tsx scripts/visual-reset.ts
-        env:
-          VISUAL_FIXED_NOW: '2026-01-15T15:00:00.000Z'
 
       - name: Build application
         run: pnpm build
 
       - name: Start server for visual tests
-        run: pnpm start &
-        env:
-          UPSTASH_REDIS_REST_URL: ''
-          UPSTASH_REDIS_REST_TOKEN: ''
-          VISUAL_FIXED_NOW: '2026-01-15T15:00:00.000Z'
-          # E2E server retries/setup must not hit the login rate limit.
-          E2E_AUTH_RATE_LIMIT_MAX: '1000'
-          E2E_AUTH_IP_RATE_LIMIT_MAX: '1000'
-          E2E_LOGIN_USER_RATE_LIMIT_MAX: '1000'
+        run: pnpm exec tsx scripts/start-e2e-server.ts --visual &
 
       - name: Wait for server to be ready
         run: pnpm exec wait-on http://localhost:3000 --timeout 60000

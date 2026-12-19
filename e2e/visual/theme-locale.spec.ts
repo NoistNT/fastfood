@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { msg } from '@/e2e/helpers/i18n';
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
+  await page.clock.setFixedTime(VISUAL_FIXED_NOW);
 });
 
 test.describe('Dark theme + Spanish locale visual regression', () => {
@@ -24,7 +25,7 @@ test.describe('Dark theme + Spanish locale visual regression', () => {
 });
 
 test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
-  test.skip(!process.env.E2E_DB_URL, 'Requires seeded database (E2E_DB_URL)');
+  test.skip(!isE2EDatabaseEnabled('explicit'), 'Requires seeded database (E2E_DB_URL)');
   test.use({ colorScheme: 'dark', locale: 'es-ES' });
 
   test('core dashboard surfaces match dark Spanish baselines', async ({ page }) => {

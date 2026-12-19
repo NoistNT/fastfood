@@ -253,11 +253,13 @@ Neon branch (skipped until `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET` secrets
 are configured). Shared-DB jobs (`e2e-journey`, `visual-regression.yml`)
 serialize through `ci-shared-db` with `cancel-in-progress: false`: a running
 job is never cancelled, at most one pending run waits, and newer queued runs
-replace older pending ones. E2E server steps raise auth limits via
-`E2E_AUTH_RATE_LIMIT_MAX`, `E2E_AUTH_IP_RATE_LIMIT_MAX`, and
-`E2E_LOGIN_USER_RATE_LIMIT_MAX` so Playwright retries and login-heavy specs
-do not hit the login lockout; production defaults stay unchanged and Vercel
-production ignores the overrides. E2E specs derive translated UI labels from
+replace older pending ones. E2E server steps run
+`scripts/start-e2e-server.ts`, which applies the shared test-only overrides
+from `e2e/environment.ts` (blank Upstash + raised `E2E_AUTH_RATE_LIMIT_MAX`,
+`E2E_AUTH_IP_RATE_LIMIT_MAX`, and `E2E_LOGIN_USER_RATE_LIMIT_MAX`) so
+Playwright retries and login-heavy specs do not hit the login lockout;
+production defaults stay unchanged and Vercel production ignores the
+overrides. E2E specs derive translated UI labels from
 `messages/en.json` via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`) and shared
 login through `e2e/helpers/auth.ts`, guarded by
 `test/lib/e2e-i18n-guard.test.ts` against hard-coded exact catalog copies.

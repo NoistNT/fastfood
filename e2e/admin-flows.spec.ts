@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled } from '@/e2e/environment';
 import { signIn } from '@/e2e/helpers/auth';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
@@ -7,10 +8,7 @@ import { msg, msgRegex } from '@/e2e/helpers/i18n';
 test.describe('Admin operations flows', () => {
   // Requires a real (seeded) database, same as the staff journey. Skipped by
   // default in CI; set E2E_DB_URL to run against a seeded database.
-  test.skip(
-    (!!process.env.CI || !!process.env.PLAYWRIGHT_CI) && !process.env.E2E_DB_URL,
-    'Requires database connectivity - skipped in CI'
-  );
+  test.skip(!isE2EDatabaseEnabled(), 'Requires database connectivity - skipped in CI');
 
   test('admin filters orders on mobile and switches reports period with URL state', async ({
     page,
