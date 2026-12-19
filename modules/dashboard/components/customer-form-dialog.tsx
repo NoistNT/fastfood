@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -28,21 +28,20 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
+import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 
-export type { DirectoryCustomer };
-
 interface DuplicatePhoneState {
-  customer: DirectoryCustomer;
+  customer: CustomerRecord;
 }
 
 interface CustomerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  customer?: DirectoryCustomer | null;
+  customer?: CustomerRecord | null;
   onSuccess: () => void;
-  onOpenExisting?: (customer: DirectoryCustomer) => void;
+  onOpenExisting?: (customer: CustomerRecord) => void;
 }
 
 export function CustomerFormDialog({
@@ -54,7 +53,6 @@ export function CustomerFormDialog({
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
@@ -93,37 +91,29 @@ export function CustomerFormDialog({
     setIsSaving(true);
     setDuplicate(null);
     try {
-      const csrfToken = await getToken();
       const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
+      await mutateJson(url, {
+        json: {
           name: values.name,
           phoneNumber: values.phoneNumber,
           address: values.address,
           notes: values.notes,
-        }),
+        },
+        fallbackErrorMessage: t('saveFailed'),
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        const existing = error.error?.details?.customer as DirectoryCustomer | undefined;
-        if (existing) {
-          setDuplicate({ customer: existing });
-          return;
-        }
-        throw new Error(error.error?.message ?? t('saveFailed'));
-      }
 
       toast({ title: customer ? tToast('updated') : tToast('created') });
 
       onSuccess();
       onOpenChange(false);
     } catch (error) {
+      if (error instanceof ApiError) {
+        const existing = parseDuplicateCustomer(error.details);
+        if (existing) {
+          setDuplicate({ customer: existing });
+          return;
+        }
+      }
       toast({
         title: t('saveFailed'),
         description: error instanceof Error ? error.message : undefined,

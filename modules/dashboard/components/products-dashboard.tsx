@@ -1,8 +1,8 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PackageOpen, Plus } from 'lucide-react';
 
@@ -22,38 +22,59 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
+import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
+import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
-export type { ProductWithIngredients };
-
 interface ProductsDashboardProps {
-  initialProducts: ProductWithIngredients[];
+  initialProducts: ProductCatalogItem[];
   ingredients: IngredientOption[];
 }
 
 export function ProductsDashboard({ initialProducts, ingredients }: ProductsDashboardProps) {
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
-  const [products, setProducts] = useState<ProductWithIngredients[]>(initialProducts);
+  const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<ProductWithIngredients | undefined>();
+  const [editingProduct, setEditingProduct] = useState<ProductCatalogItem | undefined>();
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const fetchProducts = async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
-      const response = await fetch('/api/products');
-      if (!response.ok) throw new Error('fetch failed');
-      const data = await response.json();
-      setProducts(data.data ?? []);
-    } catch (_error) {
+      const data = await requestJson('/api/products', {
+        signal: controller.signal,
+        parse: parseProductsList,
+        fallbackErrorMessage: t('loadFailed'),
+      });
+      if (requestIdRef.current !== requestId) return;
+      setProducts(data);
+    } catch (error) {
+      if (requestIdRef.current !== requestId || isAbortError(error)) return;
       toast({
         title: t('loadFailed'),
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        abortRef.current = null;
+        setLoading(false);
+      }
     }
   };
 

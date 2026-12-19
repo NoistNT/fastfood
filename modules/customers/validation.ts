@@ -1,4 +1,4 @@
-import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import { z } from 'zod';
 

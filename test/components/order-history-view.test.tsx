@@ -25,6 +25,35 @@ const initialResult = {
   driverTotals: [],
 };
 
+function makeOrderView(id: string) {
+  const timestamp = '2026-01-15T10:00:00.000Z';
+  return {
+    order: {
+      id,
+      customerId: 'c1',
+      subtotal: '20.00',
+      deliveryFee: null,
+      total: '20.00',
+      status: 'completed',
+      orderType: 'pickup',
+      source: 'phone',
+      paymentMethod: 'cash',
+      paymentStatus: 'paid',
+      contactName: 'Ana',
+      contactPhone: '',
+      deliveryAddress: '',
+      notes: '',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      takenBy: null,
+      deliveredBy: null,
+      statusHistory: [],
+      paymentHistory: [],
+    },
+    items: [],
+  };
+}
+
 interface DeferredResponse {
   ok: boolean;
   json: () => Promise<unknown>;
@@ -134,7 +163,7 @@ describe('OrderHistoryView', () => {
         json: async () => ({
           data: {
             ...initialResult,
-            orders: [{ order: { id: 'newer-order' } }],
+            orders: [makeOrderView('newer-order')],
             page: 2,
             totalPages: 2,
             total: 21,
@@ -150,7 +179,7 @@ describe('OrderHistoryView', () => {
         json: async () => ({
           data: {
             ...initialResult,
-            orders: [{ order: { id: 'older-order' } }],
+            orders: [makeOrderView('older-order')],
             page: 3,
             totalPages: 3,
             total: 41,

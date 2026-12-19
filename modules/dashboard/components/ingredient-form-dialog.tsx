@@ -29,7 +29,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { isValidMoney, MAX_INT4 } from '@/lib/validation';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 
 interface IngredientFormDialogProps {
@@ -43,7 +43,6 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
   const tEdit = useTranslations('Features.dashboard.inventory.inventoryTable.edit');
   const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
 
   const formSchema = z.object({
@@ -87,30 +86,18 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
     setIsSaving(true);
     try {
-      const csrfToken = await getToken();
-      const response = await fetch(
-        item ? `/api/ingredients/${item.ingredientId}` : '/api/ingredients',
-        {
-          method: item ? 'PATCH' : 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-          },
-          body: JSON.stringify({
-            name: values.name,
-            unit: values.unit,
-            price: values.price,
-            ...(values.minThreshold?.trim()
-              ? { minThreshold: parseInt(values.minThreshold, 10) }
-              : {}),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('saveFailed'));
-      }
+      await mutateJson(item ? `/api/ingredients/${item.ingredientId}` : '/api/ingredients', {
+        method: item ? 'PATCH' : 'POST',
+        json: {
+          name: values.name,
+          unit: values.unit,
+          price: values.price,
+          ...(values.minThreshold?.trim()
+            ? { minThreshold: parseInt(values.minThreshold, 10) }
+            : {}),
+        },
+        fallbackErrorMessage: t('saveFailed'),
+      });
 
       toast({ title: item ? tToast('updated') : tToast('created') });
       onOpenChange(false);

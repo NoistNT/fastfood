@@ -9,6 +9,8 @@ import { Loader2, Search, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
+import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
+import { parseOrderHistoryResult } from '@/modules/dashboard/client-contracts';
 import { MobileFilterSheet } from '@/modules/dashboard/components/mobile-filter-sheet';
 import {
   OrderHistoryDateInputs,
@@ -61,25 +63,22 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
       setIsLoading(true);
       setError(null);
       try {
-        const response = await fetch('/api/orders/history', {
+        const historyResult = await requestJson('/api/orders/history', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          json: filters,
           credentials: 'same-origin',
-          body: JSON.stringify(filters),
           signal: controller.signal,
+          parse: parseOrderHistoryResult,
+          fallbackErrorMessage: t('loadFailed'),
         });
-        const payload = await response.json();
         if (requestIdRef.current !== requestId) return false;
-        if (!response.ok) {
-          throw new Error(payload?.error?.message ?? t('loadFailed'));
-        }
-        setResult(payload.data as OrderHistoryResult);
+        setResult(historyResult);
         setActive(filters);
         setDraft(filters);
         return true;
       } catch (loadError) {
         if (requestIdRef.current !== requestId) return false;
-        if ((loadError as Error)?.name === 'AbortError') return false;
+        if (isAbortError(loadError)) return false;
         setError(loadError instanceof Error ? loadError.message : t('loadFailed'));
         return false;
       } finally {

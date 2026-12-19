@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { ProductCatalogItem } from '@/modules/products/types';
 import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
@@ -11,9 +11,9 @@ import { ProductDescription } from '@/modules/dashboard/components/product-descr
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
 export const createColumns = (
-  onEdit: (product: ProductWithIngredients) => void,
+  onEdit: (product: ProductCatalogItem) => void,
   tTable: (key: string) => string
-): DataTableColumnDef<ProductWithIngredients>[] => {
+): DataTableColumnDef<ProductCatalogItem>[] => {
   const labels = {
     name: tTable('columns.name'),
     description: tTable('columns.description'),

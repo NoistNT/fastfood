@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 
 interface CustomerActionsCellProps {
@@ -29,25 +29,15 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
   const t = useTranslations('Features.dashboard.customers');
   const common = useTranslations('Common');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const { getToken } = useCSRFToken();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const csrfToken = await getToken();
-      const response = await fetch(`/api/customers/${customer.id}/delete`, {
-        method: 'POST',
-        headers: {
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
+      await mutateJson(`/api/customers/${customer.id}/delete`, {
+        fallbackErrorMessage: t('deleteFailed'),
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('deleteFailed'));
-      }
 
       toast({ title: tToast('deleted') });
       setConfirmOpen(false);

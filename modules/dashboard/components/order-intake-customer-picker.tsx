@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerRecord } from '@/modules/customers/types';
 import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { UseCustomerSearchResult } from '@/modules/dashboard/use-customer-search';
 import type { RefObject } from 'react';

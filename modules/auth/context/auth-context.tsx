@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
-import { clearCSRFTokenCache } from '@/modules/core/hooks/use-csrf-token';
+import { parseJsonObject, parseSessionPayload } from '@/modules/dashboard/client-contracts';
+import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
 
 interface AuthContextType {
   user: UserWithRoles | null;
@@ -37,17 +38,16 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     const fetchUser = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/auth/session', { signal: controller.signal });
+        const payload = await requestJson('/api/auth/session', {
+          signal: controller.signal,
+          parse: parseSessionPayload,
+        });
         if (cancelled) return;
-        if (response.ok) {
-          const data = await response.json();
-          if (cancelled) return;
-          setUser(data.data?.user ?? null);
-        } else {
-          setUser(null);
-        }
+        clearCSRFTokenCache();
+        setUser(payload.user ?? null);
       } catch {
         if (!cancelled) {
+          clearCSRFTokenCache();
           setUser(null);
         }
       } finally {
@@ -68,23 +68,18 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const login = async (email: string, password: string) => {
     setLoading(true);
     try {
-      const response = await fetch('/api/auth/login', {
+      const payload = await requestJson('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        json: { email, password },
+        parse: parseSessionPayload,
       });
+      clearCSRFTokenCache();
+      setUser(payload.user ?? null);
 
-      if (response.ok) {
-        const data = await response.json();
-        setUser(data.data?.user ?? null);
+      // Auth-only operations app: every operational session lands on the dashboard.
+      router.push('/dashboard');
 
-        // Auth-only operations app: every operational session lands on the dashboard.
-        router.push('/dashboard');
-
-        return true;
-      } else {
-        return false;
-      }
+      return true;
     } catch (_error) {
       return false;
     } finally {
@@ -95,20 +90,16 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const logout = async () => {
     setLoading(true);
     try {
-      await fetch('/api/auth/logout', {
+      await requestJson('/api/auth/logout', {
         method: 'POST',
+        parse: parseJsonObject,
       });
-
-      // Always clear user on logout attempt, regardless of response
-      setUser(null);
-      clearCSRFTokenCache();
-      router.push('/login');
     } catch (_error) {
-      // Still clear user even if request fails
+      // Still clear the session locally even if the request fails.
+    } finally {
       setUser(null);
       clearCSRFTokenCache();
       router.push('/login');
-    } finally {
       setLoading(false);
     }
   };

@@ -1,6 +1,6 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -32,13 +32,13 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { isValidPositiveMoney } from '@/lib/validation';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 
 interface ProductFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product?: ProductWithIngredients;
+  product?: ProductCatalogItem;
   ingredients: IngredientOption[];
   onSuccess: () => void;
 }
@@ -53,7 +53,6 @@ export function ProductFormDialog({
   const t = useTranslations('Features.dashboard.products.form');
   const tProducts = useTranslations('Features.dashboard.products');
   const tToast = useTranslations('Features.dashboard.products.toast');
-  const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
   const [ingredientSearch, setIngredientSearch] = useState('');
 
@@ -100,29 +99,20 @@ export function ProductFormDialog({
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
     setIsSaving(true);
     try {
-      const csrfToken = await getToken();
       const url = product ? `/api/products/${product.id}` : '/api/products';
       const method = product ? 'PATCH' : 'POST';
 
-      const response = await fetch(url, {
+      await mutateJson(url, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
+        json: {
           name: values.name,
           description: values.description,
           price: values.price,
           available: values.available,
           ingredientIds: values.ingredientIds,
-        }),
+        },
+        fallbackErrorMessage: t('saveFailed'),
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('saveFailed'));
-      }
 
       toast({ title: product ? tToast('updated') : tToast('created') });
 

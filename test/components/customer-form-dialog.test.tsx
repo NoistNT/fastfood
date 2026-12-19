@@ -6,10 +6,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -31,12 +27,14 @@ describe('CustomerFormDialog', () => {
   it('ignores dismissals while a submission is pending', async () => {
     const user = userEvent.setup();
     let resolveSubmit!: (value: unknown) => void;
-    global.fetch = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          resolveSubmit = resolve;
-        })
-    ) as never;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return new Promise((resolve) => {
+        resolveSubmit = resolve;
+      });
+    }) as never;
     const onOpenChange = vi.fn();
     const onSuccess = vi.fn();
 
@@ -61,10 +59,12 @@ describe('CustomerFormDialog', () => {
     resolveSubmit(jsonResponse({ success: true, data: { customer: { id: 'c1' } } }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
-    const body = JSON.parse(
-      String((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
-    );
+    const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/customers'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(mutationCall[1].body));
     expect(body).toMatchObject({ name: 'Ana', address: 'Calle 1', notes: 'Portón verde' });
+    expect(mutationCall[1].headers).toMatchObject({ 'x-csrf-token': 'token' });
   });
 
   it('shows the existing customer offer when the phone is already taken', async () => {
@@ -76,8 +76,11 @@ describe('CustomerFormDialog', () => {
       address: 'Calle 1',
       notes: null,
     };
-    global.fetch = vi.fn(() =>
-      jsonResponse(
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse(
         {
           success: false,
           error: {
@@ -87,8 +90,8 @@ describe('CustomerFormDialog', () => {
           },
         },
         false
-      )
-    ) as never;
+      );
+    }) as never;
     const onOpenChange = vi.fn();
     const onOpenExisting = vi.fn();
 
