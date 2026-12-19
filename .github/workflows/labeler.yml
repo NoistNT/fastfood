@@ -24,9 +24,11 @@ jobs:
   label:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      DEPENDABOT_LOGINS: '["dependabot[bot]","app/dependabot","dependabot"]'
     steps:
       - name: Label areas
-        if: github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot'
+        if: ${{ !contains(fromJSON(env.DEPENDABOT_LOGINS), github.event.pull_request.user.login) }}
         uses: actions/labeler@v7
         with:
           configuration-path: .github/labeler.yml
@@ -55,7 +57,8 @@ jobs:
             };
 
             const login = pr.user?.login ?? '';
-            const isDependabot = ['dependabot[bot]', 'app/dependabot', 'dependabot'].includes(login);
+            const dependabotLogins = JSON.parse(process.env.DEPENDABOT_LOGINS || '[]');
+            const isDependabot = dependabotLogins.includes(login);
             if (isDependabot) {
               await addLabels(['dependencies']);
               return;
@@ -91,6 +94,20 @@ jobs:
               if (titleMatch[2]) desired.add('breaking');
             }
             if (/\bBREAKING[ -]CHANGE:/.test(body)) desired.add('breaking');
+
+            // `test` is both a type label and a path-derived area label; keep
+            // the area label when the PR touches test/** or e2e/** files.
+            if (current.has('test') && !desired.has('test')) {
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner,
+                repo,
+                pull_number: pr.number,
+                per_page: 100,
+              });
+              if (files.some((file) => /^(?:test|e2e)\//.test(file.filename))) {
+                desired.add('test');
+              }
+            }
 
             await addLabels([...desired]);
             for (const name of managedTypeLabels) {

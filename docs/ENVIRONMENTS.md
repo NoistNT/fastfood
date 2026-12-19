@@ -191,12 +191,14 @@ from the Conventional Commit title prefix (`feat`, `fix`, `refactor`, `chore`,
 `build`, `test`, `perf`, `docs` → `documentation`) plus `breaking` for `!:`
 before the colon or `BREAKING CHANGE:`/`BREAKING-CHANGE:` in the body, removing
 stale managed type labels (feat/fix/refactor/chore/build/test/perf/breaking);
-`documentation` is never removed by the type script, and other manual/area
-labels are untouched. Dependabot PRs (`app/dependabot` / `dependabot[bot]`) skip
-area derivation and get `dependencies` only, preserving existing ecosystem
-labels. Public repositories block `pull_request_target` by default: keep the
-repository Actions policy `Allow pull_request_target for PR labeler` active
-(workflow path `.github/workflows/labeler.yml`, allowed event
+`test` is preserved when changed files match `test/**` or `e2e/**`, and
+`documentation` is never removed by the type script, while other
+manual/area labels are untouched (managed type labels are workflow-owned).
+Dependabot PRs (`app/dependabot`, `dependabot[bot]`, or legacy `dependabot`)
+skip type/area derivation and ensure `dependencies` is present, preserving
+existing ecosystem labels. Public repositories block `pull_request_target` by
+default: keep the repository Actions policy `Allow pull_request_target for PR
+labeler` active (workflow path `.github/workflows/labeler.yml`, allowed event
 `pull_request_target`; Settings → Actions → Policies, REST
 `/repos/{owner}/{repo}/actions/policies`). A one-time backfill applied these
 rules to existing merged PRs (skipping closed-unmerged PRs; release PRs got

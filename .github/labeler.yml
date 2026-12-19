@@ -1,7 +1,7 @@
 # Path-based area labels for pull requests (applied by actions/labeler).
-# Type labels (feat/fix/refactor/chore/build/test/docs/perf/breaking) are
-# derived automatically from Conventional Commit PR titles/bodies by
-# .github/workflows/labeler.yml; paths still decide only area labels.
+# Type labels (feat/fix/refactor/chore/build/test/perf/breaking; docs prefix ->
+# documentation) are derived automatically from Conventional Commit PR
+# titles/bodies by .github/workflows/labeler.yml; paths decide area labels.
 
 db:
   - changed-files:
