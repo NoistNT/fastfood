@@ -5,6 +5,7 @@ import type { OrderDetailsPatch } from '@/modules/orders/components/order-detail
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 
@@ -28,10 +29,14 @@ interface Props {
   isAdmin: boolean;
   selectedDay: string;
   todayKey: string;
+  initialStatus?: string;
+  initialSource?: string;
+  initialAttention?: string;
 }
 
 type StatusFilter = 'all' | OrderStatus;
 type SourceFilter = 'all' | OrderSource;
+type AttentionFilter = 'all' | 'missing_fee' | 'unassigned_driver';
 type ViewMode = 'grid' | 'list';
 
 const ORDERS_VIEW_KEY = 'fastfood.orders.view';
@@ -40,13 +45,33 @@ function isViewMode(value: string): value is ViewMode {
   return value === 'grid' || value === 'list';
 }
 
+function parseStatusFilter(value?: string): StatusFilter {
+  return value && (Object.values(ORDER_STATUS) as string[]).includes(value)
+    ? (value as StatusFilter)
+    : 'all';
+}
+
+function parseSourceFilter(value?: string): SourceFilter {
+  return value && (Object.values(ORDER_SOURCE) as string[]).includes(value)
+    ? (value as SourceFilter)
+    : 'all';
+}
+
+function parseAttentionFilter(value?: string): AttentionFilter {
+  return value === 'missing_fee' || value === 'unassigned_driver' ? value : 'all';
+}
+
 export default function OrdersDashboard({
   orders,
   drivers,
   isAdmin,
   selectedDay,
   todayKey,
+  initialStatus,
+  initialSource,
+  initialAttention,
 }: Props) {
+  const pathname = usePathname();
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
@@ -59,8 +84,11 @@ export default function OrdersDashboard({
     [orders, overridesState]
   );
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(parseStatusFilter(initialStatus));
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>(parseSourceFilter(initialSource));
+  const [attentionFilter, setAttentionFilter] = useState<AttentionFilter>(
+    parseAttentionFilter(initialAttention)
+  );
   const [viewMode, setViewMode] = usePersistedValue<ViewMode>(ORDERS_VIEW_KEY, 'grid', isViewMode);
 
   const handleUpdated = (id: string, patch: OrderDetailsPatch) => {
@@ -82,8 +110,22 @@ export default function OrdersDashboard({
         order: { ...view.order, ...(overrides[view.order.id] ?? {}) },
       }))
       .filter(({ order }) => {
+        const terminal =
+          order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED;
         if (statusFilter !== 'all' && order.status !== statusFilter) return false;
         if (sourceFilter !== 'all' && order.source !== sourceFilter) return false;
+        if (
+          attentionFilter === 'missing_fee' &&
+          !(order.orderType === 'delivery' && order.deliveryFee === null && !terminal)
+        ) {
+          return false;
+        }
+        if (
+          attentionFilter === 'unassigned_driver' &&
+          !(order.orderType === 'delivery' && !order.deliveredBy && !terminal)
+        ) {
+          return false;
+        }
         if (!query) return true;
         const matchesPhone =
           phoneQuery.length >= 2 && order.contactPhone.replace(/\D/g, '').includes(phoneQuery);
@@ -104,13 +146,45 @@ export default function OrdersDashboard({
         const bTime = new Date(b.order.createdAt).getTime();
         return terminal(a.order.status) ? bTime - aTime : aTime - bTime;
       });
-  }, [orders, overrides, search, statusFilter, sourceFilter]);
+  }, [orders, overrides, search, statusFilter, sourceFilter, attentionFilter]);
 
-  const hasFilters = search.trim() !== '' || statusFilter !== 'all' || sourceFilter !== 'all';
+  const hasFilters =
+    search.trim() !== '' ||
+    statusFilter !== 'all' ||
+    sourceFilter !== 'all' ||
+    attentionFilter !== 'all';
+
+  const filterQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    if (statusFilter !== 'all') params.set('status', statusFilter);
+    if (sourceFilter !== 'all') params.set('source', sourceFilter);
+    if (attentionFilter !== 'all') params.set('attention', attentionFilter);
+    return params.toString();
+  }, [statusFilter, sourceFilter, attentionFilter]);
+
+  const syncUrl = (next: {
+    status?: StatusFilter;
+    source?: SourceFilter;
+    attention?: AttentionFilter;
+  }) => {
+    const params = new URLSearchParams();
+    if (selectedDay !== todayKey) params.set('date', selectedDay);
+    const status = next.status ?? statusFilter;
+    const source = next.source ?? sourceFilter;
+    const attention = next.attention ?? attentionFilter;
+    if (status !== 'all') params.set('status', status);
+    if (source !== 'all') params.set('source', source);
+    if (attention !== 'all') params.set('attention', attention);
+    const searchString = params.toString();
+    window.history.replaceState(null, '', `${pathname}${searchString ? `?${searchString}` : ''}`);
+  };
+
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('all');
     setSourceFilter('all');
+    setAttentionFilter('all');
+    syncUrl({ status: 'all', source: 'all', attention: 'all' });
   };
 
   const selectClass =
@@ -130,6 +204,7 @@ export default function OrdersDashboard({
             selectedDay={selectedDay}
             todayKey={todayKey}
             isAdmin={isAdmin}
+            filterQuery={filterQuery}
           />
           <Button asChild>
             <Link href="/dashboard/orders/new">
@@ -154,7 +229,11 @@ export default function OrdersDashboard({
         </div>
         <select
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+          onChange={(event) => {
+            const value = event.target.value as StatusFilter;
+            setStatusFilter(value);
+            syncUrl({ status: value });
+          }}
           aria-label={t('statusFilter')}
           className={`${selectClass} flex-1 sm:flex-none`}
         >
@@ -170,7 +249,11 @@ export default function OrdersDashboard({
         </select>
         <select
           value={sourceFilter}
-          onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}
+          onChange={(event) => {
+            const value = event.target.value as SourceFilter;
+            setSourceFilter(value);
+            syncUrl({ source: value });
+          }}
           aria-label={t('sourceFilter')}
           className={`${selectClass} flex-1 sm:flex-none`}
         >
@@ -184,6 +267,24 @@ export default function OrdersDashboard({
             </option>
           ))}
         </select>
+        {attentionFilter !== 'all' && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={t('removeAttentionFilter')}
+            onClick={() => {
+              setAttentionFilter('all');
+              syncUrl({ attention: 'all' });
+            }}
+          >
+            {t(`attention.${attentionFilter}`)}
+            <X
+              className="ml-1 h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+          </Button>
+        )}
         {hasFilters && (
           <Button
             type="button"

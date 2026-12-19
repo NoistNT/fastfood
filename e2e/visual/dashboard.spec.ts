@@ -10,7 +10,7 @@ test.describe('Dashboard Visual Regression', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { name: "Today's orders" }).filter({ visible: true }).first()
+      page.getByRole('heading', { name: "Today's queue" }).filter({ visible: true }).first()
     ).toBeVisible({ timeout: 10000 });
   });
 

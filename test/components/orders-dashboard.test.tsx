@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard/orders',
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 
@@ -112,6 +113,29 @@ describe('OrdersDashboard', () => {
     expect(
       screen.getByRole('button', { name: 'Features.dashboard.orders.viewList' })
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('hydrates URL filters and applies the attention filter', () => {
+    const pickup = makeView('pickup-1');
+    const delivery = makeView('delivery-1', 'preparing');
+    delivery.order.contactName = 'Alice Delivery';
+    delivery.order.orderType = 'delivery';
+    delivery.order.deliveryFee = null;
+
+    render(
+      <OrdersDashboard
+        orders={[pickup, delivery]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        initialStatus="preparing"
+        initialAttention="missing_fee"
+      />
+    );
+
+    expect(screen.getByText('Alice Delivery')).toBeInTheDocument();
+    expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
   });
 
   it('shows the day-empty state with a New order CTA and no duplicate Today link', () => {

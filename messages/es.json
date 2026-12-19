@@ -75,6 +75,28 @@
           "preparing": "En preparación",
           "ready": "Listos",
           "loadFailed": "No se pudieron cargar los datos del panel."
+        },
+        "queue": {
+          "title": "Cola de hoy",
+          "description": "Los contadores se reinician con el día laboral. Elegí un estado para filtrar el tablero."
+        },
+        "activeQueue": {
+          "title": "Cola activa de hoy",
+          "description": "Primero los pedidos que esperan hace más tiempo.",
+          "empty": "No hay pedidos activos ahora.",
+          "oldest": "Más antiguo",
+          "openBoard": "Abrir tablero"
+        },
+        "needsAttention": {
+          "title": "Requiere atención",
+          "description": "Pedidos de hoy e inventario que necesitan una decisión.",
+          "missingFee": "Falta costo de envío",
+          "missingFeeHint": "Pedidos de envío esperando un costo antes de marcarse listos.",
+          "unassignedDriver": "Sin repartidor asignado",
+          "unassignedDriverHint": "Envíos activos sin repartidor asignado.",
+          "lowStock": "Insumos con stock bajo",
+          "lowStockHint": "Insumos en o por debajo del mínimo.",
+          "allClear": "Nada requiere atención ahora."
         }
       },
       "reports": {
@@ -549,7 +571,12 @@
         "cancelConfirmTitle": "¿Cancelar este pedido?",
         "cancelConfirmDescription": "¿Cancelar el pedido de {name}? Esta acción no se puede deshacer.",
         "cancelKeep": "Mantener pedido",
-        "orderHistoryLoading": "Cargando historial de pedidos"
+        "orderHistoryLoading": "Cargando historial de pedidos",
+        "attention": {
+          "missing_fee": "Falta costo",
+          "unassigned_driver": "Sin repartidor"
+        },
+        "removeAttentionFilter": "Quitar filtro de atención"
       },
       "loading": {
         "dashboard": "Cargando panel",
