@@ -177,8 +177,24 @@ describe('CustomersDashboard', () => {
     expect(rows[1]).toHaveTextContent('Customer 01');
 
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
-    await user.click(
+    expect(
       await screen.findByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.name',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.address',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.notes',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'phoneNumber' })).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('menuitemcheckbox', {
         name: 'Features.dashboard.customers.table.columns.phone',
       })
     );

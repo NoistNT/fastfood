@@ -108,6 +108,9 @@ merging a PR.
   buttons, chips, tables).
 - Visible strings and synced `en`/`es` keys follow the `AGENTS.md` i18n rule
   (`pnpm i18n:check`).
+- Column visibility menus display translated column metadata labels from the
+  shared directory table columns (never raw column IDs), matching header labels
+  in both locales.
 - Currency displays through `formatMoney` / locale formatting, never literal
   `$` in JSX or template strings (#198).
 

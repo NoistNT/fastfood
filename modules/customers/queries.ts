@@ -1,17 +1,10 @@
+import type { CustomerRow } from '@/modules/customers/types';
+
 import { and, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
-
-export interface CustomerListItem {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import { customerColumns } from '@/modules/customers/customers';
 
 export interface CustomerRecentOrder {
   id: string;
@@ -20,34 +13,24 @@ export interface CustomerRecentOrder {
   createdAt: Date;
 }
 
+const customerDirectoryColumns = {
+  ...customerColumns,
+  createdAt: customers.createdAt,
+  updatedAt: customers.updatedAt,
+} as const;
+
 /** Live customers for the client-side directory, ordered by name. */
-export async function listCustomers(): Promise<CustomerListItem[]> {
+export async function listCustomers(): Promise<CustomerRow[]> {
   return db
-    .select({
-      id: customers.id,
-      name: customers.name,
-      phoneNumber: customers.phoneNumber,
-      address: customers.address,
-      notes: customers.notes,
-      createdAt: customers.createdAt,
-      updatedAt: customers.updatedAt,
-    })
+    .select(customerDirectoryColumns)
     .from(customers)
     .where(isNull(customers.deletedAt))
     .orderBy(customers.name);
 }
 
-export async function getCustomerById(id: string): Promise<CustomerListItem | null> {
+export async function getCustomerById(id: string): Promise<CustomerRow | null> {
   const [customer] = await db
-    .select({
-      id: customers.id,
-      name: customers.name,
-      phoneNumber: customers.phoneNumber,
-      address: customers.address,
-      notes: customers.notes,
-      createdAt: customers.createdAt,
-      updatedAt: customers.updatedAt,
-    })
+    .select(customerDirectoryColumns)
     .from(customers)
     .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
     .limit(1);

@@ -82,9 +82,15 @@ describe('ProductsDashboard', () => {
       within(table).getByRole('button', { name: 'Common.table.columns.description' })
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
-    await user.click(
+    expect(
       await screen.findByRole('menuitemcheckbox', {
-        name: 'description',
+        name: 'Common.table.columns.description',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'description' })).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('menuitemcheckbox', {
+        name: 'Common.table.columns.description',
       })
     );
     expect(

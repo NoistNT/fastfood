@@ -1,8 +1,7 @@
 'use client';
 
-import type { ColumnDef } from '@tanstack/react-table';
 import type { ProductCatalogItem } from '@/modules/products/types';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { formatMoney } from '@/lib/money';
@@ -14,70 +13,87 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 export const createColumns = (
   onEdit: (product: ProductCatalogItem) => void,
   tTable: (key: string) => string
-): ColumnDef<DataTableFeatures, ProductCatalogItem>[] => [
-  {
-    accessorKey: 'name',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={tTable('columns.name')}
-      />
-    ),
-    cell: ({ row }) => {
-      const name: string = row.getValue('name');
-      return <span className="font-medium">{name}</span>;
+): DataTableColumnDef<ProductCatalogItem>[] => {
+  const labels = {
+    name: tTable('columns.name'),
+    description: tTable('columns.description'),
+    price: tTable('columns.price'),
+    ingredients: tTable('columns.ingredients'),
+    status: tTable('columns.status'),
+    actions: tTable('columns.actions'),
+  };
+
+  return [
+    {
+      accessorKey: 'name',
+      meta: { label: labels.name },
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={labels.name}
+        />
+      ),
+      cell: ({ row }) => {
+        const name: string = row.getValue('name');
+        return <span className="font-medium">{name}</span>;
+      },
     },
-  },
-  {
-    accessorKey: 'description',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={tTable('columns.description')}
-      />
-    ),
-    cell: ({ row }) => {
-      const description: string = row.getValue('description');
-      return <ProductDescription description={description} />;
+    {
+      accessorKey: 'description',
+      meta: { label: labels.description },
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={labels.description}
+        />
+      ),
+      cell: ({ row }) => {
+        const description: string = row.getValue('description');
+        return <ProductDescription description={description} />;
+      },
     },
-  },
-  {
-    accessorKey: 'price',
-    header: ({ column }) => (
-      <DataTableColumnHeader
-        column={column}
-        title={tTable('columns.price')}
-      />
-    ),
-    cell: ({ row }) => {
-      const price: string = row.getValue('price');
-      return <span className="font-mono font-medium">{formatMoney(price)}</span>;
+    {
+      accessorKey: 'price',
+      meta: { label: labels.price },
+      header: ({ column }) => (
+        <DataTableColumnHeader
+          column={column}
+          title={labels.price}
+        />
+      ),
+      cell: ({ row }) => {
+        const price: string = row.getValue('price');
+        return <span className="font-mono font-medium">{formatMoney(price)}</span>;
+      },
     },
-  },
-  {
-    accessorKey: 'ingredients',
-    header: tTable('columns.ingredients'),
-    cell: ({ row }) => {
-      const ingredients: string[] = row.getValue('ingredients');
-      return <ProductIngredients ingredients={ingredients} />;
+    {
+      accessorKey: 'ingredients',
+      meta: { label: labels.ingredients },
+      header: labels.ingredients,
+      cell: ({ row }) => {
+        const ingredients: string[] = row.getValue('ingredients');
+        return <ProductIngredients ingredients={ingredients} />;
+      },
     },
-  },
-  {
-    accessorKey: 'available',
-    header: tTable('columns.status'),
-    cell: ({ row }) => {
-      const available: boolean = row.getValue('available');
-      return <ProductAvailabilityBadge available={available} />;
+    {
+      accessorKey: 'available',
+      meta: { label: labels.status },
+      header: labels.status,
+      cell: ({ row }) => {
+        const available: boolean = row.getValue('available');
+        return <ProductAvailabilityBadge available={available} />;
+      },
     },
-  },
-  {
-    id: 'actions',
-    header: tTable('columns.actions'),
-    cell: ({ row }) => (
-      <ProductActionsCell
-        product={row.original}
-        onEdit={onEdit}
-      />
-    ),
-  },
-];
+    {
+      id: 'actions',
+      meta: { label: labels.actions },
+      header: labels.actions,
+      cell: ({ row }) => (
+        <ProductActionsCell
+          product={row.original}
+          onEdit={onEdit}
+        />
+      ),
+    },
+  ];
+};

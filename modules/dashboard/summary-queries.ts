@@ -1,9 +1,10 @@
-import { and, asc, count, desc, gte, inArray, lt, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { inventory, orders } from '@/db/schema';
 import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
+import { stockNeedsAttentionSql } from '@/modules/dashboard/inventory-queries';
 import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 export interface RecentOrderSummary {
@@ -88,7 +89,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   const lowStockQuery = db
     .select({ count: count() })
     .from(inventory)
-    .where(lte(inventory.quantity, inventory.minThreshold));
+    .where(stockNeedsAttentionSql());
 
   const recentOrdersQuery = db
     .select({

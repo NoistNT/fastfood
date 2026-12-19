@@ -134,8 +134,9 @@ real shipped-or-caught bug; check the file, not the intent.
 
 - Every check-then-write atomic or re-guarded at write time? (conditional
   `UPDATE … RETURNING`; liveness predicate in the UPDATE; single
-  data-modifying CTE pattern from `lib/inventory-management.ts` → `deductStock`
-  when neon-http has no interactive transactions — #40, #76, #198)
+  data-modifying CTE pattern from `lib/inventory-management.ts` →
+  `adjustStock`/`deductInventoryForOrder` shared ledger movement writer when
+  neon-http has no interactive transactions — #40, #76, #198, #235)
 - Multi-table writes on neon-http are one data-modifying CTE (product +
   ingredient links, ingredient + inventory, inventory + movement) or a
   verified `db.batch()` transaction; cross-row invariants (staff last-admin/
@@ -145,6 +146,16 @@ real shipped-or-caught bug; check the file, not the intent.
 - Stock adjustments clamp atomically (`GREATEST(0, quantity + delta)`) and the
   movement/response record the actually applied delta, not the requested one —
   #228
+- Inventory ledger mutations go through the shared movement writer in
+  `lib/inventory-management.ts`: `adjustStock` for clamped manual deltas and
+  `deductInventoryForOrder` for one multi-row guarded order statement
+  aggregated to one movement per ingredient — never duplicate movement INSERTs
+  or loop per-ingredient writes that can partially fail — #235
+- Server stock status uses one client-safe classifier (`getStockStatus` in
+  `lib/inventory-status.ts`) and one set-based predicate
+  (`stockNeedsAttentionSql()` in `modules/dashboard/inventory-queries.ts`,
+  shared by alerts and dashboard attention): inventory stats split `out` from
+  `low`, while alerts/attention count both at/below threshold — #235
 - Order completion/delivery CTEs embed active delivery-driver liveness and
   catalog pricing rejects unavailable products server-side (direct API callers
   cannot bypass UI filters) — #228
@@ -197,6 +208,13 @@ real shipped-or-caught bug; check the file, not the intent.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
+- Directory tables share one localized table module
+  (`modules/core/components/data-table.tsx`): column defs use
+  `DataTableColumnDef` with required translated `meta.label` values so
+  visibility menus only list labeled columns (never raw column IDs), and
+  TanStack wiring, toolbar/search/export, pagination, and empty states live in
+  the shared hook/chrome — Products and Customers consume it instead of
+  re-implementing table state per screen.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays
@@ -214,6 +232,12 @@ real shipped-or-caught bug; check the file, not the intent.
   (dialogs, menus, popovers via `closeLayerWithEscape`) before pressing Escape:
   Radix mounts its focus scope and DismissableLayer Escape listener in passive
   effects — never race them or delete keyboard coverage — #231.
+- Customer lifecycle rules live in `modules/customers/customers.ts`: one
+  `CustomerRecord`/live projection shared with directory queries, duplicate-phone
+  conflicts carrying the live customer, merge preview/execute (`FOR UPDATE` +
+  guarded order move/retire/COALESCE fill batch), and soft delete. Customer
+  routes stay thin guard/CSRF/parse/module-call/error-map adapters — never raw
+  customer SQL or a second live-customer projection — #236.
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —

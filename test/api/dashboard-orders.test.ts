@@ -102,7 +102,7 @@ describe('POST /api/dashboard/orders', () => {
     vi.clearAllMocks();
     getCSRFMock.mockResolvedValue('token');
     verifyCSRFPass.mockResolvedValue(true);
-    deductInventoryMock.mockResolvedValue({ shortfalls: [] });
+    deductInventoryMock.mockResolvedValue({ applied: [], shortfalls: [] });
   });
 
   it('requires authentication', async () => {
@@ -319,6 +319,7 @@ describe('POST /api/dashboard/orders', () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
     deductInventoryMock.mockResolvedValue({
+      applied: [],
       shortfalls: [{ ingredientId: 7, requested: 2, available: 0 }],
     });
 
