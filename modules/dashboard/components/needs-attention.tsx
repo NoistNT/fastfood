@@ -76,7 +76,7 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
               <li key={row.key}>
                 <Link
                   href={row.href}
-                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
                 >
                   <span className="flex min-w-0 items-start gap-2.5">
                     <row.icon

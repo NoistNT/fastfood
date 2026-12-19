@@ -8,7 +8,6 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { isValidStatus } from '@/modules/orders/helpers';
 import {
   CHART_PLOT_HEIGHT,
   CHART_TOOLTIP_CONTENT_STYLE,
@@ -126,7 +125,7 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
               style={{ backgroundColor: item.color }}
               aria-hidden="true"
             />
-            {item.known && isValidStatus(item.status) ? (
+            {item.known ? (
               <OrderStatusBadge status={item.status} />
             ) : (
               <span className="font-mono text-xs">{item.status}</span>
@@ -152,9 +151,7 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
         <tbody>
           {model.map((item) => (
             <tr key={item.status}>
-              <th scope="row">
-                {item.known && isValidStatus(item.status) ? tStatus(item.status) : item.status}
-              </th>
+              <th scope="row">{item.known ? tStatus(item.status) : item.status}</th>
               <td>{item.count}</td>
               <td>{formatShare(item.share)}</td>
             </tr>

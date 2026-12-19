@@ -1,3 +1,6 @@
+import type { ReactElement } from 'react';
+
+import { isValidElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { redirectMock } = vi.hoisted(() => ({
@@ -28,6 +31,20 @@ vi.mock('@/modules/core/ui/skeleton-components/charts', () => ({
 
 import ReportsPage from '@/app/dashboard/reports/page';
 
+function findAnalyticsElement(node: unknown): ReactElement<{ initialPeriod: string }> | null {
+  if (!isValidElement(node)) return null;
+  const props = node.props as { initialPeriod?: string; children?: unknown };
+  if (typeof props.initialPeriod === 'string') {
+    return node as ReactElement<{ initialPeriod: string }>;
+  }
+  const children = Array.isArray(props.children) ? props.children : [props.children];
+  for (const child of children) {
+    const match = findAnalyticsElement(child);
+    if (match) return match;
+  }
+  return null;
+}
+
 describe('ReportsPage period canonicalization', () => {
   beforeEach(() => {
     redirectMock.mockClear();
@@ -48,5 +65,24 @@ describe('ReportsPage period canonicalization', () => {
     ).resolves.toBeTruthy();
     await expect(ReportsPage({ searchParams: Promise.resolve({}) })).resolves.toBeTruthy();
     expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it('keys ReportsAnalytics by the resolved period so browser Back remounts with it', async () => {
+    const weekElement = findAnalyticsElement(
+      await ReportsPage({ searchParams: Promise.resolve({ period: '1w' }) })
+    );
+    const defaultElement = findAnalyticsElement(
+      await ReportsPage({ searchParams: Promise.resolve({}) })
+    );
+    const halfYearElement = findAnalyticsElement(
+      await ReportsPage({ searchParams: Promise.resolve({ period: '6m' }) })
+    );
+
+    expect(weekElement?.key).toBe('1w');
+    expect(weekElement?.props.initialPeriod).toBe('1w');
+    expect(defaultElement?.key).toBe('30d');
+    expect(defaultElement?.props.initialPeriod).toBe('30d');
+    expect(halfYearElement?.key).toBe('6m');
+    expect(halfYearElement?.props.initialPeriod).toBe('6m');
   });
 });

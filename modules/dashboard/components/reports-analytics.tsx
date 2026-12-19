@@ -21,11 +21,8 @@ import {
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { useReportsData } from '@/modules/dashboard/reports-data';
-import {
-  DEFAULT_REPORT_PERIOD,
-  formatReportDateKey,
-  REPORT_PERIODS,
-} from '@/modules/dashboard/reports-period';
+import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
+import { formatReportDateKey, formatSignedPercent } from '@/modules/dashboard/report-format';
 
 const RevenueChart = dynamic(
   () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),
@@ -69,14 +66,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
 
   const change = summary?.revenueChange ?? null;
   const changeLabel =
-    change === null
-      ? t('summary.unavailable')
-      : new Intl.NumberFormat(locale, {
-          style: 'percent',
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-          signDisplay: 'exceptZero',
-        }).format(change);
+    change === null ? t('summary.unavailable') : formatSignedPercent(change, locale);
   const changeTone =
     change === null
       ? 'text-muted-foreground'

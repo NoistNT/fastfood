@@ -62,7 +62,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
             <Link
               key={counter.key}
               href={counter.href}
-              className="group flex flex-col gap-1 rounded-lg p-3 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="group flex flex-col gap-1 rounded-lg p-3 transition-colors hover:bg-accent"
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">{counter.label}</span>
@@ -84,13 +84,13 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
           <Link
             href="/dashboard/orders?status=completed"
-            className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="rounded-sm hover:text-foreground hover:underline"
           >
             {t('cards.completed', { count: summary.completedToday })}
           </Link>
           <Link
             href="/dashboard/orders?status=cancelled"
-            className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="rounded-sm hover:text-foreground hover:underline"
           >
             {t('cards.cancelled', { count: summary.cancelledToday })}
           </Link>

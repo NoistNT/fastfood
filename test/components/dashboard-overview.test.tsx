@@ -1,6 +1,6 @@
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,6 +50,20 @@ function makeSummary(overrides: Partial<DashboardSummary> = {}): DashboardSummar
       },
     ],
     ...overrides,
+  };
+}
+
+function toWireSummary(summary: DashboardSummary) {
+  return {
+    ...summary,
+    activeQueue: summary.activeQueue.map((order) => ({
+      ...order,
+      createdAt: order.createdAt.toISOString(),
+    })),
+    recentOrders: summary.recentOrders.map((order) => ({
+      ...order,
+      createdAt: order.createdAt.toISOString(),
+    })),
   };
 }
 
@@ -179,17 +193,7 @@ describe('dashboard overview components', () => {
       json: () =>
         Promise.resolve({
           success: true,
-          data: {
-            ...updated,
-            activeQueue: updated.activeQueue.map((order) => ({
-              ...order,
-              createdAt: order.createdAt.toISOString(),
-            })),
-            recentOrders: updated.recentOrders.map((order) => ({
-              ...order,
-              createdAt: order.createdAt.toISOString(),
-            })),
-          },
+          data: toWireSummary(updated),
         }),
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -244,5 +248,46 @@ describe('dashboard overview components', () => {
       'Features.dashboard.overview.refresh.failed'
     );
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('polls every 20s while visible and pauses while the tab is hidden', async () => {
+    vi.useFakeTimers({ now: new Date('2026-01-15T10:00:00.000Z') });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ success: true, data: toWireSummary(makeSummary()) }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { unmount } = render(
+      <OverviewLive
+        initialSummary={makeSummary()}
+        initialUpdatedAt="2026-01-15T10:00:00.000Z"
+      />
+    );
+
+    try {
+      expect(fetchMock).not.toHaveBeenCalled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'hidden',
+      });
+      window.dispatchEvent(new Event('visibilitychange'));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'visible',
+      });
+      vi.useRealTimers();
+    }
   });
 });

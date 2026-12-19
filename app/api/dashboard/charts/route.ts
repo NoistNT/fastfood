@@ -11,7 +11,7 @@ import { apiSuccess } from '@/lib/api-response';
 import {
   buildForecastWindow,
   buildRevenueForecast,
-  FORECAST_WINDOW_MS,
+  forecastWindowInstants,
 } from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { normalizeStatusData } from '@/modules/dashboard/status-data';
@@ -91,10 +91,8 @@ export async function GET(request: Request) {
       .where(gte(orders.createdAt, startDate))
       .groupBy(orders.status);
 
-    // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const windowMs = FORECAST_WINDOW_MS;
-    const currentStart = new Date(now.getTime() - windowMs);
-    const previousStart = new Date(currentStart.getTime() - windowMs);
+    // Forecast baseline: three adjacent 30-calendar-day business windows.
+    const { previousStart, currentStart } = forecastWindowInstants(now);
     const forecastQuery = db
       .select({
         current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,

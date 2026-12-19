@@ -14,6 +14,7 @@ import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
 import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
 import { ORDER_STATUS, ORDER_TYPE } from '@/modules/orders/types';
+import { lazyDeferred } from '@/test/utils/deferred';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
@@ -79,27 +80,6 @@ function mockSummaryQueries({
         }),
       }),
     } as never);
-}
-
-function lazyDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let subscriptions = 0;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return {
-    then<TResult1 = T, TResult2 = never>(
-      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
-      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
-    ) {
-      subscriptions += 1;
-      return promise.then(onfulfilled, onrejected);
-    },
-    resolve,
-    get subscriptions() {
-      return subscriptions;
-    },
-  };
 }
 
 describe('/api/dashboard/summary', () => {

@@ -9,7 +9,7 @@ import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/c
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useReportsForecast } from '@/modules/dashboard/reports-data';
-import { formatReportDateKey } from '@/modules/dashboard/reports-period';
+import { formatReportDateKey, formatSignedPercent } from '@/modules/dashboard/report-format';
 
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
@@ -66,12 +66,7 @@ export function RevenueForecast() {
   const growthLabel =
     forecast.growthRate === null
       ? tReports('summary.unavailable')
-      : new Intl.NumberFormat(locale, {
-          style: 'percent',
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-          signDisplay: 'exceptZero',
-        }).format(forecast.growthRate);
+      : formatSignedPercent(forecast.growthRate, locale);
   const trendTone = !hasBaseline
     ? 'text-muted-foreground'
     : forecast.trend === 'up'

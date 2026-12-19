@@ -14,6 +14,7 @@ import { GET as getCharts } from '@/app/api/dashboard/charts/route';
 import { getSession } from '@/lib/auth/session';
 import { getNow } from '@/lib/clock';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { lazyDeferred } from '@/test/utils/deferred';
 import { db } from '@/db/drizzle';
 
 const mockGetSession = vi.mocked(getSession);
@@ -89,27 +90,6 @@ function mockChartQueries(input: MockChartQueryRows = {}) {
         where: vi.fn().mockResolvedValue([coverage]),
       }),
     } as never);
-}
-
-function lazyDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let subscriptions = 0;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return {
-    then<TResult1 = T, TResult2 = never>(
-      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
-      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
-    ) {
-      subscriptions += 1;
-      return promise.then(onfulfilled, onrejected);
-    },
-    resolve,
-    get subscriptions() {
-      return subscriptions;
-    },
-  };
 }
 
 describe('/api/dashboard/charts', () => {
@@ -222,8 +202,8 @@ describe('/api/dashboard/charts', () => {
         projectedRevenue: 312.5,
         trend: 'up',
         window: {
-          previousStart: '2025-11-16',
-          currentStart: '2025-12-16',
+          previousStart: '2025-11-17',
+          currentStart: '2025-12-17',
           currentEnd: '2026-01-15',
           nextEnd: '2026-02-14',
         },
@@ -423,8 +403,8 @@ describe('/api/dashboard/charts', () => {
           projectedRevenue: 312.5,
           trend: 'up',
           window: {
-            previousStart: '2025-11-16',
-            currentStart: '2025-12-16',
+            previousStart: '2025-11-17',
+            currentStart: '2025-12-17',
             currentEnd: '2026-01-15',
             nextEnd: '2026-02-14',
           },
@@ -492,11 +472,12 @@ describe('/api/dashboard/charts', () => {
       const dialect = new PgDialect();
       const forecastParams = dialect.sqlToQuery(capturedWhere[0]).params;
       const periodPreviousParams = dialect.sqlToQuery(capturedWhere[1]).params;
-      const sharedWindowStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const forecastPreviousStart = new Date(Date.UTC(2025, 10, 17)).toISOString();
+      const periodPreviousStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
       const periodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-      expect(forecastParams).toEqual([sharedWindowStart, 'cancelled']);
-      expect(periodPreviousParams).toEqual([sharedWindowStart, periodStart, 'cancelled']);
+      expect(forecastParams).toEqual([forecastPreviousStart, 'cancelled']);
+      expect(periodPreviousParams).toEqual([periodPreviousStart, periodStart, 'cancelled']);
     });
   });
 

@@ -1,4 +1,4 @@
-import { toBusinessDateKey } from '@/lib/dates';
+import { businessDayFromKey, shiftDateKey, toBusinessDateKey } from '@/lib/dates';
 
 export type ForecastTrend = 'up' | 'down' | 'stable' | null;
 
@@ -19,19 +19,44 @@ export interface RevenueForecastData {
 
 const TREND_THRESHOLD = 0.05; // ±5% counts as a real movement; smaller is stable
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** Fixed forecast window: 30 current days compared with the prior 30. */
-export const FORECAST_WINDOW_MS = 30 * DAY_MS;
+/** Fixed forecast window: 30 calendar days compared with the prior 30. */
+export const FORECAST_WINDOW_DAYS = 30;
 
 const roundMoney = (value: number) => Math.round(value * 100) / 100;
 
-/** Business-day date keys for the fixed forecast windows, anchored at `now`. */
+function requireDateKey(key: string | null): string {
+  if (key === null) throw new Error('Invalid forecast window date key');
+  return key;
+}
+
+/**
+ * Business-day date keys for three adjacent 30-day calendar windows anchored
+ * at `now`: prior 30 days ending yesterday, current 30 days through today,
+ * and the next 30 days starting tomorrow. Every range spans 30 inclusive
+ * calendar dates with no overlap.
+ */
 export function buildForecastWindow(now: Date): ForecastWindow {
+  const today = toBusinessDateKey(now);
   return {
-    previousStart: toBusinessDateKey(new Date(now.getTime() - 2 * FORECAST_WINDOW_MS)),
-    currentStart: toBusinessDateKey(new Date(now.getTime() - FORECAST_WINDOW_MS)),
-    currentEnd: toBusinessDateKey(now),
-    nextEnd: toBusinessDateKey(new Date(now.getTime() + FORECAST_WINDOW_MS)),
+    previousStart: requireDateKey(shiftDateKey(today, -(2 * FORECAST_WINDOW_DAYS - 1))),
+    currentStart: requireDateKey(shiftDateKey(today, -(FORECAST_WINDOW_DAYS - 1))),
+    currentEnd: today,
+    nextEnd: requireDateKey(shiftDateKey(today, FORECAST_WINDOW_DAYS)),
+  };
+}
+
+/** UTC instants bounding the prior/current fixed business-day windows. */
+export function forecastWindowInstants(now: Date): {
+  previousStart: Date;
+  currentStart: Date;
+} {
+  const window = buildForecastWindow(now);
+  const previous = businessDayFromKey(window.previousStart);
+  const current = businessDayFromKey(window.currentStart);
+  if (!previous || !current) throw new Error('Invalid forecast window date key');
+  return {
+    previousStart: previous.start,
+    currentStart: current.start,
   };
 }
 

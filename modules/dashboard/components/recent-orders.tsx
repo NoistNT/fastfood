@@ -40,7 +40,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
         <Link
           key={order.id}
           href={`/dashboard/orders?order=${order.id}`}
-          className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
         >
           <div className="min-w-0 space-y-1">
             <p className="truncate text-sm font-medium">

@@ -67,8 +67,8 @@ const forecastFixture = {
   projectedRevenue: 225,
   trend: 'up' as const,
   window: {
-    previousStart: '2025-11-16',
-    currentStart: '2025-12-16',
+    previousStart: '2025-11-17',
+    currentStart: '2025-12-17',
     currentEnd: '2026-01-15',
     nextEnd: '2026-02-14',
   },
@@ -94,10 +94,9 @@ describe('RevenueForecast', () => {
     expect(
       screen.getByText('Next 30 days (fixed window), independent of the selected period.')
     ).toBeInTheDocument();
-    expect(screen.getByText(/Last 30 days Dec 16, 2025/)).toBeInTheDocument();
-    expect(screen.getByText(/Nov 16, 2025/)).toBeInTheDocument();
-    expect(screen.getByText(/Feb 14, 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Jan 16, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Dec 17, 2025 – Jan 15, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Nov 17, 2025 – Dec 16, 2025/)).toBeInTheDocument();
+    expect(screen.getByText(/Jan 16, 2026 – Feb 14, 2026/)).toBeInTheDocument();
     expect(screen.getByText('Last 30 days')).toBeInTheDocument();
     expect(screen.getByText('Prior 30 days')).toBeInTheDocument();
     expect(screen.getByText('Next 30 days (projected)')).toBeInTheDocument();

@@ -49,11 +49,15 @@ export function normalizeStatusData(statusData: StatusDatum[]): NormalizedStatus
     );
 }
 
-export interface StatusChartDatum extends NormalizedStatusDatum {
+interface StatusChartDatumBase {
+  count: number;
   share: number;
   color: string;
-  known: boolean;
 }
+
+export type StatusChartDatum =
+  | (StatusChartDatumBase & { status: OrderStatus; known: true })
+  | (StatusChartDatumBase & { status: string; known: false });
 
 /**
  * Normalizes status buckets for display and rounds integer shares with

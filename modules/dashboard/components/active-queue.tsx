@@ -14,10 +14,10 @@ import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge
 
 interface ActiveQueueProps {
   orders: ActiveQueueOrder[];
-  total?: number;
+  total: number;
 }
 
-export function ActiveQueue({ orders, total = orders.length }: ActiveQueueProps) {
+export function ActiveQueue({ orders, total }: ActiveQueueProps) {
   const t = useTranslations('Features.dashboard.overview.activeQueue');
   const tRow = useTranslations('Features.dashboard.table.row');
   const tOrders = useTranslations('Features.dashboard.orders');
@@ -34,7 +34,7 @@ export function ActiveQueue({ orders, total = orders.length }: ActiveQueueProps)
           </div>
           <Link
             href="/dashboard/orders"
-            className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline"
           >
             {t('openBoard')}
             <ArrowRight
@@ -63,7 +63,7 @@ export function ActiveQueue({ orders, total = orders.length }: ActiveQueueProps)
                 <li key={order.id}>
                   <Link
                     href={`/dashboard/orders?order=${order.id}`}
-                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
                   >
                     <div className="min-w-0">
                       <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
@@ -94,7 +94,7 @@ export function ActiveQueue({ orders, total = orders.length }: ActiveQueueProps)
                 <p>{t('showingOldest', { shown: orders.length, total })}</p>
                 <Link
                   href="/dashboard/orders"
-                  className="inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline"
                 >
                   {t('viewAll')}
                   <ArrowRight

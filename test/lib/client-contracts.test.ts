@@ -28,8 +28,8 @@ const chartsPayload = {
     projectedRevenue: 225,
     trend: 'up',
     window: {
-      previousStart: '2025-11-16',
-      currentStart: '2025-12-16',
+      previousStart: '2025-11-17',
+      currentStart: '2025-12-17',
       currentEnd: '2026-01-15',
       nextEnd: '2026-02-14',
     },
