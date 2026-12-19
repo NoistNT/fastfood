@@ -25,6 +25,7 @@
         "createItemError": "Error al crear el ítem para el pedido {orderId}.",
         "noUsers": "No se encontraron usuarios en la base de datos.",
         "createOrderError": "No se pudo crear el pedido.",
+        "invalidOrderAmount": "El monto del pedido no es válido.",
         "invalidStatus": "Estado inválido",
         "noOrders": "No se encontraron pedidos. Por favor, inténtalo de nuevo más tarde o contacta a soporte.",
         "orderNotFound": "Pedido no encontrado",

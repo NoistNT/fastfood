@@ -14,6 +14,7 @@ import {
   users,
 } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
+import { InvalidMoneyError, normalizeMoney } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
@@ -296,11 +297,17 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   if (trimmed && !isValidDeliveryFee(trimmed)) {
     throw new Error(t('invalidDeliveryFee'));
   }
-  const fee = trimmed || null;
+  const fee = trimmed ? normalizeMoney(trimmed) : null;
   if (fee === null && order.status === ORDER_STATUS.READY) {
     throw new Error(t('deliveryFeeRequired'));
   }
-  const total = calculateOrderTotal(order.subtotal, fee);
+  let total: string;
+  try {
+    total = calculateOrderTotal(order.subtotal, fee);
+  } catch (error) {
+    if (error instanceof InvalidMoneyError) throw new Error(t('invalidDeliveryFee'));
+    throw error;
+  }
   try {
     const updated = await db
       .update(orders)

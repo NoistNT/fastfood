@@ -14,6 +14,7 @@ import { toast } from '@/modules/core/hooks/use-toast';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
+import { isValidMoney, lineSubtotal, normalizeMoney, sumMoney } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
@@ -153,11 +154,25 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
+  // Preview policy: draft rows outside the intake schema (missing product,
+  // malformed price, or quantity not in 1..99) contribute 0.00; server pricing
+  // is strict.
   const estimatedSubtotal = useMemo(() => {
-    return items.reduce((sum, item) => {
-      const product = products.find((candidate) => candidate.id === item.productId);
-      return sum + (product ? parseFloat(product.price) * item.quantity : 0);
-    }, 0);
+    return sumMoney(
+      items.map((item) => {
+        const product = products.find((candidate) => candidate.id === item.productId);
+        if (
+          !product ||
+          !isValidMoney(product.price) ||
+          !Number.isInteger(item.quantity) ||
+          item.quantity < 1 ||
+          item.quantity > 99
+        ) {
+          return '0.00';
+        }
+        return lineSubtotal(product.price, item.quantity);
+      })
+    );
   }, [items, products]);
 
   const hasValidDeliveryFee = useMemo(() => {
@@ -167,11 +182,11 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const estimatedDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    if (!hasValidDeliveryFee || !trimmed) return 0;
-    return parseFloat(trimmed);
+    if (!hasValidDeliveryFee || !trimmed) return '0.00';
+    return normalizeMoney(trimmed);
   }, [deliveryFeeInput, hasValidDeliveryFee]);
 
-  const estimatedTotal = estimatedSubtotal + estimatedDeliveryFee;
+  const estimatedTotal = sumMoney([estimatedSubtotal, estimatedDeliveryFee]);
 
   const optionalText = (value?: string) => {
     const trimmed = value?.trim();

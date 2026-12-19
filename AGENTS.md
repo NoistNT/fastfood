@@ -197,14 +197,18 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module read helpers — `queries.ts`, or a feature catalog module
   such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
-- Money: `numeric(10,2)` strings end-to-end, display via `formatMoney`
-  (`lib/money.ts`); server-side totals (`computeOrderTotal` cents-based /
-  `calculateOrderTotal`) and fee/order invariants live in
-  [`GLOSSARY.md`](GLOSSARY.md) § Orders/§ Money
-  & time; shared money validation (`lib/validation.ts`, max 8 integer digits + 2
-  decimals), catalog pricing, and inventory-adjustment rules live in
-  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Correctness/§ Data integrity and
-  [`README.md`](README.md)
+- Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns money
+  validation and integer-cent order arithmetic (`lineSubtotal`, `sumMoney`,
+  `orderTotal`, `normalizeMoney`; strict throw on malformed amounts) plus display
+  `formatMoney`; `lib/validation.ts` and `modules/orders/delivery-fee.ts`
+  re-export the money rules. `order_item.unit_price` snapshots the catalog price
+  at intake (migration backfill approximates pre-existing rows) and read paths
+  compute line subtotals from it (never live `products.price`); server-side
+  pricing (`priceOrderItems`/`computeOrderTotal` / `calculateOrderTotal`) and
+  fee/order invariants live in
+  [`GLOSSARY.md`](GLOSSARY.md) § Orders/§ Money & time; catalog pricing and
+  inventory-adjustment rules live in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md)
+  § Correctness/§ Data integrity and [`README.md`](README.md)
 - **Domain, product & UI truth:** [`GLOSSARY.md`](GLOSSARY.md) (canonical
   vocabulary/invariants), [`PRODUCT.md`](PRODUCT.md) (capabilities/constraints),
   [`README.md`](README.md) (user-facing feature overview, roles, catalog/order

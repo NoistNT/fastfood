@@ -271,6 +271,9 @@ export const orderItem = pgTable('order_item', {
   productId: integer('product_id')
     .notNull()
     .references(() => products.id, { onDelete: 'cascade' }),
+  // Price snapshot at intake — later edits to products.price never rewrite
+  // historical line items or orders.subtotal.
+  unitPrice: numeric('unit_price', { precision: 10, scale: 2 }).notNull(),
   quantity: integer('quantity').notNull(),
 });
 

@@ -39,8 +39,13 @@ vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
 }));
 
+vi.mock('next-intl/server', () => ({
+  getTranslations: vi.fn(() => Promise.resolve((key: string) => key)),
+}));
+
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { InvalidMoneyError } from '@/lib/money';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
@@ -356,6 +361,18 @@ describe('POST /api/dashboard/orders', () => {
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('maps money range errors to a validation error', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockRejectedValue(new InvalidMoneyError('100000000.00'));
+
+    const response = await POST(requestWith(validBody()));
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.message).toBe('invalidOrderAmount');
   });
 
   it('maps intake failures to an internal error envelope without exposing the cause', async () => {

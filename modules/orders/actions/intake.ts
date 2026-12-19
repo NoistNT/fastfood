@@ -1,5 +1,6 @@
 import { db } from '@/db/drizzle';
 import { orderItem, orderPaymentHistory, orderStatusHistory, orders } from '@/db/schema';
+import { normalizeMoney, orderTotal } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import {
   createCustomer,
@@ -7,7 +8,7 @@ import {
   type CustomerInput,
   type CustomerRecord,
 } from '@/modules/customers/customers';
-import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
+import { priceOrderItems } from '@/modules/orders/pricing';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
@@ -98,14 +99,18 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
  * immutable contact snapshot, and records the kitchen status history.
  */
 export async function createIntakeOrder(input: IntakeOrderInput): Promise<IntakeOrderResult> {
-  // Validate catalog items before any customer write so a bad/unavailable
-  // product cannot leave an orphan inline customer behind.
-  const subtotal = await computeOrderTotal(input.items);
-  const customer = await resolveCustomer(input);
+  // Validate catalog items and money inputs before any customer write so
+  // invalid input cannot leave an orphan inline customer behind.
+  const { subtotal, items: pricedItems } = await priceOrderItems(input.items);
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
   const feeInput = input.deliveryFee?.trim();
-  const deliveryFee = !isDelivery ? '0.00' : feeInput && feeInput.length > 0 ? feeInput : null;
-  const total = calculateOrderTotal(subtotal, deliveryFee);
+  const deliveryFee = !isDelivery
+    ? '0.00'
+    : feeInput && feeInput.length > 0
+      ? normalizeMoney(feeInput)
+      : null;
+  const total = orderTotal(subtotal, deliveryFee);
+  const customer = await resolveCustomer(input);
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
@@ -140,10 +145,11 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       changedById: input.takenById,
     }),
     db.insert(orderItem).values(
-      input.items.map(({ productId, quantity }) => ({
+      pricedItems.map(({ productId, quantity, unitPrice }) => ({
         orderId,
         productId,
         quantity,
+        unitPrice,
       }))
     ),
   ]);
