@@ -29,15 +29,14 @@ jobs:
 
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
 
       - name: Lint and Type Check
         run: pnpm lint
 
       - name: Verify i18n key sync
         run: pnpm i18n:check
-
-      - name: Security Audit
-        run: pnpm audit --audit-level moderate
 
       - name: Run Unit Tests
         run: pnpm test:run
@@ -52,7 +51,7 @@ jobs:
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
 
       - name: Wait for server to be ready
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: pnpm exec wait-on http://localhost:3000 --timeout 60000
 
       - name: Run E2E Tests
         run: pnpm exec playwright test --project=chromium
@@ -109,11 +108,13 @@ jobs:
 
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
 
-      # Applies the canonical SQL pair + seed invariant guard through the
-      # shared runner; doubles as a drift canary on every PR run.
+      # Applies the canonical minimal SQL pair + seed invariant guard through
+      # the shared runner; doubles as a drift canary on every PR run.
       - name: Reset and seed database
-        run: pnpm exec tsx scripts/dev-reset.ts
+        run: pnpm exec tsx scripts/dev-reset-minimal.ts
 
       - name: Build Application
         run: pnpm build
@@ -125,7 +126,7 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ''
 
       - name: Wait for server to be ready
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: pnpm exec wait-on http://localhost:3000 --timeout 60000
 
       - name: Run DB-backed E2E
         run: pnpm exec playwright test --project=chromium e2e/user-journey.spec.ts e2e/admin-flows.spec.ts

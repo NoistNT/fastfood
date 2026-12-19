@@ -50,6 +50,12 @@ if (columns.length > 0) {
   );
 }
 
+function assertUpdateCount(label: string, updated: { length: number }, expected: number) {
+  if (updated.length !== expected) {
+    throw new Error(`visual-reset: expected ${expected} ${label}, updated ${updated.length}`);
+  }
+}
+
 // Anchor seed orders to exact fixed-clock offsets so baselines never depend
 // on the real wall-clock time at which the reset ran.
 const timestamp = (minutesAgo: number) =>
@@ -61,7 +67,9 @@ const orderTimes = [
   { id: '33333333-3333-4333-8333-333333333333', created: timestamp(300) },
 ];
 for (const order of orderTimes) {
-  await sql`UPDATE public.orders SET created_at = ${order.created}, updated_at = ${order.created} WHERE id = ${order.id}`;
+  const updated =
+    await sql`UPDATE public.orders SET created_at = ${order.created}, updated_at = ${order.created} WHERE id = ${order.id} RETURNING id`;
+  assertUpdateCount(`anchored order row for ${order.id}`, updated, 1);
 }
 
 const historyTimes = [
@@ -86,9 +94,16 @@ const historyTimes = [
   { orderId: '33333333-3333-4333-8333-333333333333', status: 'completed', created: timestamp(297) },
 ];
 for (const entry of historyTimes) {
-  await sql`UPDATE public.order_status_history SET created_at = ${entry.created} WHERE order_id = ${entry.orderId} AND status = ${entry.status}`;
+  const updated =
+    await sql`UPDATE public.order_status_history SET created_at = ${entry.created} WHERE order_id = ${entry.orderId} AND status = ${entry.status} RETURNING id`;
+  assertUpdateCount(`anchored status history row for ${entry.orderId}/${entry.status}`, updated, 1);
 }
-await sql`UPDATE public.order_payment_history SET created_at = (SELECT created_at FROM public.orders WHERE public.orders.id = public.order_payment_history.order_id)`;
+const [paymentCountRow] =
+  await sql`SELECT count(*)::int AS count FROM public.order_payment_history`;
+const expectedPaymentUpdates = Number(paymentCountRow.count);
+const updatedPayments =
+  await sql`UPDATE public.order_payment_history SET created_at = (SELECT created_at FROM public.orders WHERE public.orders.id = public.order_payment_history.order_id) RETURNING id`;
+assertUpdateCount('anchored payment history rows', updatedPayments, expectedPaymentUpdates);
 
 const rows = await sql`SELECT
   (SELECT count(*)::int FROM public.orders) AS orders,

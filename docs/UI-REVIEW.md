@@ -82,7 +82,10 @@ system rules. Run it against every UI diff before merging a PR.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
    as approval; the baselines + your eyes are the gate.
 6. Visual CI stays manual dispatch (flakes and data-dependence don't belong
-   in the merge gate); running it is required-by-process on UI PRs.
+   in the merge gate); running it is required-by-process on UI PRs. The
+   workflow seeds the `ci-e2e` database with `scripts/visual-reset.ts` at the
+   fixed visual clock and requires `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET`
+   (the run is skipped honestly when they are absent).
 
 ## Coverage map (living list — extend as routes land)
 
