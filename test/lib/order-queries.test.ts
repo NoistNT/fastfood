@@ -1,5 +1,4 @@
 import type { UserWithRoles } from '@/types/auth';
-
 import type { Mock } from 'vitest';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -94,7 +94,7 @@ export async function GET(request: Request) {
     // placeholder than the SELECT one, and Postgres treats them as two
     // expressions ("column must appear in the GROUP BY clause"). Cancelled
     // orders never count as revenue.
-    const revenueData = await db
+    const revenueQuery = db
       .select({
         date: businessDay,
         revenue: sql<number>`SUM(${orders.total})`,
@@ -106,7 +106,7 @@ export async function GET(request: Request) {
       .orderBy(sql`1`);
 
     // Get order status breakdown
-    const statusData = await db
+    const statusQuery = db
       .select({
         status: orders.status,
         count: sql<number>`COUNT(*)`,
@@ -116,17 +116,40 @@ export async function GET(request: Request) {
       .groupBy(orders.status);
 
     // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const forecastNow = getNow();
     const windowMs = 30 * 24 * 60 * 60 * 1000;
-    const currentStart = new Date(forecastNow.getTime() - windowMs);
+    const currentStart = new Date(now.getTime() - windowMs);
     const previousStart = new Date(currentStart.getTime() - windowMs);
-    const [forecastRow] = await db
+    const forecastQuery = db
       .select({
         current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
         previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
       })
       .from(orders)
       .where(and(gte(orders.createdAt, previousStart), ne(orders.status, ORDER_STATUS.CANCELLED)));
+
+    const rangeMs = now.getTime() - startDate.getTime();
+    const summaryPreviousStart = new Date(startDate.getTime() - rangeMs);
+    const previousQuery =
+      period !== 'all'
+        ? db
+            .select({ total: sql<string>`COALESCE(SUM(${orders.total}), 0)` })
+            .from(orders)
+            .where(
+              and(
+                gte(orders.createdAt, summaryPreviousStart),
+                lt(orders.createdAt, startDate),
+                ne(orders.status, ORDER_STATUS.CANCELLED)
+              )
+            )
+        : null;
+
+    const [revenueData, statusData, [forecastRow], previousRows] = await Promise.all([
+      revenueQuery,
+      statusQuery,
+      forecastQuery,
+      previousQuery,
+    ]);
+
     const forecast = buildRevenueForecast(
       Number(forecastRow?.current ?? 0),
       Number(forecastRow?.previous ?? 0)
@@ -149,18 +172,7 @@ export async function GET(request: Request) {
     const orderCount = statusChartData.reduce((sum, item) => sum + item.count, 0);
     let previousRevenue: number | null = null;
     if (period !== 'all') {
-      const rangeMs = now.getTime() - startDate.getTime();
-      const previousStart = new Date(startDate.getTime() - rangeMs);
-      const [previousRow] = await db
-        .select({ total: sql<string>`COALESCE(SUM(${orders.total}), 0)` })
-        .from(orders)
-        .where(
-          and(
-            gte(orders.createdAt, previousStart),
-            lt(orders.createdAt, startDate),
-            ne(orders.status, ORDER_STATUS.CANCELLED)
-          )
-        );
+      const [previousRow] = previousRows ?? [];
       previousRevenue = Number(previousRow?.total ?? 0);
     }
     const revenueChange =

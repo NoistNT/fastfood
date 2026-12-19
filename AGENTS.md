@@ -6,7 +6,7 @@ Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 26
 PostgreSQL + Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui (new-york, lucide icons)
 next-intl · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
 Upstash Redis · Resend
-Dev runs Turbopack by default (clear `.next` if it misbehaves); production builds use webpack.
+Next 16 defaults dev and production builds to Turbopack (clear `.next` if it misbehaves).
 
 ## Commands
 
@@ -17,7 +17,7 @@ Dev runs Turbopack by default (clear `.next` if it misbehaves); production build
 | `pnpm lint`              | ESLint **+ `tsc --noEmit`** (both matter)        |
 | `pnpm test:run`          | Vitest suite (`pnpm test` = watcher)             |
 | `pnpm test:coverage`     | Vitest coverage report                           |
-| `pnpm test:e2e`          | Playwright E2E (server auto-boots)               |
+| `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit           |
 | `pnpm test:visual`       | Update visual snapshots                          |
 | `pnpm db:push`           | Push Drizzle schema to database                  |
 | `pnpm db:studio`         | Drizzle Studio (data browser)                    |
@@ -261,8 +261,8 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - Seed/reset scripts go through `scripts/seed-runner.ts` (shared file lists + transactional invariant guard); CI's DB reset uses it too — don't bypass with raw `psql` in CI or local reset commands
 - Playwright visual suite authenticates once via `e2e/auth.setup.ts` (`e2e/.auth/` gitignored, requires `E2E_DB_URL`); managed `webServer` and CI server steps force in-memory rate limiting with blank Upstash vars
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
-- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` with the fixed visual clock: `pnpm db:reset:visual`, clear `.next/cache`, stop any running server, then `pnpm test:visual` (dev overlay and `unstable_cache` drift the pixels; dark-theme + Spanish baselines live in `e2e/visual/theme-locale.spec.ts`)
-- Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
+- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); `pnpm test:e2e` runs non-visual specs on chromium/firefox/webkit, while visual tests are Chromium-only and excluded from `test:e2e` (manual `workflow_dispatch`; threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` with the fixed visual clock: `pnpm db:reset:visual`, clear `.next/cache`, stop any running server, then `pnpm test:visual` (dev overlay and `unstable_cache` drift the pixels; dark-theme + Spanish baselines live in `e2e/visual/theme-locale.spec.ts`)
+- Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**`, `lib/**`, and `scripts/**`); Prettier 100-width single quotes; `pnpm format` autofixes
 - CI order mirrors gates then E2E: lint → i18n:check → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
   correlation IDs (order/ingredient) and curated messages required;
