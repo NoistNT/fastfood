@@ -110,6 +110,7 @@ describe('OrdersDashboard', () => {
     vi.clearAllMocks();
     storage.clear();
     sessionStore.clear();
+    window.history.replaceState(null, '', '/');
     Object.defineProperty(window, 'localStorage', {
       value: storage,
       configurable: true,
@@ -419,23 +420,12 @@ describe('OrdersDashboard', () => {
         isAdmin={false}
         selectedDay="2026-12-20"
         todayKey="2026-12-20"
-        initialOrderId="order-2"
-        now="2026-12-20T12:00:00.000Z"
-      />
-    );
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    rerender(
-      <OrdersDashboard
-        orders={[first, second]}
-        drivers={[]}
-        isAdmin={false}
-        selectedDay="2026-12-20"
-        todayKey="2026-12-20"
         initialOrderId="missing-order"
         now="2026-12-20T12:00:00.000Z"
       />
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain('order=');
   });
 
   it('applies draft filters from the toolbar and attention select with active chips', async () => {

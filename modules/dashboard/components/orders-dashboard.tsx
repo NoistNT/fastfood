@@ -157,8 +157,6 @@ export default function OrdersDashboard({
     setSyncedOrderId(initialOrderId);
     if (initialOrderId && orders.some((view) => view.order.id === initialOrderId)) {
       setDetailsOrderId(initialOrderId);
-    } else {
-      setDetailsOrderId(null);
     }
   }
   const [syncedDay, setSyncedDay] = useState(selectedDay);
@@ -270,10 +268,14 @@ export default function OrdersDashboard({
   );
 
   useEffect(() => {
-    if (initialOrderId && !orders.some((view) => view.order.id === initialOrderId)) {
-      syncUrl(activeFilters, null);
+    if (typeof window === 'undefined') return;
+    const urlOrderId = new URLSearchParams(window.location.search).get('order');
+    if (detailsOrderId) {
+      if (urlOrderId !== detailsOrderId) syncUrl(activeFilters, detailsOrderId);
+      return;
     }
-  }, [activeFilters, initialOrderId, orders, syncUrl]);
+    if (urlOrderId) syncUrl(activeFilters, null);
+  }, [activeFilters, detailsOrderId, syncUrl]);
 
   const applyDraftFilters = () => {
     if (!filtersDirty) return;
