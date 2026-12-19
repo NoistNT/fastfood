@@ -237,8 +237,7 @@ const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Business-day window for a calendar-day key. Returns null on malformed
- * keys so callers can fall back to instant-based resolution (which keeps
- * legacy ISO query strings working).
+ * keys.
  */
 export function businessDayFromKey(key: string): BusinessDayWindow | null {
   if (!DATE_KEY_PATTERN.test(key)) return null;

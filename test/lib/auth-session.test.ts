@@ -112,16 +112,6 @@ describe('lib/auth/session', () => {
         .sign(new TextEncoder().encode(process.env.SESSION_SECRET));
       await expect(decrypt(expiredToken)).resolves.toBeNull();
     });
-
-    it('strips legacy passwordHash from cookies on read', async () => {
-      const legacyUser = { ...user, passwordHash: 'legacy-secret-hash' } as UserWithRoles;
-      const token = await encrypt({ user: legacyUser, expires: new Date(Date.now() + 60_000) });
-      const parsed = await decrypt(token);
-
-      expect(parsed).not.toBeNull();
-      expect(parsed?.user).not.toHaveProperty('passwordHash');
-      expect(parsed?.user.roles).toEqual(user.roles);
-    });
   });
 
   describe('login/logout cookie flags', () => {

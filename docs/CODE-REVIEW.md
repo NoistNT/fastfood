@@ -57,8 +57,7 @@ real shipped-or-caught bug; check the file, not the intent.
   recreated per request (the in-memory fallback's hit map lives on the
   limiter instance, so a new instance silently resets the lockout).
 - Login/session responses and JWT payloads use the `SafeUser` projection —
-  `passwordHash` never leaves the server, including legacy cookies read back
-  through `decrypt` (ops revamp)?
+  `passwordHash` never leaves the server.
 - No PII in URLs, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60; same-device local drafts are
   governed by the Privacy rule — #88)
@@ -76,9 +75,9 @@ real shipped-or-caught bug; check the file, not the intent.
   reject trailing garbage like `3abc` — #198)
 - Numeric validators reused across API/form/action share one helper bounded
   to the DB column precision (`lib/money.ts` `MONEY_PATTERN`/`isValidMoney`/
-  `moneyToCents` for `numeric(10,2)`: max 8 integer digits + 2 decimals;
-  `lib/validation.ts` and delivery-fee validation re-export it; delivery
-  fee/products/ingredients delegate to it — #198, #228)
+  `isValidPositiveMoney`/`moneyToCents` for `numeric(10,2)`: max 8 integer
+  digits + 2 decimals; delivery-fee/products/ingredients import it directly
+  from `@/lib/money`, never via re-exports — #198, #228)
 - Phone requirement has one predicate: `requiresPhone(source, orderType)` in
   `modules/orders/validation.ts` is used by the intake schema, intake form
   (selected-customer warning), order action, and `/api/dashboard/orders` route —
@@ -238,6 +237,10 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Move forward, no legacy shims: never keep backward/retro-compatibility
+  facades, aliases, fallback formats/paths, or re-export barrels; import from
+  the original module and delete the shim. Make breaking changes and migrate
+  all callers, tests, seeds, and docs in the same change.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
@@ -287,17 +290,16 @@ real shipped-or-caught bug; check the file, not the intent.
   option and env value (locale, timeZone, formatted fields, currency,
   fraction digits) so env stubs and option variants never read stale output
   — #224
-- Client islands import skeleton blocks from their domain module
-  (`skeleton-components/charts`, `/table`), never the all-routes barrel;
-  server components, loading routes and the fixture page may use the barrel
-  — #224
+- Client islands and loading routes import skeleton blocks directly from their
+  domain module (`skeleton-components/charts`, `/table`), never through a
+  barrel — #224
 - Reports data is owned by `modules/dashboard/reports-data.ts` (the reports
   UI/data entry point): query keys, period slices
-  (`useReportsData`/`useReportsForecast`), the chart payload contract
-  re-exported from server-safe `chart-types.ts`/`reports-period.ts` (runtime
-  parsing in `client-contracts.ts`), and the single `FORECAST_REPORT_PERIOD`.
-  `ReportsAnalytics` reads the query once per period and passes plain
-  data/loading/error/retry props to the deferred
+  (`useReportsData`/`useReportsForecast`), and its interfaces; chart contracts
+  and period helpers are imported directly from server-safe `chart-types.ts`/
+  `reports-period.ts` (runtime parsing in `client-contracts.ts`), and the
+  single `FORECAST_REPORT_PERIOD`. `ReportsAnalytics` reads the query once per
+  period and passes plain data/loading/error/retry props to the deferred
   `RevenueChart`/`OrdersStatusChart` presentation components — charts never
   fetch or own period state, `modules/core` never imports dashboard types, and
   there is no second hard-coded forecast period (reports data ownership).

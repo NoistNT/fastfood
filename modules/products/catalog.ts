@@ -8,7 +8,8 @@ import { db } from '@/db/drizzle';
 import { ingredients, productIngredients, products } from '@/db/schema';
 import { isForeignKeyViolation } from '@/lib/db-errors';
 import { sanitizeText } from '@/lib/sanitize';
-import { isValidPositiveMoney, MAX_INT4 } from '@/lib/validation';
+import { isValidPositiveMoney } from '@/lib/money';
+import { MAX_INT4 } from '@/lib/validation';
 
 const ingredientIdSchema = z.number().int().positive().max(MAX_INT4);
 

@@ -31,7 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { isValidPositiveMoney } from '@/lib/validation';
+import { isValidPositiveMoney } from '@/lib/money';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';

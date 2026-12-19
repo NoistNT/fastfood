@@ -7,7 +7,8 @@ import { db } from '@/db/drizzle';
 import { ingredients, inventory, productIngredients } from '@/db/schema';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { isValidMoney, MAX_INT4, parsePositiveIntId } from '@/lib/validation';
+import { isValidMoney } from '@/lib/money';
+import { MAX_INT4, parsePositiveIntId } from '@/lib/validation';
 import { mapIngredientUniqueViolation } from '@/modules/products/ingredient-errors';
 
 const updateIngredientSchema = z.object({

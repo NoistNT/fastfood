@@ -198,7 +198,7 @@ stale managed type labels (feat/fix/refactor/chore/build/test/perf/breaking);
 `test` is preserved when changed files match `test/**` or `e2e/**`, and
 `documentation` is never removed by the type script, while other
 manual/area labels are untouched (managed type labels are workflow-owned).
-Dependabot PRs (`app/dependabot`, `dependabot[bot]`, or legacy `dependabot`)
+Dependabot PRs (`app/dependabot` or `dependabot[bot]`)
 skip type/area derivation and ensure `dependencies` is present, preserving
 existing ecosystem labels. Public repositories block `pull_request_target` by
 default: keep the repository Actions policy `Allow pull_request_target for PR

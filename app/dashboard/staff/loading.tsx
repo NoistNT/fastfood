@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components';
+import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
 
 export default async function StaffLoading() {
   const t = await getTranslations('Features.dashboard.loading');

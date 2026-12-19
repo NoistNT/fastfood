@@ -30,7 +30,7 @@ const loginSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const raw = await readJsonBody(request, { allowNull: true });
+    const raw = await readJsonBody(request);
     if (!raw.ok) return raw.response;
 
     if (!isRecord(raw.body)) {

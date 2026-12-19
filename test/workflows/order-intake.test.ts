@@ -24,7 +24,7 @@ import {
   type IntakeOrderInput,
 } from '@/modules/orders/actions/intake';
 import { mapOrder } from '@/modules/orders/mappers';
-import { computeOrderTotal } from '@/modules/orders/pricing';
+import { priceOrderItems } from '@/modules/orders/pricing';
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);
@@ -188,7 +188,8 @@ describe('createIntakeOrder', () => {
 
     // The live catalog price changes after the order was taken.
     mockCatalog([{ id: 1, price: '99.99', available: true }]);
-    await expect(computeOrderTotal([{ productId: 1, quantity: 2 }])).resolves.toBe('199.98');
+    const repriced = await priceOrderItems([{ productId: 1, quantity: 2 }]);
+    expect(repriced.subtotal).toBe('199.98');
 
     const storedItems = orderItemValues as {
       quantity: number;

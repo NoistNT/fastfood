@@ -70,7 +70,7 @@ describe('isValidStatus', () => {
     expect(isValidStatus(ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
-  it('returns false for legacy and unknown statuses', () => {
+  it('returns false for unknown statuses', () => {
     expect(isValidStatus('PROCESSING')).toBe(false);
     expect(isValidStatus('shipped')).toBe(false);
     expect(isValidStatus('delivered')).toBe(false);

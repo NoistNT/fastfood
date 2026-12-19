@@ -57,6 +57,6 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 
 ## Money & time
 
-- **Money** — stored as `numeric(10,2)` strings end-to-end; parsing/validation, order integer-cent arithmetic (`lineSubtotal`, `sumMoney`, `orderTotal`, `normalizeMoney`), and display (`formatMoney`) live in `lib/money.ts`; malformed order arithmetic inputs throw instead of falling back to float guesses. Subtotals are computed server-side from catalog price snapshots (`priceOrderItems`/`computeOrderTotal`), totals with `calculateOrderTotal`/`orderTotal`.
+- **Money** — stored as `numeric(10,2)` strings end-to-end; parsing/validation, order integer-cent arithmetic (`lineSubtotal`, `sumMoney`, `orderTotal`, `normalizeMoney`), and display (`formatMoney`) live in `lib/money.ts`; malformed order arithmetic inputs throw instead of falling back to float guesses. Subtotals are computed server-side from catalog price snapshots (`priceOrderItems`), totals with `orderTotal`.
 - **Business day** — day bucket in `NEXT_PUBLIC_BUSINESS_TIMEZONE` (default UTC) used for today's counters, order day filters, and report buckets.
 - **Forecast** — revenue projection from the last two real 30-day periods (`FORECAST_REPORT_PERIOD`, independent of the report period selector); no assumed growth rate, and no baseline state when the prior period is zero.

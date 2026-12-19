@@ -209,13 +209,16 @@ describe('api route guard seam', () => {
     expect(valid).toEqual({ ok: true, data: { name: 'x' } });
   });
 
-  it('preserves explicit JSON null only when allowNull is requested', async () => {
+  it('treats explicit JSON null as malformed JSON', async () => {
     const strict = await readJsonBody(request('null'));
     expect(strict.ok).toBe(false);
-    if (!strict.ok) expect(strict.response.status).toBe(400);
-
-    const raw = await readJsonBody(request('null'), { allowNull: true });
-    expect(raw).toEqual({ ok: true, body: null });
+    if (!strict.ok) {
+      expect(strict.response.status).toBe(400);
+      expect((await strict.response.json()).error).toEqual({
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Malformed JSON body',
+      });
+    }
   });
 
   it('parses schemas without throwing', () => {

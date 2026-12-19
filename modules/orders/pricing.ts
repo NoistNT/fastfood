@@ -9,7 +9,6 @@ import {
   isValidMoney,
   lineSubtotal,
   normalizeMoney,
-  orderTotal,
   sumMoney,
 } from '@/lib/money';
 
@@ -37,10 +36,6 @@ export interface OrderPricing {
 
 // Single source of truth for order totals across staff intake:
 // amounts derive from catalog prices only, never from client input.
-export function calculateOrderTotal(subtotal: string, deliveryFee: string | null): string {
-  return orderTotal(subtotal, deliveryFee);
-}
-
 export async function priceOrderItems(items: NewOrderRequestItem[]): Promise<OrderPricing> {
   const productIds = items.map((item) => item.productId);
   const catalog = await db
@@ -66,10 +61,4 @@ export async function priceOrderItems(items: NewOrderRequestItem[]): Promise<Ord
   const subtotal = sumMoney(pricedItems.map((item) => lineSubtotal(item.unitPrice, item.quantity)));
   if (!isValidMoney(subtotal)) throw new InvalidMoneyError(subtotal);
   return { subtotal, items: pricedItems };
-}
-
-/** Compatibility wrapper returning the catalog-derived subtotal. */
-export async function computeOrderTotal(items: NewOrderRequestItem[]): Promise<string> {
-  const { subtotal } = await priceOrderItems(items);
-  return subtotal;
 }

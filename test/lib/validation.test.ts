@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isValidMoney,
-  isValidPositiveMoney,
-  moneyToCents,
-  tryParseJsonBody,
-  parsePositiveIntId,
-} from '@/lib/validation';
+import { isValidMoney, isValidPositiveMoney, moneyToCents } from '@/lib/money';
+import { parsePositiveIntId, tryParseJsonBody } from '@/lib/validation';
 
 describe('shared validation helpers', () => {
   it('bounds money strings to numeric(10,2)', () => {

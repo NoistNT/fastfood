@@ -12,7 +12,7 @@ describe('toSafeUser', () => {
       id: 'user-1',
       name: 'Admin User',
       email: 'admin@example.com',
-      passwordHash: 'legacy-hash-must-not-leak',
+      passwordHash: 'secret-hash-must-not-leak',
       lastLoginAt: null,
       deletedAt: null,
       createdAt,

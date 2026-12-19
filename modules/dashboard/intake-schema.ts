@@ -3,7 +3,7 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { z } from 'zod';
 
 import { normalizePhoneNumber } from '@/lib/phone';
-import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
+import { isValidDeliveryFee } from '@/lib/money';
 import { requiresPhone } from '@/modules/orders/validation';
 
 export type CustomerMode = 'search' | 'create';

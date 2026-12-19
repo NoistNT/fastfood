@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const raw = await readJsonBody(req, { allowNull: true });
+    const raw = await readJsonBody(req);
     if (!raw.ok) return raw.response;
 
     if (!isRecord(raw.body)) {

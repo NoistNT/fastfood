@@ -15,21 +15,6 @@ import { requestJson } from '@/modules/core/lib/api-client';
 import { parseDashboardChartsPayload } from '@/modules/dashboard/client-contracts';
 import { FORECAST_REPORT_PERIOD, type ReportPeriod } from '@/modules/dashboard/reports-period';
 
-export type {
-  DashboardChartsPayload,
-  ForecastData,
-  ReportsSummary,
-  RevenuePoint,
-  StatusDatum,
-} from '@/modules/dashboard/chart-types';
-export {
-  DEFAULT_REPORT_PERIOD,
-  FORECAST_REPORT_PERIOD,
-  REPORT_PERIODS,
-  parseReportPeriod,
-} from '@/modules/dashboard/reports-period';
-export type { ReportPeriod } from '@/modules/dashboard/reports-period';
-
 export const reportsChartKey = (period: ReportPeriod) => ['dashboard', 'charts', period] as const;
 
 const REPORTS_STALE_TIME = 10 * 60 * 1000; // 10 minutes for charts

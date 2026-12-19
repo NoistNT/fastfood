@@ -1,6 +1,6 @@
 'use client';
 
-import type { StatusDatum } from '@/modules/dashboard/reports-data';
+import type { StatusDatum } from '@/modules/dashboard/chart-types';
 
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';

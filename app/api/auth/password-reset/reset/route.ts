@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
 
-    const raw = await readJsonBody(request, { allowNull: true });
+    const raw = await readJsonBody(request);
     if (!raw.ok) return raw.response;
     const parsed = parseSchema(resetPasswordSchema, raw.body);
     if (!parsed.ok) return parsed.response;

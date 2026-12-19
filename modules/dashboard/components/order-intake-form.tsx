@@ -14,8 +14,13 @@ import { mutateJson } from '@/modules/core/lib/api-client';
 import { parseIntakeOrderResult } from '@/modules/dashboard/client-contracts';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
-import { isValidMoney, lineSubtotal, normalizeMoney, sumMoney } from '@/lib/money';
-import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
+import {
+  isValidDeliveryFee,
+  isValidMoney,
+  lineSubtotal,
+  normalizeMoney,
+  sumMoney,
+} from '@/lib/money';
 import { requiresPhone } from '@/modules/orders/validation';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
 import { OrderIntakeItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
