@@ -72,4 +72,31 @@ describe('ProductFormDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
   });
+
+  it('keeps the dialog open after a failed save and allows dismissal once saving resets', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn(() => jsonResponse({ error: { message: 'Nope' } }, false)) as never;
+    const onOpenChange = vi.fn();
+    const onSuccess = vi.fn();
+
+    render(
+      <ProductFormDialog
+        open
+        onOpenChange={onOpenChange}
+        ingredients={[]}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('name'), 'Burger');
+    await user.type(screen.getByLabelText('price'), '10');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'save' })).toBeEnabled());
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });

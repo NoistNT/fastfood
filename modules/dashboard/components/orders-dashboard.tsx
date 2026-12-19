@@ -285,8 +285,7 @@ export default function OrdersDashboard({
 
   const activeOrders = filtered.filter(({ order }) => !isTerminalStatus(order.status));
   const finishedOrders = filtered.filter(({ order }) => isTerminalStatus(order.status));
-  const isTerminalFilter =
-    statusFilter === ORDER_STATUS.COMPLETED || statusFilter === ORDER_STATUS.CANCELLED;
+  const isTerminalFilter = statusFilter !== 'all' && isTerminalStatus(statusFilter);
   const nowMs = new Date(now).getTime();
   const formatAge = (createdAt: Date) => {
     const minutes = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 60_000));
