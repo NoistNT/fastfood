@@ -81,7 +81,7 @@ real shipped-or-caught bug; check the file, not the intent.
   never trusting an unguarded pre-read alone — #228
 - Stock adjustments clamp atomically (`GREATEST(0, quantity + delta)`) and the
   movement/response record the actually applied delta, not the requested one —
-  write-path integrity
+  #228
 - Order completion/delivery CTEs embed active delivery-driver liveness and
   catalog pricing rejects unavailable products server-side (direct API callers
   cannot bypass UI filters) — #228
@@ -136,7 +136,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —
-  write-path integrity
+  #228
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
