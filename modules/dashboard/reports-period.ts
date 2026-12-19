@@ -13,3 +13,13 @@ export function parseReportPeriod(value?: string | null): ReportPeriod {
     ? (value as ReportPeriod)
     : DEFAULT_REPORT_PERIOD;
 }
+
+/**
+ * Canonical report URLs omit the default period and carry only valid period
+ * keys. Anything else (including `?period=bogus` or `?period=30d`) redirects
+ * to the clean `/dashboard/reports` URL so the address bar matches the data.
+ */
+export function isCanonicalReportPeriodParam(value: string | undefined | null): boolean {
+  if (value === undefined) return true;
+  return value !== DEFAULT_REPORT_PERIOD && parseReportPeriod(value) === value;
+}

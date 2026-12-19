@@ -50,9 +50,9 @@
         "title": "Dashboard",
         "description": "Lo que está pasando hoy en los pedidos y el local.",
         "recentOrders": {
-          "title": "Pedidos Recientes",
-          "description": "Actividad de pedidos más reciente",
-          "empty": "No hay pedidos recientes"
+          "title": "Pedidos más recientes",
+          "description": "Pedidos más recientes de todos los días.",
+          "empty": "Todavía no hay pedidos."
         },
         "quickActions": {
           "title": "Acciones Rápidas",
@@ -75,29 +75,40 @@
           "pending": "Pendientes",
           "preparing": "En preparación",
           "ready": "Listos",
-          "loadFailed": "No se pudieron cargar los datos del panel."
+          "loadFailed": "No se pudieron cargar los datos del panel.",
+          "completed": "Completados hoy: {count}",
+          "cancelled": "Cancelados hoy: {count}"
         },
         "queue": {
           "title": "Cola de hoy",
-          "description": "Los contadores se reinician con el día laboral. Elegí un estado para filtrar el tablero."
+          "description": "Los contadores se reinician con el día laboral; los pedidos cancelados se excluyen de los pedidos de hoy y se cuentan aparte abajo. Elegí un estado para filtrar el tablero."
         },
         "activeQueue": {
           "title": "Cola activa de hoy",
           "description": "Primero los pedidos que esperan hace más tiempo.",
           "empty": "No hay pedidos activos ahora.",
           "oldest": "Más antiguo",
-          "openBoard": "Abrir tablero"
+          "openBoard": "Abrir tablero",
+          "showingOldest": "Mostrando {shown} de {total} más antiguos",
+          "viewAll": "Ver todos"
         },
         "needsAttention": {
           "title": "Requiere atención",
-          "description": "Pedidos de hoy e inventario que necesitan una decisión.",
+          "description": "Pedidos de hoy no cancelados y todos los insumos con stock bajo que necesitan una decisión.",
           "missingFee": "Falta costo de envío",
           "missingFeeHint": "Pedidos de envío esperando un costo antes de marcarse listos.",
           "unassignedDriver": "Sin repartidor asignado",
           "unassignedDriverHint": "Envíos activos sin repartidor asignado.",
           "lowStock": "Insumos con stock bajo",
-          "lowStockHint": "Insumos en o por debajo del mínimo.",
-          "allClear": "Nada requiere atención ahora."
+          "lowStockHint": "Todos los insumos del inventario en o por debajo de su mínimo.",
+          "allClear": "Nada requiere atención ahora.",
+          "openBoard": "Abrir tablero"
+        },
+        "refresh": {
+          "updatedAt": "Actualizado {time}",
+          "refresh": "Actualizar",
+          "retry": "Intentar de nuevo",
+          "failed": "No se pudieron actualizar los datos del panel."
         }
       },
       "reports": {
@@ -123,21 +134,27 @@
           "share": "Porcentaje",
           "singleDayTitle": "Solo un día con ingresos",
           "singleDayHint": "Solo un día de este período tiene ingresos, así que aún no hay línea de tendencia.",
-          "singleDayDetail": "{orders, plural, one {# pedido en este día} other {# pedidos en este día}}"
+          "singleDayDetail": "{orders, plural, one {# pedido en este día} other {# pedidos en este día}}",
+          "chartInstructions": "Gráfico de líneas de ingresos del período seleccionado. La tabla después del gráfico muestra los ingresos exactos por día.",
+          "chartAria": "Gráfico de ingresos con datos de {days} días"
         },
         "statusChart": {
           "title": "Pedidos por Estado",
           "description": "Distribución de pedidos del período seleccionado.",
           "loadFailed": "No se pudo cargar la distribución de estados.",
           "empty": "No hay pedidos en este período.",
-          "status": "Estado"
+          "status": "Estado",
+          "orders": "Pedidos",
+          "legendLabel": "Desglose por estado y cantidad de pedidos",
+          "chartInstructions": "Pedidos por estado del período seleccionado. La lista y la tabla muestran cantidades y porcentajes exactos de cada estado.",
+          "chartAria": "Gráfico de pedidos por estado para {total} pedidos"
         },
         "forecast": {
           "title": "Pronóstico de ingresos",
-          "description": "Proyectado a partir de los dos últimos períodos de 30 días.",
+          "description": "Próximos 30 días (ventana fija), independiente del período seleccionado.",
           "loadFailed": "No se pudo cargar el pronóstico de ingresos.",
-          "current": "Ingresos actuales",
-          "projected": "Proyección próximos 30 días",
+          "current": "Últimos 30 días",
+          "projected": "Próximos 30 días (proyectados)",
           "growthRate": "Tasa de crecimiento",
           "trend": "Tendencia",
           "growing": "En crecimiento",
@@ -145,7 +162,8 @@
           "stable": "Estable",
           "previous": "30 días anteriores",
           "noBaseline": "No hay período anterior para comparar",
-          "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores al período actual."
+          "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores a los últimos 30 días.",
+          "basis": "Últimos 30 días {currentRange} vs. 30 días anteriores {previousRange}; próximos 30 días {nextRange} proyectados."
         },
         "retry": "Intentar de nuevo",
         "periodLabel": "Período",
@@ -158,8 +176,15 @@
           "vsPrevious": "vs. período anterior",
           "noPriorPeriod": "No hay período anterior para comparar",
           "noPriorRevenue": "No hay ingresos anteriores para comparar",
-          "unavailable": "—"
-        }
+          "unavailable": "—",
+          "loadFailed": "No se pudo cargar el resumen del período.",
+          "refreshFailed": "No se pudo actualizar. Se muestran los últimos datos cargados.",
+          "coverage": "Datos disponibles desde {date}.",
+          "emptyPeriod": "No hay pedidos en este período.",
+          "viewAllTime": "Ver todo",
+          "newOrder": "Nuevo pedido"
+        },
+        "loading": "Cargando datos del gráfico…"
       },
       "totalSales": "Ventas Totales",
       "newOrder": "Nuevo pedido",

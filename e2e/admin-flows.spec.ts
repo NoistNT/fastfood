@@ -68,7 +68,9 @@ test.describe('Admin operations flows', () => {
       .getByRole('button', { name: msg('Features.dashboard.reports.revenueChart.periods.1w') })
       .click();
     await page
-      .getByRole('menuitem', { name: msg('Features.dashboard.reports.revenueChart.periods.30d') })
+      .getByRole('menuitemcheckbox', {
+        name: msg('Features.dashboard.reports.revenueChart.periods.30d'),
+      })
       .click();
     await expect(
       page.getByRole('button', { name: msg('Features.dashboard.reports.revenueChart.periods.30d') })

@@ -10,9 +10,9 @@ import {
   useReportsForecast,
 } from '@/modules/dashboard/reports-data';
 
-function createWrapper() {
+function createWrapper(retry: boolean = false) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: retry ? 1 : false, retryDelay: 0 } },
   });
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -29,12 +29,23 @@ function makePayload(period: '1w' | '30d') {
       growthRate: 0.5,
       projectedRevenue: 225,
       trend: 'up' as const,
+      window: {
+        previousStart: '2025-11-17',
+        previousEnd: '2025-12-16',
+        currentStart: '2025-12-17',
+        currentEnd: '2026-01-15',
+        nextStart: '2026-01-16',
+        nextEnd: '2026-02-14',
+      },
     },
     summary: {
       totalRevenue: 150,
       orderCount: 2,
       previousRevenue: 100,
       revenueChange: 0.5,
+      rangeStart: '2026-01-08',
+      rangeEnd: '2026-01-15',
+      dataAvailableFrom: '2026-01-08',
     },
     period,
   };
@@ -71,6 +82,7 @@ describe('reports data module', () => {
     expect(result.current.revenueData).toEqual(payload.revenueData);
     expect(result.current.statusData).toEqual(payload.statusData);
     expect(result.current.error).toBeNull();
+    expect(result.current.isFetching).toBe(false);
     expect(result.current.retry).toEqual(expect.any(Function));
   });
 
@@ -79,7 +91,7 @@ describe('reports data module', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const { result } = renderHook(() => useReportsData('30d'), {
-      wrapper: createWrapper(),
+      wrapper: createWrapper(true),
     });
 
     await waitFor(() => expect(result.current.error).not.toBeNull());
@@ -88,6 +100,8 @@ describe('reports data module', () => {
     expect(result.current.summary).toBeUndefined();
     expect(result.current.revenueData).toEqual([]);
     expect(result.current.statusData).toEqual([]);
+    // Outages surface immediately with one manual retry; no background backoff.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('refetches when retry is called after a failed request', async () => {

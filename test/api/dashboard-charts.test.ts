@@ -14,6 +14,7 @@ import { GET as getCharts } from '@/app/api/dashboard/charts/route';
 import { getSession } from '@/lib/auth/session';
 import { getNow } from '@/lib/clock';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { lazyDeferred } from '@/test/utils/deferred';
 import { db } from '@/db/drizzle';
 
 const mockGetSession = vi.mocked(getSession);
@@ -40,12 +41,22 @@ function userWithRole(role: string): UserWithRoles {
   };
 }
 
-function mockChartQueries({
-  revenue = [] as unknown[],
-  status = [] as unknown[],
-  forecast = { current: '0', previous: '0' },
-  summary = { total: '0' },
-} = {}) {
+interface MockChartQueryRows {
+  revenue?: unknown[];
+  status?: unknown[];
+  forecast?: { current: string; previous: string };
+  summary?: { total: string };
+  coverage?: { earliest: string | null };
+}
+
+function mockChartQueries(input: MockChartQueryRows = {}) {
+  const {
+    revenue = [],
+    status = [],
+    forecast = { current: '0', previous: '0' },
+    summary = { total: '0' },
+    coverage = { earliest: null },
+  } = input;
   mockDb.select.mockReset();
   mockDb.select
     .mockReturnValueOnce({
@@ -73,28 +84,12 @@ function mockChartQueries({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue([summary]),
       }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue([coverage]),
+      }),
     } as never);
-}
-
-function lazyDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let subscriptions = 0;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return {
-    then<TResult1 = T, TResult2 = never>(
-      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
-      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
-    ) {
-      subscriptions += 1;
-      return promise.then(onfulfilled, onrejected);
-    },
-    resolve,
-    get subscriptions() {
-      return subscriptions;
-    },
-  };
 }
 
 describe('/api/dashboard/charts', () => {
@@ -197,8 +192,8 @@ describe('/api/dashboard/charts', () => {
         { date: '2024-01-02', revenue: 200.25, orders: 4 },
       ]);
       expect(result.data.statusData).toEqual([
-        { status: 'completed', count: 5 },
         { status: 'pending', count: 2 },
+        { status: 'completed', count: 5 },
       ]);
       expect(result.data.forecast).toEqual({
         currentRevenue: 250,
@@ -206,6 +201,14 @@ describe('/api/dashboard/charts', () => {
         growthRate: 0.25,
         projectedRevenue: 312.5,
         trend: 'up',
+        window: {
+          previousStart: '2025-11-17',
+          previousEnd: '2025-12-16',
+          currentStart: '2025-12-17',
+          currentEnd: '2026-01-15',
+          nextStart: '2026-01-16',
+          nextEnd: '2026-02-14',
+        },
       });
       expect(result.data.period).toBe('30d');
     });
@@ -242,6 +245,9 @@ describe('/api/dashboard/charts', () => {
         orderCount: 7,
         previousRevenue: 200,
         revenueChange: 0.75,
+        rangeStart: '2026-01-08',
+        rangeEnd: '2026-01-15',
+        dataAvailableFrom: null,
       });
     });
 
@@ -257,18 +263,45 @@ describe('/api/dashboard/charts', () => {
       const result = await response.json();
 
       expect(result.data.period).toBe('all');
-      expect(mockDb.select).toHaveBeenCalledTimes(3);
+      expect(mockDb.select).toHaveBeenCalledTimes(4);
       expect(result.data.summary).toEqual({
         totalRevenue: 100,
         orderCount: 2,
         previousRevenue: null,
         revenueChange: null,
+        rangeStart: null,
+        rangeEnd: '2026-01-15',
+        dataAvailableFrom: null,
       });
       expect(result.data.forecast).toMatchObject({
         currentRevenue: 250,
         previousRevenue: 200,
         trend: 'up',
       });
+    });
+
+    it('should sort status buckets in workflow order, omit zeros, and report coverage', async () => {
+      mockChartQueries({
+        status: [
+          { status: 'cancelled', count: 2 },
+          { status: 'completed', count: 0 },
+          { status: 'ready', count: 1 },
+          { status: 'pending', count: 3 },
+        ],
+        coverage: { earliest: '2024-01-01' },
+      });
+
+      const request = new Request('http://localhost:3000/api/dashboard/charts?period=1w');
+      const response = await getCharts(request);
+      const result = await response.json();
+
+      expect(result.data.statusData).toEqual([
+        { status: 'pending', count: 3 },
+        { status: 'ready', count: 1 },
+        { status: 'cancelled', count: 2 },
+      ]);
+      expect(result.data.summary.rangeStart).toBe('2026-01-08');
+      expect(result.data.summary.dataAvailableFrom).toBe('2024-01-01');
     });
 
     it('should handle invalid period gracefully (defaults to 30d)', async () => {
@@ -289,6 +322,7 @@ describe('/api/dashboard/charts', () => {
       const status = lazyDeferred<unknown[]>();
       const forecast = lazyDeferred<unknown[]>();
       const previous = lazyDeferred<unknown[]>();
+      const coverage = lazyDeferred<unknown[]>();
 
       mockDb.select
         .mockReturnValueOnce({
@@ -316,6 +350,11 @@ describe('/api/dashboard/charts', () => {
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue(previous),
           }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(coverage),
+          }),
         } as never);
 
       let settled = false;
@@ -326,11 +365,12 @@ describe('/api/dashboard/charts', () => {
       });
 
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(mockDb.select).toHaveBeenCalledTimes(4);
+      expect(mockDb.select).toHaveBeenCalledTimes(5);
       expect(revenue.subscriptions).toBe(1);
       expect(status.subscriptions).toBe(1);
       expect(forecast.subscriptions).toBe(1);
       expect(previous.subscriptions).toBe(1);
+      expect(coverage.subscriptions).toBe(1);
       expect(settled).toBe(false);
 
       revenue.resolve([
@@ -343,6 +383,7 @@ describe('/api/dashboard/charts', () => {
       ]);
       forecast.resolve([{ current: '250.00', previous: '200.00' }]);
       previous.resolve([{ total: '200.00' }]);
+      coverage.resolve([{ earliest: '2024-01-01' }]);
 
       const response = await responsePromise;
       const result = await response.json();
@@ -354,8 +395,8 @@ describe('/api/dashboard/charts', () => {
           { date: '2024-01-02', revenue: 200, orders: 4 },
         ],
         statusData: [
-          { status: 'completed', count: 5 },
           { status: 'pending', count: 2 },
+          { status: 'completed', count: 5 },
         ],
         forecast: {
           currentRevenue: 250,
@@ -363,12 +404,23 @@ describe('/api/dashboard/charts', () => {
           growthRate: 0.25,
           projectedRevenue: 312.5,
           trend: 'up',
+          window: {
+            previousStart: '2025-11-17',
+            previousEnd: '2025-12-16',
+            currentStart: '2025-12-17',
+            currentEnd: '2026-01-15',
+            nextStart: '2026-01-16',
+            nextEnd: '2026-02-14',
+          },
         },
         summary: {
           totalRevenue: 350,
           orderCount: 7,
           previousRevenue: 200,
           revenueChange: 0.75,
+          rangeStart: '2025-12-16',
+          rangeEnd: '2026-01-15',
+          dataAvailableFrom: '2024-01-01',
         },
         period: '30d',
       });
@@ -406,6 +458,11 @@ describe('/api/dashboard/charts', () => {
           from: vi.fn().mockReturnValue({
             where: vi.fn((clause: SQL) => captureWhere(clause, [{ total: '0' }])),
           }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ earliest: null }]),
+          }),
         } as never);
 
       const response = await getCharts(new Request('http://localhost:3000/api/dashboard/charts'));
@@ -419,11 +476,26 @@ describe('/api/dashboard/charts', () => {
       const dialect = new PgDialect();
       const forecastParams = dialect.sqlToQuery(capturedWhere[0]).params;
       const periodPreviousParams = dialect.sqlToQuery(capturedWhere[1]).params;
-      const sharedWindowStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const forecastPreviousStart = new Date(Date.UTC(2025, 10, 17)).toISOString();
+      const forecastEndExclusive = new Date(Date.UTC(2026, 0, 16)).toISOString();
+      const periodPreviousStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
       const periodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-      expect(forecastParams).toEqual([sharedWindowStart, 'cancelled']);
-      expect(periodPreviousParams).toEqual([sharedWindowStart, periodStart, 'cancelled']);
+      expect(forecastParams).toEqual([forecastPreviousStart, forecastEndExclusive, 'cancelled']);
+      expect(periodPreviousParams).toEqual([periodPreviousStart, periodStart, 'cancelled']);
+
+      const forecastSelection = mockDb.select.mock.calls[2]?.[0] as {
+        current: SQL;
+        previous: SQL;
+      };
+      expect(dialect.sqlToQuery(forecastSelection.current).params).toEqual([
+        new Date(Date.UTC(2025, 11, 17)),
+        new Date(Date.UTC(2026, 0, 16)),
+      ]);
+      expect(dialect.sqlToQuery(forecastSelection.previous).params).toEqual([
+        new Date(Date.UTC(2025, 10, 17)),
+        new Date(Date.UTC(2025, 11, 17)),
+      ]);
     });
   });
 
@@ -459,6 +531,11 @@ describe('/api/dashboard/charts', () => {
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockResolvedValue([{ total: '0' }]),
+        }),
+      } as never)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ earliest: null }]),
         }),
       } as never);
 

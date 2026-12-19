@@ -1,18 +1,26 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useReportsForecast } from '@/modules/dashboard/reports-data';
+import { ChartLoading } from '@/modules/dashboard/components/chart-primitives';
+import { ReportRetryAlert } from '@/modules/dashboard/components/report-retry-alert';
+import { formatReportDateRange, formatSignedPercent } from '@/modules/dashboard/report-format';
 
-export function RevenueForecast() {
+interface RevenueForecastProps {
+  /** Hide the local retry when the shared reports query already owns one. */
+  showRetry?: boolean;
+}
+
+export function RevenueForecast({ showRetry = true }: RevenueForecastProps) {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
-  const { forecast, isPending, error, retry } = useReportsForecast();
+  const locale = useLocale();
+  const { forecast, isPending, isFetching, error, retry } = useReportsForecast();
 
   if (isPending) {
     return (
@@ -21,8 +29,10 @@ export function RevenueForecast() {
           <CardTitle>{t('title')}</CardTitle>
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <ForecastContentSkeleton />
+        <CardContent aria-busy="true">
+          <ChartLoading label={tReports('loading')}>
+            <ForecastContentSkeleton />
+          </ChartLoading>
         </CardContent>
       </Card>
     );
@@ -36,19 +46,22 @@ export function RevenueForecast() {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
-          >
-            <p>{t('loadFailed')}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={retry}
+          {showRetry ? (
+            <ReportRetryAlert
+              className="flex items-center justify-between gap-3 text-sm"
+              message={t('loadFailed')}
+              retryLabel={tReports('retry')}
+              onRetry={retry}
+              isFetching={isFetching}
+            />
+          ) : (
+            <div
+              role="alert"
+              className="text-sm text-muted-foreground"
             >
-              {tReports('retry')}
-            </Button>
-          </div>
+              <p>{t('loadFailed')}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -57,8 +70,8 @@ export function RevenueForecast() {
   const hasBaseline = forecast.growthRate !== null && forecast.projectedRevenue !== null;
   const growthLabel =
     forecast.growthRate === null
-      ? '—'
-      : `${forecast.growthRate >= 0 ? '+' : ''}${(forecast.growthRate * 100).toFixed(1)}%`;
+      ? tReports('summary.unavailable')
+      : formatSignedPercent(forecast.growthRate, locale);
   const trendTone = !hasBaseline
     ? 'text-muted-foreground'
     : forecast.trend === 'up'
@@ -66,6 +79,22 @@ export function RevenueForecast() {
       : forecast.trend === 'down'
         ? 'text-destructive'
         : 'text-muted-foreground';
+
+  const currentRange = formatReportDateRange(
+    forecast.window.currentStart,
+    forecast.window.currentEnd,
+    locale
+  );
+  const previousRange = formatReportDateRange(
+    forecast.window.previousStart,
+    forecast.window.previousEnd,
+    locale
+  );
+  const nextRange = formatReportDateRange(
+    forecast.window.nextStart,
+    forecast.window.nextEnd,
+    locale
+  );
 
   return (
     <Card>
@@ -75,7 +104,10 @@ export function RevenueForecast() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="text-xs text-muted-foreground">
+            {t('basis', { currentRange, previousRange, nextRange })}
+          </p>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="space-y-1">
               <p className="font-mono text-2xl font-bold">{formatMoney(forecast.currentRevenue)}</p>
               <p className="text-xs text-muted-foreground">{t('current')}</p>
@@ -88,7 +120,9 @@ export function RevenueForecast() {
             </div>
             <div className="space-y-1">
               <p className="font-mono text-2xl font-bold">
-                {forecast.projectedRevenue === null ? '—' : formatMoney(forecast.projectedRevenue)}
+                {forecast.projectedRevenue === null
+                  ? tReports('summary.unavailable')
+                  : formatMoney(forecast.projectedRevenue)}
               </p>
               <p className="text-xs text-muted-foreground">{t('projected')}</p>
             </div>

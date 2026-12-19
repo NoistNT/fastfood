@@ -1,9 +1,12 @@
+'use client';
+
 import type { DashboardAttention } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2, ChevronRight, PackageX, Truck } from 'lucide-react';
 
+import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 
 interface NeedsAttentionProps {
@@ -51,12 +54,21 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
       </CardHeader>
       <CardContent className="pt-0">
         {rows.length === 0 ? (
-          <div className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
-            <CheckCircle2
-              className="size-4 shrink-0 text-success"
-              aria-hidden="true"
-            />
-            <p>{t('allClear')}</p>
+          <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CheckCircle2
+                className="size-4 shrink-0 text-success"
+                aria-hidden="true"
+              />
+              <p>{t('allClear')}</p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+            >
+              <Link href="/dashboard/orders">{t('openBoard')}</Link>
+            </Button>
           </div>
         ) : (
           <ul className="space-y-1">

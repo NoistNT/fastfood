@@ -30,11 +30,15 @@ function useReportsChartsQuery(period: ReportPeriod) {
         fallbackErrorMessage: 'Failed to fetch dashboard charts',
       }),
     staleTime: REPORTS_STALE_TIME,
+    // Surface outages immediately instead of waiting through React Query's
+    // default backoff; the shared error state offers one explicit retry.
+    retry: false,
   });
 }
 
 interface ReportsQuerySlices {
   isPending: boolean;
+  isFetching: boolean;
   error: Error | null;
   retry: () => void;
 }
@@ -42,6 +46,7 @@ interface ReportsQuerySlices {
 function querySliceState(query: UseQueryResult<DashboardChartsPayload>): ReportsQuerySlices {
   return {
     isPending: query.isPending,
+    isFetching: query.isFetching,
     error: query.error,
     retry: () => {
       void query.refetch();

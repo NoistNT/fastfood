@@ -4,6 +4,7 @@ import type {
   RevenuePoint,
   StatusDatum,
 } from '@/modules/dashboard/chart-types';
+import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 import type { IntakeOrderResult } from '@/modules/orders/actions/intake';
 import type {
   DriverEarningsTotal,
@@ -219,6 +220,33 @@ function isTrend(value: unknown): value is 'up' | 'down' | 'stable' | null {
   return value === null || value === 'up' || value === 'down' || value === 'stable';
 }
 
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE_KEY_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
+function isDateKeyOrNull(value: unknown): value is string | null {
+  return value === null || isDateKey(value);
+}
+
+function isForecastWindow(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isDateKey(value.previousStart) &&
+    isDateKey(value.previousEnd) &&
+    isDateKey(value.currentStart) &&
+    isDateKey(value.currentEnd) &&
+    isDateKey(value.nextStart) &&
+    isDateKey(value.nextEnd)
+  );
+}
+
 export function isDashboardChartsPayload(value: unknown): value is DashboardChartsPayload {
   if (!isRecord(value)) return false;
   if (
@@ -237,16 +265,120 @@ export function isDashboardChartsPayload(value: unknown): value is DashboardChar
     isNumberOrNull(forecast.growthRate) &&
     isNumberOrNull(forecast.projectedRevenue) &&
     isTrend(forecast.trend) &&
+    isForecastWindow(forecast.window) &&
     isFiniteNumber(summary.totalRevenue) &&
     isFiniteNumber(summary.orderCount) &&
     isNumberOrNull(summary.previousRevenue) &&
-    isNumberOrNull(summary.revenueChange)
+    isNumberOrNull(summary.revenueChange) &&
+    isDateKeyOrNull(summary.rangeStart) &&
+    isDateKey(summary.rangeEnd) &&
+    isDateKeyOrNull(summary.dataAvailableFrom)
   );
 }
 
 export function parseDashboardChartsPayload(data: unknown): DashboardChartsPayload {
   if (!isDashboardChartsPayload(data)) invalidContract('dashboard charts');
   return data;
+}
+
+function parseDate(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function parseDashboardSummary(data: unknown): DashboardSummary {
+  if (!isRecord(data)) invalidContract('dashboard summary');
+  const {
+    ordersToday,
+    pending,
+    preparing,
+    ready,
+    completedToday,
+    cancelledToday,
+    activeQueueTotal,
+    activeQueue,
+    needsAttention,
+    recentOrders,
+  } = data;
+  if (
+    !isFiniteNumber(ordersToday) ||
+    !isFiniteNumber(pending) ||
+    !isFiniteNumber(preparing) ||
+    !isFiniteNumber(ready) ||
+    !isFiniteNumber(completedToday) ||
+    !isFiniteNumber(cancelledToday) ||
+    !isFiniteNumber(activeQueueTotal)
+  ) {
+    invalidContract('dashboard summary');
+  }
+  if (!isRecord(needsAttention)) invalidContract('dashboard summary');
+  if (
+    !isFiniteNumber(needsAttention.missingFee) ||
+    !isFiniteNumber(needsAttention.unassignedDriver) ||
+    !isFiniteNumber(needsAttention.lowStock)
+  ) {
+    invalidContract('dashboard summary');
+  }
+  if (!Array.isArray(activeQueue)) invalidContract('dashboard summary');
+  const parsedActiveQueue = activeQueue.map((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== 'string' ||
+      !isOrderStatus(item.status) ||
+      typeof item.contactName !== 'string'
+    ) {
+      invalidContract('dashboard summary');
+    }
+    const createdAt = parseDate(item.createdAt);
+    if (!createdAt) invalidContract('dashboard summary');
+    return {
+      id: item.id,
+      status: item.status,
+      contactName: item.contactName,
+      createdAt,
+    };
+  });
+  if (!Array.isArray(recentOrders)) invalidContract('dashboard summary');
+  const parsedRecentOrders = recentOrders.map((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== 'string' ||
+      typeof item.status !== 'string' ||
+      typeof item.contactName !== 'string' ||
+      !isFiniteNumber(item.total) ||
+      !isOrderType(item.orderType)
+    ) {
+      invalidContract('dashboard summary');
+    }
+    const createdAt = parseDate(item.createdAt);
+    if (!createdAt) invalidContract('dashboard summary');
+    return {
+      id: item.id,
+      status: item.status,
+      contactName: item.contactName,
+      orderType: item.orderType,
+      total: item.total,
+      createdAt,
+    };
+  });
+  return {
+    ordersToday,
+    pending,
+    preparing,
+    ready,
+    completedToday,
+    cancelledToday,
+    activeQueueTotal,
+    activeQueue: parsedActiveQueue,
+    needsAttention: {
+      missingFee: needsAttention.missingFee,
+      unassignedDriver: needsAttention.unassignedDriver,
+      lowStock: needsAttention.lowStock,
+    },
+    recentOrders: parsedRecentOrders,
+  };
 }
 
 function isNullableOrderActor(value: unknown): value is OrderActor | null {

@@ -3,14 +3,11 @@ import { Plus } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/modules/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
 import { isDeliveryOnlyRole } from '@/lib/auth/roles';
+import { getNow } from '@/lib/clock';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
-import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
-import { ActiveQueue } from '@/modules/dashboard/components/active-queue';
-import { NeedsAttention } from '@/modules/dashboard/components/needs-attention';
-import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
+import { OverviewLive } from '@/modules/dashboard/components/overview-live';
 import { DeliveryDashboard } from '@/modules/dashboard/components/delivery-dashboard';
 import { findDriverOrders } from '@/modules/orders/queries';
 
@@ -45,25 +42,10 @@ export default async function DashboardOverview() {
         </Button>
       </div>
 
-      <OverviewCards summary={summary} />
-
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
-          <ActiveQueue orders={summary.activeQueue} />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('recentOrders.title')}</CardTitle>
-              <CardDescription>{t('recentOrders.description')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RecentOrders orders={summary.recentOrders} />
-            </CardContent>
-          </Card>
-        </div>
-        <div className="lg:col-span-2">
-          <NeedsAttention attention={summary.needsAttention} />
-        </div>
-      </div>
+      <OverviewLive
+        initialSummary={summary}
+        initialUpdatedAt={getNow().toISOString()}
+      />
     </div>
   );
 }
