@@ -185,7 +185,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   check → `db.batch` an unguarded transition; write-path checklist in
   [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Data integrity
 - Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
-- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry) with DB-backed liveness (`getSession()` re-verifies active user and fresh roles via `lib/auth/liveness.ts`; Next 16 Node-runtime `proxy.ts` shares this check); cookie/session rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
+- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry) with DB-backed liveness (`getSession()` re-verifies active user and fresh roles via `lib/auth/liveness.ts` and memoizes once per request across layouts/pages/guards/CSRF; Next 16 Node-runtime `proxy.ts` makes its own single check); cookie/session rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
 - **`types/`** shared types · **`messages/`** en.json + es.json

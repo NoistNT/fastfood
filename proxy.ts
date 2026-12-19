@@ -39,8 +39,11 @@ export default async function proxy(request: NextRequest) {
   if (isPublicRoute) return await updateSession(request);
 
   // Next 16 `proxy` runs on the Node.js runtime (edge is unsupported), so the
-  // DB-backed getSession() liveness check is safe here too. Route handlers
-  // still re-check via guards; /api is excluded from this matcher.
+  // DB-backed getSession() liveness check is safe here too. Proxy stays outside
+  // the app route's request-scoped session memoization (it runs before the
+  // route/handler request store), but makes exactly one check per protected
+  // request; route handlers still re-check via guards; /api is excluded from
+  // this matcher.
   const session = await getSession();
 
   if (!session) {
