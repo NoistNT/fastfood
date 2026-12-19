@@ -19,6 +19,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 }));
 
 import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
+import { deferred } from '@/test/utils/deferred';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -88,7 +89,7 @@ describe('AdjustStockDialog', () => {
 
   it('blocks dismissal while saving and stays open after a failed save', async () => {
     const user = userEvent.setup();
-    let resolveRequest!: (value: unknown) => void;
+    const request = deferred<unknown>();
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       if (String(input) === '/api/csrf') {
         return Promise.resolve({
@@ -96,9 +97,7 @@ describe('AdjustStockDialog', () => {
           json: () => Promise.resolve({ success: true, data: { csrf_token: 'token' } }),
         });
       }
-      return new Promise((resolve) => {
-        resolveRequest = resolve;
-      });
+      return request.promise;
     }) as never;
     const onOpenChange = vi.fn();
 
@@ -117,12 +116,10 @@ describe('AdjustStockDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(onOpenChange).not.toHaveBeenCalled();
 
-    resolveRequest(
-      Promise.resolve({
-        ok: false,
-        json: () => Promise.resolve({ error: { message: 'Nope' } }),
-      })
-    );
+    request.resolve({
+      ok: false,
+      json: () => Promise.resolve({ error: { message: 'Nope' } }),
+    });
     await waitFor(() => expect(screen.getByRole('button', { name: 'save' })).toBeEnabled());
     expect(onOpenChange).not.toHaveBeenCalled();
 

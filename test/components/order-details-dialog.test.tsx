@@ -38,6 +38,7 @@ import {
   updateStatus,
 } from '@/modules/orders/actions/actions';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
+import { deferred } from '@/test/utils/deferred';
 
 const updateStatusMock = vi.mocked(updateStatus);
 const updatePaymentMock = vi.mocked(updatePaymentStatus);
@@ -284,13 +285,8 @@ describe('OrderDetailsDialog', () => {
   it('blocks dismissing the details dialog while a status update is pending', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    let resolveStatus!: (value: unknown) => void;
-    updateStatusMock.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveStatus = resolve;
-        }) as never
-    );
+    const statusRequest = deferred<{ success: boolean }>();
+    updateStatusMock.mockImplementationOnce(() => statusRequest.promise);
     render(
       <OrderDetailsDialog
         open
@@ -310,7 +306,8 @@ describe('OrderDetailsDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
 
     await act(async () => {
-      resolveStatus({ success: true });
+      statusRequest.resolve({ success: true });
+      await statusRequest.promise;
     });
   });
 

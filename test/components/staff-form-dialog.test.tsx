@@ -100,5 +100,9 @@ describe('StaffFormDialog', () => {
     expect(screen.getByRole('button', { name: 'form.save' })).toBeEnabled();
     expect(onCreated).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'form.cancel' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
