@@ -11,55 +11,55 @@
   },
   "CardFooter": {
     "moreInfo": "Más información",
-    "addToOrder": "Agregar al Pedido",
+    "addToOrder": "Agregar al pedido",
     "outOfStock": "Agotado",
     "addedToOrder": "agregado al pedido"
   },
   "ProductDetail": {
     "backToMenu": "Volver al menú",
-    "ingredients": "Ingredientes"
+    "ingredients": "Insumos"
   },
   "Features": {
     "orders": {
       "errors": {
-        "createItemError": "Error al crear el ítem para el pedido {orderId}.",
+        "createItemError": "No se pudo crear el ítem del pedido {orderId}.",
         "noUsers": "No se encontraron usuarios en la base de datos.",
         "createOrderError": "No se pudo crear el pedido.",
         "invalidOrderAmount": "El monto del pedido no es válido.",
         "invalidStatus": "Estado inválido",
-        "noOrders": "No se encontraron pedidos. Por favor, inténtalo de nuevo más tarde o contacta a soporte.",
+        "noOrders": "No se encontraron pedidos. Intentá de nuevo más tarde o contactá a soporte.",
         "orderNotFound": "Pedido no encontrado",
         "invalidTransition": "Transición inválida",
-        "updateStatusError": "Error al actualizar el estado para el pedido {orderId}",
+        "updateStatusError": "No se pudo actualizar el estado del pedido {orderId}.",
         "invalidPaymentStatus": "Estado de pago inválido",
-        "updatePaymentError": "Error al actualizar el pago para el pedido {orderId}",
-        "unauthorized": "Inicia sesión para continuar.",
+        "updatePaymentError": "No se pudo actualizar el pago del pedido {orderId}.",
+        "unauthorized": "Iniciá sesión para continuar.",
         "deliveryFeeRequired": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
-        "invalidDeliveryFee": "El costo de envío debe ser un monto válido no negativo.",
+        "invalidDeliveryFee": "El costo de envío debe ser un monto válido mayor o igual a 0.",
         "deliveryFeeLocked": "El costo de envío no se puede cambiar después de completar o cancelar el pedido.",
         "deliveryDriverRequired": "Asigná un repartidor antes de completar este pedido de envío.",
         "deliveryDriverInvalid": "Elegí un repartidor activo.",
-        "assignmentNotDelivery": "Solo se puede asignar repartidor a pedidos de envío.",
+        "assignmentNotDelivery": "Solo se puede asignar un repartidor a pedidos de envío.",
         "assignmentLocked": "El repartidor no se puede cambiar después de completar o cancelar el pedido.",
-        "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de reparto."
+        "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de repartidor."
       }
     },
     "dashboard": {
-      "title": "Dashboard de Pedidos",
+      "title": "Panel de pedidos",
       "overview": {
-        "title": "Dashboard",
-        "description": "Lo que está pasando hoy en los pedidos y el local.",
+        "title": "Panel",
+        "description": "Pedidos y movimiento del local de hoy.",
         "recentOrders": {
           "title": "Pedidos más recientes",
-          "description": "Pedidos más recientes de todos los días.",
+          "description": "Últimos pedidos de todos los días.",
           "empty": "Todavía no hay pedidos."
         },
         "quickActions": {
-          "title": "Acciones Rápidas",
-          "description": "Navegar a diferentes secciones",
+          "title": "Acciones rápidas",
+          "description": "Ir a otras secciones",
           "orders": {
             "title": "Pedidos",
-            "description": "Administrar pedidos de clientes"
+            "description": "Gestionar pedidos de clientes"
           },
           "customers": {
             "title": "Clientes",
@@ -67,7 +67,7 @@
           },
           "products": {
             "title": "Productos",
-            "description": "Administrar tus productos"
+            "description": "Gestionar productos"
           }
         },
         "cards": {
@@ -81,33 +81,33 @@
         },
         "queue": {
           "title": "Cola de hoy",
-          "description": "Los contadores se reinician con el día laboral; los pedidos cancelados se excluyen de los pedidos de hoy y se cuentan aparte abajo. Elegí un estado para filtrar el tablero."
+          "description": "Los contadores se reinician con el día laboral; los pedidos cancelados no cuentan para los pedidos de hoy y se muestran aparte abajo. Elegí un estado para filtrar el tablero."
         },
         "activeQueue": {
           "title": "Cola activa de hoy",
-          "description": "Primero los pedidos que esperan hace más tiempo.",
+          "description": "Primero los pedidos que llevan más tiempo esperando.",
           "empty": "No hay pedidos activos ahora.",
           "oldest": "Más antiguo",
           "openBoard": "Abrir tablero",
-          "showingOldest": "Mostrando {shown} de {total} más antiguos",
+          "showingOldest": "Mostrando {shown} de {total} pedidos más antiguos",
           "viewAll": "Ver todos"
         },
         "needsAttention": {
           "title": "Requiere atención",
-          "description": "Pedidos de hoy no cancelados y todos los insumos con stock bajo que necesitan una decisión.",
+          "description": "Pedidos de hoy sin cancelar e insumos con stock bajo que necesitan una decisión.",
           "missingFee": "Falta costo de envío",
-          "missingFeeHint": "Pedidos de envío esperando un costo antes de marcarse listos.",
+          "missingFeeHint": "Pedidos de envío esperando que se cargue el costo antes de marcarlos listos.",
           "unassignedDriver": "Sin repartidor asignado",
           "unassignedDriverHint": "Envíos activos sin repartidor asignado.",
           "lowStock": "Insumos con stock bajo",
-          "lowStockHint": "Todos los insumos del inventario en o por debajo de su mínimo.",
+          "lowStockHint": "Todos los insumos del inventario que están en su mínimo o por debajo.",
           "allClear": "Nada requiere atención ahora.",
           "openBoard": "Abrir tablero"
         },
         "refresh": {
           "updatedAt": "Actualizado {time}",
           "refresh": "Actualizar",
-          "retry": "Intentar de nuevo",
+          "retry": "Reintentar",
           "failed": "No se pudieron actualizar los datos del panel."
         }
       },
@@ -115,7 +115,7 @@
         "title": "Reportes",
         "description": "Ingresos, estado de pedidos y pronóstico de un vistazo.",
         "revenueChart": {
-          "title": "Resumen de Ingresos",
+          "title": "Resumen de ingresos",
           "description": "Ingresos del período seleccionado.",
           "loadFailed": "No se pudo cargar el gráfico de ingresos.",
           "revenue": "Ingresos",
@@ -126,20 +126,20 @@
             "30d": "30 días",
             "6m": "6 meses",
             "1y": "1 año",
-            "all": "Todo"
+            "all": "Todo el historial"
           },
           "perOrder": "Pedidos",
           "unavailable": "Sin datos",
           "date": "Fecha",
           "share": "Porcentaje",
           "singleDayTitle": "Solo un día con ingresos",
-          "singleDayHint": "Solo un día de este período tiene ingresos, así que aún no hay línea de tendencia.",
+          "singleDayHint": "Solo un día de este período tiene ingresos, así que todavía no hay línea de tendencia.",
           "singleDayDetail": "{orders, plural, one {# pedido en este día} other {# pedidos en este día}}",
           "chartInstructions": "Gráfico de líneas de ingresos del período seleccionado. La tabla después del gráfico muestra los ingresos exactos por día.",
           "chartAria": "Gráfico de ingresos con datos de {days} días"
         },
         "statusChart": {
-          "title": "Pedidos por Estado",
+          "title": "Pedidos por estado",
           "description": "Distribución de pedidos del período seleccionado.",
           "loadFailed": "No se pudo cargar la distribución de estados.",
           "empty": "No hay pedidos en este período.",
@@ -163,9 +163,9 @@
           "previous": "30 días anteriores",
           "noBaseline": "No hay período anterior para comparar",
           "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores a los últimos 30 días.",
-          "basis": "Últimos 30 días {currentRange} vs. 30 días anteriores {previousRange}; próximos 30 días {nextRange} proyectados."
+          "basis": "Últimos 30 días {currentRange} frente a los 30 días anteriores {previousRange}; próximos 30 días proyectados {nextRange}."
         },
-        "retry": "Intentar de nuevo",
+        "retry": "Reintentar",
         "periodLabel": "Período",
         "summary": {
           "title": "Resumen del período",
@@ -173,7 +173,7 @@
           "revenue": "Ingresos totales",
           "orders": "Pedidos",
           "change": "Variación de ingresos",
-          "vsPrevious": "vs. período anterior",
+          "vsPrevious": "frente al período anterior",
           "noPriorPeriod": "No hay período anterior para comparar",
           "noPriorRevenue": "No hay ingresos anteriores para comparar",
           "unavailable": "—",
@@ -181,12 +181,12 @@
           "refreshFailed": "No se pudo actualizar. Se muestran los últimos datos cargados.",
           "coverage": "Datos disponibles desde {date}.",
           "emptyPeriod": "No hay pedidos en este período.",
-          "viewAllTime": "Ver todo",
+          "viewAllTime": "Ver todo el historial",
           "newOrder": "Nuevo pedido"
         },
         "loading": "Cargando datos del gráfico…"
       },
-      "totalSales": "Ventas Totales",
+      "totalSales": "Ventas totales",
       "newOrder": "Nuevo pedido",
       "table": {
         "header": {
@@ -197,7 +197,7 @@
           "details": "Detalles"
         },
         "row": {
-          "viewDetails": "Ver Detalles",
+          "viewDetails": "Ver detalles",
           "status": {
             "pending": "Pendiente",
             "preparing": "En preparación",
@@ -233,13 +233,13 @@
           },
           "total": "Total",
           "foodTotal": "Comida",
-          "deliveryFee": "Envío",
-          "deliveryFeePending": "pendiente"
+          "deliveryFee": "Costo de envío",
+          "deliveryFeePending": "costo pendiente"
         },
-        "empty": "No hay ventas registradas para este período."
+        "empty": "No hay pedidos registrados en este período."
       },
       "date_picker": {
-        "pick_a_date": "Seleccionar fecha"
+        "pick_a_date": "Elegir fecha"
       },
       "intake": {
         "title": "Nuevo pedido",
@@ -256,7 +256,7 @@
         "namePlaceholder": "María García",
         "phone": "Teléfono",
         "phonePlaceholder": "+54 9 11 555-0100",
-        "phoneRequired": "El teléfono es obligatorio para pedidos por teléfono/mensaje y entregas",
+        "phoneRequired": "El teléfono es obligatorio para pedidos por teléfono o mensaje y para envíos",
         "customerAddress": "Dirección (opcional)",
         "customerNotes": "Notas (opcional)",
         "customerRequired": "Seleccioná un cliente o elegí Crear cliente",
@@ -269,16 +269,16 @@
         "itemsRequired": "Agregá al menos un producto",
         "estimatedTotal": "Total estimado",
         "pickup": "Retiro",
-        "delivery": "Entrega",
-        "address": "Dirección de entrega",
+        "delivery": "Envío",
+        "address": "Dirección de envío",
         "addressPlaceholder": "Calle Falsa 123, Depto. 4",
-        "addressRequired": "La dirección de entrega es obligatoria para entregas",
+        "addressRequired": "La dirección de envío es obligatoria para pedidos de envío",
         "notes": "Notas del pedido",
         "payment": "Método de pago",
         "cash": "Efectivo",
         "submit": "Crear pedido",
         "submitting": "Creando…",
-        "successToast": "Pedido creado correctamente",
+        "successToast": "Pedido creado",
         "loadingMessage": "Cargando el formulario de pedido…",
         "productsLoadFailed": "No se pudo cargar el catálogo de productos.",
         "retry": "Reintentar",
@@ -294,12 +294,12 @@
         "notesPlaceholder": "Sin cebolla, dejar en la puerta…",
         "deliveryFee": "Costo de envío",
         "deliveryFeePlaceholder": "ej. 3.50",
-        "deliveryFeeHint": "Dejalo vacío si todavía no está definido — se debe agregar antes de marcar el pedido como listo o completado.",
-        "deliveryFeeInvalid": "Ingresá un costo de envío válido no negativo (hasta 2 decimales)",
+        "deliveryFeeHint": "Dejalo vacío si todavía no está definido; hay que agregarlo antes de marcar el pedido como listo o completado.",
+        "deliveryFeeInvalid": "Ingresá un costo de envío válido, mayor o igual a 0 (hasta 2 decimales)",
         "foodSubtotal": "Comida",
-        "deliveryFeeShort": "Envío",
+        "deliveryFeeShort": "Costo de envío",
         "createFailed": "No se pudo crear el pedido.",
-        "searchHint": "¿No lo encontrás? Creá un contacto nuevo.",
+        "searchHint": "¿No lo encontrás? Creá un cliente nuevo.",
         "deliveryFeePending": "costo pendiente",
         "resultsCount": "{count, plural, one {# cliente encontrado} other {# clientes encontrados}}",
         "orderType": "Tipo de pedido",
@@ -308,9 +308,9 @@
         "fieldTooLong": "Debe tener {max} caracteres o menos",
         "required": "obligatorio",
         "optional": "opcional",
-        "phoneRequiredHint": "Obligatorio para pedidos por teléfono, mensaje y entregas",
+        "phoneRequiredHint": "Obligatorio para pedidos por teléfono o mensaje y para envíos",
         "phoneOptional": "Opcional para retiros en mostrador",
-        "searchFailed": "No se pudo buscar clientes. Revisá la conexión e intentá de nuevo.",
+        "searchFailed": "No se pudo buscar clientes. Revisá tu conexión e intentá de nuevo.",
         "catalogEmpty": "Todavía no hay productos disponibles. Agregá o habilitá productos antes de tomar un pedido.",
         "productSearchLabel": "Buscar productos",
         "productSearchPlaceholder": "Filtrar productos…",
@@ -327,14 +327,14 @@
       "details": {
         "items": "Productos",
         "contact": "Contacto",
-        "fulfillment": "Preparación y entrega",
+        "fulfillment": "Responsables",
         "activity": "Actividad",
         "confirmation": {
-          "title": "Confirmar Actualización de Estado",
-          "description": "Estás seguro que querés cambiar el estado de",
+          "title": "Confirmar cambio de estado",
+          "description": "¿Seguro que querés cambiar el estado de",
           "to": "a",
           "cancel": "Cancelar",
-          "updating": "Actualizando...",
+          "updating": "Actualizando…",
           "confirm": "Confirmar"
         },
         "phone": "Teléfono",
@@ -343,39 +343,39 @@
         "markPaid": "Marcar pagado",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
-          "updateStatus": "No se pudo actualizar el estado",
-          "updatePayment": "No se pudo actualizar el estado de pago",
-          "updateDeliveryFee": "No se pudo actualizar el costo de envío",
-          "updateDriver": "No se pudo actualizar el repartidor"
+          "updateStatus": "No se pudo actualizar el estado.",
+          "updatePayment": "No se pudo actualizar el estado de pago.",
+          "updateDeliveryFee": "No se pudo actualizar el costo de envío.",
+          "updateDriver": "No se pudo actualizar el repartidor."
         },
-        "takenBy": "Tomado por",
+        "takenBy": "Registrado por",
         "deliveryFee": "Costo de envío",
         "deliveryFeeHint": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
         "feePlaceholder": "ej. 3.50",
-        "saveFee": "Guardar envío",
+        "saveFee": "Guardar costo de envío",
         "savingFee": "Guardando…",
         "deliveryDriver": "Repartidor",
         "unassignedDriver": "Sin asignar",
-        "deliveryDriverHint": "Asigná un repartidor antes de completar este envío.",
+        "deliveryDriverHint": "Asigná un repartidor antes de completar este pedido de envío.",
         "moreActions": "Más acciones",
-        "deliveryFeeInvalid": "Ingresá un costo de envío válido no negativo (hasta 2 decimales)",
+        "deliveryFeeInvalid": "Ingresá un costo de envío válido, mayor o igual a 0 (hasta 2 decimales)",
         "saveDriver": "Guardar repartidor",
         "savingDriver": "Guardando…",
         "saved": "Guardado",
         "removeFeeTitle": "¿Quitar el costo de envío?",
-        "removeFeeDescription": "El pedido mostrará el costo de envío como pendiente hasta que se agregue uno nuevo.",
-        "removeFeeConfirm": "Quitar envío",
-        "removeFeeCancel": "Mantener envío",
+        "removeFeeDescription": "El pedido va a mostrar el costo de envío como pendiente hasta que agregues uno nuevo.",
+        "removeFeeConfirm": "Quitar costo de envío",
+        "removeFeeCancel": "Mantener costo de envío",
         "activityStatusVerb": "Estado cambiado a",
         "activityPaymentVerb": "Pago marcado como"
       },
       "customers": {
         "title": "Clientes",
-        "description": "Gestioná los contactos de clientes para tomar pedidos.",
+        "description": "Gestioná los clientes para tomar pedidos.",
         "newPerson": "Nuevo cliente",
         "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscá por nombre, teléfono, dirección o notas...",
+          "placeholder": "Buscá por nombre, teléfono, dirección o notas…",
           "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
@@ -390,7 +390,7 @@
         },
         "delete": {
           "title": "¿Eliminar cliente?",
-          "description": "¿Eliminás a {name} del directorio de clientes? Los pedidos existentes conservan su fotografía de contacto.",
+          "description": "¿Eliminar a {name} del directorio de clientes? Los pedidos existentes conservan sus datos de contacto.",
           "confirm": "Eliminar",
           "cancel": "Cancelar"
         },
@@ -398,9 +398,9 @@
         "merge": {
           "action": "Unificar",
           "title": "Unificar cliente duplicado",
-          "description": "Unificá {name} en el cliente que sobrevive. Los pedidos se mueven, los campos vacíos se completan y el duplicado se retira.",
+          "description": "Unificá {name} en el cliente que queda. Los pedidos se mueven, los campos vacíos se completan y el duplicado se retira.",
           "descriptionNoLoser": "Seleccioná primero el cliente duplicado a retirar.",
-          "searchPlaceholder": "Buscá el cliente que sobrevive…",
+          "searchPlaceholder": "Buscá el cliente que queda…",
           "searching": "Buscando…",
           "noContact": "Sin datos de contacto",
           "select": "Elegir",
@@ -408,7 +408,7 @@
           "loadingPreview": "Cargando vista previa…",
           "previewFailed": "No se pudo cargar la vista previa.",
           "mergeFailed": "No se pudo unificar el duplicado.",
-          "winner": "Cliente que sobrevive",
+          "winner": "Cliente que queda",
           "loser": "Duplicado a retirar",
           "ordersMoving": "Pedidos que se mueven",
           "fieldsFilling": "Campos completados",
@@ -427,7 +427,7 @@
         "form": {
           "titleCreate": "Agregar cliente",
           "titleEdit": "Editar cliente",
-          "description": "Datos de contacto para el directorio de clientes. Un teléfono solo puede pertenecer a un cliente.",
+          "description": "Datos de contacto para el directorio de clientes. Cada teléfono puede pertenecer a un solo cliente.",
           "fullName": "Nombre",
           "fullNamePlaceholder": "María García",
           "phone": "Teléfono",
@@ -441,7 +441,7 @@
           "saving": "Guardando…",
           "cancel": "Cancelar",
           "saveFailed": "No se pudo guardar el cliente.",
-          "duplicatePhone": "El número de teléfono ya pertenece a {name}.",
+          "duplicatePhone": "El teléfono ya pertenece a {name}.",
           "openExisting": "Abrir cliente existente",
           "optional": "opcional",
           "nameTooLong": "El nombre debe tener 120 caracteres o menos",
@@ -452,15 +452,15 @@
         },
         "roleBadges": {
           "admin": "Admin",
-          "staff": "Staff",
-          "delivery": "Reparto"
+          "staff": "Personal",
+          "delivery": "Repartidor"
         },
         "unauthorized": "Se requiere acceso de administrador.",
         "toast": {
           "deleted": "Cliente eliminado",
           "created": "Cliente agregado",
           "updated": "Cliente actualizado",
-          "merged": "Clientes fusionados"
+          "merged": "Clientes unificados"
         },
         "empty": "Todavía no hay clientes. Agregá el primero para empezar.",
         "noResults": "Ningún cliente coincide con tu búsqueda."
@@ -469,13 +469,13 @@
         "title": "Productos",
         "addProduct": "Agregar producto",
         "editProduct": "Editar producto",
-        "addProductDescription": "Completa los detalles para agregar un nuevo producto a tu menú.",
-        "editProductDescription": "Actualiza la información del producto.",
-        "archiving": "Archivando...",
-        "createFailed": "Error al crear el producto",
-        "updateFailed": "Error al actualizar el producto",
-        "deleteFailed": "Error al eliminar el producto",
-        "invalidIngredients": "Uno o más ingredientes son inválidos",
+        "addProductDescription": "Completá los detalles para agregar un producto nuevo a tu menú.",
+        "editProductDescription": "Actualizá la información del producto.",
+        "archiving": "Archivando…",
+        "createFailed": "No se pudo crear el producto",
+        "updateFailed": "No se pudo actualizar el producto",
+        "deleteFailed": "No se pudo eliminar el producto",
+        "invalidIngredients": "Uno o más insumos no son válidos",
         "form": {
           "addProductTitle": "Agregar producto",
           "editProductTitle": "Editar producto",
@@ -484,41 +484,41 @@
           "nameRequired": "El nombre es obligatorio",
           "price": "Precio",
           "pricePlaceholder": "9.99",
-          "priceInvalid": "El precio debe ser un número positivo válido",
+          "priceInvalid": "El precio debe ser un número válido mayor que 0",
           "description": "Descripción",
-          "descriptionPlaceholder": "Pollo crispy con salsa de la casa",
+          "descriptionPlaceholder": "Pollo crujiente con salsa de la casa",
           "available": "Disponible",
-          "ingredients": "Ingredientes",
-          "ingredientsHint": "Selecciona los ingredientes que componen este producto",
-          "ingredientsEmpty": "No hay ingredientes disponibles",
+          "ingredients": "Insumos",
+          "ingredientsHint": "Seleccioná los insumos que componen este producto",
+          "ingredientsEmpty": "No hay insumos disponibles",
           "cancel": "Cancelar",
           "save": "Guardar producto",
-          "saving": "Guardando...",
-          "ingredientsSearch": "Buscar ingredientes...",
-          "ingredientsNoMatches": "Ningún ingrediente coincide con tu búsqueda.",
+          "saving": "Guardando…",
+          "ingredientsSearch": "Buscar insumos…",
+          "ingredientsNoMatches": "Ningún insumo coincide con tu búsqueda.",
           "saveFailed": "No se pudo guardar el producto.",
           "nameTooLong": "El nombre debe tener 120 caracteres o menos",
-          "ingredientsSelected": "{count, plural, one {# ingrediente seleccionado} other {# ingredientes seleccionados}}"
+          "ingredientsSelected": "{count, plural, one {# insumo seleccionado} other {# insumos seleccionados}}"
         },
         "archive": {
           "title": "¿Archivar producto?",
-          "description": "Archivar un producto lo elimina del menú. Puedes restaurarlo más tarde al volverlo disponible.",
+          "description": "Archivar un producto lo quita del menú. Podés restaurarlo más tarde volviéndolo a marcar como disponible.",
           "confirm": "Archivar",
           "cancel": "Cancelar",
-          "success": "Producto archivado correctamente",
-          "failed": "Error al archivar el producto"
+          "success": "Producto archivado",
+          "failed": "No se pudo archivar el producto"
         },
         "viewDescription": "Ver descripción completa",
-        "ingredientsOverflow": "Ver todos los ingredientes (+{count} más)",
+        "ingredientsOverflow": "Ver todos los insumos (+{count} más)",
         "toast": {
           "created": "Producto agregado",
           "updated": "Producto actualizado"
         },
         "loadFailed": "No se pudieron cargar los productos.",
         "empty": "Todavía no hay productos. Agregá el primero para empezar a tomar pedidos.",
-        "description": "Gestioná los ítems del menú, precios y disponibilidad.",
+        "description": "Gestioná los productos del menú, precios y disponibilidad.",
         "search": {
-          "placeholder": "Buscá por nombre, descripción o ingredientes...",
+          "placeholder": "Buscá por nombre, descripción o insumos…",
           "clear": "Limpiar búsqueda"
         },
         "noResults": "Ningún producto coincide con tu búsqueda.",
@@ -529,39 +529,39 @@
       },
       "inventory": {
         "title": "Inventario",
-        "description": "Controlá niveles de stock y umbrales de ingredientes.",
+        "description": "Controlá niveles de stock y umbrales de insumos.",
         "stats": {
-          "totalItems": "Total de Artículos",
-          "totalItemsDesc": "Total de ingredientes rastreados",
-          "lowStock": "Artículos con Stock Bajo",
-          "lowStockDesc": "Artículos por debajo del umbral mínimo",
-          "outOfStock": "Sin Stock",
-          "outOfStockDesc": "Artículos completamente agotados",
-          "totalValue": "Valor Total",
-          "totalValueDesc": "Valor estimado del inventario",
+          "totalItems": "Insumos totales",
+          "totalItemsDesc": "Insumos registrados en el inventario.",
+          "lowStock": "Insumos con stock bajo",
+          "lowStockDesc": "Insumos por debajo del umbral mínimo.",
+          "outOfStock": "Sin stock",
+          "outOfStockDesc": "Insumos completamente agotados.",
+          "totalValue": "Valor total",
+          "totalValueDesc": "Valor estimado del inventario.",
           "lowStockBadge": "Stock bajo",
           "outOfStockBadge": "Sin stock"
         },
         "alerts": {
-          "title": "Alertas de Stock",
-          "description": "Artículos que necesitan atención",
-          "noAlerts": "Todos los artículos están bien abastecidos",
+          "title": "Alertas de stock",
+          "description": "Insumos que necesitan atención",
+          "noAlerts": "Todos los insumos tienen stock suficiente.",
           "currentStock": "Actual",
           "minThreshold": "Mínimo",
           "outOfStock": "Sin stock",
           "lowStock": "Stock bajo",
-          "restock": "Reabastecer"
+          "restock": "Reponer"
         },
         "inventoryTable": {
-          "search": "Buscar ingredientes...",
-          "addItem": "Agregar ingrediente",
+          "search": "Buscar insumos…",
+          "addItem": "Agregar insumo",
           "columns": {
-            "ingredient": "Ingrediente",
-            "currentStock": "Stock Actual",
-            "minThreshold": "Umbral Mínimo",
+            "ingredient": "Insumo",
+            "currentStock": "Stock actual",
+            "minThreshold": "Umbral mínimo",
             "unit": "Unidad",
             "status": "Estado",
-            "lastUpdated": "Última Actualización"
+            "lastUpdated": "Última actualización"
           },
           "status": {
             "inStock": "En stock",
@@ -574,8 +574,8 @@
             "delete": "Eliminar"
           },
           "form": {
-            "titleCreate": "Agregar ingrediente",
-            "description": "Los ingredientes nuevos empiezan con stock cero. Definí el umbral inicial acá.",
+            "titleCreate": "Agregar insumo",
+            "description": "Los insumos nuevos empiezan con stock cero. Definí el umbral inicial acá.",
             "name": "Nombre",
             "namePlaceholder": "Harina",
             "nameRequired": "El nombre es obligatorio",
@@ -584,20 +584,20 @@
             "unitPlaceholder": "kg, panes, litros…",
             "price": "Precio",
             "pricePlaceholder": "2.00",
-            "priceInvalid": "El precio debe ser un número válido no negativo",
+            "priceInvalid": "El precio debe ser un número válido mayor o igual a 0",
             "threshold": "Umbral mínimo",
-            "thresholdInvalid": "El umbral debe ser cero o más",
-            "save": "Guardar ingrediente",
+            "thresholdInvalid": "El umbral debe ser mayor o igual a 0",
+            "save": "Guardar insumo",
             "saving": "Guardando…",
             "cancel": "Cancelar",
-            "saveFailed": "No se pudo guardar el ingrediente.",
+            "saveFailed": "No se pudo guardar el insumo.",
             "nameTooLong": "El nombre debe tener 120 caracteres o menos",
             "unitTooLong": "La unidad debe tener 20 caracteres o menos",
             "optional": "opcional",
-            "thresholdHint": "Avisa cuando el stock llegue o caiga por debajo de este nivel."
+            "thresholdHint": "Avisa cuando el stock llegue a este nivel o caiga por debajo."
           },
-          "loadFailed": "No se pudo cargar el inventario",
-          "noResults": "Ningún ingrediente coincide con tu búsqueda.",
+          "loadFailed": "No se pudo cargar el inventario.",
+          "noResults": "Ningún insumo coincide con tu búsqueda.",
           "openMenu": "Abrir acciones para {name}",
           "adjust": {
             "title": "Ajustar stock",
@@ -609,7 +609,7 @@
             "quantity": "Cantidad",
             "quantityInvalid": "La cantidad debe ser un número entero distinto de cero",
             "reason": "Motivo",
-            "reasonPlaceholder": "Entrega, desperdicio, conteo…",
+            "reasonPlaceholder": "Recepción, desperdicio, conteo…",
             "save": "Guardar movimiento",
             "saving": "Guardando…",
             "failed": "No se pudo ajustar el stock.",
@@ -617,29 +617,29 @@
             "currentStock": "Stock actual: {quantity} {unit}.",
             "optional": "opcional",
             "reasonTooLong": "El motivo debe tener 200 caracteres o menos",
-            "quantityHint": "Unidad: {unit}. Reponer/quitar usan un entero positivo; las correcciones aceptan un entero con signo."
+            "quantityHint": "Unidad: {unit}. Reponer y quitar usan un entero positivo; las correcciones aceptan un entero con signo."
           },
           "edit": {
-            "title": "Editar ingrediente",
-            "description": "Actualizá los datos del ingrediente y el umbral mínimo de stock.",
+            "title": "Editar insumo",
+            "description": "Actualizá los datos del insumo y el umbral mínimo de stock.",
             "save": "Guardar cambios",
-            "failed": "No se pudo actualizar el ingrediente."
+            "failed": "No se pudo actualizar el insumo."
           },
           "deleteIngredient": {
-            "title": "¿Eliminar ingrediente?",
+            "title": "¿Eliminar insumo?",
             "description": "¿Eliminar {name} y su historial de inventario? Los productos que lo usan deben quitarlo primero.",
             "confirm": "Eliminar",
             "cancel": "Cancelar",
-            "failed": "No se pudo eliminar el ingrediente."
+            "failed": "No se pudo eliminar el insumo."
           },
-          "noItems": "Todavía no hay ingredientes. Agregá el primero para empezar a controlar stock.",
+          "noItems": "Todavía no hay insumos. Agregá el primero para empezar a controlar stock.",
           "clearSearch": "Limpiar búsqueda",
-          "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# ingrediente} other {# ingredientes}}"
+          "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# insumo} other {# insumos}}"
         },
         "toast": {
-          "created": "Ingrediente agregado",
-          "updated": "Inventario actualizado",
-          "deleted": "Ingrediente eliminado",
+          "created": "Insumo agregado",
+          "updated": "Insumo actualizado",
+          "deleted": "Insumo eliminado",
           "adjusted": "Stock ajustado"
         }
       },
@@ -664,7 +664,7 @@
         "selectDay": "Elegir día",
         "today": "Hoy",
         "noOrdersDay": "No hay pedidos para este día.",
-        "viewToggle": "Diseño de pedidos",
+        "viewToggle": "Vista de pedidos",
         "viewGrid": "Vista de cuadrícula",
         "viewList": "Vista de lista",
         "orderActionsFor": "Acciones del pedido de {name}",
@@ -673,7 +673,7 @@
         "cancelKeep": "Mantener pedido",
         "orderHistoryLoading": "Cargando historial de pedidos",
         "attention": {
-          "missing_fee": "Falta costo",
+          "missing_fee": "Falta costo de envío",
           "unassigned_driver": "Sin repartidor"
         },
         "noActiveOrders": "No hay pedidos activos ahora.",
@@ -685,7 +685,7 @@
         "filters": "Filtros",
         "searchPlaceholderShort": "Buscar pedidos…",
         "attentionFilter": "Filtrar por atención",
-        "allAttention": "Toda atención",
+        "allAttention": "Sin filtro de atención",
         "apply": "Aplicar",
         "removeFilter": "Quitar {filter}",
         "boardBreakdown": "{active} activos · {finished} finalizados",
@@ -731,7 +731,7 @@
         },
         "form": {
           "title": "Agregar personal",
-          "description": "Creá una cuenta de personal y generá un enlace de configuración. La cuenta no puede iniciar sesión hasta definir la contraseña.",
+          "description": "Creá una cuenta de personal y generá un enlace de configuración. La cuenta no puede iniciar sesión hasta que se defina la contraseña.",
           "name": "Nombre",
           "namePlaceholder": "Sam Rivera",
           "email": "Email",
@@ -745,14 +745,14 @@
           "saveFailed": "No se pudo agregar la cuenta del personal.",
           "nameRequired": "El nombre es obligatorio",
           "emailInvalid": "Ingresá un email válido",
-          "roleDelivery": "Reparto",
+          "roleDelivery": "Repartidor",
           "nameTooLong": "El nombre debe tener 120 caracteres o menos",
           "emailTooLong": "El email debe tener 120 caracteres o menos"
         },
         "setup": {
           "title": "Enlace de configuración",
           "description": "Compartí este enlace con {name} para que defina o restablezca su contraseña.",
-          "emailSent": "El enlace también se envió por correo al miembro del personal.",
+          "emailSent": "El enlace también se envió por email al miembro del personal.",
           "linkLabel": "Enlace de configuración o restablecimiento",
           "copy": "Copiar enlace",
           "copied": "Copiado",
@@ -769,7 +769,7 @@
         "confirmReactivateTitle": "¿Reactivar cuenta?",
         "confirmReactivateDescription": "Reactivá a {name} para que vuelva a iniciar sesión.",
         "search": {
-          "placeholder": "Buscá por nombre, email o rol...",
+          "placeholder": "Buscá por nombre, email o rol…",
           "clear": "Limpiar búsqueda"
         },
         "noResults": "Ningún miembro del personal coincide con tu búsqueda.",
@@ -782,21 +782,21 @@
         "completedSection": "Entregas completadas",
         "activeCount": "Activas",
         "completedCount": "Completadas",
-        "totalEarned": "Total ganado (todas las completadas)",
-        "address": "Dirección de entrega",
+        "totalEarned": "Total ganado (todas las entregas completadas)",
+        "address": "Dirección de envío",
         "phone": "Teléfono",
         "items": "Pedido",
         "notes": "Notas",
-        "markDelivered": "Marcar entregado",
-        "markDeliveredFailed": "No se pudo marcar este pedido como entregado",
-        "markDeliveredSuccess": "Marcado como entregado",
-        "waitingKitchen": "Esperando cocina",
+        "markDelivered": "Marcar como entregado",
+        "markDeliveredFailed": "No se pudo marcar este pedido como entregado.",
+        "markDeliveredSuccess": "Pedido marcado como entregado",
+        "waitingKitchen": "Esperando que esté listo",
         "emptyActive": "No tenés entregas activas asignadas.",
         "emptyCompleted": "Todavía no hay entregas completadas.",
         "earnedPerOrder": "Ganado",
         "paid": "Pagado",
-        "unpaid": "Pendiente",
-        "waitingFee": "Agregá el costo de envío antes de entregar",
+        "unpaid": "Sin pagar",
+        "waitingFee": "Agregá el costo de envío antes de marcarlo como entregado",
         "refresh": "Actualizar",
         "confirmDeliveredTitle": "¿Marcar como entregado el pedido de {name}?",
         "confirmDeliveredDescription": "Confirmá que el pedido #{orderId} de {name} se entregó al cliente en {address}. Esto completa la entrega.",
@@ -805,7 +805,7 @@
         "deliveredAt": "Entregado {date}",
         "customerPayment": "El cliente paga",
         "driverFee": "Tu costo de envío",
-        "customerPaid": "Cliente pagó",
+        "customerPaid": "El cliente pagó",
         "feeNotSet": "Sin definir",
         "unnamedCustomer": "Cliente sin nombre",
         "noAddress": "Sin dirección"
@@ -831,11 +831,11 @@
         "previous": "Anterior",
         "next": "Siguiente",
         "payoutTitle": "Ganancias por repartidor",
-        "payoutDescription": "Costos de envío completados en el rango de fechas y repartidor seleccionados. Los demás filtros no afectan las ganancias.",
+        "payoutDescription": "Costos de envío de pedidos completados en el rango de fechas y repartidor seleccionados. Los demás filtros no afectan las ganancias.",
         "payoutEmpty": "No hay entregas completadas en este rango.",
         "payoutDriver": "Repartidor",
         "payoutCompleted": "Completadas",
-        "payoutEarned": "Tarifas ganadas",
+        "payoutEarned": "Costos de envío ganados",
         "unassigned": "Sin asignar",
         "unnamedCustomer": "Cliente sin nombre",
         "columns": {
@@ -862,84 +862,84 @@
     },
     "auth": {
       "login": {
-        "title": "Iniciar Sesión",
+        "title": "Iniciar sesión",
         "emailPlaceholder": "juana@example.com",
         "passwordPlaceholder": "Ingresá tu contraseña",
         "forgotPasswordLink": "¿Olvidaste tu contraseña?",
-        "tryAsStaff": "Probar como empleado",
+        "tryAsStaff": "Probar como personal",
         "tryAsAdmin": "Probar como admin",
         "brand": "FastFood Operaciones",
-        "checkingSession": "Verificando sesión...",
-        "description": "Ingresá tus credenciales de personal para acceder al panel de operaciones",
+        "checkingSession": "Verificando sesión…",
+        "description": "Ingresá tus credenciales de personal para acceder al panel de operaciones.",
         "emailLabel": "Email",
         "passwordLabel": "Contraseña",
         "submit": "Iniciar sesión",
-        "submitting": "Iniciando sesión...",
+        "submitting": "Iniciando sesión…",
         "tryAsDelivery": "Probar como repartidor",
         "validation": {
-          "emailInvalid": "Ingresá un correo válido",
+          "emailInvalid": "Ingresá un email válido",
           "passwordRequired": "Ingresá tu contraseña"
         },
         "showPassword": "Mostrar contraseña",
         "hidePassword": "Ocultar contraseña",
         "errors": {
-          "invalidCredentials": "Correo electrónico o contraseña incorrectos. Intentá de nuevo.",
+          "invalidCredentials": "Email o contraseña incorrectos. Intentá de nuevo.",
           "rateLimited": "Demasiados intentos de inicio de sesión. Esperá unos minutos e intentá de nuevo.",
           "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.",
           "generic": "No pudimos iniciar sesión en este momento. Intentá de nuevo."
         }
       },
       "forgotPassword": {
-        "title": "¿Olvidaste tu Contraseña?",
-        "description": "Ingresa tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
-        "emailLabel": "Correo Electrónico",
+        "title": "¿Olvidaste tu contraseña?",
+        "description": "Ingresá tu email y te enviaremos un enlace para restablecer tu contraseña.",
+        "emailLabel": "Email",
         "emailPlaceholder": "tu@email.com",
-        "submitButton": "Enviar Enlace de Restablecimiento",
-        "submittingButton": "Enviando...",
-        "backToLogin": "Volver al Inicio de Sesión",
+        "submitButton": "Enviar enlace de restablecimiento",
+        "submittingButton": "Enviando…",
+        "backToLogin": "Volver al inicio de sesión",
         "emailSent": {
-          "title": "Revisa tu Correo Electrónico",
-          "description": "Hemos enviado un enlace para restablecer tu contraseña a",
-          "notReceived": "¿No recibiste el correo electrónico?",
-          "tryAgain": "inténtalo de nuevo",
-          "checkSpam": "Revisa tu carpeta de spam"
+          "title": "Revisá tu email",
+          "description": "Te enviamos un enlace para restablecer tu contraseña a",
+          "notReceived": "¿No recibiste el email?",
+          "tryAgain": "intentá de nuevo",
+          "checkSpam": "Revisá tu carpeta de spam"
         },
         "toast": {
           "error": {
             "title": "Error",
-            "description": "Ocurrió un error. Por favor, inténtalo de nuevo.",
+            "description": "Ocurrió un error. Intentá de nuevo.",
             "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
             "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           }
         },
-        "emailInvalid": "Ingresá un correo válido"
+        "emailInvalid": "Ingresá un email válido"
       },
       "resetPassword": {
-        "title": "Restablece tu Contraseña",
-        "description": "Ingresa tu nueva contraseña a continuación.",
-        "passwordLabel": "Nueva Contraseña",
+        "title": "Restablecé tu contraseña",
+        "description": "Ingresá tu nueva contraseña.",
+        "passwordLabel": "Nueva contraseña",
         "passwordPlaceholder": "Mínimo 8 caracteres",
-        "confirmPasswordLabel": "Confirmar Contraseña",
-        "confirmPasswordPlaceholder": "Repite la contraseña",
-        "submitButton": "Restablecer Contraseña",
-        "submittingButton": "Restableciendo Contraseña...",
-        "backToLogin": "Volver al Inicio de Sesión",
+        "confirmPasswordLabel": "Confirmar contraseña",
+        "confirmPasswordPlaceholder": "Repetí la contraseña",
+        "submitButton": "Restablecer contraseña",
+        "submittingButton": "Restableciendo contraseña…",
+        "backToLogin": "Volver al inicio de sesión",
         "showPassword": "Mostrar contraseña",
         "hidePassword": "Ocultar contraseña",
         "toast": {
           "success": {
-            "title": "Contraseña Restablecida Exitosamente",
-            "description": "Tu contraseña ha sido restablecida. Ahora puedes iniciar sesión con tu nueva contraseña."
+            "title": "Contraseña restablecida",
+            "description": "Ya podés iniciar sesión con tu nueva contraseña."
           },
           "error": {
-            "title": "Error en el Restablecimiento",
-            "description": "No se pudo restablecer la contraseña. Por favor, inténtalo de nuevo.",
+            "title": "No se pudo restablecer la contraseña",
+            "description": "Intentá de nuevo.",
             "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
             "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           },
           "invalidLink": {
-            "title": "Enlace Inválido",
-            "description": "Este enlace para restablecer la contraseña es inválido o ha expirado."
+            "title": "Enlace inválido",
+            "description": "El enlace para restablecer la contraseña no es válido o expiró."
           }
         },
         "passwordMin": "La contraseña debe tener al menos 8 caracteres",
@@ -952,16 +952,16 @@
         "redirecting": "Redirigiendo…"
       },
       "logout": {
-        "title": "Cerrar Sesión",
+        "title": "Cerrar sesión",
         "confirmation": {
-          "title": "Confirmar Cierre de Sesión",
-          "description": "Estás seguro que querés cerrar sesión?"
+          "title": "Confirmar cierre de sesión",
+          "description": "¿Seguro que querés cerrar sesión?"
         }
       },
       "navigation": {
         "register": "Registrarse",
-        "login": "Iniciar Sesión",
-        "logout": "Cerrar Sesión"
+        "login": "Iniciar sesión",
+        "logout": "Cerrar sesión"
       }
     }
   },
@@ -974,15 +974,15 @@
       "save": "Guardar",
       "submit": "Enviar",
       "add": "Agregar",
-      "remove": "Remover",
+      "remove": "Quitar",
       "promote": "Promover",
       "demote": "Degradar",
       "archive": "Archivar",
       "update": "Actualizar"
     },
     "ui": {
-      "loading": "Cargando...",
-      "loadingProducts": "Cargando productos...",
+      "loading": "Cargando…",
+      "loadingProducts": "Cargando productos…",
       "filter": "Filtrar"
     },
     "status": {
@@ -1007,14 +1007,14 @@
         "total": "Total",
         "time": "Hora",
         "date": "Fecha",
-        "takenBy": "Tomado Por",
-        "lastLogin": "Último Acceso",
+        "takenBy": "Registrado por",
+        "lastLogin": "Último acceso",
         "created": "Creado",
         "email": "Email",
         "phone": "Teléfono",
         "role": "Rol",
         "actions": "Acciones",
-        "ingredients": "Ingredientes"
+        "ingredients": "Insumos"
       },
       "exportCsv": "Exportar CSV",
       "columnsToggle": "Columnas",
@@ -1022,8 +1022,8 @@
       "next": "Siguiente"
     },
     "dialog": {
-      "title": "Eliminar Item",
-      "description": "¿Estás seguro que querés eliminar",
+      "title": "Eliminar ítem",
+      "description": "¿Seguro que querés eliminar",
       "cancel": "Cancelar",
       "confirm": "Confirmar"
     }
@@ -1032,7 +1032,7 @@
     "skipToContent": "Saltar al contenido principal",
     "demoBanner": {
       "title": "Entorno de demostración",
-      "description": "Los datos se reinician cada 6 horas · Los cambios son compartidos — no ingreses datos reales de clientes"
+      "description": "Los datos se reinician cada 6 horas · Los cambios se comparten — no ingreses datos reales de clientes."
     },
     "header": {
       "userMenu": "Menú de usuario",
@@ -1046,8 +1046,8 @@
     "errors": {
       "general": {
         "title": "Algo salió mal",
-        "description": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo o contacta con soporte si el problema persiste.",
-        "tryAgain": "Intentar de nuevo",
+        "description": "Ocurrió un error inesperado. Intentá de nuevo o contactá a soporte si el problema persiste.",
+        "tryAgain": "Reintentar",
         "goHome": "Ir al inicio",
         "reload": "Recargar página",
         "errorDetails": "Detalles del error (desarrollo)",
@@ -1057,34 +1057,34 @@
         "errorStack": "Pila"
       },
       "notFound": {
-        "title": "404 PÁGINA NO ENCONTRADA",
+        "title": "Página no encontrada (404)",
         "description": "La página que estás buscando no existe.",
-        "goHome": "Ir a Inicio",
+        "goHome": "Ir al inicio",
         "goBack": "Volver atrás"
       },
       "forbidden": {
-        "title": "No puedes abrir esta página",
-        "description": "Tu cuenta no tiene acceso a esta sección. Vuelve a pedidos o cierra sesión para cambiar de cuenta.",
-        "descriptionNoRole": "Tu cuenta todavía no tiene un rol operativo asignado. Cierra sesión y pide a un dueño que te dé acceso.",
+        "title": "No podés abrir esta página",
+        "description": "Tu cuenta no tiene acceso a esta sección. Volvé a pedidos o cerrá sesión para cambiar de cuenta.",
+        "descriptionNoRole": "Tu cuenta todavía no tiene un rol operativo asignado. Cerrá sesión y pedile a un dueño que te dé acceso.",
         "backToOrders": "Volver a pedidos",
         "signOut": "Cerrar sesión",
         "signingOut": "Cerrando sesión…",
-        "descriptionDelivery": "Tu cuenta de reparto solo abre el tablero de entregas. Volvé a tus entregas o cerrá sesión para cambiar de cuenta.",
+        "descriptionDelivery": "Tu cuenta de repartidor solo abre el tablero de entregas. Volvé a tus entregas o cerrá sesión para cambiar de cuenta.",
         "backToDeliveries": "Volver a mis entregas"
       },
       "network": {
-        "title": "Error de Conexión",
-        "description": "No se pudo conectar al servidor. Verifica tu conexión a internet e inténtalo de nuevo.",
-        "retry": "Intentar de Nuevo"
+        "title": "Error de conexión",
+        "description": "No se pudo conectar con el servidor. Revisá tu conexión a internet e intentá de nuevo.",
+        "retry": "Reintentar"
       },
       "validation": {
-        "title": "Entrada Inválida",
-        "description": "Por favor, revisa tu entrada e inténtalo de nuevo."
+        "title": "Datos inválidos",
+        "description": "Revisá los datos e intentá de nuevo."
       },
       "unauthorized": {
-        "title": "Sesión Expirada",
-        "description": "Tu sesión ha expirado. Por favor, inicia sesión de nuevo.",
-        "signIn": "Iniciar Sesión"
+        "title": "Sesión expirada",
+        "description": "Tu sesión expiró. Iniciá sesión de nuevo.",
+        "signIn": "Iniciar sesión"
       }
     },
     "sidebar": {
@@ -1110,7 +1110,7 @@
     "toast": {
       "provider": "Notificaciones",
       "viewport": "Notificaciones ({hotkey})",
-      "close": "Descartar notificación"
+      "close": "Cerrar notificación"
     },
     "form": {
       "required": "Obligatorio",
@@ -1122,29 +1122,29 @@
       "invalidId": "ID de pedido inválido",
       "invalidQuantity": "La cantidad debe ser al menos 1",
       "invalidUserId": "ID de usuario inválido",
-      "orderNonEmpty": "El pedido debe tener al menos un artículo",
+      "orderNonEmpty": "El pedido debe tener al menos un producto",
       "totalNonEmpty": "El total no puede estar vacío"
     },
     "errors": {
-      "createItemError": "Error al crear el artículo del pedido {orderId}.",
+      "createItemError": "No se pudo crear el ítem del pedido {orderId}.",
       "noUsers": "No se encontraron usuarios en la base de datos.",
       "createOrderError": "No se pudo crear el pedido.",
-      "rateLimited": "Demasiados intentos de pedido. Intentá nuevamente más tarde.",
+      "rateLimited": "Demasiados intentos de pedido. Intentá de nuevo más tarde.",
       "fullNameRequired": "El nombre completo es obligatorio",
       "phoneRequired": "El teléfono es obligatorio",
-      "deliveryAddressRequired": "La dirección de envío es obligatoria para pedidos con entrega",
+      "deliveryAddressRequired": "La dirección de envío es obligatoria para pedidos de envío",
       "itemsRequired": "El pedido debe contener al menos un producto"
     }
   },
   "CustomerDetail": {
-    "description": "Registro de directorio de este cliente.",
+    "description": "Registro del directorio de este cliente.",
     "contact": "Contacto",
     "phone": "Teléfono",
     "address": "Dirección",
     "notes": "Notas",
-    "notProvided": "No informado",
+    "notProvided": "Sin datos",
     "recentOrders": "Pedidos recientes",
-    "noRecentOrders": "Este cliente aún no tiene pedidos.",
+    "noRecentOrders": "Este cliente todavía no tiene pedidos.",
     "edit": "Editar",
     "viewOrderHistory": "Ver historial de pedidos",
     "totalOrders": "Pedidos totales: {count}"

@@ -12,6 +12,7 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 
 interface ProductColumnsOptions {
   tTable: (key: string) => string;
+  locale: string;
   canManage: boolean;
   onEdit: (product: ProductCatalogItem) => void;
   onArchived?: (productId: number) => void;
@@ -19,6 +20,7 @@ interface ProductColumnsOptions {
 
 export const createColumns = ({
   tTable,
+  locale,
   canManage,
   onEdit,
   onArchived,
@@ -73,7 +75,9 @@ export const createColumns = ({
       ),
       cell: ({ row }) => {
         const price: string = row.getValue('price');
-        return <div className="text-right font-mono font-medium">{formatMoney(price)}</div>;
+        return (
+          <div className="text-right font-mono font-medium">{formatMoney(price, { locale })}</div>
+        );
       },
     },
     {

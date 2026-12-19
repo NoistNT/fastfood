@@ -2,7 +2,7 @@
 
 import type { DriverEarningsTotal } from '@/modules/orders/history';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { formatMoney } from '@/lib/money';
 
@@ -12,6 +12,7 @@ interface OrderHistoryPayoutsProps {
 
 export function OrderHistoryPayouts({ driverTotals }: OrderHistoryPayoutsProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
+  const locale = useLocale();
 
   return (
     <section className="rounded-xl border bg-card p-4">
@@ -36,7 +37,9 @@ export function OrderHistoryPayouts({ driverTotals }: OrderHistoryPayoutsProps) 
                     {driver.completedCount}
                   </span>
                 </p>
-                <p className="font-mono text-sm font-semibold">{formatMoney(driver.totalEarned)}</p>
+                <p className="font-mono text-sm font-semibold">
+                  {formatMoney(driver.totalEarned, { locale })}
+                </p>
               </div>
               <p className="mt-0.5 text-right text-xs uppercase tracking-wide text-muted-foreground">
                 {t('payoutEarned')}

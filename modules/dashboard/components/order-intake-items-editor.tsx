@@ -5,7 +5,7 @@ import type { UseFormReturn } from 'react-hook-form';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Plus, X } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
@@ -42,6 +42,7 @@ export function OrderIntakeItemsEditor({
   onRemoveItem,
 }: OrderIntakeItemsEditorProps) {
   const t = useTranslations('Features.dashboard.intake');
+  const locale = useLocale();
   const router = useRouter();
   const [productQuery, setProductQuery] = useState('');
   const itemsError = getFieldErrorMessage(form.formState.errors.items);
@@ -148,7 +149,7 @@ export function OrderIntakeItemsEditor({
                       key={product.id}
                       value={product.id}
                     >
-                      {product.name} · {formatMoney(product.price)}
+                      {product.name} · {formatMoney(product.price, { locale })}
                     </option>
                   ))}
                 </Select>
@@ -191,7 +192,7 @@ export function OrderIntakeItemsEditor({
                 <div className="min-w-0 pb-1.5">
                   <p className="text-xs text-muted-foreground">{t('lineSubtotal')}</p>
                   <p className="truncate font-mono text-sm">
-                    {subtotal !== null ? formatMoney(subtotal) : '—'}
+                    {subtotal !== null ? formatMoney(subtotal, { locale }) : '—'}
                   </p>
                 </div>
                 <Button

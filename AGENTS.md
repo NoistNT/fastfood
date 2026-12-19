@@ -237,8 +237,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns money
   validation and integer-cent order arithmetic (`lineSubtotal`, `sumMoney`,
   `orderTotal`, `normalizeMoney`; strict throw on malformed amounts), delivery
-  fee validation, and display `formatMoney`. Import money helpers directly from
-  `@/lib/money` (no re-exports through `lib/validation.ts` or feature facades).
+  fee validation, and locale-aware display `formatMoney` (pass the viewer
+  locale from client `useLocale()` or server `getLocale()`; invalid
+  locales/currencies fall back to `en-US`/`USD`). Import money helpers directly
+  from `@/lib/money` (no re-exports through `lib/validation.ts` or feature facades).
   `order_item.unit_price` snapshots the catalog price at intake (migration
   backfill approximates pre-existing rows) and read paths compute line
   subtotals from it (never live `products.price`); server-side pricing

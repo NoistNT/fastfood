@@ -29,6 +29,15 @@ describe('formatMoney', () => {
     expect(formatMoney(1234.5, { fractionDigits: 0 })).toBe('$1,235');
   });
 
+  it('formats with the requested viewer locale and fraction digits', () => {
+    expect(formatMoney('1234.5', { locale: 'es-AR' })).toBe('US$\u00a01.234,50');
+    expect(formatMoney(1234.5, { locale: 'es-AR', fractionDigits: 0 })).toBe('US$\u00a01.235');
+  });
+
+  it('falls back to en-US on an invalid locale', () => {
+    expect(formatMoney('10', { locale: 'invalid_locale' })).toBe('$10.00');
+  });
+
   it('uses the configured fork currency', () => {
     vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'EUR');
     expect(formatMoney('10')).toBe('€10.00');
@@ -39,7 +48,13 @@ describe('formatMoney', () => {
     expect(formatMoney('10')).toBe('$10.00');
   });
 
-  it('reuses cached formatters and keys them by env and fraction digits', () => {
+  it('keeps the viewer locale and falls back to USD when currency and locale are invalid', () => {
+    vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'NOTACURRENCY');
+    expect(formatMoney('10', { locale: 'es-AR' })).toBe('US$\u00a010,00');
+    expect(formatMoney('10', { locale: 'invalid_locale' })).toBe('$10.00');
+  });
+
+  it('reuses cached formatters and keys them by locale, env, and fraction digits', () => {
     const OriginalNumberFormat = Intl.NumberFormat;
     const spy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (
       locales?: Intl.LocalesArgument,
@@ -56,12 +71,17 @@ describe('formatMoney', () => {
     expect(spy.mock.calls.length).toBe(callsAfterFirst);
     expect(callsAfterFirst).toBe(callsBefore + 1);
 
-    expect(formatMoney('10', { fractionDigits: 0 })).toBe('£10');
+    expect(formatMoney('10', { locale: 'es-AR' })).toBe('GBP\u00a010,00');
     expect(spy.mock.calls.length).toBe(callsAfterFirst + 1);
+    expect(formatMoney('20', { locale: 'es-AR' })).toBe('GBP\u00a020,00');
+    expect(spy.mock.calls.length).toBe(callsAfterFirst + 1);
+
+    expect(formatMoney('10', { fractionDigits: 0 })).toBe('£10');
+    expect(spy.mock.calls.length).toBe(callsAfterFirst + 2);
 
     vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'AUD');
     expect(formatMoney('10')).toBe('A$10.00');
-    expect(spy.mock.calls.length).toBe(callsAfterFirst + 2);
+    expect(spy.mock.calls.length).toBe(callsAfterFirst + 3);
   });
 });
 

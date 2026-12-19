@@ -2,7 +2,7 @@
 
 import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
@@ -30,6 +30,7 @@ export function OrderIntakeSummaryBar({
   hasProducts,
 }: OrderIntakeSummaryBarProps) {
   const t = useTranslations('Features.dashboard.intake');
+  const locale = useLocale();
 
   const submitButton = (
     <Button
@@ -52,7 +53,7 @@ export function OrderIntakeSummaryBar({
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">{t('estimatedTotal')}</p>
           <p className="truncate font-mono text-base font-semibold">
-            {formatMoney(estimatedTotal)}
+            {formatMoney(estimatedTotal, { locale })}
           </p>
         </div>
         {submitButton}
@@ -65,16 +66,19 @@ export function OrderIntakeSummaryBar({
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <p className="text-sm font-medium">
           {t('estimatedTotal')}:{' '}
-          <span className="font-mono text-base">{formatMoney(estimatedTotal)}</span>
+          <span className="font-mono text-base">{formatMoney(estimatedTotal, { locale })}</span>
         </p>
         <p className="text-xs text-muted-foreground">
-          {t('foodSubtotal')}: <span className="font-mono">{formatMoney(estimatedSubtotal)}</span>
+          {t('foodSubtotal')}:{' '}
+          <span className="font-mono">{formatMoney(estimatedSubtotal, { locale })}</span>
           {orderType === 'delivery' && (
             <>
               {' · '}
               {t('deliveryFeeShort')}:{' '}
               <span className="font-mono">
-                {hasValidDeliveryFee ? formatMoney(estimatedDeliveryFee) : t('deliveryFeePending')}
+                {hasValidDeliveryFee
+                  ? formatMoney(estimatedDeliveryFee, { locale })
+                  : t('deliveryFeePending')}
               </span>
             </>
           )}

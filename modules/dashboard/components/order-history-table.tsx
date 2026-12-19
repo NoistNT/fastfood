@@ -44,7 +44,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
         {' · '}
         {tRow('deliveryFee')}{' '}
         {order.deliveryFee !== null
-          ? formatMoney(order.deliveryFee)
+          ? formatMoney(order.deliveryFee, { locale })
           : feeBreakdown.deliveryFeePending
             ? tRow('deliveryFeePending')
             : '—'}
@@ -132,10 +132,12 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <p className="font-mono text-sm font-semibold">{formatMoney(order.total)}</p>
+                  <p className="font-mono text-sm font-semibold">
+                    {formatMoney(order.total, { locale })}
+                  </p>
                   {order.orderType === 'delivery' && (
                     <p className="font-mono text-xs text-muted-foreground">
-                      {tRow('foodTotal')} {formatMoney(order.subtotal)}
+                      {tRow('foodTotal')} {formatMoney(order.subtotal, { locale })}
                       {deliveryFeeDetail(order)}
                     </p>
                   )}
@@ -198,13 +200,15 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 )}
                 {order.orderType === 'delivery' && (
                   <p className="font-mono">
-                    {tRow('foodTotal')} {formatMoney(order.subtotal)}
+                    {tRow('foodTotal')} {formatMoney(order.subtotal, { locale })}
                     {deliveryFeeDetail(order)}
                   </p>
                 )}
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-mono text-sm font-semibold">{formatMoney(order.total)}</p>
+                <p className="font-mono text-sm font-semibold">
+                  {formatMoney(order.total, { locale })}
+                </p>
                 <Button
                   type="button"
                   variant="outline"

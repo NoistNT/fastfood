@@ -86,16 +86,20 @@ describe('RevenueForecast', () => {
     expect(screen.getByText('Next 30 days (projected)')).toBeInTheDocument();
     expect(screen.getByText('Growth rate')).toBeInTheDocument();
     expect(screen.getByText('+50.0%')).toBeInTheDocument();
+    expect(screen.getByText('$150.00')).toBeInTheDocument();
     expect(container.querySelector('.grid-cols-2')).not.toBeNull();
   });
 
-  it('formats the growth rate with the viewer locale', () => {
+  it('formats the growth rate and revenue amounts with the viewer locale', () => {
     mockLocale = 'es';
     render(<RevenueForecast />);
 
     expect(screen.getByText(/50,0\s*%/)).toBeInTheDocument();
     expect(screen.queryByText('+50.0%')).not.toBeInTheDocument();
     expect(screen.getByText('Últimos 30 días')).toBeInTheDocument();
+    expect(screen.getByText(/150,00\s*US\$/)).toBeInTheDocument();
+    expect(screen.getByText(/100,00\s*US\$/)).toBeInTheDocument();
+    expect(screen.queryByText('$150.00')).not.toBeInTheDocument();
   });
 
   it('shows the no-baseline state instead of a growth percentage', () => {
