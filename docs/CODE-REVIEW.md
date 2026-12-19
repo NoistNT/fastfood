@@ -48,7 +48,7 @@ real shipped-or-caught bug; check the file, not the intent.
   error in `app/api/**` and `lib/**` except `lib/log-error.ts`): curated scoped
   message plus allowlisted correlation IDs and safe error class/code
   (`errorMeta`) — never raw error objects/messages, PII, bodies, tokens, search
-  queries, IPs, or user agents — #PR
+  queries, IPs, or user agents — #230
 
 ## Correctness
 
@@ -71,7 +71,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
-  revenue/status/forecast) and log via `logError()` — #PR
+  revenue/status/forecast) and log via `logError()` — #230
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
@@ -158,7 +158,7 @@ real shipped-or-caught bug; check the file, not the intent.
   responses). New or changed free-text search surfaces with PII use POST JSON
   bodies, never URL query strings or paginated links (order history via
   `/api/orders/history` — #198; customer lookup via `/api/customers/search` —
-  #PR). Same-device staff intake drafts, if added, never transmit except via
+  #230). Same-device staff intake drafts, if added, never transmit except via
   the existing submit payload (#88)
 
 ## Maintenance
