@@ -6,8 +6,14 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PackageOpen, Plus } from 'lucide-react';
 
+import {
+  DirectoryTableEmptyState,
+  DirectoryTableGrid,
+  DirectoryTablePagination,
+  DirectoryTableToolbar,
+  useDirectoryTable,
+} from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
-import { DataTable } from '@/modules/core/components/data-table';
 import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
 import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
@@ -68,6 +74,7 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
     () => createColumns(setEditingProduct, tTable),
     [setEditingProduct, tTable]
   );
+  const table = useDirectoryTable({ columns, data: products });
 
   if (loading && products.length === 0) {
     return (
@@ -94,32 +101,42 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
       </div>
 
       {products.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
-          <PackageOpen
-            className="size-8 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <p className="text-sm text-muted-foreground">{t('empty')}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsCreateDialogOpen(true)}
-          >
-            <Plus
-              className="size-4"
+        <DirectoryTableEmptyState
+          variant="dashed"
+          icon={
+            <PackageOpen
+              className="size-8 text-muted-foreground"
               aria-hidden="true"
             />
-            {t('addProduct')}
-          </Button>
-        </div>
+          }
+          message={t('empty')}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsCreateDialogOpen(true)}
+            >
+              <Plus
+                className="size-4"
+                aria-hidden="true"
+              />
+              {t('addProduct')}
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
-            <DataTable
-              columns={columns}
-              data={products}
-              onExportCSV={handleExportProductsCSV}
-            />
+            <div>
+              <DirectoryTableToolbar
+                table={table}
+                onExportCSV={handleExportProductsCSV}
+              />
+              <div className="overflow-hidden rounded-md border">
+                <DirectoryTableGrid table={table} />
+              </div>
+              <DirectoryTablePagination table={table} />
+            </div>
           </div>
 
           <ul className="space-y-3 md:hidden">

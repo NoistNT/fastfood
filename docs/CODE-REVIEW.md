@@ -172,6 +172,12 @@ real shipped-or-caught bug; check the file, not the intent.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
+- Directory tables share one localized table module
+  (`modules/core/components/data-table.tsx`): column defs carry translated
+  `meta.label` values so visibility menus never show raw column IDs, and
+  TanStack wiring, toolbar/search/export, pagination, and empty states live in
+  the shared hook/chrome — Products and Customers consume it instead of
+  re-implementing table state per screen.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays
