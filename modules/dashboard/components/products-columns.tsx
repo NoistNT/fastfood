@@ -13,14 +13,14 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 
 export const createColumns = (
   onEdit: (product: ProductWithIngredients) => void,
-  tTable?: (key: string) => string
+  tTable: (key: string) => string
 ): ColumnDef<DataTableFeatures, ProductWithIngredients>[] => [
   {
     accessorKey: 'name',
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title={tTable ? tTable('columns.name') : 'Name'}
+        title={tTable('columns.name')}
       />
     ),
     cell: ({ row }) => {
@@ -33,7 +33,7 @@ export const createColumns = (
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title={tTable ? tTable('columns.description') : 'Description'}
+        title={tTable('columns.description')}
       />
     ),
     cell: ({ row }) => {
@@ -46,7 +46,7 @@ export const createColumns = (
     header: ({ column }) => (
       <DataTableColumnHeader
         column={column}
-        title={tTable ? tTable('columns.price') : 'Price'}
+        title={tTable('columns.price')}
       />
     ),
     cell: ({ row }) => {
@@ -56,7 +56,7 @@ export const createColumns = (
   },
   {
     accessorKey: 'ingredients',
-    header: tTable ? tTable('columns.ingredients') : 'Ingredients',
+    header: tTable('columns.ingredients'),
     cell: ({ row }) => {
       const ingredients: string[] = row.getValue('ingredients');
       return <ProductIngredients ingredients={ingredients} />;
@@ -64,7 +64,7 @@ export const createColumns = (
   },
   {
     accessorKey: 'available',
-    header: tTable ? tTable('columns.status') : 'Status',
+    header: tTable('columns.status'),
     cell: ({ row }) => {
       const available: boolean = row.getValue('available');
       return <ProductAvailabilityBadge available={available} />;
@@ -72,7 +72,7 @@ export const createColumns = (
   },
   {
     id: 'actions',
-    header: tTable ? tTable('columns.actions') : 'Actions',
+    header: tTable('columns.actions'),
     cell: ({ row }) => (
       <ProductActionsCell
         product={row.original}

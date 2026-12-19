@@ -22,34 +22,12 @@ import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-b
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import {
   OrderDetailsDialog,
-  type OrderDetailsData,
   type OrderDetailsPatch,
 } from '@/modules/orders/components/order-details-dialog';
+import { toOrderDetailsData } from '@/modules/orders/helpers';
 
 interface OrderHistoryTableProps {
   orders: DashboardOrderView[];
-}
-
-function toDetailsOrder(view: DashboardOrderView): OrderDetailsData {
-  const { order } = view;
-  return {
-    id: order.id,
-    subtotal: order.subtotal,
-    deliveryFee: order.deliveryFee,
-    total: order.total,
-    status: order.status,
-    source: order.source,
-    orderType: order.orderType,
-    paymentMethod: order.paymentMethod,
-    paymentStatus: order.paymentStatus,
-    contactName: order.contactName,
-    contactPhone: order.contactPhone,
-    deliveryAddress: order.deliveryAddress,
-    notes: order.notes,
-    createdAt: order.createdAt,
-    takenBy: order.takenBy,
-    deliveredBy: order.deliveredBy ?? null,
-  };
 }
 
 export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
@@ -70,7 +48,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
       onOpenChange={(open) => {
         if (!open) setSelectedId(null);
       }}
-      order={toDetailsOrder(selected)}
+      order={toOrderDetailsData(selected)}
       items={selected.items}
       drivers={[]}
       statusHistory={selected.order.statusHistory}

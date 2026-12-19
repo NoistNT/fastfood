@@ -24,7 +24,7 @@ import {
 } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { updateStatus } from '@/modules/orders/actions/actions';
-import { NEXT_STATUS, canCancel } from '@/modules/orders/helpers';
+import { canCancel, getNextStatusRequirements, toOrderDetailsData } from '@/modules/orders/helpers';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -61,14 +61,8 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
 
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
-  const nextStatus = NEXT_STATUS[status];
-  const isDelivery = order.orderType === 'delivery';
+  const { nextStatus, needsFee, needsDriver } = getNextStatusRequirements(order);
   const isList = layout === 'list';
-  const needsFee =
-    isDelivery &&
-    order.deliveryFee === null &&
-    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
-  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
 
   const quickChange = async (newStatus: OrderStatus): Promise<boolean> => {
     try {
@@ -232,24 +226,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
     <OrderDetailsDialog
       open={detailsOpen}
       onOpenChange={setDetailsOpen}
-      order={{
-        id: order.id,
-        subtotal: order.subtotal,
-        deliveryFee: order.deliveryFee,
-        total: order.total,
-        status,
-        source: order.source,
-        orderType: order.orderType,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus,
-        contactName: order.contactName,
-        contactPhone: order.contactPhone,
-        deliveryAddress: order.deliveryAddress,
-        notes: order.notes,
-        createdAt: order.createdAt,
-        takenBy: order.takenBy,
-        deliveredBy: order.deliveredBy ?? null,
-      }}
+      order={toOrderDetailsData(view)}
       items={items}
       drivers={drivers}
       statusHistory={order.statusHistory}
