@@ -1,15 +1,13 @@
 import type { NextRequest } from 'next/server';
 
-import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { db } from '@/db/drizzle';
-import { inventory, inventoryMovements } from '@/db/schema';
 import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { adjustStock } from '@/lib/inventory-management';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT, parseJsonBody } from '@/lib/validation';
 import { errorMeta, logError } from '@/lib/log-error';
@@ -71,66 +69,18 @@ export async function POST(request: NextRequest) {
     inventoryId = input.inventoryId;
     const reason = input.reason && input.reason.length > 0 ? input.reason : `Manual ${input.type}`;
 
-    // Single data-modifying CTE: lock the row, clamp stock atomically, and
-    // record the movement with the actually applied delta (neon-http has no
-    // interactive transactions, so the update and ledger write must be one
-    // statement).
-    const result = await db.execute(sql`
-      WITH current AS MATERIALIZED (
-        SELECT ${inventory.id} AS id, ${inventory.quantity} AS quantity
-        FROM ${inventory}
-        WHERE ${inventory.id} = ${input.inventoryId}
-        FOR UPDATE
-      ),
-      updated AS (
-        UPDATE ${inventory}
-        SET quantity = GREATEST(0, ${inventory.quantity} + ${input.quantity}),
-            last_updated = now()
-        FROM current
-        WHERE ${inventory.id} = current.id
-        RETURNING ${inventory.id} AS id,
-                  current.quantity AS previous_quantity,
-                  ${inventory.quantity} AS new_quantity
-      ),
-      movement AS (
-        INSERT INTO ${inventoryMovements} (inventory_id, type, quantity, reason, created_by)
-        SELECT id,
-               ${input.type},
-               new_quantity - previous_quantity,
-               ${reason},
-               ${guard.user.id}
-        FROM updated
-        RETURNING id
-      )
-      SELECT id,
-             previous_quantity,
-             new_quantity,
-             new_quantity - previous_quantity AS adjustment
-      FROM updated
-    `);
-
-    const row = result.rows[0] as
-      | {
-          id: string;
-          previous_quantity: number;
-          new_quantity: number;
-          adjustment: number;
-        }
-      | undefined;
-    if (!row) {
+    const result = await adjustStock({
+      inventoryId: input.inventoryId,
+      delta: input.quantity,
+      type: input.type,
+      reason,
+      actorId: guard.user.id,
+    });
+    if (!result) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Inventory item not found', { status: 404 });
     }
 
-    const previousQuantity = Number(row.previous_quantity);
-    const newQuantity = Number(row.new_quantity);
-    const adjustment = Number(row.adjustment);
-
-    return apiSuccess({
-      inventoryId: input.inventoryId,
-      previousQuantity,
-      newQuantity,
-      adjustment,
-    });
+    return apiSuccess(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });

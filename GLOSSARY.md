@@ -46,8 +46,8 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 ## Inventory & products
 
 - **Inventory item** — stock row for an ingredient: `quantity`, `min_threshold`, `unit`, `last_updated`.
-  - **Status** — `out` when quantity is 0, `low` when at/below threshold, otherwise normal.
-- **Movement** — stock change recorded in `inventory_movements`: `in`, `out`, or `adjustment`, with optional reason.
+  - **Status** — `out` when quantity is 0, `low` when at/below threshold, otherwise normal. Low-stock alerts and dashboard attention count both `out` and `low`; inventory stats report them separately.
+- **Movement** — stock change recorded in `inventory_movements`: `in`, `out`, `adjustment`, or `order`, with optional reason and reference. Manual adjustments record the actually applied (clamped) delta; order intake records one negative `order` movement per ingredient for the total units deducted — an ingredient whose total requirement exceeds stock is left untouched and reported as a shortfall.
 - **Stock value** — `quantity × ingredient.price` (recorded unit price), summed across inventory rows.
 - **Product** — menu item with name, description, price, availability, and ingredient links.
 - **Orderable product** — product with `available !== false`; shown in order intake.
