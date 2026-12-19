@@ -1,7 +1,7 @@
 'use client';
 
 import type { ColumnDef } from '@tanstack/react-table';
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { ProductCatalogItem } from '@/modules/products/types';
 import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
@@ -12,9 +12,9 @@ import { ProductDescription } from '@/modules/dashboard/components/product-descr
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
 export const createColumns = (
-  onEdit: (product: ProductWithIngredients) => void,
+  onEdit: (product: ProductCatalogItem) => void,
   tTable: (key: string) => string
-): ColumnDef<DataTableFeatures, ProductWithIngredients>[] => [
+): ColumnDef<DataTableFeatures, ProductCatalogItem>[] => [
   {
     accessorKey: 'name',
     header: ({ column }) => (

@@ -7,8 +7,6 @@ import { customers } from '@/db/schema';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { normalizePhoneNumber } from '@/lib/phone';
 
-export type { CustomerRecord };
-
 export interface CustomerInput {
   name?: string | null;
   phoneNumber?: string | null;

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerRecord } from '@/modules/customers/types';
 import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
 

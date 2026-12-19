@@ -1,3 +1,5 @@
+import type { CustomerRecord } from '@/modules/customers/types';
+
 import { db } from '@/db/drizzle';
 import { orderItem, orderPaymentHistory, orderStatusHistory, orders } from '@/db/schema';
 import { normalizePhoneNumber } from '@/lib/phone';
@@ -5,7 +7,6 @@ import {
   createCustomer,
   findCustomerById,
   type CustomerInput,
-  type CustomerRecord,
 } from '@/modules/customers/customers';
 import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
 import {

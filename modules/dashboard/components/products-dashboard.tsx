@@ -1,6 +1,6 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -21,20 +21,20 @@ import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
-export type { ProductWithIngredients };
+export type { ProductCatalogItem, ProductWithIngredients } from '@/modules/products/types';
 
 interface ProductsDashboardProps {
-  initialProducts: ProductWithIngredients[];
+  initialProducts: ProductCatalogItem[];
   ingredients: IngredientOption[];
 }
 
 export function ProductsDashboard({ initialProducts, ingredients }: ProductsDashboardProps) {
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
-  const [products, setProducts] = useState<ProductWithIngredients[]>(initialProducts);
+  const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<ProductWithIngredients | undefined>();
+  const [editingProduct, setEditingProduct] = useState<ProductCatalogItem | undefined>();
 
   const fetchProducts = async () => {
     try {

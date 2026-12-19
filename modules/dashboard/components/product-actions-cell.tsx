@@ -1,6 +1,6 @@
 'use client';
 
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { ProductCatalogItem } from '@/modules/products/types';
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -12,8 +12,8 @@ import { useToast } from '@/modules/core/hooks/use-toast';
 import { mutateJson } from '@/modules/core/lib/api-client';
 
 interface ProductActionsCellProps {
-  product: ProductWithIngredients;
-  onEdit: (product: ProductWithIngredients) => void;
+  product: ProductCatalogItem;
+  onEdit: (product: ProductCatalogItem) => void;
 }
 
 export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps) {

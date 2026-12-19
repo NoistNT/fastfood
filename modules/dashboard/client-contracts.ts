@@ -21,7 +21,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from '@/modules/orders/types';
-import type { ProductWithIngredients } from '@/modules/products/types';
+import type { ProductCatalogItem } from '@/modules/products/types';
 import type { Role, UserWithRoles } from '@/types/auth';
 
 import { isRecord } from '@/lib/type-guards';
@@ -73,6 +73,23 @@ function isNamedRecord(value: unknown): value is { id: string; name: string } {
 export function parseJsonObject(data: unknown): Record<string, unknown> {
   if (!isRecord(data)) invalidContract('object');
   return data;
+}
+
+export function parseStaffMutationResult(data: unknown): { staff: Record<string, unknown> } {
+  if (!isRecord(data) || !isRecord(data.staff)) invalidContract('staff mutation');
+  return { staff: data.staff };
+}
+
+export interface StaffResetLinkResult {
+  url: string;
+  emailSent: boolean;
+}
+
+export function parseStaffResetLinkResult(data: unknown): StaffResetLinkResult {
+  if (!isRecord(data) || typeof data.url !== 'string' || typeof data.emailSent !== 'boolean') {
+    invalidContract('staff reset link');
+  }
+  return { url: data.url, emailSent: data.emailSent };
 }
 
 function isRole(value: unknown): value is Role {
@@ -241,7 +258,7 @@ function isStatusHistoryView(value: unknown): value is OrderStatusHistoryView {
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.orderId === 'string' &&
-    isOneOf<OrderStatus>(value.status, Object.values(ORDER_STATUS)) &&
+    isOrderStatus(value.status) &&
     typeof value.changedById === 'string' &&
     isDateLike(value.createdAt) &&
     isDateLike(value.updatedAt) &&
@@ -249,12 +266,32 @@ function isStatusHistoryView(value: unknown): value is OrderStatusHistoryView {
   );
 }
 
+function isOrderStatus(value: unknown): value is OrderStatus {
+  return isOneOf(value, Object.values(ORDER_STATUS));
+}
+
+function isOrderType(value: unknown): value is OrderType {
+  return isOneOf(value, Object.values(ORDER_TYPE));
+}
+
+function isOrderSource(value: unknown): value is OrderSource {
+  return isOneOf(value, Object.values(ORDER_SOURCE));
+}
+
+function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return isOneOf(value, Object.values(PAYMENT_METHOD));
+}
+
+function isPaymentStatus(value: unknown): value is PaymentStatus {
+  return isOneOf(value, Object.values(PAYMENT_STATUS));
+}
+
 function isPaymentHistoryView(value: unknown): value is OrderPaymentHistoryView {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.orderId === 'string' &&
-    isOneOf<PaymentStatus>(value.paymentStatus, Object.values(PAYMENT_STATUS)) &&
+    isPaymentStatus(value.paymentStatus) &&
     isDateLike(value.createdAt) &&
     (value.changedBy === null || isNamedRecord(value.changedBy))
   );
@@ -277,15 +314,15 @@ function isDashboardOrderView(value: unknown): value is OrderHistoryResult['orde
   const { order } = value;
   return (
     typeof order.id === 'string' &&
-    isOneOf<OrderStatus>(order.status, Object.values(ORDER_STATUS)) &&
+    isOrderStatus(order.status) &&
     typeof order.customerId === 'string' &&
     typeof order.subtotal === 'string' &&
     isStringOrNull(order.deliveryFee) &&
     typeof order.total === 'string' &&
-    isOneOf<OrderType>(order.orderType, Object.values(ORDER_TYPE)) &&
-    isOneOf<OrderSource>(order.source, Object.values(ORDER_SOURCE)) &&
-    isOneOf<PaymentMethod>(order.paymentMethod, Object.values(PAYMENT_METHOD)) &&
-    isOneOf<PaymentStatus>(order.paymentStatus, Object.values(PAYMENT_STATUS)) &&
+    isOrderType(order.orderType) &&
+    isOrderSource(order.source) &&
+    isPaymentMethod(order.paymentMethod) &&
+    isPaymentStatus(order.paymentStatus) &&
     typeof order.contactName === 'string' &&
     typeof order.contactPhone === 'string' &&
     typeof order.deliveryAddress === 'string' &&
@@ -331,7 +368,7 @@ export function parseOrderHistoryResult(data: unknown): OrderHistoryResult {
   return data;
 }
 
-function isProductWithIngredients(value: unknown): value is ProductWithIngredients {
+function isProductCatalogItem(value: unknown): value is ProductCatalogItem {
   return (
     isRecord(value) &&
     isFiniteNumber(value.id) &&
@@ -339,18 +376,15 @@ function isProductWithIngredients(value: unknown): value is ProductWithIngredien
     isStringOrNull(value.description) &&
     typeof value.price === 'string' &&
     typeof value.available === 'boolean' &&
-    // GET /api/products returns the catalog projection without timestamps.
-    (value.createdAt === undefined || isDateLike(value.createdAt)) &&
-    (value.updatedAt === undefined || isDateLike(value.updatedAt)) &&
     Array.isArray(value.ingredients) &&
     value.ingredients.every((ingredient) => typeof ingredient === 'string') &&
     Array.isArray(value.ingredientIds) &&
-    value.ingredientIds.every(isFiniteNumber)
+    value.ingredientIds.every((id) => isFiniteNumber(id) && Number.isInteger(id))
   );
 }
 
-export function parseProductsList(data: unknown): ProductWithIngredients[] {
-  if (!Array.isArray(data) || !data.every(isProductWithIngredients)) {
+export function parseProductsList(data: unknown): ProductCatalogItem[] {
+  if (!Array.isArray(data) || !data.every(isProductCatalogItem)) {
     invalidContract('products list');
   }
   return data;
@@ -365,10 +399,10 @@ export function parseIntakeOrderResult(data: unknown): IntakeOrderResult {
     !isStringOrNull(data.deliveryFee) ||
     typeof data.total !== 'string' ||
     data.status !== ORDER_STATUS.PENDING ||
-    !isOneOf<OrderType>(data.orderType, Object.values(ORDER_TYPE)) ||
-    !isOneOf<OrderSource>(data.source, Object.values(ORDER_SOURCE)) ||
-    !isOneOf<PaymentMethod>(data.paymentMethod, Object.values(PAYMENT_METHOD)) ||
-    !isOneOf<PaymentStatus>(data.paymentStatus, Object.values(PAYMENT_STATUS))
+    !isOrderType(data.orderType) ||
+    !isOrderSource(data.source) ||
+    !isPaymentMethod(data.paymentMethod) ||
+    !isPaymentStatus(data.paymentStatus)
   ) {
     invalidContract('intake order');
   }

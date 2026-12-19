@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
+import type { DirectoryCustomer, CustomerRecord } from '@/modules/customers/types';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -24,14 +24,6 @@ import {
 } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 
-interface MergeCandidate {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
-
 interface CustomerMergeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,10 +44,10 @@ export function CustomerMergeDialog({
   const t = useTranslations('Features.dashboard.customers.merge');
   const tToast = useTranslations('Features.dashboard.customers.toast');
   const [query, setQuery] = useState('');
-  const [candidates, setCandidates] = useState<MergeCandidate[]>([]);
+  const [candidates, setCandidates] = useState<CustomerRecord[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
-  const [winner, setWinner] = useState<MergeCandidate | null>(null);
+  const [winner, setWinner] = useState<CustomerRecord | null>(null);
   const [preview, setPreview] = useState<CustomerMergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
@@ -112,7 +104,7 @@ export function CustomerMergeDialog({
     }
   };
 
-  const loadPreview = async (candidate: MergeCandidate) => {
+  const loadPreview = async (candidate: CustomerRecord) => {
     if (!loser) return;
     setWinner(candidate);
     setPreview(null);

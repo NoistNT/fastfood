@@ -1,6 +1,6 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -38,7 +38,7 @@ import { toast } from '@/modules/core/hooks/use-toast';
 interface ProductFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product?: ProductWithIngredients;
+  product?: ProductCatalogItem;
   ingredients: IngredientOption[];
   onSuccess: () => void;
 }

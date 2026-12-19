@@ -32,8 +32,6 @@ export interface RequestJsonOptions<T = unknown> {
   fallbackErrorMessage?: string;
 }
 
-export type MutateJsonOptions<T = unknown> = RequestJsonOptions<T>;
-
 type FetchInitOptions = Pick<
   RequestJsonOptions,
   'method' | 'headers' | 'credentials' | 'signal' | 'json'
@@ -272,7 +270,7 @@ export async function requestJson<T = unknown>(
 /** Mutation request: attaches the session CSRF token and JSON body headers. */
 export async function mutateJson<T = unknown>(
   url: string,
-  options: MutateJsonOptions<T> = {}
+  options: RequestJsonOptions<T> = {}
 ): Promise<T> {
   const {
     method = 'POST',

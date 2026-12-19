@@ -13,6 +13,8 @@ import {
   parseProductsList,
   parseSessionPayload,
   parseStaffCreateResult,
+  parseStaffMutationResult,
+  parseStaffResetLinkResult,
 } from '@/modules/dashboard/client-contracts';
 
 const chartsPayload = {
@@ -162,6 +164,16 @@ describe('client contracts', () => {
 
     expect(parseJsonObject({ ok: true })).toEqual({ ok: true });
     expect(() => parseJsonObject(null)).toThrow();
+
+    expect(parseStaffMutationResult({ staff: { id: 'u1' } })).toEqual({
+      staff: { id: 'u1' },
+    });
+    expect(() => parseStaffMutationResult({})).toThrow();
+    expect(parseStaffResetLinkResult({ url: 'http://localhost/reset', emailSent: true })).toEqual({
+      url: 'http://localhost/reset',
+      emailSent: true,
+    });
+    expect(() => parseStaffResetLinkResult({ url: null, emailSent: true })).toThrow();
   });
 
   it('validates customer merge preview payloads', () => {

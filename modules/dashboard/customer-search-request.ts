@@ -1,4 +1,4 @@
-import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import { requestJson } from '@/modules/core/lib/api-client';
 import { parseCustomerSearchResult } from '@/modules/dashboard/client-contracts';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerRecord } from '@/modules/customers/types';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { useCallback, useEffect, useState } from 'react';

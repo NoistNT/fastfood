@@ -19,6 +19,7 @@ export function useDashboardCharts(period: string = '30d') {
         {
           signal,
           parse: parseDashboardChartsPayload,
+          // Internal error message; chart components render their own localized t('loadFailed').
           fallbackErrorMessage: 'Failed to fetch dashboard charts',
         }
       );

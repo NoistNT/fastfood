@@ -17,7 +17,10 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { mutateJson } from '@/modules/core/lib/api-client';
-import { parseJsonObject } from '@/modules/dashboard/client-contracts';
+import {
+  parseStaffMutationResult,
+  parseStaffResetLinkResult,
+} from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
 
@@ -34,16 +37,16 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const [pendingRole, setPendingRole] = useState<'admin' | 'staff' | 'delivery' | null>(null);
   const [pendingStatus, setPendingStatus] = useState(false);
 
-  const postJson = (url: string, body: Record<string, unknown>) =>
+  const mutateStaffAction = (url: string, body: Record<string, unknown>) =>
     mutateJson(url, {
       json: body,
-      parse: parseJsonObject,
+      parse: parseStaffMutationResult,
       fallbackErrorMessage: t('actionFailed'),
     });
 
-  const runAction = async (
-    action: () => Promise<Record<string, unknown>>,
-    onSuccess?: (data: Record<string, unknown>) => void
+  const runAction = async <T,>(
+    action: () => Promise<T>,
+    onSuccess?: (data: T) => void
   ): Promise<boolean> => {
     setBusy(true);
     try {
@@ -74,7 +77,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const confirmRoleChange = async () => {
     if (!pendingRole) return;
     const ok = await runAction(() =>
-      postJson(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
+      mutateStaffAction(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
     );
     if (ok) {
       setPendingRole(null);
@@ -84,7 +87,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
 
   const confirmStatusChange = async () => {
     const ok = await runAction(() =>
-      postJson(`/api/staff/${staff.id}/status`, { active: !staff.active })
+      mutateStaffAction(`/api/staff/${staff.id}/status`, { active: !staff.active })
     );
     if (ok) {
       setPendingStatus(false);
@@ -147,12 +150,17 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
             disabled={!staff.active}
             onSelect={() => {
               void runAction(
-                () => postJson(`/api/staff/${staff.id}/reset-link`, {}),
+                () =>
+                  mutateJson(`/api/staff/${staff.id}/reset-link`, {
+                    json: {},
+                    parse: parseStaffResetLinkResult,
+                    fallbackErrorMessage: t('actionFailed'),
+                  }),
                 (data) =>
                   setSetupLink({
                     staffName: staff.name,
-                    url: typeof data.url === 'string' ? data.url : '',
-                    emailSent: data.emailSent === true,
+                    url: data.url,
+                    emailSent: data.emailSent,
                   })
               );
             }}
