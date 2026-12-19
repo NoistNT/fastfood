@@ -71,6 +71,14 @@ function mockChartQueries({
     } as never);
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
 describe('/api/dashboard/charts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -230,6 +238,7 @@ describe('/api/dashboard/charts', () => {
       const result = await response.json();
 
       expect(result.data.period).toBe('all');
+      expect(mockDb.select).toHaveBeenCalledTimes(3);
       expect(result.data.summary).toEqual({
         totalRevenue: 100,
         orderCount: 2,
@@ -253,6 +262,92 @@ describe('/api/dashboard/charts', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data.period).toBe('30d'); // unknown values coerce to the default
+    });
+
+    it('should start all chart queries before awaiting any of them', async () => {
+      const revenue = deferred<unknown[]>();
+      const status = deferred<unknown[]>();
+      const forecast = deferred<unknown[]>();
+      const previous = deferred<unknown[]>();
+
+      mockDb.select
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              groupBy: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockReturnValue(revenue.promise),
+              }),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              groupBy: vi.fn().mockReturnValue(status.promise),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(forecast.promise),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(previous.promise),
+          }),
+        } as never);
+
+      let settled = false;
+      const request = new Request('http://localhost:3000/api/dashboard/charts');
+      const responsePromise = getCharts(request).then((response) => {
+        settled = true;
+        return response;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockDb.select).toHaveBeenCalledTimes(4);
+      expect(settled).toBe(false);
+
+      revenue.resolve([
+        { date: '2024-01-01', revenue: 150, orderCount: 3 },
+        { date: '2024-01-02', revenue: 200, orderCount: 4 },
+      ]);
+      status.resolve([
+        { status: 'completed', count: 5 },
+        { status: 'pending', count: 2 },
+      ]);
+      forecast.resolve([{ current: '250.00', previous: '200.00' }]);
+      previous.resolve([{ total: '200.00' }]);
+
+      const response = await responsePromise;
+      const result = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(result.data).toEqual({
+        revenueData: [
+          { date: '2024-01-01', revenue: 150, orders: 3 },
+          { date: '2024-01-02', revenue: 200, orders: 4 },
+        ],
+        statusData: [
+          { status: 'completed', count: 5 },
+          { status: 'pending', count: 2 },
+        ],
+        forecast: {
+          currentRevenue: 250,
+          previousRevenue: 200,
+          growthRate: 0.25,
+          projectedRevenue: 312.5,
+          trend: 'up',
+        },
+        summary: {
+          totalRevenue: 350,
+          orderCount: 7,
+          previousRevenue: 200,
+          revenueChange: 0.75,
+        },
+        period: '30d',
+      });
     });
   });
 });
