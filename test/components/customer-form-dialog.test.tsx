@@ -6,15 +6,12 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
 
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 function jsonResponse(payload: unknown, ok = true) {
   return Promise.resolve({
@@ -31,12 +28,14 @@ describe('CustomerFormDialog', () => {
   it('ignores dismissals while a submission is pending', async () => {
     const user = userEvent.setup();
     let resolveSubmit!: (value: unknown) => void;
-    global.fetch = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          resolveSubmit = resolve;
-        })
-    ) as never;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return new Promise((resolve) => {
+        resolveSubmit = resolve;
+      });
+    }) as never;
     const onOpenChange = vi.fn();
     const onSuccess = vi.fn();
 
@@ -61,10 +60,12 @@ describe('CustomerFormDialog', () => {
     resolveSubmit(jsonResponse({ success: true, data: { customer: { id: 'c1' } } }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
-    const body = JSON.parse(
-      String((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
-    );
+    const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/customers'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(mutationCall[1].body));
     expect(body).toMatchObject({ name: 'Ana', address: 'Calle 1', notes: 'Portón verde' });
+    expect(mutationCall[1].headers).toMatchObject({ 'x-csrf-token': 'token' });
   });
 
   it('shows the existing customer offer when the phone is already taken', async () => {
@@ -76,8 +77,11 @@ describe('CustomerFormDialog', () => {
       address: 'Calle 1',
       notes: null,
     };
-    global.fetch = vi.fn(() =>
-      jsonResponse(
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse(
         {
           success: false,
           error: {
@@ -87,8 +91,8 @@ describe('CustomerFormDialog', () => {
           },
         },
         false
-      )
-    ) as never;
+      );
+    }) as never;
     const onOpenChange = vi.fn();
     const onOpenExisting = vi.fn();
 
@@ -112,5 +116,41 @@ describe('CustomerFormDialog', () => {
 
     expect(onOpenExisting).toHaveBeenCalledWith(existing);
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the dialog open and toasts a generic save failure', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({ error: { message: 'Nope' } }, false);
+    }) as never;
+    const onOpenChange = vi.fn();
+    const onSuccess = vi.fn();
+
+    render(
+      <CustomerFormDialog
+        open
+        onOpenChange={onOpenChange}
+        customer={null}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('fullName'), 'Ana');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'saveFailed',
+        description: 'Nope',
+        variant: 'destructive',
+      })
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
   });
 });

@@ -1,5 +1,4 @@
 import type { UserWithRoles } from '@/types/auth';
-
 import type { Mock } from 'vitest';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,7 +58,7 @@ const orderRow = {
   deliveredBy: { id: 'd1', name: 'Dana Driver' },
   statusHistory: [],
   paymentHistory: [],
-  orderItems: [{ quantity: 2, product: { id: 1, name: 'Burger', price: '10.00' } }],
+  orderItems: [{ quantity: 2, unitPrice: '10.00', product: { id: 1, name: 'Burger' } }],
 };
 
 function mockActiveDriver(rows: unknown[]) {

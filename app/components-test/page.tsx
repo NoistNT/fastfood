@@ -14,21 +14,24 @@ import {
 import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
+import { Select } from '@/modules/core/ui/select';
 import { Textarea } from '@/modules/core/ui/textarea';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
   CustomerDetailSkeleton,
   CustomersPageSkeleton,
-  DashboardOverviewSkeleton,
-  DeliveryBoardSkeleton,
-  InventoryPageSkeleton,
+} from '@/modules/core/ui/skeleton-components/customers';
+import { DashboardOverviewSkeleton } from '@/modules/core/ui/skeleton-components/dashboard';
+import { DeliveryBoardSkeleton } from '@/modules/core/ui/skeleton-components/delivery';
+import { InventoryPageSkeleton } from '@/modules/core/ui/skeleton-components/inventory';
+import {
   OrderHistoryPageSkeleton,
   OrderIntakeSkeleton,
   OrdersBoardSkeleton,
-  ProductsPageSkeleton,
-  ReportsPageSkeleton,
-  StaffPageSkeleton,
-} from '@/modules/core/ui/skeleton-components';
+} from '@/modules/core/ui/skeleton-components/orders';
+import { ProductsPageSkeleton } from '@/modules/core/ui/skeleton-components/products';
+import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
+import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
 import { Switch } from '@/modules/core/ui/switch';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
@@ -202,6 +205,16 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             id="ct-notes"
             placeholder="Order notes"
           />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ct-select">Select</Label>
+          <Select
+            id="ct-select"
+            defaultValue="option-one"
+          >
+            <option value="option-one">Option one</option>
+            <option value="option-two">Option two</option>
+          </Select>
         </div>
         <div className="flex items-center gap-2">
           <Checkbox id="ct-check" />

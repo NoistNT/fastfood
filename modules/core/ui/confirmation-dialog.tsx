@@ -1,8 +1,12 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import type { DialogActionResult } from '@/modules/core/hooks/use-dialog-action';
 import type { ButtonProps } from '@/modules/core/ui/utils-button';
 
 import { Loader2 } from 'lucide-react';
 
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 import { Button } from '@/modules/core/ui/button';
 import {
   Dialog,
@@ -18,8 +22,7 @@ interface ConfirmationDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: ReactNode;
-  onConfirm: () => void;
-  isLoading?: boolean;
+  onConfirm: () => DialogActionResult | Promise<DialogActionResult>;
   cancelText: string;
   confirmText: string;
   confirmVariant?: ButtonProps['variant'];
@@ -31,14 +34,14 @@ export function ConfirmationDialog({
   title,
   description,
   onConfirm,
-  isLoading = false,
   cancelText,
   confirmText,
   confirmVariant = 'destructive',
 }: ConfirmationDialogProps) {
-  const handleOpenChange = (next: boolean) => {
-    if (!next && isLoading) return;
-    onOpenChange(next);
+  const { isPending, run, handleOpenChange } = useDialogAction(onOpenChange);
+
+  const handleConfirm = () => {
+    void run(onConfirm);
   };
 
   return (
@@ -55,8 +58,8 @@ export function ConfirmationDialog({
           <Button
             className="w-full"
             variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isLoading}
+            onClick={() => handleOpenChange(false)}
+            disabled={isPending}
             size="sm"
           >
             {cancelText}
@@ -64,13 +67,18 @@ export function ConfirmationDialog({
           <Button
             className="w-full"
             variant={confirmVariant}
-            onClick={onConfirm}
-            disabled={isLoading}
+            onClick={handleConfirm}
+            disabled={isPending}
+            aria-busy={isPending || undefined}
             size="sm"
           >
-            {isLoading ? (
+            {isPending ? (
               <span>
-                <Loader2 className="mr-2 size-4 animate-spin" />
+                <Loader2
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">{confirmText}</span>
               </span>
             ) : (
               confirmText

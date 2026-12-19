@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
+import { hasAdminRole } from '@/lib/auth/roles';
 import { useAuth, AuthProvider } from '@/modules/auth/context/auth-context';
+import { clearCSRFTokenCache, getCSRFToken } from '@/modules/core/lib/api-client';
 import { type UserWithRoles } from '@/types/auth';
 
 // Mock Next.js router
@@ -21,6 +23,7 @@ global.fetch = mockFetch;
 describe('useAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCSRFTokenCache();
     mockPush.mockClear();
     mockFetch.mockReset();
     // Default mock for session check - returns not authenticated
@@ -83,7 +86,69 @@ describe('useAuth', () => {
 
     expect(result.current.user).toEqual(mockUser);
     expect(result.current.isAuthenticated).toBe(true);
-    expect(mockFetch).toHaveBeenCalledWith('/api/auth/session');
+    expect(mockFetch).toHaveBeenCalledWith('/api/auth/session', {
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it('uses a server-seeded user immediately without fetching the session', async () => {
+    const seededUser: UserWithRoles = {
+      id: 'seeded-1',
+      email: 'admin@example.com',
+      name: 'Seeded Admin',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+    };
+    const seededWrapper = ({ children }: { children: ReactNode }) => (
+      <AuthProvider initialUser={seededUser}>{children}</AuthProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: seededWrapper });
+
+    expect(result.current.user).toEqual(seededUser);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(hasAdminRole(result.current.user?.roles)).toBe(true);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('treats a seeded null session as signed out without fetching', async () => {
+    const seededWrapper = ({ children }: { children: ReactNode }) => (
+      <AuthProvider initialUser={null}>{children}</AuthProvider>
+    );
+
+    const { result } = renderHook(() => useAuth(), { wrapper: seededWrapper });
+
+    expect(result.current.user).toBe(null);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.isAuthenticated).toBe(false);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('aborts the fallback session fetch on unmount', async () => {
+    let signal: AbortSignal | undefined;
+    mockFetch.mockImplementationOnce((_url: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise(() => {});
+    });
+
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper });
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+
+    unmount();
+    expect(signal?.aborted).toBe(true);
   });
 
   it('handles session fetch failure', async () => {
@@ -213,6 +278,7 @@ describe('useAuth', () => {
 
     mockFetch.mockResolvedValueOnce({
       ok: true, // Logout succeeds
+      json: () => Promise.resolve({ success: true, data: {} }),
     });
 
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -268,6 +334,97 @@ describe('useAuth', () => {
     expect(result.current.isAuthenticated).toBe(false);
   });
 
+  it('clears the cached CSRF token on login and logout', async () => {
+    const mockUser: UserWithRoles = {
+      id: '1',
+      email: 'test@example.com',
+      name: 'Test User',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+    };
+    let csrfCount = 0;
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/csrf') {
+        csrfCount += 1;
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({ success: true, data: { csrf_token: `token-${csrfCount}` } }),
+        });
+      }
+      if (url === '/api/auth/session') return Promise.resolve({ ok: false });
+      if (url === '/api/auth/login') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { user: mockUser } }),
+        });
+      }
+      if (url === '/api/auth/logout') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: {} }),
+        });
+      }
+      return Promise.resolve({ ok: false });
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(await getCSRFToken()).toBe('token-1');
+    expect(await getCSRFToken()).toBe('token-1');
+
+    await act(async () => {
+      expect(await result.current.login('test@example.com', 'password')).toBe(true);
+    });
+    expect(await getCSRFToken()).toBe('token-2');
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(await getCSRFToken()).toBe('token-3');
+  });
+
+  it('clears the cached CSRF token when the fallback session resolves a user', async () => {
+    const mockUser: UserWithRoles = {
+      id: '1',
+      email: 'test@example.com',
+      name: 'Test User',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+    };
+    let csrfCount = 0;
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/csrf') {
+        csrfCount += 1;
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({ success: true, data: { csrf_token: `token-${csrfCount}` } }),
+        });
+      }
+      if (url === '/api/auth/session') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { user: mockUser } }),
+        });
+      }
+      return Promise.resolve({ ok: false });
+    });
+
+    expect(await getCSRFToken()).toBe('token-1');
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.user).toEqual(mockUser));
+    expect(await getCSRFToken()).toBe('token-2');
+  });
+
   it('sets loading state during operations', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false, // Initial session check fails
@@ -283,7 +440,16 @@ describe('useAuth', () => {
                 json: () =>
                   Promise.resolve({
                     data: {
-                      user: { id: '1', email: 'test@example.com', name: 'Test', roles: ['user'] },
+                      user: {
+                        id: '1',
+                        email: 'test@example.com',
+                        name: 'Test',
+                        lastLoginAt: null,
+                        deletedAt: null,
+                        createdAt: new Date(),
+                        updatedAt: new Date(),
+                        roles: [{ id: 1, name: 'user', description: 'User role' }],
+                      },
                     },
                   }),
               }),

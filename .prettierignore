@@ -10,3 +10,9 @@ pnpm-lock.yaml
 bun.lockb
 package-lock.json
 yarn.lock
+drizzle/meta
+playwright-report
+test-results
+e2e/.auth
+performance-report.json
+.lighthouseci

@@ -4,7 +4,6 @@ import React from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
-import { toast } from '@/modules/core/hooks/use-toast';
 import { Button } from '@/modules/core/ui/button';
 
 interface ErrorBoundaryState {
@@ -124,19 +123,4 @@ function DefaultErrorFallback({ error, resetError }: DefaultErrorFallbackProps) 
       </div>
     </div>
   );
-}
-
-// Hook for using error boundary in functional components
-export function useErrorHandler() {
-  const t = useTranslations('Components.errors.general');
-  return (error: Error, errorInfo?: React.ErrorInfo) => {
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Error caught by useErrorHandler:', error, errorInfo);
-    }
-    toast({
-      title: t('title'),
-      description: t('description'),
-      variant: 'destructive',
-    });
-  };
 }

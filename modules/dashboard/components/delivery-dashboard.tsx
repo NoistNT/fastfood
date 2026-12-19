@@ -7,26 +7,17 @@ import { Clock, Loader2, MapPin, Phone, Truck } from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, sumMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
-import { markOrderDelivered } from '@/modules/orders/actions/actions';
+import { getNextStepBlockers } from '@/modules/orders/requirements';
 import { ORDER_STATUS, type DashboardOrderView, type OrderStatus } from '@/modules/orders/types';
+import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
 interface DeliveryDashboardProps {
   orders: DashboardOrderView[];
-}
-
-function toCents(value: string | null) {
-  if (!value) return 0;
-  const parsed = parseFloat(value);
-  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
-}
-
-function formatCents(cents: number) {
-  return formatMoney((cents / 100).toFixed(2));
 }
 
 const POLL_INTERVAL_MS = 15_000;
@@ -36,7 +27,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const router = useRouter();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { deliveringId, markDelivered: runMarkDelivered } = useOrderMutations();
   const [confirmOrderId, setConfirmOrderId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,28 +49,15 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
     () => orders.filter(({ order }) => order.status === ORDER_STATUS.COMPLETED),
     [orders]
   );
-  const totalEarnedCents = useMemo(
-    () => completed.reduce((sum, { order }) => sum + toCents(order.deliveryFee), 0),
+  const totalEarned = useMemo(
+    () => sumMoney(completed.map(({ order }) => order.deliveryFee)),
     [completed]
   );
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
-    try {
-      setBusyId(orderId);
-      await markOrderDelivered(orderId);
-      toast({ description: t('markDeliveredSuccess') });
-      router.refresh();
-      return true;
-    } catch (error) {
-      toast({
-        title: t('markDeliveredFailed'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      setBusyId(null);
-    }
+    const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
+    if (ok) toast({ description: t('markDeliveredSuccess') });
+    return ok;
   };
 
   const statusLabel = (status: OrderStatus) => tRow(`status.${status}`);
@@ -112,6 +90,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             {active.map(({ order, items }) => {
               const isReady = order.status === ORDER_STATUS.READY;
               const hasFee = order.deliveryFee !== null;
+              const { feeBlocksNextStep } = getNextStepBlockers(order);
               return (
                 <article
                   key={order.id}
@@ -190,14 +169,16 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       </p>
                     </div>
                     {isReady ? (
-                      hasFee ? (
+                      feeBlocksNextStep ? (
+                        <p className="text-xs text-warning">{t('waitingFee')}</p>
+                      ) : (
                         <Button
                           type="button"
                           size="default"
-                          disabled={busyId === order.id}
+                          disabled={deliveringId === order.id}
                           onClick={() => setConfirmOrderId(order.id)}
                         >
-                          {busyId === order.id && (
+                          {deliveringId === order.id && (
                             <Loader2
                               className="size-3.5 animate-spin"
                               aria-hidden="true"
@@ -205,8 +186,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                           )}
                           {t('markDelivered')}
                         </Button>
-                      ) : (
-                        <p className="text-xs text-warning">{t('waitingFee')}</p>
                       )
                     ) : (
                       <p className="text-xs text-muted-foreground">{t('waitingKitchen')}</p>
@@ -231,7 +210,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
           <p className="mt-1 font-mono text-xl font-semibold text-success">
-            {formatCents(totalEarnedCents)}
+            {formatMoney(totalEarned)}
           </p>
         </div>
       </div>
@@ -296,13 +275,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
         }}
         title={t('confirmDeliveredTitle')}
         description={t('confirmDeliveredDescription')}
-        onConfirm={() => {
-          if (!confirmOrderId) return;
-          void markDelivered(confirmOrderId).then((ok) => {
-            if (ok) setConfirmOrderId(null);
-          });
-        }}
-        isLoading={busyId !== null}
+        onConfirm={() => (confirmOrderId ? markDelivered(confirmOrderId) : false)}
         cancelText={t('confirmDeliveredCancel')}
         confirmText={t('markDelivered')}
         confirmVariant="default"

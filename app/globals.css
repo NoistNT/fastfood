@@ -4,13 +4,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
+/*
+  Font stacks reference next/font CSS variables applied on <body>; inline them
+  so .font-sans/.font-mono resolve those variables on <body> instead of reading
+  undefined --font-sans/--font-mono from :root.
+*/
+@theme inline {
   --font-sans:
     var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
   --font-mono:
     var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
 
+@theme {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
@@ -89,12 +96,8 @@
 }
 
 /*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+  Tailwind CSS v4 defaults border color to `currentColor`; keep the theme
+  border token as the base color for elements that depend on the default.
 */
 @layer base {
   *,
@@ -300,6 +303,28 @@
   [data-radix-dialog-content]:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
+  }
+}
+
+/* Comfortable tap targets on touch hardware without changing desktop density */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'],
+  [data-slot='popover-trigger'],
+  input[data-slot='input'],
+  select,
+  textarea {
+    min-height: 2.75rem;
+  }
+
+  [data-slot='button'][data-size='icon'],
+  [data-slot='button'][data-size='icon-sm'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'] {
+    min-width: 2.75rem;
   }
 }
 

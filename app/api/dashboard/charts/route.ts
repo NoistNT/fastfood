@@ -1,62 +1,31 @@
-import { and, gte, ne, sql } from 'drizzle-orm';
-import { z } from 'zod';
+import type { DashboardChartsPayload } from '@/modules/dashboard/chart-types';
+
+import { and, gte, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
+import { authorizeRole, routeError } from '@/lib/api-route';
+import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { apiSuccess } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { ORDER_STATUS } from '@/modules/orders/types';
-
-// Helper to handle database errors gracefully
-const handleDatabaseError = (error: unknown, defaultMessage: string) => {
-  console.error('Database error:', error);
-  const errorMessage = error instanceof Error ? error.message : String(error);
-  if (errorMessage.includes('fetch failed') || errorMessage.includes('ECONNREFUSED')) {
-    // Return mock data for CI/build environment
-    return apiSuccess({
-      revenueData: [
-        { date: '2024-01-01', revenue: 2500 },
-        { date: '2024-01-02', revenue: 3200 },
-        { date: '2024-01-03', revenue: 2800 },
-      ],
-      statusData: [
-        { status: 'pending', count: 12 },
-        { status: 'preparing', count: 8 },
-        { status: 'ready', count: 5 },
-        { status: 'completed', count: 45 },
-        { status: 'cancelled', count: 3 },
-      ],
-      forecast: buildRevenueForecast(0, 0),
-    });
-  }
-  return apiError(ERROR_CODES.INTERNAL_ERROR, defaultMessage);
-};
 
 export async function GET(request: Request) {
   try {
     // Admin-only analytics (Reports page). Revenue and status breakdowns are
     // never exposed to staff-only sessions.
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const { searchParams } = new URL(request.url);
     // Coerce unknown values to the default so the echoed period always
     // matches the data range actually computed below.
-    const period = z
-      .enum(['1w', '2w', '30d', '6m', '1y', 'all'])
-      .catch('30d')
-      .parse(searchParams.get('period'));
+    const period = parseReportPeriod(searchParams.get('period'));
 
     // Calculate date range based on period
-    const now = new Date();
+    const now = getNow();
     let startDate: Date;
 
     switch (period) {
@@ -96,7 +65,7 @@ export async function GET(request: Request) {
     // placeholder than the SELECT one, and Postgres treats them as two
     // expressions ("column must appear in the GROUP BY clause"). Cancelled
     // orders never count as revenue.
-    const revenueData = await db
+    const revenueQuery = db
       .select({
         date: businessDay,
         revenue: sql<number>`SUM(${orders.total})`,
@@ -108,7 +77,7 @@ export async function GET(request: Request) {
       .orderBy(sql`1`);
 
     // Get order status breakdown
-    const statusData = await db
+    const statusQuery = db
       .select({
         status: orders.status,
         count: sql<number>`COUNT(*)`,
@@ -118,17 +87,40 @@ export async function GET(request: Request) {
       .groupBy(orders.status);
 
     // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const forecastNow = new Date();
     const windowMs = 30 * 24 * 60 * 60 * 1000;
-    const currentStart = new Date(forecastNow.getTime() - windowMs);
+    const currentStart = new Date(now.getTime() - windowMs);
     const previousStart = new Date(currentStart.getTime() - windowMs);
-    const [forecastRow] = await db
+    const forecastQuery = db
       .select({
         current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
         previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
       })
       .from(orders)
       .where(and(gte(orders.createdAt, previousStart), ne(orders.status, ORDER_STATUS.CANCELLED)));
+
+    const rangeMs = now.getTime() - startDate.getTime();
+    const summaryPreviousStart = new Date(startDate.getTime() - rangeMs);
+    const previousQuery =
+      period !== 'all'
+        ? db
+            .select({ total: sql<string>`COALESCE(SUM(${orders.total}), 0)` })
+            .from(orders)
+            .where(
+              and(
+                gte(orders.createdAt, summaryPreviousStart),
+                lt(orders.createdAt, startDate),
+                ne(orders.status, ORDER_STATUS.CANCELLED)
+              )
+            )
+        : null;
+
+    const [revenueData, statusData, [forecastRow], previousRows] = await Promise.all([
+      revenueQuery,
+      statusQuery,
+      forecastQuery,
+      previousQuery,
+    ]);
+
     const forecast = buildRevenueForecast(
       Number(forecastRow?.current ?? 0),
       Number(forecastRow?.previous ?? 0)
@@ -146,13 +138,35 @@ export async function GET(request: Request) {
       count: Number(item.count),
     }));
 
-    return apiSuccess({
+    const totalRevenue =
+      Math.round(chartData.reduce((sum, item) => sum + item.revenue, 0) * 100) / 100;
+    const orderCount = statusChartData.reduce((sum, item) => sum + item.count, 0);
+    let previousRevenue: number | null = null;
+    if (period !== 'all') {
+      const [previousRow] = previousRows ?? [];
+      previousRevenue = Number(previousRow?.total ?? 0);
+    }
+    const revenueChange =
+      previousRevenue !== null && previousRevenue > 0
+        ? (totalRevenue - previousRevenue) / previousRevenue
+        : null;
+    const summary = { totalRevenue, orderCount, previousRevenue, revenueChange };
+
+    const payload: DashboardChartsPayload = {
       revenueData: chartData,
       statusData: statusChartData,
       forecast,
+      summary,
       period,
-    });
+    };
+    return apiSuccess(payload);
   } catch (error) {
-    return handleDatabaseError(error, 'Failed to fetch chart data');
+    return routeError(error, {
+      scope: 'dashboard',
+      logMessage: 'Chart data query failed',
+      fallbackMessage: 'Failed to fetch chart data',
+      status: 503,
+      mapZod: false,
+    });
   }
 }

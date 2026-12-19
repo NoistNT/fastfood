@@ -19,7 +19,8 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/modules/core/ui/button';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/modules/core/ui/sheet';
+import { SheetContent, SheetTitle } from '@/modules/core/ui/sheet';
+import { Sheet, SheetTrigger } from '@/modules/core/ui/utils-sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/modules/core/ui/tooltip';
 import { UserMenu } from '@/modules/core/components/user-menu';
 import { useAuth } from '@/modules/auth/context/auth-context';

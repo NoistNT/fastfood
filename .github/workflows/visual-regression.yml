@@ -3,17 +3,50 @@ name: Visual Regression Tests
 on:
   workflow_dispatch:
 
-jobs:
-  visual-regression:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+permissions:
+  contents: read
 
-    permissions:
-      contents: read
+jobs:
+  # Visual tests run against the seeded ci-e2e database and require both
+  # CI_E2E_DB_URL and CI_E2E_SESSION_SECRET. Secrets are not readable in
+  # job-level `if`, so this gate exposes a flag like e2e-journey in ci.yml.
+  visual-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        env:
+          CHECK_DB_URL: ${{ secrets.CI_E2E_DB_URL }}
+          CHECK_SESSION_SECRET: ${{ secrets.CI_E2E_SESSION_SECRET }}
+        run: |
+          if [ -n "$CHECK_DB_URL" ] && [ -n "$CHECK_SESSION_SECRET" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  visual-regression:
+    needs: visual-gate
+    if: needs.visual-gate.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # Same shared database as ci.yml e2e-journey: reset/seed must not race.
+    # Queue (never cancel a running job): one running + at most one pending;
+    # newer queued runs replace older pending ones.
+    concurrency:
+      group: ci-shared-db
+      cancel-in-progress: false
 
     env:
-      DB_URL: postgresql://mock:mock@localhost:5432/mockdb
+      DB_URL: ${{ secrets.CI_E2E_DB_URL }}
+      SESSION_SECRET: ${{ secrets.CI_E2E_SESSION_SECRET }}
       NEXT_PUBLIC_BASE_URL: http://localhost:3000
+      # Committed baselines include the showcase DemoBanner; set the flag for
+      # both the production build (NEXT_PUBLIC_* client inlining) and the server.
+      NEXT_PUBLIC_DEMO_MODE: 'true'
 
     steps:
       - name: Checkout code
@@ -22,29 +55,30 @@ jobs:
       - name: Setup environment
         uses: ./.github/actions/setup
         with:
-          frozen-lockfile: 'false'
+          frozen-lockfile: 'true'
 
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
+
+      - name: Reset and seed database at fixed visual clock
+        run: pnpm exec tsx scripts/visual-reset.ts
 
       - name: Build application
         run: pnpm build
 
       - name: Start server for visual tests
-        run: pnpm start &
-        env:
-          DB_URL: postgresql://mock:mock@localhost:5432/mockdb
-          NEXT_PUBLIC_BASE_URL: http://localhost:3000
-          UPSTASH_REDIS_REST_URL: ''
-          UPSTASH_REDIS_REST_TOKEN: ''
+        run: pnpm exec tsx scripts/start-e2e-server.ts --visual &
 
       - name: Wait for server to be ready
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: pnpm exec wait-on http://localhost:3000 --timeout 60000
 
       - name: Run visual regression tests
         run: pnpm test:visual:ci
         env:
           CI: true
+          E2E_DB_URL: 'true'
 
       - name: Upload visual test results
         uses: actions/upload-artifact@v7
@@ -55,15 +89,3 @@ jobs:
             test-results/
             playwright-report/
             e2e/visual/**/*.png
-
-      - name: Comment on PR with visual changes
-        if: github.event_name == 'pull_request' && failure()
-        uses: actions/github-script@v9
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: '⚠️ **Visual Regression Tests Failed**\n\nThe visual tests detected changes in the UI. Please review the attached screenshots to ensure these changes are intentional.\n\n- Check the "visual-test-results" artifact for before/after screenshots\n- If changes are expected, run `pnpm test:visual` locally to update baselines'
-            })

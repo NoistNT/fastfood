@@ -19,7 +19,6 @@ vi.mock('@/modules/staff/staff', async (importOriginal) => {
     findStaffAccount: vi.fn(),
     replaceStaffRole: vi.fn(),
     setStaffActive: vi.fn(),
-    countActiveAdmins: vi.fn(),
   };
 });
 vi.mock('@/modules/staff/setup', () => ({
@@ -34,7 +33,6 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import {
-  countActiveAdmins,
   createStaff,
   findStaffAccount,
   replaceStaffRole,
@@ -51,7 +49,6 @@ const mockCreateStaff = vi.mocked(createStaff);
 const mockFindStaffAccount = vi.mocked(findStaffAccount);
 const mockReplaceStaffRole = vi.mocked(replaceStaffRole);
 const mockSetStaffActive = vi.mocked(setStaffActive);
-const mockCountActiveAdmins = vi.mocked(countActiveAdmins);
 const mockSetupLink = vi.mocked(createStaffSetupLink);
 
 const STAFF_ID = '550e8400-e29b-41d4-a716-446655440001';
@@ -101,7 +98,8 @@ describe('/api/staff', () => {
     mockRequireAdmin.mockResolvedValue({ ok: true, user: { id: ADMIN_ID } } as never);
     mockGetCSRF.mockResolvedValue('token');
     mockVerifyCSRF.mockResolvedValue(true);
-    mockCountActiveAdmins.mockResolvedValue(2);
+    mockReplaceStaffRole.mockResolvedValue({ ok: true });
+    mockSetStaffActive.mockResolvedValue({ ok: true });
     mockSetupLink.mockResolvedValue({
       url: 'http://localhost:3000/reset-password?token=t',
       emailSent: false,
@@ -152,8 +150,9 @@ describe('/api/staff', () => {
     });
   });
 
-  it('blocks self-demotion', async () => {
+  it('maps the write-time self-demotion guard to 400', async () => {
     mockFindStaffAccount.mockResolvedValue(adminTarget);
+    mockReplaceStaffRole.mockResolvedValue({ ok: false, reason: 'self_demotion' });
     const response = await changeRoleRoute(
       post(`/api/staff/${ADMIN_ID}/role`, { roleName: 'staff' }),
       {
@@ -161,18 +160,26 @@ describe('/api/staff', () => {
       }
     );
     expect(response.status).toBe(400);
-    expect(mockReplaceStaffRole).not.toHaveBeenCalled();
+    expect(mockReplaceStaffRole).toHaveBeenCalledWith({
+      staffId: ADMIN_ID,
+      roleName: 'staff',
+      actorId: ADMIN_ID,
+    });
   });
 
-  it('blocks demoting the last active admin', async () => {
+  it('maps the write-time last-admin guard to 400', async () => {
     mockFindStaffAccount.mockResolvedValue({ ...adminTarget, id: STAFF_ID });
-    mockCountActiveAdmins.mockResolvedValue(1);
+    mockReplaceStaffRole.mockResolvedValue({ ok: false, reason: 'last_admin' });
     const response = await changeRoleRoute(
       post(`/api/staff/${STAFF_ID}/role`, { roleName: 'staff' }),
       { params: Promise.resolve({ id: STAFF_ID }) }
     );
     expect(response.status).toBe(400);
-    expect(mockReplaceStaffRole).not.toHaveBeenCalled();
+    expect(mockReplaceStaffRole).toHaveBeenCalledWith({
+      staffId: STAFF_ID,
+      roleName: 'staff',
+      actorId: ADMIN_ID,
+    });
   });
 
   it('changes roles and promotes staff to admin', async () => {
@@ -182,11 +189,16 @@ describe('/api/staff', () => {
       { params: Promise.resolve({ id: STAFF_ID }) }
     );
     expect(response.status).toBe(200);
-    expect(mockReplaceStaffRole).toHaveBeenCalledWith(STAFF_ID, 'admin');
+    expect(mockReplaceStaffRole).toHaveBeenCalledWith({
+      staffId: STAFF_ID,
+      roleName: 'admin',
+      actorId: ADMIN_ID,
+    });
   });
 
-  it('blocks self-deactivation and last-admin deactivation', async () => {
+  it('maps write-time self-deactivation and last-admin guards to 400', async () => {
     mockFindStaffAccount.mockResolvedValue(adminTarget);
+    mockSetStaffActive.mockResolvedValue({ ok: false, reason: 'self_deactivation' });
     const selfResponse = await changeStatusRoute(
       post(`/api/staff/${ADMIN_ID}/status`, { active: false }),
       { params: Promise.resolve({ id: ADMIN_ID }) }
@@ -194,13 +206,17 @@ describe('/api/staff', () => {
     expect(selfResponse.status).toBe(400);
 
     mockFindStaffAccount.mockResolvedValue({ ...adminTarget, id: STAFF_ID });
-    mockCountActiveAdmins.mockResolvedValue(1);
+    mockSetStaffActive.mockResolvedValue({ ok: false, reason: 'last_admin' });
     const lastAdminResponse = await changeStatusRoute(
       post(`/api/staff/${STAFF_ID}/status`, { active: false }),
       { params: Promise.resolve({ id: STAFF_ID }) }
     );
     expect(lastAdminResponse.status).toBe(400);
-    expect(mockSetStaffActive).not.toHaveBeenCalled();
+    expect(mockSetStaffActive).toHaveBeenCalledWith({
+      staffId: STAFF_ID,
+      active: false,
+      actorId: ADMIN_ID,
+    });
   });
 
   it('deactivates and reactivates other staff', async () => {
@@ -210,7 +226,11 @@ describe('/api/staff', () => {
       { params: Promise.resolve({ id: STAFF_ID }) }
     );
     expect(response.status).toBe(200);
-    expect(mockSetStaffActive).toHaveBeenCalledWith(STAFF_ID, false);
+    expect(mockSetStaffActive).toHaveBeenCalledWith({
+      staffId: STAFF_ID,
+      active: false,
+      actorId: ADMIN_ID,
+    });
 
     mockFindStaffAccount.mockResolvedValue({ ...staffTarget, active: false });
     const reactivate = await changeStatusRoute(
@@ -218,7 +238,11 @@ describe('/api/staff', () => {
       { params: Promise.resolve({ id: STAFF_ID }) }
     );
     expect(reactivate.status).toBe(200);
-    expect(mockSetStaffActive).toHaveBeenCalledWith(STAFF_ID, true);
+    expect(mockSetStaffActive).toHaveBeenCalledWith({
+      staffId: STAFF_ID,
+      active: true,
+      actorId: ADMIN_ID,
+    });
   });
 
   it('returns a setup link and rejects inactive accounts', async () => {

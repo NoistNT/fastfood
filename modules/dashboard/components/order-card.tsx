@@ -2,12 +2,10 @@
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Eye, Loader2, MessageSquareText, MoreHorizontal, Phone, Store, X } from 'lucide-react';
 
-import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
@@ -18,19 +16,17 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
-import {
-  OrderDetailsDialog,
-  type OrderDetailsPatch,
-} from '@/modules/orders/components/order-details-dialog';
+import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { updateStatus } from '@/modules/orders/actions/actions';
-import { NEXT_STATUS, canCancel } from '@/modules/orders/helpers';
+import { canCancel } from '@/modules/orders/helpers';
+import { getNextStepBlockers } from '@/modules/orders/requirements';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
   type DashboardOrderView,
-  type OrderStatus,
+  type OrderDetailsPatch,
 } from '@/modules/orders/types';
+import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
 const sourceIcons = {
   [ORDER_SOURCE.PHONE]: Phone,
@@ -46,7 +42,12 @@ interface Props {
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
 }
 
-export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Props) {
+export const OrderCard = memo(function OrderCard({
+  view,
+  drivers = [],
+  layout = 'grid',
+  onUpdated,
+}: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -54,46 +55,23 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
   const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
   const tPaymentMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
   const locale = useLocale();
-  const router = useRouter();
-  const [isUpdating, setIsUpdating] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
 
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
-  const nextStatus = NEXT_STATUS[status];
-  const isDelivery = order.orderType === 'delivery';
+  const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
   const isList = layout === 'list';
-  const needsFee =
-    isDelivery &&
-    order.deliveryFee === null &&
-    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
-  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
 
-  const quickChange = async (newStatus: OrderStatus): Promise<boolean> => {
-    try {
-      setIsUpdating(true);
-      await updateStatus(order.id, newStatus);
-      onUpdated(order.id, { status: newStatus });
-      router.refresh();
-      return true;
-    } catch (error) {
-      toast({
-        title: t('updateFailed'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  const quickChange = (newStatus: typeof order.status): Promise<boolean> =>
+    changeStatus(order.id, newStatus, t('updateFailed'));
 
   const getNextAction = () => {
-    if (needsFee) {
+    if (feeBlocksNextStep) {
       return { label: tRow('actions.addDeliveryFee'), onClick: () => setDetailsOpen(true) };
     }
-    if (needsDriver) {
+    if (driverBlocksNextStep) {
       return { label: tRow('actions.assignDriver'), onClick: () => setDetailsOpen(true) };
     }
     if (!nextStatus) return null;
@@ -232,28 +210,9 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
     <OrderDetailsDialog
       open={detailsOpen}
       onOpenChange={setDetailsOpen}
-      order={{
-        id: order.id,
-        subtotal: order.subtotal,
-        deliveryFee: order.deliveryFee,
-        total: order.total,
-        status,
-        source: order.source,
-        orderType: order.orderType,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus,
-        contactName: order.contactName,
-        contactPhone: order.contactPhone,
-        deliveryAddress: order.deliveryAddress,
-        notes: order.notes,
-        createdAt: order.createdAt,
-        takenBy: order.takenBy,
-        deliveredBy: order.deliveredBy ?? null,
-      }}
-      items={items}
+      view={view}
+      mode="manage"
       drivers={drivers}
-      statusHistory={order.statusHistory}
-      paymentHistory={order.paymentHistory ?? []}
       onUpdated={onUpdated}
     />
   );
@@ -264,12 +223,7 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
       onOpenChange={setCancelOpen}
       title={t('cancelConfirmTitle')}
       description={t('cancelConfirmDescription', { name: customerName })}
-      onConfirm={() => {
-        void quickChange(ORDER_STATUS.CANCELLED).then((ok) => {
-          if (ok) setCancelOpen(false);
-        });
-      }}
-      isLoading={isUpdating}
+      onConfirm={() => quickChange(ORDER_STATUS.CANCELLED)}
       cancelText={t('cancelKeep')}
       confirmText={tRow('actions.cancelled')}
     />
@@ -315,9 +269,9 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
   return (
     <article
       data-layout="grid"
-      className="flex h-full flex-col rounded-xl border bg-card p-5 transition-colors hover:border-border/80"
+      className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5"
     >
-      <div className="pb-4">
+      <div className="pb-3 sm:pb-4">
         <div className="flex items-center justify-between gap-3">
           {heading}
           <OrderStatusBadge status={status} />
@@ -342,4 +296,5 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
       {cancelDialog}
     </article>
   );
-}
+});
+OrderCard.displayName = 'OrderCard';

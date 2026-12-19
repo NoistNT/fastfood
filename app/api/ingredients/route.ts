@@ -5,23 +5,19 @@ import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { isUniqueViolation } from '@/lib/db-errors';
-import { errorMessage, logError } from '@/lib/log-error';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { isValidMoney } from '@/lib/money';
+import { MAX_INT4 } from '@/lib/validation';
+import {
+  ingredientExistsError,
+  mapIngredientUniqueViolation,
+} from '@/modules/products/ingredient-errors';
 
 export async function GET(_request: NextRequest) {
   try {
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const allIngredients = await db
       .select({
@@ -34,52 +30,37 @@ export async function GET(_request: NextRequest) {
 
     return apiSuccess(allIngredients);
   } catch (error) {
-    console.error('Failed to retrieve ingredients:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve ingredients', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Ingredient list failed',
+      fallbackMessage: 'Failed to retrieve ingredients',
+      mapZod: false,
+    });
   }
 }
 
 const createIngredientSchema = z.object({
   name: z.string().trim().min(1).max(120),
   unit: z.string().trim().min(1).max(20),
-  price: z.string().regex(/^\d+(\.\d{1,2})?$/, {
-    message: 'Price must be a valid non-negative number',
-  }),
-  minThreshold: z.number().int().min(0).default(10),
+  price: z
+    .string()
+    .trim()
+    .refine(isValidMoney, { message: 'Price must be a valid non-negative number' }),
+  minThreshold: z.number().int().min(0).max(MAX_INT4).default(10),
 });
 
 /**
  * POST /api/ingredients — adds an ingredient to the catalog along with its
- * inventory row (quantity 0). The ingredient id is a serial sequence the
- * client cannot pre-generate, so the two writes cannot share one batch:
- * if the inventory insert fails, the orphan ingredient is deleted again
- * and the request answers 500. ADMIN only.
+ * inventory row (quantity 0) in one atomic statement. ADMIN only.
  */
 export async function POST(request: NextRequest) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
-
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const input = createIngredientSchema.parse(body);
+    const parsed = await parseJsonRequest(request, createIngredientSchema);
+    if (!parsed.ok) return parsed.response;
+    const input = parsed.data;
 
     const [existing] = await db
       .select({ id: ingredients.id })
@@ -87,7 +68,7 @@ export async function POST(request: NextRequest) {
       .where(sql`lower(${ingredients.name}) = ${input.name.toLowerCase()}`)
       .limit(1);
     if (existing) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
+      return ingredientExistsError();
     }
 
     // Single atomic statement: the companion inventory row cannot fail
@@ -112,13 +93,11 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ ingredient: created }, { status: 201 });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (isUniqueViolation(error)) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
-    }
-    logError('inventory', 'Ingredient creation failed', { cause: errorMessage(error) });
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create ingredient', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Ingredient creation failed',
+      fallbackMessage: 'Failed to create ingredient',
+      map: mapIngredientUniqueViolation,
+    });
   }
 }

@@ -1,39 +1,26 @@
 import type { NextRequest } from 'next/server';
 
 import { revalidateTag } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
-import { ZodError } from 'zod';
 
-import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireOperationalRole } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
+import { errorMeta, logError } from '@/lib/log-error';
+import { InvalidMoneyError, DELIVERY_FEE_PATTERN } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
+import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
+import { newCustomerSchema } from '@/modules/customers/validation';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
 } from '@/modules/orders/actions/intake';
-import { DELIVERY_FEE_PATTERN } from '@/modules/orders/delivery-fee';
+import { InvalidOrderProductError } from '@/modules/orders/pricing';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
-
-const newCustomerSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  phoneNumber: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(40).optional().nullable()
-  ),
-  address: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(500).optional().nullable()
-  ),
-  notes: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(500).optional().nullable()
-  ),
-});
+import { requiresPhone } from '@/modules/orders/validation';
 
 export const intakeOrderSchema = z
   .object({
@@ -42,7 +29,7 @@ export const intakeOrderSchema = z
     items: z
       .array(
         z.object({
-          productId: z.number().int().positive(),
+          productId: z.number().int().positive().max(MAX_INT4),
           quantity: z.number().int().min(1).max(99),
         })
       )
@@ -86,10 +73,7 @@ export const intakeOrderSchema = z
         path: ['customer'],
       });
     }
-    const needsPhone =
-      value.source === ORDER_SOURCE.PHONE ||
-      value.source === ORDER_SOURCE.TEXT ||
-      value.orderType === ORDER_TYPE.DELIVERY;
+    const needsPhone = requiresPhone(value.source, value.orderType);
     if (value.customer && needsPhone && !normalizePhoneNumber(value.customer.phoneNumber)) {
       ctx.addIssue({
         code: 'custom',
@@ -111,32 +95,15 @@ export const intakeOrderSchema = z
  * walk-in). Operational roles only; totals are computed server-side.
  */
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('Features.orders.errors');
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeMutation(request, { role: 'operational' });
+    if (!auth.ok) return auth.response;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const parsed = await parseJsonRequest(request, intakeOrderSchema);
+    if (!parsed.ok) return parsed.response;
 
-    let payload: unknown;
-    try {
-      payload = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-
-    const input = intakeOrderSchema.parse(payload);
-    const order = await createIntakeOrder({ ...input, takenById: guard.user.id });
+    const order = await createIntakeOrder({ ...parsed.data, takenById: auth.user.id });
     // The orders board reads from the tagged `unstable_cache`; expire it
     // immediately so a newly taken order shows up when staff navigate back.
     revalidateTag('orders', { expire: 0 });
@@ -144,34 +111,48 @@ export async function POST(request: NextRequest) {
     try {
       const { shortfalls } = await deductInventoryForOrder(order.id);
       if (shortfalls.length > 0) {
-        console.warn(`Order ${order.id} transcribed with insufficient inventory`);
+        logError('orders', 'Order transcribed with insufficient inventory', {
+          orderId: order.id,
+          shortfallCount: shortfalls.length,
+        });
       }
     } catch (error) {
-      console.error('Failed to deduct inventory for order:', order.id, error);
+      logError(
+        'orders',
+        'Inventory deduction failed for transcribed order',
+        errorMeta(error, { orderId: order.id })
+      );
     }
 
     return apiSuccess(order, { status: 201 });
   } catch (error) {
-    if (error instanceof ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (error instanceof DuplicateCustomerPhoneError) {
-      return apiError(
-        ERROR_CODES.VALIDATION_ERROR,
-        'Phone number already belongs to an existing customer',
-        {
-          status: 400,
-          details: { existingCustomerId: error.existing.id, customer: error.existing },
+    return routeError(error, {
+      scope: 'orders',
+      logMessage: 'Order intake failed',
+      fallbackMessage: 'Failed to create order',
+      map: (err) => {
+        if (err instanceof DuplicateCustomerPhoneError) {
+          return apiError(
+            ERROR_CODES.VALIDATION_ERROR,
+            'Phone number already belongs to an existing customer',
+            {
+              status: 400,
+              details: { existingCustomerId: err.existing.id, customer: err.existing },
+            }
+          );
         }
-      );
-    }
-    if (error instanceof CustomerPhoneRequiredError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
-    if (error instanceof CustomerNotFoundError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
-    console.error('Order intake failed with a validation or database error');
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });
+        if (
+          err instanceof CustomerPhoneRequiredError ||
+          err instanceof CustomerNotFoundError ||
+          err instanceof InvalidOrderProductError
+        ) {
+          return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });
+        }
+        if (err instanceof InvalidMoneyError) {
+          return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidOrderAmount'), { status: 400 });
+        }
+        return null;
+      },
+    });
   }
 }

@@ -1,7 +1,7 @@
 import type { UserWithRoles } from '@/types/auth';
-
 import type { Mock } from 'vitest';
 
+import { updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db/drizzle', () => ({
@@ -26,9 +26,8 @@ vi.mock('next/cache', () => ({
   unstable_cache: (fn: unknown) => fn,
 }));
 
-import { updateTag } from 'next/cache';
-
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 import { getSession } from '@/lib/auth/session';
 import {
   assignDeliveryDriver,
@@ -37,6 +36,11 @@ import {
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
+import { TERMINAL_ORDER_STATUSES } from '@/modules/orders/helpers';
+import {
+  DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+  DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+} from '@/modules/orders/requirements';
 
 const dbMock = vi.mocked(db);
 const findFirstMock = db.query.orders.findFirst as unknown as Mock;
@@ -94,7 +98,7 @@ function mockActiveDriver(rows: unknown[]) {
 function sqlValues(query: unknown): unknown[] {
   const values: unknown[] = [];
   const walk = (node: unknown) => {
-    if (!node) return;
+    if (node === undefined || node === null) return;
     if (typeof node === 'string' || typeof node === 'number') {
       values.push(node);
       return;
@@ -183,9 +187,22 @@ describe('delivery order actions', () => {
     mockActiveDriver([{ id: 'd1' }]);
 
     await expect(updateStatus('o1', 'completed')).resolves.toEqual({ success: true });
-    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+    const completionValues = sqlValues(executeMock.mock.calls[0][0]);
+    expect(completionValues).toEqual(
+      expect.arrayContaining([
+        'completed',
+        'o1',
+        'u1',
+        'delivery',
+        ...DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+        ...DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+      ])
     );
+    const completionSql = sqlWalk(executeMock.mock.calls[0][0]).text;
+    expect(completionSql).toContain('EXISTS');
+    expect(completionSql).toContain('deleted_at');
+    expect(completionSql).toContain('roles');
+    expect(completionSql).toContain('delivery_fee');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 
@@ -209,7 +226,9 @@ describe('delivery order actions', () => {
     mockActiveDriver([{ id: 'd1' }]);
 
     await expect(assignDeliveryDriver('o1', 'd1')).resolves.toEqual({ success: true });
-    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(expect.arrayContaining(['d1', 'o1']));
+    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
+      expect.arrayContaining(['d1', 'o1', ...TERMINAL_ORDER_STATUSES])
+    );
 
     await expect(assignDeliveryDriver('o1', null)).resolves.toEqual({ success: true });
     expect(updateTagMock).toHaveBeenCalledWith('orders');
@@ -280,8 +299,12 @@ describe('delivery order actions', () => {
 
     await expect(markOrderDelivered('o1')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
+    const deliverySql = sqlWalk(executeMock.mock.calls[0][0]).text;
+    expect(deliverySql).toContain('EXISTS');
+    expect(deliverySql).toContain('deleted_at');
+    expect(deliverySql).toContain('roles');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 
@@ -296,6 +319,26 @@ describe('delivery order actions', () => {
     expect(updateSetMock).toHaveBeenCalledWith(
       expect.objectContaining({ deliveryFee: '3.50', total: '23.50' })
     );
+  });
+
+  it('normalizes a delivery fee to two decimals when updating an order', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+
+    await expect(updateDeliveryFee('o1', '3.5')).resolves.toEqual({
+      success: true,
+      deliveryFee: '3.50',
+      total: '23.50',
+    });
+    expect(updateSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ deliveryFee: '3.50', total: '23.50' })
+    );
+  });
+
+  it('rejects a delivery fee whose total would overflow the column bound', async () => {
+    findFirstMock.mockResolvedValue({ ...baseOrder, subtotal: '99999999.99' });
+
+    await expect(updateDeliveryFee('o1', '1.00')).rejects.toThrow('invalidDeliveryFee');
+    expect(dbMock.update).not.toHaveBeenCalled();
   });
 
   it('rejects clearing the delivery fee once the order is ready', async () => {

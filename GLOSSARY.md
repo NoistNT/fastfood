@@ -28,12 +28,15 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Taken by** — `orders.taken_by_id`, the staff account that transcribed the order.
 - **Delivered by** — `orders.delivered_by_id`, the active `delivery`-role account assigned to deliver the order; required before a delivery order can be marked `completed`.
 - **Delivery fee** — order-specific delivery cost (`orders.delivery_fee`); `NULL` means not detailed yet, `0.00` is explicit free delivery, pickup orders are always `0.00`. Must be set before a delivery order moves to `ready` or `completed`, editable while non-terminal, and locked once terminal.
-- **Food subtotal / total** — `orders.subtotal` is the server-computed food snapshot; `orders.total = subtotal + delivery_fee`.
+- **Order attention** — early warning for non-terminal delivery orders missing a delivery fee or assigned driver, even before the next kitchen step needs them (a `pending` delivery without a driver still advances to `preparing`). Drives dashboard attention counts/filters and order-details hints (`getOrderAttention`, with SQL mirrors for summary queries).
+- **Next-step blockers** — requirements that actually block the next kitchen transition: a missing delivery fee blocks moving to `ready` or `completed`, and a missing delivery driver blocks moving to `completed` on delivery orders; pickup and terminal orders are never blocked. Drives card/dialog next actions and delivery-board controls (`getNextStepBlockers`), with server guards using the same named status constants.
+- **Unit price snapshot** — `order_item.unit_price` copied from `products.price` at intake (the snapshot migration backfills pre-existing rows from the current catalog price as a best-effort approximation); line subtotals derive from it in integer cents, so later product price edits never rewrite order history.
+- **Food subtotal / total** — `orders.subtotal` is the server-computed food snapshot equal to the sum of its order-item subtotals (`unit_price × quantity`) for snapshot-era orders; `orders.total = subtotal + delivery_fee`.
 - **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
 - **Activity timeline** — chronological merge of status and payment history events, each carrying its actor and timestamp; shown in order details (read-only in history).
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
-- **Delivery address** — order-specific address; prefilled from the selected customer for that order only and editable without changing the customer's saved address.
-- **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup.
+- **Delivery address** — order-specific address; prefilled from the selected customer for that order only when selected on delivery or when switching to delivery, and editable without changing the customer's saved address.
+- **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 
 ## Customers & staff UI
 
@@ -46,14 +49,14 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 ## Inventory & products
 
 - **Inventory item** — stock row for an ingredient: `quantity`, `min_threshold`, `unit`, `last_updated`.
-  - **Status** — `out` when quantity is 0, `low` when at/below threshold, otherwise normal.
-- **Movement** — stock change recorded in `inventory_movements`: `in`, `out`, or `adjustment`, with optional reason.
+  - **Status** — `out` when quantity is 0, `low` when at/below threshold, otherwise normal. Low-stock alerts and dashboard attention count both `out` and `low`; inventory stats report them separately.
+- **Movement** — stock change recorded in `inventory_movements`: `in`, `out`, `adjustment`, or `order`, with optional reason and reference. Manual adjustments record the actually applied (clamped) delta; order intake records one negative `order` movement per ingredient for the total units deducted — an ingredient whose total requirement exceeds stock is left untouched and reported as a shortfall.
 - **Stock value** — `quantity × ingredient.price` (recorded unit price), summed across inventory rows.
 - **Product** — menu item with name, description, price, availability, and ingredient links.
 - **Orderable product** — product with `available !== false`; shown in order intake.
 
 ## Money & time
 
-- **Money** — stored as `numeric(10,2)` strings end-to-end; display with `formatMoney`; subtotals computed server-side with `computeOrderTotal`, totals with `calculateOrderTotal`.
+- **Money** — stored as `numeric(10,2)` strings end-to-end; parsing/validation, order integer-cent arithmetic (`lineSubtotal`, `sumMoney`, `orderTotal`, `normalizeMoney`), and display (`formatMoney`) live in `lib/money.ts`; malformed order arithmetic inputs throw instead of falling back to float guesses. Subtotals are computed server-side from catalog price snapshots (`priceOrderItems`), totals with `orderTotal`.
 - **Business day** — day bucket in `NEXT_PUBLIC_BUSINESS_TIMEZONE` (default UTC) used for today's counters, order day filters, and report buckets.
-- **Forecast** — revenue projection from the last two real 30-day periods; no assumed growth rate, and no baseline state when the prior period is zero.
+- **Forecast** — revenue projection from the last two real 30-day periods (`FORECAST_REPORT_PERIOD`, independent of the report period selector); no assumed growth rate, and no baseline state when the prior period is zero.

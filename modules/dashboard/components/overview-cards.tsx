@@ -1,70 +1,79 @@
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
 }
 
 export function OverviewCards({ summary }: OverviewCardsProps) {
-  const t = useTranslations('Features.dashboard.overview.cards');
+  const t = useTranslations('Features.dashboard.overview');
+
+  const counters = [
+    {
+      key: 'ordersToday',
+      label: t('cards.ordersToday'),
+      value: summary.ordersToday,
+      href: '/dashboard/orders',
+      icon: ClipboardList,
+      iconClass: 'text-muted-foreground',
+    },
+    {
+      key: 'pending',
+      label: t('cards.pending'),
+      value: summary.pending,
+      href: '/dashboard/orders?status=pending',
+      icon: Clock,
+      iconClass: 'text-warning',
+    },
+    {
+      key: 'preparing',
+      label: t('cards.preparing'),
+      value: summary.preparing,
+      href: '/dashboard/orders?status=preparing',
+      icon: UtensilsCrossed,
+      iconClass: 'text-info',
+    },
+    {
+      key: 'ready',
+      label: t('cards.ready'),
+      value: summary.ready,
+      href: '/dashboard/orders?status=ready',
+      icon: PackageCheck,
+      iconClass: 'text-success',
+    },
+  ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t('ordersToday')}</CardTitle>
-          <ClipboardList
-            className="h-4 w-4 text-muted-foreground"
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          <div className="font-mono text-2xl font-bold">{summary.ordersToday}</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t('pending')}</CardTitle>
-          <Clock
-            className="h-4 w-4 text-warning"
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          <div className="font-mono text-2xl font-bold">{summary.pending}</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t('preparing')}</CardTitle>
-          <UtensilsCrossed
-            className="h-4 w-4 text-info"
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          <div className="font-mono text-2xl font-bold">{summary.preparing}</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{t('ready')}</CardTitle>
-          <PackageCheck
-            className="h-4 w-4 text-success"
-            aria-hidden="true"
-          />
-        </CardHeader>
-        <CardContent>
-          <div className="font-mono text-2xl font-bold">{summary.ready}</div>
-        </CardContent>
-      </Card>
-    </div>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle>{t('queue.title')}</CardTitle>
+        <CardDescription>{t('queue.description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
+          {counters.map((counter) => (
+            <Link
+              key={counter.key}
+              href={counter.href}
+              className="group flex flex-col gap-1 rounded-lg p-3 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">{counter.label}</span>
+                <counter.icon
+                  className={`size-4 ${counter.iconClass}`}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="font-mono text-2xl font-semibold">{counter.value}</span>
+            </Link>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

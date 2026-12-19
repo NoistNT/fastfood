@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,10 +13,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
-}));
-
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
 }));
 
 vi.mock('@/modules/core/hooks/use-toast', () => ({
@@ -52,14 +48,30 @@ function jsonResponse(payload: unknown, ok = true) {
   });
 }
 
+const createdOrder = {
+  id: 'o1',
+  customerId: 'c1',
+  subtotal: '10.00',
+  deliveryFee: null,
+  total: '10.00',
+  status: 'pending',
+  orderType: 'pickup',
+  source: 'phone',
+  paymentMethod: 'cash',
+  paymentStatus: 'unpaid',
+};
+
 function setupFetch() {
   global.fetch = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
+    if (url === '/api/csrf') {
+      return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+    }
     if (url.startsWith('/api/customers/search')) {
       return jsonResponse({ data: { customers: searchCustomers } });
     }
     if (url === '/api/dashboard/orders') {
-      return jsonResponse({ data: { id: 'o1' } });
+      return jsonResponse({ success: true, data: createdOrder });
     }
     return jsonResponse({ data: {} }, false);
   }) as unknown as typeof fetch;
@@ -70,8 +82,8 @@ const productOptions = [
   { id: 2, name: 'Fries', price: '5.50' },
 ];
 
-async function renderReadyForm() {
-  render(<OrderIntakeForm products={productOptions} />);
+async function renderReadyForm(products = productOptions) {
+  render(<OrderIntakeForm products={products} />);
   await screen.findByPlaceholderText('searchPlaceholder');
   await waitFor(() => expect(screen.getByRole('button', { name: 'addItem' })).toBeEnabled());
   const user = userEvent.setup();
@@ -83,7 +95,7 @@ async function selectExisting(user: ReturnType<typeof userEvent.setup>, query: s
   const searchBox = screen.getByPlaceholderText('searchPlaceholder');
   await user.type(searchBox, query);
   await user.click(
-    await screen.findByRole('button', {
+    await screen.findByRole('option', {
       name: query.toLowerCase().includes('beto') ? /Beto/ : /Ana/,
     })
   );
@@ -128,6 +140,15 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it('renders the item product picker with the shared select primitive', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+
+    const itemSelect = screen.getAllByRole('combobox').at(-1);
+    expect(itemSelect).toHaveAttribute('data-slot', 'select');
+    expect(itemSelect).toHaveClass('flex-1');
+  });
+
   it('shows customer contact details in search results', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;
@@ -135,6 +156,13 @@ describe('OrderIntakeForm', () => {
     await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
 
     expect(await screen.findByText('Calle 1')).toBeInTheDocument();
+    const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
+      String(url).startsWith('/api/customers/search')
+    );
+    expect(searchCall?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ query: 'ana' }),
+    });
     expect(screen.getByText(/Portón verde/)).toBeInTheDocument();
     expect(screen.getByText('5491123456789')).toBeInTheDocument();
   });
@@ -167,6 +195,34 @@ describe('OrderIntakeForm', () => {
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });
 
+  it('supports keyboard selection in the customer combobox', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = customers;
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'an');
+    await screen.findByText('5491123456789');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('clears a cached search selection before offering the create action again', async () => {
+    await renderReadyForm();
+    searchCustomers = customers;
+    const searchInput = screen.getByPlaceholderText('searchPlaceholder');
+
+    fireEvent.change(searchInput, { target: { value: 'ana' } });
+    await screen.findByRole('option', { name: /Ana/ });
+
+    fireEvent.change(searchInput, { target: { value: 'an' } });
+    fireEvent.change(searchInput, { target: { value: 'ana' } });
+    expect(screen.getByRole('option', { name: /Ana/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Ana/ }));
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'change' }));
+    expect(await screen.findByRole('button', { name: 'createCustomerAction' })).toBeInTheDocument();
+  });
+
   it('offers create customer alongside matching results', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;
@@ -174,6 +230,35 @@ describe('OrderIntakeForm', () => {
 
     expect(await screen.findByText('5491123456789')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'createCustomerAction' })).toBeInTheDocument();
+  });
+
+  it('previews estimated totals in integer cents without float drift', async () => {
+    const user = await renderReadyForm([{ id: 1, name: 'Candy', price: '0.10' }]);
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+
+    expect((await screen.findAllByText('$0.30')).length).toBeGreaterThan(0);
+  });
+
+  it('keeps preview totals tolerant of out-of-range draft quantities', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    fireEvent.change(quantity, { target: { value: '1e16' } });
+
+    expect((await screen.findAllByText('$0.00')).length).toBeGreaterThan(0);
+  });
+
+  it('keeps preview totals tolerant of large valid catalog prices', async () => {
+    const user = await renderReadyForm([{ id: 1, name: 'Vault', price: '99999999.99' }]);
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+
+    expect((await screen.findAllByText('$199,999,999.98')).length).toBeGreaterThan(0);
   });
 
   it('requires choosing a product for a newly added row', async () => {
@@ -347,5 +432,62 @@ describe('OrderIntakeForm', () => {
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).not.toHaveBeenCalled());
+  });
+
+  it('seeds create-mode fields from the search query text or phone digits', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    expect(screen.getByLabelText('name')).toHaveValue('Nueva');
+
+    await user.click(screen.getByRole('button', { name: 'backToSearch' }));
+    const searchInput = await screen.findByPlaceholderText('searchPlaceholder');
+    expect(searchInput).toHaveValue('');
+    await user.type(searchInput, '+54 9 11 5555-0100');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+
+    expect(screen.getByLabelText('phone')).toHaveValue('+54 9 11 5555-0100');
+    expect(screen.getByLabelText('name')).toHaveValue('');
+  });
+
+  it('clears new customer fields when returning to search', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    await user.type(screen.getByLabelText('name'), ' extra');
+    await user.type(screen.getByLabelText('phone'), '5491123456789');
+    await user.type(screen.getByLabelText('customerAddress'), 'Calle 9');
+
+    await user.click(screen.getByRole('button', { name: 'backToSearch' }));
+    const searchInput = await screen.findByPlaceholderText('searchPlaceholder');
+    await waitFor(() => expect(searchInput).toHaveFocus());
+
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    expect(screen.getByLabelText('name')).toHaveValue('');
+    expect(screen.getByLabelText('phone')).toHaveValue('');
+    expect(screen.getByLabelText('customerAddress')).toHaveValue('');
+  });
+
+  it('prefills delivery address when selecting a customer while delivery is active', async () => {
+    const user = await renderReadyForm();
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    await selectExisting(user, 'ana');
+
+    await waitFor(() => expect(screen.getByLabelText('address')).toHaveValue('Calle 1'));
+  });
+
+  it('allows a walk-in pickup for a phone-less selected customer', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'beto');
+
+    expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
+    await waitFor(() => expect(screen.queryByText('phoneRequired')).not.toBeInTheDocument());
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
   });
 });

@@ -5,8 +5,9 @@
 -- PR run against the ci-e2e branch as a drift canary).
 --
 -- DESTRUCTIVE: dev/CI branches only — never run against prod.
--- Prefer `pnpm db:reset` / `pnpm db:reset:showcase` (runs this file + seed +
--- transactional invariant guard through scripts/seed-runner.ts).
+-- Prefer `pnpm db:reset` (showcase) or `pnpm db:reset:minimal` (minimal):
+-- both run this file + seed + the transactional invariant guard via
+-- scripts/seed-runner.ts.
 -- ============================================================
 
 BEGIN;
@@ -139,6 +140,8 @@ CREATE TABLE public.order_item (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "order_id" uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   "product_id" integer NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  -- Price snapshot at intake — later edits to products.price never rewrite history.
+  "unit_price" numeric(10,2) NOT NULL,
   "quantity" integer NOT NULL
 );
 

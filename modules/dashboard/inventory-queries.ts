@@ -1,8 +1,19 @@
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql, type SQL } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
-import { errorMessage, logError } from '@/lib/log-error';
+import { getStockStatus } from '@/lib/inventory-status';
+import { errorMeta, logError } from '@/lib/log-error';
+
+/**
+ * SQL predicate for inventory rows needing attention (out or low), the
+ * set-based mirror of `getStockStatus(...) !== 'normal'`. Low-stock alerts and
+ * dashboard attention counts share this predicate; inventory stats split out
+ * `out` from `low` using the same classifier.
+ */
+export function stockNeedsAttentionSql(): SQL {
+  return sql`(${inventory.quantity} = 0 OR ${inventory.quantity} <= ${inventory.minThreshold})`;
+}
 
 export interface InventoryItem {
   id: string;
@@ -50,9 +61,10 @@ export async function getInventoryStats(): Promise<InventoryStatsData> {
     let totalValue = 0;
 
     for (const row of rows) {
-      if (row.quantity === 0) {
+      const status = getStockStatus(row.quantity, row.minThreshold);
+      if (status === 'out') {
         outOfStockItems += 1;
-      } else if (row.quantity <= row.minThreshold) {
+      } else if (status === 'low') {
         lowStockItems += 1;
       }
       const unitPrice = Number.parseFloat(row.price);
@@ -68,7 +80,7 @@ export async function getInventoryStats(): Promise<InventoryStatsData> {
       outOfStockItems,
     };
   } catch (error) {
-    logError('inventory', 'Inventory stats query failed', { cause: errorMessage(error) });
+    logError('inventory', 'Inventory stats query failed', errorMeta(error));
     throw error;
   }
 }
@@ -109,10 +121,10 @@ export async function getLowStockAlerts(): Promise<LowStockAlertItem[]> {
       })
       .from(inventory)
       .innerJoin(ingredients, eq(inventory.ingredientId, ingredients.id))
-      .where(sql`${inventory.quantity} <= ${inventory.minThreshold}`)
+      .where(stockNeedsAttentionSql())
       .orderBy(asc(inventory.quantity));
   } catch (error) {
-    logError('inventory', 'Low stock alerts query failed', { cause: errorMessage(error) });
+    logError('inventory', 'Low stock alerts query failed', errorMeta(error));
     throw error;
   }
 }

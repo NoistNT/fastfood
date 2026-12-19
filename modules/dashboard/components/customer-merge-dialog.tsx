@@ -1,9 +1,9 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 import {
@@ -16,28 +16,19 @@ import {
 } from '@/modules/core/ui/dialog';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
+import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
+import {
+  parseCustomerMergePreview,
+  type CustomerMergePreview,
+} from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
-
-interface MergeCandidate {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
-
-interface MergePreview {
-  winner: { id: string; name: string };
-  loser: { id: string; name: string };
-  ordersMoving: number;
-  fieldsFilling: string[];
-}
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface CustomerMergeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  loser: DirectoryCustomer | null;
+  loser: CustomerRecord | null;
   onSuccess: () => void;
 }
 
@@ -53,26 +44,37 @@ export function CustomerMergeDialog({
 }: CustomerMergeDialogProps) {
   const t = useTranslations('Features.dashboard.customers.merge');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const { getToken } = useCSRFToken();
   const [query, setQuery] = useState('');
-  const [candidates, setCandidates] = useState<MergeCandidate[]>([]);
+  const [candidates, setCandidates] = useState<CustomerRecord[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
-  const [winner, setWinner] = useState<MergeCandidate | null>(null);
-  const [preview, setPreview] = useState<MergePreview | null>(null);
+  const [winner, setWinner] = useState<CustomerRecord | null>(null);
+  const [preview, setPreview] = useState<CustomerMergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
-  const [isMerging, setIsMerging] = useState(false);
+  const {
+    isPending: isMerging,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange, { isBusy: loadingPreview });
+  const previewRequestIdRef = useRef(0);
+  const previewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      previewRequestIdRef.current += 1;
+      previewAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (query.trim().length < 2) return;
     let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/customers/search?q=${encodeURIComponent(query)}`);
-        if (!response.ok) throw new Error('search failed');
-        const result = await response.json();
+        const customers = await requestCustomerSearch(query, controller.signal);
         if (!cancelled) {
-          setCandidates(result.data?.customers ?? []);
+          setCandidates(customers);
           setSearchError(false);
         }
       } catch {
@@ -86,22 +88,25 @@ export function CustomerMergeDialog({
     }, 300);
     return () => {
       cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [query]);
 
   const handleOpenChange = (next: boolean) => {
     if (next) {
+      previewRequestIdRef.current += 1;
+      previewAbortRef.current?.abort();
+      previewAbortRef.current = null;
       setQuery('');
       setCandidates([]);
       setSearching(false);
       setSearchError(false);
       setWinner(null);
       setPreview(null);
-    } else if (isMerging || loadingPreview) {
-      return;
+      setLoadingPreview(false);
     }
-    onOpenChange(next);
+    guardOpenChange(next);
   };
 
   const handleQueryChange = (value: string) => {
@@ -115,22 +120,29 @@ export function CustomerMergeDialog({
     }
   };
 
-  const loadPreview = async (candidate: MergeCandidate) => {
+  const loadPreview = async (candidate: CustomerRecord) => {
     if (!loser) return;
+    const requestId = previewRequestIdRef.current + 1;
+    previewRequestIdRef.current = requestId;
+    previewAbortRef.current?.abort();
+    const controller = new AbortController();
+    previewAbortRef.current = controller;
     setWinner(candidate);
     setPreview(null);
     setLoadingPreview(true);
     try {
-      const response = await fetch(
-        `/api/customers/merge?winnerId=${candidate.id}&loserId=${loser.id}`
+      const result = await requestJson(
+        `/api/customers/merge?winnerId=${candidate.id}&loserId=${loser.id}`,
+        {
+          signal: controller.signal,
+          parse: parseCustomerMergePreview,
+          fallbackErrorMessage: t('previewFailed'),
+        }
       );
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('previewFailed'));
-      }
-      const result = await response.json();
-      setPreview(result.data);
+      if (previewRequestIdRef.current !== requestId) return;
+      setPreview(result);
     } catch (error) {
+      if (previewRequestIdRef.current !== requestId || isAbortError(error)) return;
       toast({
         title: t('previewFailed'),
         description: error instanceof Error ? error.message : undefined,
@@ -138,39 +150,33 @@ export function CustomerMergeDialog({
       });
       setWinner(null);
     } finally {
-      setLoadingPreview(false);
+      if (previewRequestIdRef.current === requestId) {
+        previewAbortRef.current = null;
+        setLoadingPreview(false);
+      }
     }
   };
 
   const handleMerge = async () => {
-    if (!loser || !winner) return;
-    setIsMerging(true);
-    try {
-      const csrfToken = await getToken();
-      const response = await fetch('/api/customers/merge', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({ winnerId: winner.id, loserId: loser.id }),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('mergeFailed'));
+    if (!loser || !winner) return false;
+    return run(async () => {
+      try {
+        await mutateJson('/api/customers/merge', {
+          json: { winnerId: winner.id, loserId: loser.id },
+          fallbackErrorMessage: t('mergeFailed'),
+        });
+        toast({ title: tToast('merged') });
+        onSuccess();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('mergeFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
       }
-      toast({ title: tToast('merged') });
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        title: t('mergeFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsMerging(false);
-    }
+    });
   };
 
   return (
@@ -290,6 +296,7 @@ export function CustomerMergeDialog({
             type="button"
             variant="secondary"
             onClick={() => handleOpenChange(false)}
+            disabled={isMerging || loadingPreview}
           >
             {t('cancel')}
           </Button>

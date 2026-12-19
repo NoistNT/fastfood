@@ -20,36 +20,10 @@ import {
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
-import {
-  OrderDetailsDialog,
-  type OrderDetailsData,
-  type OrderDetailsPatch,
-} from '@/modules/orders/components/order-details-dialog';
+import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 
 interface OrderHistoryTableProps {
   orders: DashboardOrderView[];
-}
-
-function toDetailsOrder(view: DashboardOrderView): OrderDetailsData {
-  const { order } = view;
-  return {
-    id: order.id,
-    subtotal: order.subtotal,
-    deliveryFee: order.deliveryFee,
-    total: order.total,
-    status: order.status,
-    source: order.source,
-    orderType: order.orderType,
-    paymentMethod: order.paymentMethod,
-    paymentStatus: order.paymentStatus,
-    contactName: order.contactName,
-    contactPhone: order.contactPhone,
-    deliveryAddress: order.deliveryAddress,
-    notes: order.notes,
-    createdAt: order.createdAt,
-    takenBy: order.takenBy,
-    deliveredBy: order.deliveredBy ?? null,
-  };
 }
 
 export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
@@ -60,22 +34,16 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
   const selected = selectedId
     ? (orders.find((view) => view.order.id === selectedId) ?? null)
     : null;
-  const noopUpdate = (_id: string, _patch: OrderDetailsPatch) => {};
 
   const detailsDialog = selected && (
     <OrderDetailsDialog
       key={selected.order.id}
       open
-      readOnly
+      mode="readOnly"
+      view={selected}
       onOpenChange={(open) => {
         if (!open) setSelectedId(null);
       }}
-      order={toDetailsOrder(selected)}
-      items={selected.items}
-      drivers={[]}
-      statusHistory={selected.order.statusHistory}
-      paymentHistory={selected.order.paymentHistory ?? []}
-      onUpdated={noopUpdate}
     />
   );
 

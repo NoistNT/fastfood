@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled } from '@/e2e/environment';
+import { signIn } from '@/e2e/helpers/auth';
+import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
+import { msg, msgRegex } from '@/e2e/helpers/i18n';
+
 test.describe('Staff operations journey', () => {
   // Requires a real (seeded) database. Skipped by default in CI; set
   // E2E_DB_URL to run it against a seeded database (e.g. the dedicated CI job).
-  test.skip(
-    (!!process.env.CI || !!process.env.PLAYWRIGHT_CI) && !process.env.E2E_DB_URL,
-    'Requires database connectivity - skipped in CI'
-  );
+  test.skip(!isE2EDatabaseEnabled(), 'Requires database connectivity - skipped in CI');
 
   test('staff signs in, takes an order, and moves it forward', async ({ page }) => {
     const customerName = `Walk-in ${Date.now()}`;
@@ -18,51 +20,71 @@ test.describe('Staff operations journey', () => {
         .filter({ hasText: customerName });
 
     await test.step('Sign in as staff', async () => {
-      await page.goto('/login');
-      await page.getByLabel('Email').fill('bob.brown@example.com');
-      await page.getByLabel('Password', { exact: true }).fill('StaffDemo2026');
-      await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
-      await page.waitForURL('**/dashboard', { timeout: 10000 });
+      await signIn(page, 'bob.brown@example.com', 'StaffDemo2026');
     });
 
     await test.step('Take a phone order', async () => {
       await page.goto('/dashboard/orders/new');
-      await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
+      ).toBeVisible();
 
-      await page.getByRole('textbox', { name: 'Search by name or phone…' }).fill(customerName);
-      await page.getByRole('button', { name: 'Create customer' }).click();
-      await page.getByRole('textbox', { name: 'Name', exact: true }).fill(customerName);
-      await page.getByRole('textbox', { name: 'Phone number', exact: true }).fill(customerPhone);
-      await page.getByRole('button', { name: 'Add item' }).click();
-      await page.getByRole('combobox', { name: 'Items 1' }).selectOption({ index: 1 });
-      await page.getByRole('button', { name: 'Create order' }).click();
+      await page
+        .getByRole('combobox', { name: msg('Features.dashboard.intake.searchPlaceholder') })
+        .fill(customerName);
+      await page
+        .getByRole('button', { name: msg('Features.dashboard.intake.createCustomerAction') })
+        .click();
+      await page
+        .getByRole('textbox', { name: msg('Features.dashboard.intake.name'), exact: true })
+        .fill(customerName);
+      await page
+        .getByRole('textbox', { name: msg('Features.dashboard.intake.phone'), exact: true })
+        .fill(customerPhone);
+      await page.getByRole('button', { name: msg('Features.dashboard.intake.addItem') }).click();
+      await page
+        .getByRole('combobox', {
+          name: `${msg('Features.dashboard.intake.items')} 1`,
+        })
+        .selectOption({ index: 1 });
+      await page.getByRole('button', { name: msg('Features.dashboard.intake.submit') }).click();
 
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
-      await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+      ).toBeVisible();
       const card = createdOrder();
       await expect(card).toHaveCount(1);
       await expect(card.getByRole('heading', { name: customerName })).toBeVisible();
-      await expect(card.getByText('Unpaid · Cash')).toBeVisible();
+      await expect(
+        card.getByText(
+          `${msg('Features.dashboard.table.row.paymentStatus.unpaid')} · ${msg('Features.dashboard.table.row.paymentMethod.cash')}`
+        )
+      ).toBeVisible();
     });
 
     await test.step('Browse days and switch grid/list views', async () => {
-      await page.getByRole('button', { name: 'Previous day' }).click();
+      await page
+        .getByRole('button', { name: msg('Features.dashboard.orders.previousDay') })
+        .click();
       await page.waitForURL(/\/dashboard\/orders\?date=\d{4}-\d{2}-\d{2}/, {
         timeout: 10000,
       });
-      await expect(page.getByRole('button', { name: 'Today' })).toBeVisible();
-      await page.getByRole('button', { name: 'Today' }).click();
+      await expect(
+        page.getByRole('button', { name: msg('Features.dashboard.orders.today') })
+      ).toBeVisible();
+      await page.getByRole('button', { name: msg('Features.dashboard.orders.today') }).click();
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
       await expect(createdOrder('grid')).toHaveCount(1);
       await expect(createdOrder('grid')).toBeVisible();
 
-      await page.getByRole('button', { name: 'List view' }).click();
+      await page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') }).click();
       await expect(createdOrder('list')).toHaveCount(1);
       await expect(createdOrder('list')).toBeVisible();
       await page.reload();
       await expect(createdOrder('list')).toHaveCount(1);
       await expect(createdOrder('list')).toBeVisible();
-      await page.getByRole('button', { name: 'Grid view' }).click();
+      await page.getByRole('button', { name: msg('Features.dashboard.orders.viewGrid') }).click();
       await expect(createdOrder('grid')).toHaveCount(1);
       await expect(createdOrder('grid')).toBeVisible();
     });
@@ -70,21 +92,29 @@ test.describe('Staff operations journey', () => {
     await test.step('Open details and advance status', async () => {
       const card = createdOrder();
       await expect(card).toHaveCount(1);
-      await card.getByRole('button', { name: /Order actions for/ }).click();
-      await page.getByRole('menuitem', { name: 'View Details' }).click();
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await expect(page.getByRole('dialog').getByText('Bob Brown').first()).toBeVisible();
-      await page.keyboard.press('Escape');
+      await card
+        .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
+        .click();
+      await page
+        .getByRole('menuitem', { name: msg('Features.dashboard.table.row.viewDetails') })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Bob Brown').first()).toBeVisible();
+      await closeLayerWithEscape(page, dialog);
 
-      await card.getByRole('button', { name: 'Start preparing' }).click();
-      await expect(card.getByText('Preparing')).toBeVisible();
+      await card
+        .getByRole('button', { name: msg('Features.dashboard.table.row.actions.preparing') })
+        .click();
+      await expect(
+        card.getByText(msg('Features.dashboard.table.row.status.preparing'))
+      ).toBeVisible();
     });
 
     await test.step('Collapse and persist the desktop sidebar', async () => {
       const sidebar = page.locator('#dashboard-sidebar');
       const avatar = sidebar.locator('[data-slot="user-avatar"]');
       const before = await avatar.boundingBox();
-      await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await page.getByRole('button', { name: msg('Components.sidebar.collapseSidebar') }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
       await page.waitForTimeout(300);
       const after = await avatar.boundingBox();
@@ -97,7 +127,7 @@ test.describe('Staff operations journey', () => {
 
       await page.reload();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
-      await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      await page.getByRole('button', { name: msg('Components.sidebar.expandSidebar') }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
       await page.waitForTimeout(300);
       const expanded = await avatar.boundingBox();
@@ -108,18 +138,16 @@ test.describe('Staff operations journey', () => {
 
     await test.step('Log out from the sidebar account menu', async () => {
       await page.getByRole('button', { name: /Bob Brown/ }).click();
-      await page.getByRole('menuitem', { name: 'Logout' }).click();
+      await page.getByRole('menuitem', { name: msg('Features.auth.navigation.logout') }).click();
       await page.waitForURL('**/login', { timeout: 10000 });
-      await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: msg('Features.auth.login.submit') })
+      ).toBeVisible();
     });
   });
 
   test('dashboard shell stays mounted across navigation', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Email').fill('john.doe@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
-    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
-    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
     await page.waitForSelector('#dashboard-sidebar');
 
     await page.evaluate(() => {
@@ -128,9 +156,9 @@ test.describe('Staff operations journey', () => {
     });
 
     for (const [label, path] of [
-      ['Orders', '/dashboard/orders'],
-      ['Customers', '/dashboard/customers'],
-      ['Products', '/dashboard/products'],
+      [msg('Components.sidebar.orders'), '/dashboard/orders'],
+      [msg('Components.sidebar.customers'), '/dashboard/customers'],
+      [msg('Components.sidebar.products'), '/dashboard/products'],
     ] as const) {
       await page
         .locator('#dashboard-sidebar')
@@ -160,7 +188,9 @@ test.describe('Staff operations journey', () => {
     expect(shellHasMotion).toBe(false);
 
     await page.goto('/dashboard/orders');
-    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+    ).toBeVisible();
     const scrollMetrics = await page.evaluate(() => {
       const scroller = document.querySelector<HTMLElement>('[data-dashboard-scroll]');
       const sidebar = document.querySelector('#dashboard-sidebar');
@@ -198,15 +228,37 @@ test.describe('Staff operations journey', () => {
   });
 
   test('orders controls work from the keyboard', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel('Email').fill('john.doe@example.com');
-    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
-    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
-    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
     await page.goto('/dashboard/orders');
-    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+    ).toBeVisible();
 
-    const previousDay = page.getByRole('button', { name: 'Previous day' });
+    const orderSearch = page.getByRole('searchbox', {
+      name: msgRegex('Features.dashboard.orders.searchPlaceholder'),
+    });
+    // Client shortcuts mount after hydration; retry until the listener responds.
+    await expect
+      .poll(
+        async () => {
+          await page.keyboard.press('Control+k');
+          return orderSearch.evaluate((element) => element === document.activeElement);
+        },
+        { timeout: 10000 }
+      )
+      .toBe(true);
+    await expect(orderSearch).toBeFocused();
+    await page.keyboard.press('Alt+d');
+    await expect(page).toHaveURL(/\/dashboard\/orders$/);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Alt+d');
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.keyboard.press('Alt+o');
+    await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+
+    const previousDay = page.getByRole('button', {
+      name: msg('Features.dashboard.orders.previousDay'),
+    });
     await previousDay.focus();
     await expect(previousDay).toBeFocused();
     await previousDay.press('Enter');
@@ -214,41 +266,57 @@ test.describe('Staff operations journey', () => {
       timeout: 10000,
     });
 
-    const today = page.getByRole('button', { name: 'Today' });
+    const today = page.getByRole('button', { name: msg('Features.dashboard.orders.today') });
     await today.focus();
     await today.press('Enter');
     await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
 
-    const chooseDay = page.getByRole('button', { name: /Choose day/ });
+    const chooseDay = page.getByRole('button', {
+      name: msgRegex('Features.dashboard.orders.selectDay'),
+    });
     await chooseDay.focus();
     await chooseDay.press('Enter');
-    await expect(page.locator('[data-slot="calendar"]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-slot="calendar"]')).toHaveCount(0);
+    await closeLayerWithEscape(page, page.locator('[data-slot="calendar"]'));
 
-    const listView = page.getByRole('button', { name: 'List view' });
+    const listView = page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') });
     await listView.focus();
     await listView.press('Enter');
     await expect(page.locator('article[data-layout="list"]').first()).toBeVisible();
 
-    const gridView = page.getByRole('button', { name: 'Grid view' });
+    const gridView = page.getByRole('button', { name: msg('Features.dashboard.orders.viewGrid') });
     await gridView.focus();
     await gridView.press('Space');
     await expect(page.locator('article[data-layout="grid"]').first()).toBeVisible();
 
-    const addFee = page.getByRole('button', { name: 'Add delivery fee' }).first();
+    const addFee = page
+      .getByRole('button', { name: msg('Features.dashboard.table.row.actions.addDeliveryFee') })
+      .first();
     await addFee.focus();
     await addFee.press('Enter');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const dialog = page.getByRole('dialog');
+    await closeLayerWithEscape(page, dialog);
+
+    await page.goto('/dashboard/orders/new');
+    const customerSearch = page.getByRole('combobox', {
+      name: msg('Features.dashboard.intake.searchPlaceholder'),
+    });
+    await customerSearch.focus();
+    await customerSearch.fill('Ja');
+    await expect(page.getByRole('option', { name: /Jane Smith/ })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByText(`${msg('Features.dashboard.intake.selectedLabel')}:`).first()
+    ).toBeVisible();
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {
     await page.goto('/login');
-    const email = page.getByLabel('Email');
-    const password = page.getByLabel('Password', { exact: true });
-    const submit = page.locator('form').getByRole('button', { name: 'Sign In' });
+    const email = page.getByLabel(msg('Features.auth.login.emailLabel'));
+    const password = page.getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true });
+    const submit = page
+      .locator('form')
+      .getByRole('button', { name: msg('Features.auth.login.submit') });
 
     await email.focus();
     await expect(email).toBeFocused();
@@ -267,6 +335,10 @@ test.describe('Staff operations journey', () => {
     await submit.press('Enter');
 
     // Invalid credentials keep us on the login page
+    await expect(page).toHaveURL(/\/login/);
+
+    // Dashboard shortcuts stay scoped to the operational shell.
+    await page.keyboard.press('Alt+d');
     await expect(page).toHaveURL(/\/login/);
   });
 });

@@ -27,16 +27,3 @@ export function hasAdminRole(roles?: Pick<Role, 'name'>[]): boolean {
 export function isDeliveryOnlyRole(roles?: Pick<Role, 'name'>[]): boolean {
   return hasDeliveryRole(roles) && !hasOperationalRole(roles);
 }
-
-// Profile reads authorize by identity, not by URL: civilians see only
-// themselves, operational roles (admin/staff) may view anyone — e.g. the
-// dashboard customers flow. Everyone else gets notFound(), which also
-// avoids confirming whether an id exists.
-export function canViewProfile(
-  viewer: { id: string; roles?: Pick<Role, 'name'>[] } | null,
-  targetId: string
-): boolean {
-  if (!viewer) return false;
-  if (viewer.id === targetId) return true;
-  return hasOperationalRole(viewer.roles);
-}

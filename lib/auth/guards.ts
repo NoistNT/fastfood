@@ -5,9 +5,6 @@ export type RoleGuardResult =
   | { ok: true; user: NonNullable<Awaited<ReturnType<typeof getSession>>> }
   | { ok: false; reason: 'unauthorized' | 'forbidden' };
 
-/** Backwards-compatible alias for the original admin-only guard result. */
-export type AdminGuardResult = RoleGuardResult;
-
 /**
  * Guards an admin-only operation. Returns the authenticated user when the
  * request comes from a signed-in user holding the `admin` role, otherwise a

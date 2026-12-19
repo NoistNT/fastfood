@@ -25,6 +25,7 @@
         "createItemError": "Error creating item for order {orderId}.",
         "noUsers": "No users found in the database.",
         "createOrderError": "Order could not be created.",
+        "invalidOrderAmount": "The order amount is invalid.",
         "invalidStatus": "Invalid status",
         "noOrders": "No orders found. Please try again later or contact support.",
         "orderNotFound": "Order not found",
@@ -75,6 +76,28 @@
           "preparing": "Preparing",
           "ready": "Ready",
           "loadFailed": "Could not load dashboard data."
+        },
+        "queue": {
+          "title": "Today's queue",
+          "description": "Counts reset with the business day. Pick a status to filter the board."
+        },
+        "activeQueue": {
+          "title": "Today's active queue",
+          "description": "Oldest waiting tickets first.",
+          "empty": "No active orders right now.",
+          "oldest": "Oldest",
+          "openBoard": "Open board"
+        },
+        "needsAttention": {
+          "title": "Needs attention",
+          "description": "Today's orders and stock that need a decision.",
+          "missingFee": "Missing delivery fee",
+          "missingFeeHint": "Delivery orders waiting for a fee before they can be marked ready.",
+          "unassignedDriver": "Unassigned driver",
+          "unassignedDriverHint": "Active deliveries without a driver assigned.",
+          "lowStock": "Low stock items",
+          "lowStockHint": "Ingredients at or below their minimum threshold.",
+          "allClear": "Nothing needs attention right now."
         }
       },
       "reports": {
@@ -97,11 +120,14 @@
           "perOrder": "Orders",
           "unavailable": "No data",
           "date": "Date",
-          "share": "Share"
+          "share": "Share",
+          "singleDayTitle": "Only one day with revenue",
+          "singleDayHint": "Only one day in this period has revenue, so there is no trend line yet.",
+          "singleDayDetail": "{orders, plural, one {# order on this day} other {# orders on this day}}"
         },
         "statusChart": {
           "title": "Orders by Status",
-          "description": "Order mix over the last 30 days.",
+          "description": "Order mix for the selected period.",
           "loadFailed": "Could not load status data.",
           "empty": "No orders in this period.",
           "status": "Status"
@@ -121,7 +147,19 @@
           "noBaseline": "No prior period to compare",
           "noBaselineHint": "A forecast needs revenue from the 30 days before the current period."
         },
-        "retry": "Try again"
+        "retry": "Try again",
+        "periodLabel": "Period",
+        "summary": {
+          "title": "Period summary",
+          "description": "Revenue, orders, and change for the selected period.",
+          "revenue": "Total revenue",
+          "orders": "Orders",
+          "change": "Revenue change",
+          "vsPrevious": "vs previous period",
+          "noPriorPeriod": "No prior period to compare",
+          "noPriorRevenue": "No prior revenue to compare",
+          "unavailable": "—"
+        }
       },
       "totalSales": "Total Sales",
       "newOrder": "New order",
@@ -236,7 +274,8 @@
         "deliveryFeeShort": "Delivery",
         "createFailed": "Could not create the order.",
         "searchHint": "Not finding them? Create a new contact.",
-        "deliveryFeePending": "fee pending"
+        "deliveryFeePending": "fee pending",
+        "resultsCount": "{count, plural, one {# customer found} other {# customers found}}"
       },
       "details": {
         "items": "Items",
@@ -489,7 +528,7 @@
             "typeOut": "Remove (− quantity)",
             "typeAdjustment": "Correction (signed quantity)",
             "quantity": "Quantity",
-            "quantityInvalid": "Quantity must be a non-zero number",
+            "quantityInvalid": "Quantity must be a non-zero whole number",
             "reason": "Reason",
             "reasonPlaceholder": "Delivery, waste, stock count…",
             "save": "Save movement",
@@ -549,7 +588,20 @@
         "cancelConfirmTitle": "Cancel this order?",
         "cancelConfirmDescription": "Cancel {name}'s order? This cannot be undone.",
         "cancelKeep": "Keep order",
-        "orderHistoryLoading": "Loading order history"
+        "orderHistoryLoading": "Loading order history",
+        "attention": {
+          "missing_fee": "Missing fee",
+          "unassigned_driver": "Unassigned driver"
+        },
+        "removeAttentionFilter": "Remove attention filter",
+        "finishedToday": "{count, plural, one {Finished (#)} other {Finished (#)}}",
+        "noActiveOrders": "No active orders right now.",
+        "oldestWaiting": "Oldest waiting {age}",
+        "laneEmpty": "No orders",
+        "ageMinutes": "{minutes} min",
+        "ageHours": "{hours} h",
+        "ageHoursMinutes": "{hours} h {minutes} min",
+        "filters": "Filters"
       },
       "loading": {
         "dashboard": "Loading dashboard",
@@ -687,7 +739,8 @@
           "actions": "Actions"
         },
         "refresh": "Refresh",
-        "loadFailed": "Could not load order history."
+        "loadFailed": "Could not load order history.",
+        "filters": "Filters"
       }
     },
     "auth": {
@@ -849,9 +902,7 @@
         "actions": "Actions",
         "ingredients": "Ingredients"
       },
-      "filterPlaceholder": "Filter {column}...",
       "exportCsv": "Export CSV",
-      "exportPdf": "Export PDF",
       "columnsToggle": "Columns",
       "noResults": "No results.",
       "previous": "Previous",

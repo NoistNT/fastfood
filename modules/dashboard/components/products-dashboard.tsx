@@ -1,13 +1,19 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PackageOpen, Plus } from 'lucide-react';
 
+import {
+  DirectoryTableEmptyState,
+  DirectoryTableGrid,
+  DirectoryTablePagination,
+  DirectoryTableToolbar,
+  useDirectoryTable,
+} from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
-import { DataTable } from '@/modules/core/components/data-table';
 import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
 import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
@@ -16,38 +22,59 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
+import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
+import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
-
-export type { ProductWithIngredients };
+import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
 interface ProductsDashboardProps {
-  initialProducts: ProductWithIngredients[];
+  initialProducts: ProductCatalogItem[];
   ingredients: IngredientOption[];
 }
 
 export function ProductsDashboard({ initialProducts, ingredients }: ProductsDashboardProps) {
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
-  const [products, setProducts] = useState<ProductWithIngredients[]>(initialProducts);
+  const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<ProductWithIngredients | undefined>();
+  const [editingProduct, setEditingProduct] = useState<ProductCatalogItem | undefined>();
+  const requestIdRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      requestIdRef.current += 1;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const fetchProducts = async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
-      const response = await fetch('/api/products');
-      if (!response.ok) throw new Error('fetch failed');
-      const data = await response.json();
-      setProducts(data.data ?? []);
-    } catch (_error) {
+      const data = await requestJson('/api/products', {
+        signal: controller.signal,
+        parse: parseProductsList,
+        fallbackErrorMessage: t('loadFailed'),
+      });
+      if (requestIdRef.current !== requestId) return;
+      setProducts(data);
+    } catch (error) {
+      if (requestIdRef.current !== requestId || isAbortError(error)) return;
       toast({
         title: t('loadFailed'),
         variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) {
+        abortRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
@@ -63,6 +90,12 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
   const handleExportProductsCSV = () => {
     exportToCSV(products, 'products.csv');
   };
+
+  const columns = useMemo(
+    () => createColumns(setEditingProduct, tTable),
+    [setEditingProduct, tTable]
+  );
+  const table = useDirectoryTable({ columns, data: products });
 
   if (loading && products.length === 0) {
     return (
@@ -89,32 +122,42 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
       </div>
 
       {products.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
-          <PackageOpen
-            className="size-8 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <p className="text-sm text-muted-foreground">{t('empty')}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setIsCreateDialogOpen(true)}
-          >
-            <Plus
-              className="size-4"
+        <DirectoryTableEmptyState
+          variant="dashed"
+          icon={
+            <PackageOpen
+              className="size-8 text-muted-foreground"
               aria-hidden="true"
             />
-            {t('addProduct')}
-          </Button>
-        </div>
+          }
+          message={t('empty')}
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsCreateDialogOpen(true)}
+            >
+              <Plus
+                className="size-4"
+                aria-hidden="true"
+              />
+              {t('addProduct')}
+            </Button>
+          }
+        />
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
-            <DataTable
-              columns={createColumns(setEditingProduct, tTable)}
-              data={products}
-              onExportCSV={handleExportProductsCSV}
-            />
+            <div>
+              <DirectoryTableToolbar
+                table={table}
+                onExportCSV={handleExportProductsCSV}
+              />
+              <div className="overflow-hidden rounded-md border">
+                <DirectoryTableGrid table={table} />
+              </div>
+              <DirectoryTablePagination table={table} />
+            </div>
           </div>
 
           <ul className="space-y-3 md:hidden">

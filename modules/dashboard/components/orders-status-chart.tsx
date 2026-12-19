@@ -1,16 +1,20 @@
 'use client';
 
+import type { StatusDatum } from '@/modules/dashboard/chart-types';
+
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
-import { Button } from '@/modules/core/ui/button';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-
-interface StatusData {
-  status: string;
-  count: number;
-}
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
+import { isValidStatus } from '@/modules/orders/helpers';
+import {
+  CHART_PLOT_HEIGHT,
+  CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  ChartEmpty,
+  ChartError,
+} from '@/modules/dashboard/components/chart-primitives';
 
 const CHART_COLORS = [
   'hsl(var(--chart-1))',
@@ -20,53 +24,42 @@ const CHART_COLORS = [
   'hsl(var(--chart-5))',
 ];
 
-const TOOLTIP_CONTENT_STYLE = {
-  backgroundColor: 'hsl(var(--card))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: 'var(--radius)',
-  color: 'hsl(var(--card-foreground))',
-};
+interface OrdersStatusChartProps {
+  statusData: StatusDatum[];
+  isPending: boolean;
+  error: Error | null;
+  onRetry: () => void;
+}
 
-const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
-const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
-
-export function OrdersStatusChart() {
+export function OrdersStatusChart({
+  statusData,
+  isPending,
+  error,
+  onRetry,
+}: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
-  const { data, isPending, isError, refetch } = useDashboardCharts('30d');
-  const statusData = (data?.data as { statusData?: StatusData[] } | undefined)?.statusData ?? [];
   const chartData = statusData.map((item) => {
-    const label = tStatus.has(item.status as never) ? tStatus(item.status as never) : item.status;
+    const label =
+      isValidStatus(item.status) && tStatus.has(item.status) ? tStatus(item.status) : item.status;
     return { name: label, value: item.count };
   });
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) {
+  if (error) {
     return (
-      <div
-        role="alert"
-        className="flex h-[350px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground"
-      >
-        <p>{t('loadFailed')}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-        >
-          {tReports('retry')}
-        </Button>
-      </div>
+      <ChartError
+        message={t('loadFailed')}
+        retryLabel={tReports('retry')}
+        onRetry={onRetry}
+      />
     );
   }
 
   if (chartData.length === 0) {
-    return (
-      <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-        {t('empty')}
-      </div>
-    );
+    return <ChartEmpty message={t('empty')} />;
   }
 
   const total = chartData.reduce((sum, item) => sum + item.value, 0);
@@ -78,7 +71,7 @@ export function OrdersStatusChart() {
     >
       <ResponsiveContainer
         width="100%"
-        height={350}
+        height={CHART_PLOT_HEIGHT}
       >
         <PieChart accessibilityLayer>
           <Pie
@@ -99,9 +92,9 @@ export function OrdersStatusChart() {
             ))}
           </Pie>
           <Tooltip
-            contentStyle={TOOLTIP_CONTENT_STYLE}
-            labelStyle={TOOLTIP_LABEL_STYLE}
-            itemStyle={TOOLTIP_ITEM_STYLE}
+            contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+            labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+            itemStyle={CHART_TOOLTIP_ITEM_STYLE}
           />
           <Legend
             labelStyle={{ color: 'hsl(var(--foreground))', fontSize: 12 }}

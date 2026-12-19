@@ -27,7 +27,10 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { Select } from '@/modules/core/ui/select';
+import { mutateJson } from '@/modules/core/lib/api-client';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
+import { parseStaffCreateResult } from '@/modules/dashboard/client-contracts';
 
 type StaffFormValues = {
   name: string;
@@ -43,8 +46,11 @@ interface StaffFormDialogProps {
 
 export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDialogProps) {
   const t = useTranslations('Features.dashboard.staff');
-  const { getToken } = useCSRFToken();
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange, { closeOnSuccess: false });
   const [error, setError] = useState<string | null>(null);
   const staffFormSchema = useMemo(
     () =>
@@ -71,44 +77,35 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
   );
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
+    if (!guardOpenChange(next)) return;
     if (!next) {
       setError(null);
       form.reset();
     }
-    onOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    setIsSaving(true);
     setError(null);
-    try {
-      const csrfToken = await getToken();
-      const response = await fetch('/api/staff', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify(values),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error?.message ?? t('form.saveFailed'));
+    await run(async () => {
+      try {
+        const result = await mutateJson('/api/staff', {
+          json: values,
+          parse: parseStaffCreateResult,
+          fallbackErrorMessage: t('form.saveFailed'),
+        });
+        const state: StaffSetupLink = {
+          staffName: result.staff.name,
+          url: result.setupUrl ?? '',
+          emailSent: result.emailSent,
+        };
+        form.reset();
+        onCreated(state);
+        return true;
+      } catch (_error) {
+        setError(t('form.saveFailed'));
+        return false;
       }
-      const createdName = result.data?.staff?.name ?? values.name;
-      const state: StaffSetupLink = {
-        staffName: createdName,
-        url: String(result.data?.setupUrl ?? ''),
-        emailSent: Boolean(result.data?.emailSent),
-      };
-      form.reset();
-      onCreated(state);
-    } catch (_error) {
-      setError(t('form.saveFailed'));
-    } finally {
-      setIsSaving(false);
-    }
+    });
   });
 
   return (
@@ -170,11 +167,11 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
                 <FormItem>
                   <FormLabel htmlFor="staff-role">{t('form.role')}</FormLabel>
                   <FormControl>
-                    <select
+                    <Select
                       id="staff-role"
                       value={field.value}
                       onChange={(event) => field.onChange(event.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      className="w-full"
                     >
                       {roleOptions.map((option) => (
                         <option
@@ -184,7 +181,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
                           {option.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -1,40 +1,25 @@
 'use client';
 
-import type { ColumnVisibilityState, PaginationState, SortingState } from '@tanstack/react-table';
-import type { CustomerRow } from '@/modules/dashboard/components/customers-columns';
-import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
+import type { CustomerRecord, CustomerRow } from '@/modules/customers/types';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { flexRender, useTable } from '@tanstack/react-table';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
-import { dataTableFeatures } from '@/modules/core/components/data-table-features';
+import {
+  DirectoryTableEmptyState,
+  DirectoryTableGrid,
+  DirectoryTablePagination,
+  DirectoryTableToolbar,
+  useDirectoryTable,
+} from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@/modules/core/ui/dropdown-menu';
-import { Input } from '@/modules/core/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/modules/core/ui/table';
 import { CustomerActionsCell } from '@/modules/dashboard/components/customer-actions-cell';
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
-import {
-  createColumns,
-  getCustomerColumnLabels,
-} from '@/modules/dashboard/components/customers-columns';
+import { createColumns } from '@/modules/dashboard/components/customers-columns';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { exportToCSV } from '@/lib/utils';
 
@@ -42,9 +27,7 @@ interface CustomersDashboardProps {
   initialCustomers: CustomerRow[];
 }
 
-const PAGE_SIZE = 10;
-
-function toDirectoryCustomer(customer: CustomerRow): DirectoryCustomer {
+function toCustomerRecord(customer: CustomerRow): CustomerRecord {
   return {
     id: customer.id,
     name: customer.name,
@@ -59,16 +42,10 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
   const tTable = useTranslations('Common.table');
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: PAGE_SIZE,
-  });
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<DirectoryCustomer | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
-  const [mergingCustomer, setMergingCustomer] = useState<DirectoryCustomer | null>(null);
+  const [mergingCustomer, setMergingCustomer] = useState<CustomerRecord | null>(null);
 
   const filteredCustomers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -90,12 +67,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    setPagination((previous) =>
-      previous.pageIndex === 0 ? previous : { ...previous, pageIndex: 0 }
-    );
   };
-
-  const clearSearch = () => handleSearchChange('');
 
   const handleExportCSV = () => {
     exportToCSV(filteredCustomers, 'customers.csv');
@@ -106,35 +78,26 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     setDialogOpen(true);
   };
 
-  const handleEditCustomer = (customer: CustomerRow) => {
-    setEditingCustomer(toDirectoryCustomer(customer));
+  const handleEditCustomer = useCallback((customer: CustomerRow) => {
+    setEditingCustomer(toCustomerRecord(customer));
     setDialogOpen(true);
-  };
+  }, []);
 
-  const handleMergeCustomer = (customer: CustomerRow) => {
-    setMergingCustomer(toDirectoryCustomer(customer));
+  const handleMergeCustomer = useCallback((customer: CustomerRow) => {
+    setMergingCustomer(toCustomerRecord(customer));
     setMergeOpen(true);
+  }, []);
+
+  const columns = useMemo(
+    () => createColumns(t, tTable, handleEditCustomer, handleMergeCustomer),
+    [t, tTable, handleEditCustomer, handleMergeCustomer]
+  );
+  const table = useDirectoryTable({ columns, data: filteredCustomers });
+
+  const clearSearch = () => {
+    setSearch('');
+    table.resetPage();
   };
-
-  const columns = createColumns(t, tTable, handleEditCustomer, handleMergeCustomer);
-
-  const table = useTable({
-    features: dataTableFeatures,
-    data: filteredCustomers,
-    columns,
-    state: {
-      sorting,
-      columnVisibility,
-      pagination,
-    },
-    onSortingChange: setSorting,
-    onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
-  });
-
-  const columnLabels = getCustomerColumnLabels(t);
-  const pageRows = table.getRowModel().rows;
-  const pageCount = Math.max(table.getPageCount(), 1);
 
   return (
     <div className="space-y-6">
@@ -143,144 +106,68 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
         <p className="mt-1 text-sm text-muted-foreground">{t('customers.description')}</p>
       </div>
 
-      <div
-        role="search"
-        className="rounded-xl border bg-card p-3"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-0 flex-1 basis-full sm:min-w-56 sm:basis-auto">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      <DirectoryTableToolbar
+        table={table}
+        layout="card"
+        search={{
+          value: search,
+          onChange: handleSearchChange,
+          placeholder: t('customers.search.placeholder'),
+        }}
+        onExportCSV={handleExportCSV}
+        actions={
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleNewCustomer}
+          >
+            <Plus
+              className="size-3.5"
               aria-hidden="true"
             />
-            <Input
-              type="search"
-              value={search}
-              onChange={(event) => handleSearchChange(event.target.value)}
-              placeholder={t('customers.search.placeholder')}
-              aria-label={t('customers.search.placeholder')}
-              className="pl-8"
-            />
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleExportCSV}
-            >
-              {tTable('exportCsv')}
-            </Button>
-            <div className="hidden md:block">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                  >
-                    {tTable('columnsToggle')}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {table
-                    .getAllColumns()
-                    .filter((column) => column.getCanHide())
-                    .map((column) => (
-                      <DropdownMenuCheckboxItem
-                        key={column.id}
-                        className="capitalize"
-                        checked={column.getIsVisible()}
-                        onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                      >
-                        {columnLabels[column.id] ?? column.id}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleNewCustomer}
-            >
-              <Plus
-                className="size-3.5"
-                aria-hidden="true"
-              />
-              {t('customers.newPerson')}
-            </Button>
-          </div>
-        </div>
-      </div>
+            {t('customers.newPerson')}
+          </Button>
+        }
+      />
 
       <div className="overflow-hidden rounded-xl border bg-card">
         {filteredCustomers.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-muted-foreground"
-            >
-              {tTable('noResults')}
-            </p>
-            {search.trim() ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearSearch}
-              >
-                {t('customers.search.clear')}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleNewCustomer}
-              >
-                <Plus
-                  className="size-3.5"
-                  aria-hidden="true"
-                />
-                {t('customers.newPerson')}
-              </Button>
-            )}
-          </div>
+          <DirectoryTableEmptyState
+            message={tTable('noResults')}
+            action={
+              search.trim() ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={clearSearch}
+                >
+                  {t('customers.search.clear')}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleNewCustomer}
+                >
+                  <Plus
+                    className="size-3.5"
+                    aria-hidden="true"
+                  />
+                  {t('customers.newPerson')}
+                </Button>
+              )
+            }
+          />
         ) : (
           <>
             <div className="hidden md:block">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {pageRows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DirectoryTableGrid table={table} />
             </div>
 
             <ul className="divide-y md:hidden">
-              {pageRows.map((row) => {
+              {table.rows.map((row) => {
                 const customer = row.original;
                 const hasDetails = [customer.address, customer.notes].some((value) =>
                   Boolean(value?.trim())
@@ -337,39 +224,14 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
       </div>
 
       {filteredCustomers.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-xs text-muted-foreground"
-          >
-            {t('customers.pageInfo', {
-              page: pagination.pageIndex + 1,
-              totalPages: pageCount,
-              total: filteredCustomers.length,
-            })}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!table.getCanPreviousPage()}
-              onClick={() => table.previousPage()}
-            >
-              {tTable('previous')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!table.getCanNextPage()}
-              onClick={() => table.nextPage()}
-            >
-              {tTable('next')}
-            </Button>
-          </div>
-        </div>
+        <DirectoryTablePagination
+          table={table}
+          pageInfo={t('customers.pageInfo', {
+            page: table.page,
+            totalPages: table.totalPages,
+            total: table.totalRows,
+          })}
+        />
       )}
 
       <CustomerFormDialog

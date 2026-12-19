@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { InventoryPageSkeleton } from '@/modules/core/ui/skeleton-components';
+import { InventoryPageSkeleton } from '@/modules/core/ui/skeleton-components/inventory';
 
 export default async function InventoryLoading() {
   const t = await getTranslations('Features.dashboard.loading');

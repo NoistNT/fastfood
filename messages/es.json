@@ -25,6 +25,7 @@
         "createItemError": "Error al crear el ítem para el pedido {orderId}.",
         "noUsers": "No se encontraron usuarios en la base de datos.",
         "createOrderError": "No se pudo crear el pedido.",
+        "invalidOrderAmount": "El monto del pedido no es válido.",
         "invalidStatus": "Estado inválido",
         "noOrders": "No se encontraron pedidos. Por favor, inténtalo de nuevo más tarde o contacta a soporte.",
         "orderNotFound": "Pedido no encontrado",
@@ -75,6 +76,28 @@
           "preparing": "En preparación",
           "ready": "Listos",
           "loadFailed": "No se pudieron cargar los datos del panel."
+        },
+        "queue": {
+          "title": "Cola de hoy",
+          "description": "Los contadores se reinician con el día laboral. Elegí un estado para filtrar el tablero."
+        },
+        "activeQueue": {
+          "title": "Cola activa de hoy",
+          "description": "Primero los pedidos que esperan hace más tiempo.",
+          "empty": "No hay pedidos activos ahora.",
+          "oldest": "Más antiguo",
+          "openBoard": "Abrir tablero"
+        },
+        "needsAttention": {
+          "title": "Requiere atención",
+          "description": "Pedidos de hoy e inventario que necesitan una decisión.",
+          "missingFee": "Falta costo de envío",
+          "missingFeeHint": "Pedidos de envío esperando un costo antes de marcarse listos.",
+          "unassignedDriver": "Sin repartidor asignado",
+          "unassignedDriverHint": "Envíos activos sin repartidor asignado.",
+          "lowStock": "Insumos con stock bajo",
+          "lowStockHint": "Insumos en o por debajo del mínimo.",
+          "allClear": "Nada requiere atención ahora."
         }
       },
       "reports": {
@@ -97,11 +120,14 @@
           "perOrder": "Pedidos",
           "unavailable": "Sin datos",
           "date": "Fecha",
-          "share": "Porcentaje"
+          "share": "Porcentaje",
+          "singleDayTitle": "Solo un día con ingresos",
+          "singleDayHint": "Solo un día de este período tiene ingresos, así que aún no hay línea de tendencia.",
+          "singleDayDetail": "{orders, plural, one {# pedido en este día} other {# pedidos en este día}}"
         },
         "statusChart": {
           "title": "Pedidos por Estado",
-          "description": "Distribución de pedidos de los últimos 30 días.",
+          "description": "Distribución de pedidos del período seleccionado.",
           "loadFailed": "No se pudo cargar la distribución de estados.",
           "empty": "No hay pedidos en este período.",
           "status": "Estado"
@@ -121,7 +147,19 @@
           "noBaseline": "No hay período anterior para comparar",
           "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores al período actual."
         },
-        "retry": "Intentar de nuevo"
+        "retry": "Intentar de nuevo",
+        "periodLabel": "Período",
+        "summary": {
+          "title": "Resumen del período",
+          "description": "Ingresos, pedidos y variación del período seleccionado.",
+          "revenue": "Ingresos totales",
+          "orders": "Pedidos",
+          "change": "Variación de ingresos",
+          "vsPrevious": "vs. período anterior",
+          "noPriorPeriod": "No hay período anterior para comparar",
+          "noPriorRevenue": "No hay ingresos anteriores para comparar",
+          "unavailable": "—"
+        }
       },
       "totalSales": "Ventas Totales",
       "newOrder": "Nuevo pedido",
@@ -236,7 +274,8 @@
         "deliveryFeeShort": "Envío",
         "createFailed": "No se pudo crear el pedido.",
         "searchHint": "¿No lo encontrás? Creá un contacto nuevo.",
-        "deliveryFeePending": "costo pendiente"
+        "deliveryFeePending": "costo pendiente",
+        "resultsCount": "{count, plural, one {# cliente encontrado} other {# clientes encontrados}}"
       },
       "details": {
         "items": "Productos",
@@ -489,7 +528,7 @@
             "typeOut": "Quitar (− cantidad)",
             "typeAdjustment": "Corrección (cantidad con signo)",
             "quantity": "Cantidad",
-            "quantityInvalid": "La cantidad debe ser un número distinto de cero",
+            "quantityInvalid": "La cantidad debe ser un número entero distinto de cero",
             "reason": "Motivo",
             "reasonPlaceholder": "Entrega, desperdicio, conteo…",
             "save": "Guardar movimiento",
@@ -549,7 +588,20 @@
         "cancelConfirmTitle": "¿Cancelar este pedido?",
         "cancelConfirmDescription": "¿Cancelar el pedido de {name}? Esta acción no se puede deshacer.",
         "cancelKeep": "Mantener pedido",
-        "orderHistoryLoading": "Cargando historial de pedidos"
+        "orderHistoryLoading": "Cargando historial de pedidos",
+        "attention": {
+          "missing_fee": "Falta costo",
+          "unassigned_driver": "Sin repartidor"
+        },
+        "removeAttentionFilter": "Quitar filtro de atención",
+        "finishedToday": "{count, plural, one {Finalizados (#)} other {Finalizados (#)}}",
+        "noActiveOrders": "No hay pedidos activos ahora.",
+        "oldestWaiting": "Más antiguo esperando {age}",
+        "laneEmpty": "Sin pedidos",
+        "ageMinutes": "{minutes} min",
+        "ageHours": "{hours} h",
+        "ageHoursMinutes": "{hours} h {minutes} min",
+        "filters": "Filtros"
       },
       "loading": {
         "dashboard": "Cargando panel",
@@ -687,7 +739,8 @@
           "actions": "Acciones"
         },
         "refresh": "Actualizar",
-        "loadFailed": "No se pudo cargar el historial de pedidos."
+        "loadFailed": "No se pudo cargar el historial de pedidos.",
+        "filters": "Filtros"
       }
     },
     "auth": {
@@ -849,9 +902,7 @@
         "actions": "Acciones",
         "ingredients": "Ingredientes"
       },
-      "filterPlaceholder": "Filtrar {column}...",
       "exportCsv": "Exportar CSV",
-      "exportPdf": "Exportar PDF",
       "columnsToggle": "Columnas",
       "noResults": "Sin resultados.",
       "previous": "Anterior",

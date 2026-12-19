@@ -1,103 +1,73 @@
 import type { NextRequest } from 'next/server';
 
-import { eq } from 'drizzle-orm';
+import { z } from 'zod';
 
-import { db } from '@/db/drizzle';
-import { inventory, inventoryMovements } from '@/db/schema';
-import { requireOperationalRole } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { adjustStock } from '@/lib/inventory-management';
+import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
+import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
+
+const adjustInventorySchema = z.object({
+  inventoryId: z.uuid('Invalid inventory ID'),
+  quantity: z
+    .number()
+    .int()
+    .min(-MAX_INVENTORY_ADJUSTMENT)
+    .max(MAX_INVENTORY_ADJUSTMENT)
+    .refine((value) => value !== 0, 'Quantity must not be zero'),
+  type: z.enum(MANUAL_INVENTORY_MOVEMENT_TYPES, { error: 'Invalid movement type' }),
+  reason: z.string().trim().max(200).optional(),
+});
 
 export async function GET() {
   try {
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
     const inventoryItems = await getInventoryItems();
     return apiSuccess(inventoryItems);
   } catch (error) {
-    console.error('Failed to retrieve inventory:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve inventory', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Inventory retrieval failed',
+      fallbackMessage: 'Failed to retrieve inventory',
+      mapZod: false,
+    });
   }
 }
 
 export async function POST(request: NextRequest) {
+  let inventoryId: string | undefined;
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const auth = await authorizeMutation(request, { role: 'operational' });
+    if (!auth.ok) return auth.response;
 
-    const body = await request.json();
-    const { inventoryId, quantity, type, reason } = body;
+    const parsed = await parseJsonRequest(request, adjustInventorySchema);
+    if (!parsed.ok) return parsed.response;
+    const input = parsed.data;
+    inventoryId = input.inventoryId;
+    const reason = input.reason && input.reason.length > 0 ? input.reason : `Manual ${input.type}`;
 
-    if (!inventoryId || typeof quantity !== 'number' || !type) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Missing required fields', { status: 400 });
-    }
-
-    // Validate movement type
-    if (!['in', 'out', 'adjustment'].includes(type)) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid movement type', { status: 400 });
-    }
-
-    // Get current inventory
-    const currentInventory = await db
-      .select()
-      .from(inventory)
-      .where(eq(inventory.id, inventoryId))
-      .limit(1);
-
-    if (currentInventory.length === 0) {
+    const result = await adjustStock({
+      inventoryId: input.inventoryId,
+      delta: input.quantity,
+      type: input.type,
+      reason,
+      actorId: auth.user.id,
+    });
+    if (!result) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Inventory item not found', { status: 404 });
     }
 
-    const item = currentInventory[0];
-    const newQuantity = Math.max(0, item.quantity + quantity);
-
-    // Update inventory
-    await db
-      .update(inventory)
-      .set({
-        quantity: newQuantity,
-        lastUpdated: new Date(),
-      })
-      .where(eq(inventory.id, inventoryId));
-
-    // Record movement
-    await db.insert(inventoryMovements).values({
-      inventoryId,
-      type,
-      quantity,
-      reason: reason ?? `Manual ${type}`,
-      createdBy: guard.user.id,
-    });
-
-    return apiSuccess({
-      inventoryId,
-      previousQuantity: item.quantity,
-      newQuantity,
-      adjustment: quantity,
-    });
+    return apiSuccess(result);
   } catch (error) {
-    console.error('Failed to adjust inventory:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to adjust inventory', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Inventory adjustment failed',
+      meta: { inventoryId },
+      fallbackMessage: 'Failed to adjust inventory',
+    });
   }
 }

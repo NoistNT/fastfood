@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -28,21 +28,21 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
+import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
-
-export type { DirectoryCustomer };
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface DuplicatePhoneState {
-  customer: DirectoryCustomer;
+  customer: CustomerRecord;
 }
 
 interface CustomerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  customer?: DirectoryCustomer | null;
+  customer?: CustomerRecord | null;
   onSuccess: () => void;
-  onOpenExisting?: (customer: DirectoryCustomer) => void;
+  onOpenExisting?: (customer: CustomerRecord) => void;
 }
 
 export function CustomerFormDialog({
@@ -54,8 +54,11 @@ export function CustomerFormDialog({
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const { getToken } = useCSRFToken();
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange);
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
   const formSchema = z.object({
@@ -84,54 +87,45 @@ export function CustomerFormDialog({
   }, [open, customer, form]);
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
     if (next) setDuplicate(null);
-    onOpenChange(next);
+    guardOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
-    setIsSaving(true);
     setDuplicate(null);
-    try {
-      const csrfToken = await getToken();
-      const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
-          name: values.name,
-          phoneNumber: values.phoneNumber,
-          address: values.address,
-          notes: values.notes,
-        }),
-      });
+    await run(async () => {
+      try {
+        const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
+        await mutateJson(url, {
+          json: {
+            name: values.name,
+            phoneNumber: values.phoneNumber,
+            address: values.address,
+            notes: values.notes,
+          },
+          fallbackErrorMessage: t('saveFailed'),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        const existing = error.error?.details?.customer as DirectoryCustomer | undefined;
-        if (existing) {
-          setDuplicate({ customer: existing });
-          return;
+        toast({ title: customer ? tToast('updated') : tToast('created') });
+
+        onSuccess();
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError) {
+          const existing = parseDuplicateCustomer(error.details);
+          if (existing) {
+            setDuplicate({ customer: existing });
+            return false;
+          }
         }
-        throw new Error(error.error?.message ?? t('saveFailed'));
+        toast({
+          title: t('saveFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
       }
-
-      toast({ title: customer ? tToast('updated') : tToast('created') });
-
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    });
   });
 
   return (
@@ -258,6 +252,7 @@ export function CustomerFormDialog({
                 type="button"
                 variant="secondary"
                 onClick={() => handleOpenChange(false)}
+                disabled={isSaving}
               >
                 {t('cancel')}
               </Button>

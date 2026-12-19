@@ -1,12 +1,17 @@
 import { getSession } from '@/lib/auth/session';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { apiSuccess } from '@/lib/api-response';
+import { routeError } from '@/lib/api-route';
 
 export async function GET() {
   try {
     const user = await getSession();
     return apiSuccess({ user });
   } catch (error) {
-    console.error('Session error:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve session', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Session lookup failed',
+      fallbackMessage: 'Failed to retrieve session',
+      mapZod: false,
+    });
   }
 }

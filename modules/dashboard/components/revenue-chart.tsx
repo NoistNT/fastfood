@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import type { RevenuePoint } from '@/modules/dashboard/chart-types';
+
 import { useLocale, useTranslations } from 'next-intl';
 import {
   LineChart,
@@ -12,101 +13,76 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
-import { Button } from '@/modules/core/ui/button';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/modules/core/ui/dropdown-menu';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-
-interface ChartData {
-  date: string;
-  revenue: number;
-  orders: number;
-}
-
-const PERIODS = ['1w', '2w', '30d', '6m', '1y', 'all'] as const;
+  CHART_PLOT_HEIGHT,
+  CHART_PLOT_HEIGHT_CLASS,
+  CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  ChartEmpty,
+  ChartError,
+} from '@/modules/dashboard/components/chart-primitives';
 
 const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const AXIS_LINE = { stroke: 'hsl(var(--border))' };
 
-const TOOLTIP_CONTENT_STYLE = {
-  backgroundColor: 'hsl(var(--card))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: 'var(--radius)',
-  color: 'hsl(var(--card-foreground))',
-};
-const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
-const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
+interface RevenueChartProps {
+  revenueData: RevenuePoint[];
+  isPending: boolean;
+  error: Error | null;
+  onRetry: () => void;
+}
 
-export function RevenueChart() {
+export function RevenueChart({ revenueData, isPending, error, onRetry }: RevenueChartProps) {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
   const tReports = useTranslations('Features.dashboard.reports');
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30d');
   const locale = useLocale();
-  const { data, isPending, isError, refetch } = useDashboardCharts(period);
-  const chartData = (data?.data as { revenueData?: ChartData[] } | undefined)?.revenueData ?? [];
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) {
+  if (error) {
     return (
-      <div
-        role="alert"
-        className="flex h-[350px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground"
-      >
-        <p>{t('loadFailed')}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-        >
-          {tReports('retry')}
-        </Button>
-      </div>
+      <ChartError
+        message={t('loadFailed')}
+        retryLabel={tReports('retry')}
+        onRetry={onRetry}
+      />
     );
   }
+
+  const formatDay = (value: string) => formatDate(new Date(value), { locale, timeZone: 'UTC' });
 
   return (
     <figure
       aria-label={t('title')}
       className="space-y-4"
     >
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">{t(`periods.${period}`)}</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {PERIODS.map((value) => (
-              <DropdownMenuItem
-                key={value}
-                onClick={() => setPeriod(value)}
-                className={period === value ? 'bg-accent' : ''}
-              >
-                {t(`periods.${value}`)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {chartData.length === 0 ? (
-        <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-          {t('empty')}
+      {revenueData.length === 0 ? (
+        <ChartEmpty message={t('empty')} />
+      ) : revenueData.length === 1 ? (
+        <div
+          className={`flex ${CHART_PLOT_HEIGHT_CLASS} flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center`}
+        >
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('singleDayTitle')}
+          </p>
+          <p className="font-mono text-2xl font-semibold">{formatMoney(revenueData[0].revenue)}</p>
+          <p className="text-sm text-muted-foreground">{formatDay(revenueData[0].date)}</p>
+          <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {t('singleDayDetail', { orders: revenueData[0].orders })}
+          </p>
         </div>
       ) : (
         <ResponsiveContainer
           width="100%"
-          height={350}
+          height={CHART_PLOT_HEIGHT}
         >
           <LineChart
-            data={chartData}
+            data={revenueData}
             accessibilityLayer
           >
             <CartesianGrid
@@ -121,7 +97,7 @@ export function RevenueChart() {
               tick={AXIS_TICK}
               tickLine={AXIS_LINE}
               axisLine={AXIS_LINE}
-              tickFormatter={(value) => formatDate(new Date(value), { locale, timeZone: 'UTC' })}
+              tickFormatter={formatDay}
             />
             <YAxis
               stroke="hsl(var(--muted-foreground))"
@@ -131,12 +107,12 @@ export function RevenueChart() {
               tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0 })}
             />
             <Tooltip
-              contentStyle={TOOLTIP_CONTENT_STYLE}
-              labelStyle={TOOLTIP_LABEL_STYLE}
-              itemStyle={TOOLTIP_ITEM_STYLE}
+              contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+              labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+              itemStyle={CHART_TOOLTIP_ITEM_STYLE}
               labelFormatter={(value) =>
                 typeof value === 'string' || typeof value === 'number'
-                  ? formatDate(new Date(value), { locale, timeZone: 'UTC' })
+                  ? formatDay(String(value))
                   : ''
               }
               formatter={(value) =>
@@ -156,23 +132,25 @@ export function RevenueChart() {
           </LineChart>
         </ResponsiveContainer>
       )}
-      <table className="sr-only">
-        <caption>{t('title')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('date')}</th>
-            <th scope="col">{t('revenue')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chartData.map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{formatDate(new Date(point.date), { locale, timeZone: 'UTC' })}</th>
-              <td>{formatMoney(point.revenue)}</td>
+      {revenueData.length > 0 && (
+        <table className="sr-only">
+          <caption>{t('title')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('date')}</th>
+              <th scope="col">{t('revenue')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {revenueData.map((point) => (
+              <tr key={point.date}>
+                <th scope="row">{formatDay(point.date)}</th>
+                <td>{formatMoney(point.revenue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </figure>
   );
 }

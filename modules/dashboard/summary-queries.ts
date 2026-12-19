@@ -1,9 +1,16 @@
-import { and, count, desc, gte, lt, ne } from 'drizzle-orm';
+import { and, asc, count, desc, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { orders } from '@/db/schema';
+import { inventory, orders } from '@/db/schema';
+import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
-import { ORDER_STATUS } from '@/modules/orders/types';
+import { stockNeedsAttentionSql } from '@/modules/dashboard/inventory-queries';
+import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
+import {
+  missingDeliveryDriverAttentionSql,
+  missingDeliveryFeeAttentionSql,
+} from '@/modules/orders/requirements-sql';
+import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 export interface RecentOrderSummary {
   id: string;
@@ -12,11 +19,26 @@ export interface RecentOrderSummary {
   createdAt: Date;
 }
 
+export interface ActiveQueueOrder {
+  id: string;
+  status: OrderStatus;
+  createdAt: Date;
+  contactName: string;
+}
+
+export interface DashboardAttention {
+  missingFee: number;
+  unassignedDriver: number;
+  lowStock: number;
+}
+
 export interface DashboardSummary {
   ordersToday: number;
   pending: number;
   preparing: number;
   ready: number;
+  activeQueue: ActiveQueueOrder[];
+  needsAttention: DashboardAttention;
   recentOrders: RecentOrderSummary[];
 }
 
@@ -25,30 +47,50 @@ export interface DashboardSummary {
  * analytics live behind /api/dashboard/charts (Reports).
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const today = businessDayWindow(new Date());
-  const [todayStats] = await db
-    .select({ ordersToday: count() })
-    .from(orders)
-    .where(
-      and(
-        gte(orders.createdAt, today.start),
-        lt(orders.createdAt, today.end),
-        ne(orders.status, ORDER_STATUS.CANCELLED)
-      )
-    );
+  const today = businessDayWindow(getNow());
+  const todayFilter = and(
+    gte(orders.createdAt, today.start),
+    lt(orders.createdAt, today.end),
+    ne(orders.status, ORDER_STATUS.CANCELLED)
+  );
 
-  const statusCounts = await db
+  const todayQuery = db.select({ ordersToday: count() }).from(orders).where(todayFilter);
+
+  const statusQuery = db
     .select({
       status: orders.status,
       count: count(),
     })
     .from(orders)
+    .where(todayFilter)
     .groupBy(orders.status);
 
-  const countStatus = (status: string) =>
-    Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
+  const activeQueueQuery = db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      contactName: orders.contactName,
+    })
+    .from(orders)
+    .where(and(todayFilter, inArray(orders.status, [...ACTIVE_ORDER_STATUSES])))
+    .orderBy(asc(orders.createdAt))
+    .limit(4);
 
-  const recentOrdersData = await db
+  const attentionQuery = db
+    .select({
+      missingFee: sql<number>`count(*) FILTER (WHERE ${missingDeliveryFeeAttentionSql()})`,
+      unassignedDriver: sql<number>`count(*) FILTER (WHERE ${missingDeliveryDriverAttentionSql()})`,
+    })
+    .from(orders)
+    .where(todayFilter);
+
+  const lowStockQuery = db
+    .select({ count: count() })
+    .from(inventory)
+    .where(stockNeedsAttentionSql());
+
+  const recentOrdersQuery = db
     .select({
       id: orders.id,
       total: orders.total,
@@ -58,6 +100,19 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     .from(orders)
     .orderBy(desc(orders.createdAt))
     .limit(5);
+
+  const [[todayStats], statusCounts, activeQueue, [attentionRow], [lowStockRow], recentOrdersData] =
+    await Promise.all([
+      todayQuery,
+      statusQuery,
+      activeQueueQuery,
+      attentionQuery,
+      lowStockQuery,
+      recentOrdersQuery,
+    ]);
+
+  const countStatus = (status: string) =>
+    Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
 
   const recentOrders = recentOrdersData.map((order) => ({
     ...order,
@@ -69,6 +124,12 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     pending: countStatus(ORDER_STATUS.PENDING),
     preparing: countStatus(ORDER_STATUS.PREPARING),
     ready: countStatus(ORDER_STATUS.READY),
+    activeQueue,
+    needsAttention: {
+      missingFee: Number(attentionRow?.missingFee ?? 0),
+      unassignedDriver: Number(attentionRow?.unassignedDriver ?? 0),
+      lowStock: Number(lowStockRow?.count ?? 0),
+    },
     recentOrders,
   };
 }

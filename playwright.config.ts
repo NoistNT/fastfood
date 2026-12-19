@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { createE2EServerEnv, shouldUseVisualFixedClock } from '@/e2e/environment';
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -55,6 +57,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/admin.json',
+        timezoneId: 'UTC',
       },
     },
   ],
@@ -64,11 +67,9 @@ export default defineConfig({
     command: '[ -f .env.development ] && dotenv -e .env.development -- next start || next start',
     port: 3000,
     reuseExistingServer: true,
-    env: {
-      // Keep local/CI E2E deterministic: use the in-memory rate limiter rather
-      // than a shared Upstash instance across server restarts.
-      UPSTASH_REDIS_REST_URL: '',
-      UPSTASH_REDIS_REST_TOKEN: '',
-    },
+    // Test-only server env comes from e2e/environment.ts: blank Upstash keeps
+    // the in-memory limiter deterministic, and explicit auth overrides keep
+    // login-heavy specs/retries under the lockout (production guard preserved).
+    env: createE2EServerEnv({ visual: shouldUseVisualFixedClock() }),
   },
 });

@@ -1,6 +1,8 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
+import { errorMeta, logError } from '@/lib/log-error';
+
 type Duration =
   `${number} ${'ms' | 's' | 'm' | 'h' | 'd'}` | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 
@@ -36,9 +38,25 @@ if (redisUrl && redisToken) {
   try {
     redis = new Redis({ url: redisUrl, token: redisToken });
   } catch (error) {
-    console.error('Failed to initialize Upstash Redis, using in-memory rate limiting:', error);
+    logError(
+      'rate-limit',
+      'Redis initialization failed; using in-memory rate limiting',
+      errorMeta(error)
+    );
     redis = null;
   }
+}
+
+// E2E servers run several login-heavy Playwright specs plus retries from one
+// IP/account, so they may raise these limits explicitly via env. Production
+// defaults stay 5/10m (email), 10/10m (IP), and 5/15m (per user), and Vercel
+// production ignores the E2E overrides entirely.
+function readPositiveIntEnv(name: string, fallback: number): number {
+  if (process.env.VERCEL_ENV === 'production') return fallback;
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 interface RateLimitResult {
@@ -74,9 +92,10 @@ class RateLimiter {
       try {
         return await this.limiter.limit(identifier);
       } catch (error) {
-        console.error(
-          `Redis rate limiter failed for "${this.prefix}", falling back to in-memory:`,
-          error
+        logError(
+          'rate-limit',
+          'Redis rate limiter unavailable; using in-memory fallback',
+          errorMeta(error, { limiter: this.prefix })
         );
       }
     }
@@ -115,11 +134,42 @@ class RateLimiter {
   }
 }
 
-export const authRateLimit = new RateLimiter(5, '10 m', 'ratelimit:auth');
-export const authIpRateLimit = new RateLimiter(10, '10 m', 'ratelimit:auth-ip');
+export const authRateLimit = new RateLimiter(
+  readPositiveIntEnv('E2E_AUTH_RATE_LIMIT_MAX', 5),
+  '10 m',
+  'ratelimit:auth'
+);
+export const authIpRateLimit = new RateLimiter(
+  readPositiveIntEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', 10),
+  '10 m',
+  'ratelimit:auth-ip'
+);
 export const passwordResetRateLimit = new RateLimiter(3, '60 m', 'ratelimit:password-reset');
 export const demoMutationRateLimit = new RateLimiter(60, '10 m', 'ratelimit:demo-mutation');
+export const loginUserRateLimitMax = readPositiveIntEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', 5);
+
+// Per-user limiters must be shared across requests: in the in-memory fallback
+// each RateLimiter owns its hit map, so constructing a new instance per request
+// would reset the lockout counter on every login attempt. Cache them in a
+// bounded module-level map instead.
+const MAX_CACHED_USER_LIMITERS = 5_000;
+const userRateLimiters = new Map<string, RateLimiter>();
 
 export function createUserRateLimiter(userId: string, requests = 10, window: Duration) {
-  return new RateLimiter(requests, window, `ratelimit:user:${userId}`);
+  const key = `${userId}:${requests}:${window}`;
+  const cached = userRateLimiters.get(key);
+  if (cached) {
+    // Refresh recency so the bounded eviction behaves LRU.
+    userRateLimiters.delete(key);
+    userRateLimiters.set(key, cached);
+    return cached;
+  }
+
+  const limiter = new RateLimiter(requests, window, `ratelimit:user:${key}`);
+  if (userRateLimiters.size >= MAX_CACHED_USER_LIMITERS) {
+    const oldestKey = userRateLimiters.keys().next().value;
+    if (oldestKey !== undefined) userRateLimiters.delete(oldestKey);
+  }
+  userRateLimiters.set(key, limiter);
+  return limiter;
 }

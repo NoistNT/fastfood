@@ -1,32 +1,64 @@
 import type { NewOrderRequestItem } from '@/modules/orders/types';
 
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { products } from '@/db/schema';
+import {
+  InvalidMoneyError,
+  isValidMoney,
+  lineSubtotal,
+  normalizeMoney,
+  sumMoney,
+} from '@/lib/money';
 
-// Single source of truth for order totals across staff intake:
-// amounts derive from catalog prices only, never from client input.
-export function calculateOrderTotal(subtotal: string, deliveryFee: string | null): string {
-  const subtotalCents = Math.round(parseFloat(subtotal) * 100);
-  const feeCents = deliveryFee ? Math.round(parseFloat(deliveryFee) * 100) : 0;
-  return ((subtotalCents + feeCents) / 100).toFixed(2);
+export class InvalidOrderProductError extends Error {
+  readonly productIds: number[];
+
+  constructor(productIds: number[]) {
+    super(`Invalid product IDs: ${productIds.join(', ')}`);
+    this.name = 'InvalidOrderProductError';
+    this.productIds = productIds;
+  }
 }
 
-export async function computeOrderTotal(items: NewOrderRequestItem[]): Promise<string> {
+export interface PricedOrderItem {
+  productId: number;
+  quantity: number;
+  /** Catalog price snapshot to persist on the order item at intake. */
+  unitPrice: string;
+}
+
+export interface OrderPricing {
+  subtotal: string;
+  items: PricedOrderItem[];
+}
+
+// Catalog pricing for staff intake: subtotals and unit-price snapshots derive
+// from catalog prices only, never from client input.
+export async function priceOrderItems(items: NewOrderRequestItem[]): Promise<OrderPricing> {
   const productIds = items.map((item) => item.productId);
   const catalog = await db
-    .select({ id: products.id, price: products.price })
+    .select({ id: products.id, price: products.price, available: products.available })
     .from(products)
-    .where(inArray(products.id, productIds));
+    .where(and(inArray(products.id, productIds), eq(products.available, true)));
 
-  const priceById = new Map(catalog.map((product) => [product.id, parseFloat(product.price)]));
+  const priceById = new Map<number, string>();
+  for (const product of catalog) {
+    if (product.available === false) continue;
+    priceById.set(product.id, normalizeMoney(product.price));
+  }
   const invalidProductIds = [...new Set(productIds)].filter((id) => !priceById.has(id));
   if (invalidProductIds.length > 0) {
-    throw new Error(`Invalid product IDs: ${invalidProductIds.join(', ')}`);
+    throw new InvalidOrderProductError(invalidProductIds);
   }
 
-  return items
-    .reduce((sum, item) => sum + priceById.get(item.productId)! * item.quantity, 0)
-    .toFixed(2);
+  const pricedItems = items.map(({ productId, quantity }) => ({
+    productId,
+    quantity,
+    unitPrice: priceById.get(productId)!,
+  }));
+  const subtotal = sumMoney(pricedItems.map((item) => lineSubtotal(item.unitPrice, item.quantity)));
+  if (!isValidMoney(subtotal)) throw new InvalidMoneyError(subtotal);
+  return { subtotal, items: pricedItems };
 }

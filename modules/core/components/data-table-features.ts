@@ -1,24 +1,29 @@
+import type { ColumnDef, RowData } from '@tanstack/react-table';
+
 import {
-  columnFilteringFeature,
   columnVisibilityFeature,
-  createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   rowPaginationFeature,
-  rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
 } from '@tanstack/react-table';
 
+export interface DataTableColumnMeta {
+  label: string;
+}
+
 export const dataTableFeatures = tableFeatures({
-  columnFilteringFeature,
   columnVisibilityFeature,
-  filteredRowModel: createFilteredRowModel(),
+  columnMeta: {} as DataTableColumnMeta,
   paginatedRowModel: createPaginatedRowModel(),
   rowPaginationFeature,
-  rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
 });
 
 export type DataTableFeatures = typeof dataTableFeatures;
+
+export type DataTableColumnDef<TData extends RowData> = ColumnDef<DataTableFeatures, TData> & {
+  meta: DataTableColumnMeta;
+};

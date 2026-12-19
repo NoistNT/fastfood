@@ -1,24 +1,22 @@
-import { requireOperationalRole } from '@/lib/auth/guards';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { apiSuccess } from '@/lib/api-response';
+import { authorizeRole, routeError } from '@/lib/api-route';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
 
 export async function GET() {
   try {
     // Operational snapshot for the dashboard home; admin-only revenue and
     // analytics live behind /api/dashboard/charts (Reports).
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
     const summary = await getDashboardSummary();
     return apiSuccess(summary);
   } catch (error) {
-    console.error('Dashboard summary error:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch dashboard data', { status: 500 });
+    return routeError(error, {
+      scope: 'dashboard',
+      logMessage: 'Dashboard summary query failed',
+      fallbackMessage: 'Failed to fetch dashboard data',
+      mapZod: false,
+    });
   }
 }

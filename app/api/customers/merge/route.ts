@@ -1,72 +1,25 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { and, count, eq, isNull } from 'drizzle-orm';
 
-import { db } from '@/db/drizzle';
-import { customers, orders } from '@/db/schema';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { errorMessage, logError } from '@/lib/log-error';
-import { parseJsonBody } from '@/modules/customers/validation';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
+import {
+  CustomerMergeSelfError,
+  mergeCustomers,
+  previewCustomerMerge,
+} from '@/modules/customers/customers';
 
 const mergeIdsSchema = z.object({
   winnerId: z.uuid('Invalid winner ID'),
   loserId: z.uuid('Invalid loser ID'),
 });
 
-const mergeBodySchema = mergeIdsSchema.refine((value) => value.winnerId !== value.loserId, {
-  message: 'Cannot merge a customer into themselves',
-});
-
-interface MergeCustomer {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
-
-async function loadLiveCustomer(id: string): Promise<MergeCustomer | null> {
-  const [row] = await db
-    .select({
-      id: customers.id,
-      name: customers.name,
-      phoneNumber: customers.phoneNumber,
-      address: customers.address,
-      notes: customers.notes,
-    })
-    .from(customers)
-    .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
-    .limit(1);
-  return row ?? null;
-}
-
-function checkAdminGuard(guard: { ok: boolean; reason?: string }) {
-  if (guard.ok) return null;
-  return {
-    reason: guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-    message: guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-    status: guard.reason === 'forbidden' ? 403 : 401,
-  } as const;
-}
-
-async function checkCsrf(request: Request) {
-  const csrfToken = await getCSRFTokenFromRequest(request);
-  if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-    return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
+function mapMergeError(error: unknown) {
+  if (error instanceof CustomerMergeSelfError) {
+    return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
   }
   return null;
-}
-
-function fillableFields(winner: MergeCustomer, loser: MergeCustomer) {
-  return [
-    ...(!winner.phoneNumber && loser.phoneNumber ? (['phoneNumber'] as const) : []),
-    ...(!winner.address && loser.address ? (['address'] as const) : []),
-    ...(!winner.notes && loser.notes ? (['notes'] as const) : []),
-  ];
 }
 
 /**
@@ -75,46 +28,25 @@ function fillableFields(winner: MergeCustomer, loser: MergeCustomer) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const guard = await requireAdmin();
-    const denied = checkAdminGuard(guard);
-    if (denied) {
-      return apiError(denied.reason, denied.message, { status: denied.status });
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const { winnerId, loserId } = mergeIdsSchema.parse(
       Object.fromEntries(request.nextUrl.searchParams)
     );
-    if (winnerId === loserId) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Cannot merge a customer into themselves', {
-        status: 400,
-      });
-    }
-
-    const [winner, loser] = await Promise.all([
-      loadLiveCustomer(winnerId),
-      loadLiveCustomer(loserId),
-    ]);
-    if (!winner || !loser) {
+    const preview = await previewCustomerMerge(winnerId, loserId);
+    if (!preview) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
 
-    const orderRows = await db
-      .select({ value: count() })
-      .from(orders)
-      .where(eq(orders.customerId, loserId));
-
-    return apiSuccess({
-      winner: { id: winner.id, name: winner.name },
-      loser: { id: loser.id, name: loser.name },
-      ordersMoving: Number(orderRows[0]?.value ?? 0),
-      fieldsFilling: fillableFields(winner, loser),
-    });
+    return apiSuccess(preview);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    logError('customers', 'Merge preview failed', { cause: errorMessage(error) });
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to preview merge', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Merge preview failed',
+      fallbackMessage: 'Failed to preview merge',
+      map: mapMergeError,
+    });
   }
 }
 
@@ -125,75 +57,24 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    const denied = checkAdminGuard(guard);
-    if (denied) {
-      return apiError(denied.reason, denied.message, { status: denied.status });
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfFailed = await checkCsrf(request);
-    if (csrfFailed) return csrfFailed;
+    const parsed = await parseJsonRequest(request, mergeIdsSchema);
+    if (!parsed.ok) return parsed.response;
 
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const { winnerId, loserId } = mergeBodySchema.parse(body);
-
-    const [winner, loser] = await Promise.all([
-      loadLiveCustomer(winnerId),
-      loadLiveCustomer(loserId),
-    ]);
-    if (!winner || !loser) {
+    const merged = await mergeCustomers(parsed.data);
+    if (!merged) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
 
-    const orderRows = await db
-      .select({ value: count() })
-      .from(orders)
-      .where(eq(orders.customerId, loserId));
-
-    const fieldsFilling = fillableFields(winner, loser);
-    const fillPatch: {
-      phoneNumber?: string | null;
-      address?: string | null;
-      notes?: string | null;
-    } = {};
-    if (fieldsFilling.includes('phoneNumber')) fillPatch.phoneNumber = loser.phoneNumber;
-    if (fieldsFilling.includes('address')) fillPatch.address = loser.address;
-    if (fieldsFilling.includes('notes')) fillPatch.notes = loser.notes;
-
-    await db.batch([
-      db.update(orders).set({ customerId: winnerId }).where(eq(orders.customerId, loserId)),
-      ...(fieldsFilling.length > 0
-        ? [
-            db
-              .update(customers)
-              .set({ ...fillPatch, updatedAt: new Date() })
-              .where(eq(customers.id, winnerId)),
-          ]
-        : []),
-      db
-        .update(customers)
-        .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(eq(customers.id, loserId)),
-    ]);
-
-    return apiSuccess({
-      merged: {
-        winnerId,
-        loserId,
-        ordersMoved: Number(orderRows[0]?.value ?? 0),
-        fieldsFilled: fieldsFilling,
-      },
-    });
+    return apiSuccess({ merged });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    logError('customers', 'Customer merge failed', { cause: errorMessage(error) });
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge customers', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Customer merge failed',
+      fallbackMessage: 'Failed to merge customers',
+      map: mapMergeError,
+    });
   }
 }

@@ -7,6 +7,8 @@ import type {
   PaymentStatus,
 } from '@/modules/orders/types';
 
+import { lineSubtotal } from '@/lib/money';
+
 interface OrderHistoryRow {
   id: string;
   orderId: string;
@@ -27,7 +29,8 @@ interface OrderPaymentHistoryRow {
 
 interface OrderItemRow {
   quantity: number;
-  product: { id: number; name: string; price: string };
+  unitPrice: string;
+  product: { id: number; name: string };
 }
 
 interface MappableOrder {
@@ -56,26 +59,13 @@ export function mapOrder(order: MappableOrder): DashboardOrderView {
     deliveredBy,
     ...orderFields
   } = order;
-  let statusHistory: OrderStatusHistoryView[] = [...rawHistory]
+  const statusHistory: OrderStatusHistoryView[] = [...rawHistory]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((row) => ({
       ...row,
       changedById: row.changedById ?? row.changedBy?.id ?? '',
       changedBy: row.changedBy ?? null,
     }));
-  if (statusHistory.length === 0) {
-    statusHistory = [
-      {
-        status: order.status,
-        createdAt: order.createdAt,
-        id: '',
-        orderId: order.id,
-        changedById: '',
-        updatedAt: order.updatedAt,
-        changedBy: null,
-      },
-    ];
-  }
   const paymentHistory: OrderPaymentHistoryView[] = [...(rawPaymentHistory ?? [])]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((row) => ({
@@ -92,11 +82,11 @@ export function mapOrder(order: MappableOrder): DashboardOrderView {
       takenBy: takenBy ?? null,
       deliveredBy: deliveredBy ?? null,
     } as unknown as DashboardOrderView['order'],
-    items: orderItems.map(({ product: { id, name, price }, quantity }) => ({
+    items: orderItems.map(({ product: { id, name }, quantity, unitPrice }) => ({
       id,
       name,
       quantity,
-      subtotal: ((Math.round(parseFloat(price) * 100) * quantity) / 100).toFixed(2),
+      subtotal: lineSubtotal(unitPrice, quantity),
     })),
   };
 }

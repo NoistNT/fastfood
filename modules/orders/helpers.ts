@@ -1,4 +1,13 @@
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
+import {
+  ORDER_STATUS,
+  type DashboardOrderView,
+  type OrderActor,
+  type OrderDetailsData,
+  type OrderPaymentHistoryView,
+  type OrderStatus,
+  type OrderStatusHistoryView,
+  type PaymentStatus,
+} from '@/modules/orders/types';
 
 const statusTransitions: Record<OrderStatus, OrderStatus[]> = {
   [ORDER_STATUS.PENDING]: [ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED],
@@ -19,23 +28,71 @@ export const canTransition = (currentStatus: OrderStatus, newStatus: OrderStatus
 
 export const canCancel = (status: OrderStatus) => canTransition(status, ORDER_STATUS.CANCELLED);
 
+export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED] as const;
+
+export const isTerminalStatus = (status: OrderStatus) =>
+  (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
+
+export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
+  const { order } = view;
+  return {
+    id: order.id,
+    subtotal: order.subtotal,
+    deliveryFee: order.deliveryFee,
+    total: order.total,
+    status: order.status,
+    source: order.source,
+    orderType: order.orderType,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    contactName: order.contactName,
+    contactPhone: order.contactPhone,
+    deliveryAddress: order.deliveryAddress,
+    notes: order.notes,
+    createdAt: order.createdAt,
+    takenBy: order.takenBy,
+    deliveredBy: order.deliveredBy ?? null,
+  };
+}
+
+export type OrderActivityEvent =
+  | {
+      kind: 'status';
+      id: string;
+      createdAt: Date;
+      actor: OrderActor | null;
+      status: OrderStatus;
+    }
+  | {
+      kind: 'payment';
+      id: string;
+      createdAt: Date;
+      actor: OrderActor | null;
+      paymentStatus: PaymentStatus;
+    };
+
+export function mergeOrderActivity(
+  statusHistory: OrderStatusHistoryView[],
+  paymentHistory: OrderPaymentHistoryView[]
+): OrderActivityEvent[] {
+  return [
+    ...statusHistory.map((entry) => ({
+      kind: 'status' as const,
+      id: entry.id || `${entry.status}-${new Date(entry.createdAt).getTime()}`,
+      createdAt: new Date(entry.createdAt),
+      actor: entry.changedBy,
+      status: entry.status,
+    })),
+    ...paymentHistory.map((entry) => ({
+      kind: 'payment' as const,
+      id: entry.id,
+      createdAt: new Date(entry.createdAt),
+      actor: entry.changedBy,
+      paymentStatus: entry.paymentStatus,
+    })),
+  ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
 export const isValidStatus = (status: string): status is OrderStatus => {
   return Object.values(ORDER_STATUS).includes(status as OrderStatus);
-};
-
-export const validateData = <T>(
-  schema: {
-    safeParse: (data: unknown) => {
-      data?: T;
-      error?: { issues: { message: string }[] };
-      success: boolean;
-    };
-  },
-  data: unknown
-): T => {
-  const { data: validatedData, error, success } = schema.safeParse(data);
-
-  if (!success) throw new Error(error?.issues[0].message ?? 'Invalid data', { cause: error });
-
-  return validatedData as T;
 };

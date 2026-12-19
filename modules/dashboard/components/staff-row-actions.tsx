@@ -16,7 +16,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
+import {
+  parseStaffMutationResult,
+  parseStaffResetLinkResult,
+} from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
 
@@ -28,36 +32,32 @@ interface StaffRowActionsProps {
 export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) {
   const t = useTranslations('Features.dashboard.staff');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const [busy, setBusy] = useState(false);
   const [setupLink, setSetupLink] = useState<StaffSetupLink | null>(null);
   const [pendingRole, setPendingRole] = useState<'admin' | 'staff' | 'delivery' | null>(null);
   const [pendingStatus, setPendingStatus] = useState(false);
 
-  const postJson = async (url: string, body: Record<string, unknown>) => {
-    const csrfToken = await getToken();
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify(body),
+  const mutateStaffAction = (url: string, body: Record<string, unknown>) =>
+    mutateJson(url, {
+      json: body,
+      parse: parseStaffMutationResult,
+      fallbackErrorMessage: t('actionFailed'),
     });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error?.message ?? t('actionFailed'));
-    }
-    return result.data;
-  };
 
-  const runAction = async (
-    action: () => Promise<unknown>,
-    onSuccess?: (data: Record<string, unknown>) => void
+  const requestSetupLink = () =>
+    mutateJson(`/api/staff/${staff.id}/reset-link`, {
+      json: {},
+      parse: parseStaffResetLinkResult,
+      fallbackErrorMessage: t('actionFailed'),
+    });
+
+  const runAction = async <T,>(
+    action: () => Promise<T>,
+    onSuccess?: (data: T) => void
   ): Promise<boolean> => {
     setBusy(true);
     try {
-      const data = (await action()) as Record<string, unknown>;
+      const data = await action();
       onSuccess?.(data);
       router.refresh();
       return true;
@@ -81,25 +81,21 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
         ? t('form.roleStaff')
         : t('form.roleDelivery');
 
-  const confirmRoleChange = async () => {
-    if (!pendingRole) return;
+  const confirmRoleChange = async (): Promise<boolean> => {
+    if (!pendingRole) return false;
     const ok = await runAction(() =>
-      postJson(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
+      mutateStaffAction(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
     );
-    if (ok) {
-      setPendingRole(null);
-      toast({ description: t('actionSuccess') });
-    }
+    if (ok) toast({ description: t('actionSuccess') });
+    return ok;
   };
 
-  const confirmStatusChange = async () => {
+  const confirmStatusChange = async (): Promise<boolean> => {
     const ok = await runAction(() =>
-      postJson(`/api/staff/${staff.id}/status`, { active: !staff.active })
+      mutateStaffAction(`/api/staff/${staff.id}/status`, { active: !staff.active })
     );
-    if (ok) {
-      setPendingStatus(false);
-      toast({ description: t('actionSuccess') });
-    }
+    if (ok) toast({ description: t('actionSuccess') });
+    return ok;
   };
 
   return (
@@ -156,14 +152,12 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           <DropdownMenuItem
             disabled={!staff.active}
             onSelect={() => {
-              void runAction(
-                () => postJson(`/api/staff/${staff.id}/reset-link`, {}),
-                (data) =>
-                  setSetupLink({
-                    staffName: staff.name,
-                    url: String(data.url ?? ''),
-                    emailSent: Boolean(data.emailSent),
-                  })
+              void runAction(requestSetupLink, (data) =>
+                setSetupLink({
+                  staffName: staff.name,
+                  url: data.url,
+                  emailSent: data.emailSent,
+                })
               );
             }}
           >
@@ -187,8 +181,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           name: staff.name,
           role: pendingRole ? roleLabel(pendingRole) : '',
         })}
-        onConfirm={() => void confirmRoleChange()}
-        isLoading={busy}
+        onConfirm={confirmRoleChange}
         cancelText={t('form.cancel')}
         confirmText={t('confirm')}
         confirmVariant="default"
@@ -202,8 +195,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
             ? t('confirmDeactivateDescription', { name: staff.name })
             : t('confirmReactivateDescription', { name: staff.name })
         }
-        onConfirm={() => void confirmStatusChange()}
-        isLoading={busy}
+        onConfirm={confirmStatusChange}
         cancelText={t('form.cancel')}
         confirmText={t('confirm')}
         confirmVariant={staff.active ? 'destructive' : 'default'}

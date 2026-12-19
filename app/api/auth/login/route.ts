@@ -4,7 +4,12 @@ import type { UserWithRoles } from '@/types/auth';
 import { z } from 'zod';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { authIpRateLimit, authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
+import {
+  authIpRateLimit,
+  authRateLimit,
+  createUserRateLimiter,
+  loginUserRateLimitMax,
+} from '@/lib/rate-limit';
 import { login } from '@/lib/auth/session';
 import { verifyPassword } from '@/lib/auth/password';
 import { db } from '@/db/drizzle';
@@ -12,23 +17,36 @@ import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
+import { isRecord } from '@/lib/type-guards';
+import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
   email: z.email('Invalid email address'),
+  // Passwords are opaque credentials: validate only that they are present and
+  // never trim/collapse whitespace (the reset flow stores them verbatim).
   password: z.string().min(1, 'Password is required'),
 });
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const raw = await readJsonBody(request);
+    if (!raw.ok) return raw.response;
 
-    // Sanitize inputs before validation
+    if (!isRecord(raw.body)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
+    }
+
+    const record = raw.body;
+    // Emails are normalized; passwords are passed through untouched.
     const sanitizedBody = {
-      email: sanitizeInput(body.email, 'email'),
-      password: sanitizeInput(body.password, 'text'),
+      email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
+      password: record.password,
     };
 
-    const { email, password } = loginSchema.parse(sanitizedBody);
+    const parsed = parseSchema(loginSchema, sanitizedBody, { validationMessage: 'Invalid input' });
+    if (!parsed.ok) return parsed.response;
+    const { email, password } = parsed.data;
 
     // Throttle by caller IP and by normalized email so both credential
     // spraying across accounts and targeting one account are limited.
@@ -65,7 +83,7 @@ export async function POST(request: NextRequest) {
     const user = userResult[0];
 
     // Additional user-based rate limiting for failed attempts
-    const userLimiter = createUserRateLimiter(user.id, 5, '15 m');
+    const userLimiter = createUserRateLimiter(user.id, loginUserRateLimitMax, '15 m');
     const { success: userSuccess } = await userLimiter.limit(user.id);
 
     if (!userSuccess) {
@@ -95,7 +113,7 @@ export async function POST(request: NextRequest) {
     const rolesData = userRoleResults.map((r) => r.roles);
 
     // Update lastLoginAt
-    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await db.update(users).set({ lastLoginAt: getNow() }).where(eq(users.id, user.id));
 
     // Prepare client/session-safe user data (never expose the password hash)
     const { passwordHash: _passwordHash, ...safeUser } = user;
@@ -105,10 +123,11 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ user: userWithRoles });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
-    }
-    console.error('Login error:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Login failed',
+      fallbackMessage: 'Internal server error',
+      zodMessage: 'Invalid input',
+    });
   }
 }

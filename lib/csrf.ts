@@ -16,15 +16,17 @@ export async function generateCSRFToken(): Promise<string> {
   return tokens.create(secret);
 }
 
-export async function verifyCSRFToken(token: string): Promise<boolean> {
+export async function verifyCSRFToken(token: string, resolvedUserId?: string): Promise<boolean> {
   try {
-    const session = await getSession();
+    // Route guards already resolved the active user; passing that id avoids
+    // touching the session again. Other callers fall back to getSession(),
+    // which is request-scoped memoized since #237.
+    const secret = resolvedUserId ?? (await getSession())?.id;
 
-    if (!session?.id) {
+    if (!secret) {
       return false;
     }
 
-    const secret = session.id;
     return tokens.verify(secret, token);
   } catch {
     return false;
@@ -49,27 +51,4 @@ export async function getCSRFTokenFromRequest(request: Request): Promise<string 
   // This is simplified - in production you'd want to handle JSON bodies properly
 
   return null;
-}
-
-export function createCSRFMiddleware() {
-  return async (request: Request): Promise<Response | null> => {
-    // Skip CSRF for GET, HEAD, OPTIONS
-    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      return null;
-    }
-
-    const token = await getCSRFTokenFromRequest(request);
-
-    if (!token) {
-      return new Response('CSRF token missing', { status: 403 });
-    }
-
-    const isValid = await verifyCSRFToken(token);
-
-    if (!isValid) {
-      return new Response('CSRF token invalid', { status: 403 });
-    }
-
-    return null; // Continue to next handler
-  };
 }

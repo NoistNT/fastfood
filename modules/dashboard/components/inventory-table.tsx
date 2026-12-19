@@ -27,7 +27,7 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { formatDate } from '@/lib/dates';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -45,14 +45,12 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
   const t = useTranslations('Features.dashboard.inventory');
   const locale = useLocale();
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const { user } = useAuth();
   const isAdmin = hasAdminRole(user?.roles);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<InventoryItem | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [search, setSearch] = useState('');
 
   const items: InventoryTableItem[] = useMemo(
@@ -92,32 +90,23 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     exportToCSV(filteredItems, 'inventory.csv');
   };
 
-  const handleDelete = async () => {
-    if (!deletingItem) return;
-    setIsDeleting(true);
+  const handleDelete = async (): Promise<boolean> => {
+    if (!deletingItem) return false;
     try {
-      const csrfToken = await getToken();
-      const response = await fetch(`/api/ingredients/${deletingItem.ingredientId}`, {
+      await mutateJson(`/api/ingredients/${deletingItem.ingredientId}`, {
         method: 'DELETE',
-        headers: {
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
+        fallbackErrorMessage: t('inventoryTable.deleteIngredient.failed'),
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('inventoryTable.deleteIngredient.failed'));
-      }
       toast({ title: t('toast.deleted') });
-      setDeletingItem(null);
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('inventoryTable.deleteIngredient.failed'),
         description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
-    } finally {
-      setIsDeleting(false);
+      return false;
     }
   };
 
@@ -364,8 +353,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         })}
         confirmText={t('inventoryTable.deleteIngredient.confirm')}
         cancelText={t('inventoryTable.deleteIngredient.cancel')}
-        onConfirm={() => void handleDelete()}
-        isLoading={isDeleting}
+        onConfirm={handleDelete}
       />
     </Card>
   );

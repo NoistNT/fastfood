@@ -18,6 +18,7 @@ import { db } from '@/db/drizzle';
 import { orders, roles, userRoles, users } from '@/db/schema';
 import { USER_ROLES } from '@/types/auth';
 import { businessDayFromKey } from '@/lib/dates';
+import { sumMoney } from '@/lib/money';
 import { mapOrder } from '@/modules/orders/mappers';
 import { orderWith } from '@/modules/orders/order-query';
 import {
@@ -203,15 +204,12 @@ export async function findDriverEarningsTotals(
 
   return rows
     .filter((row): row is typeof row & { driverId: string } => row.driverId !== null)
-    .map((row) => {
-      const amount = Number.parseFloat(row.totalEarned ?? '0');
-      return {
-        driverId: row.driverId,
-        driverName: row.driverName,
-        completedCount: Number(row.completedCount),
-        totalEarned: (Number.isFinite(amount) ? amount : 0).toFixed(2),
-      };
-    });
+    .map((row) => ({
+      driverId: row.driverId,
+      driverName: row.driverName,
+      completedCount: Number(row.completedCount),
+      totalEarned: sumMoney([row.totalEarned ?? '0']),
+    }));
 }
 
 /** Server-side paginated/filterable admin order history with actor timelines. */

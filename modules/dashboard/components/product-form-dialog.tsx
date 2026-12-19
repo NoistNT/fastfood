@@ -1,6 +1,6 @@
 'use client';
 
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -31,13 +31,15 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { isValidPositiveMoney } from '@/lib/money';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface ProductFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product?: ProductWithIngredients;
+  product?: ProductCatalogItem;
   ingredients: IngredientOption[];
   onSuccess: () => void;
 }
@@ -52,8 +54,7 @@ export function ProductFormDialog({
   const t = useTranslations('Features.dashboard.products.form');
   const tProducts = useTranslations('Features.dashboard.products');
   const tToast = useTranslations('Features.dashboard.products.toast');
-  const { getToken } = useCSRFToken();
-  const [isSaving, setIsSaving] = useState(false);
+  const { isPending: isSaving, run, handleOpenChange } = useDialogAction(onOpenChange);
   const [ingredientSearch, setIngredientSearch] = useState('');
 
   const formSchema = z.object({
@@ -61,7 +62,7 @@ export function ProductFormDialog({
     price: z
       .string()
       .min(1, t('priceInvalid'))
-      .refine((val) => parseFloat(val) > 0, { message: t('priceInvalid') }),
+      .refine((val) => isValidPositiveMoney(val), { message: t('priceInvalid') }),
     description: z.string().optional(),
     available: z.boolean(),
     ingredientIds: z.array(z.number()),
@@ -90,51 +91,42 @@ export function ProductFormDialog({
   };
 
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
-    setIsSaving(true);
-    try {
-      const csrfToken = await getToken();
-      const url = product ? `/api/products/${product.id}` : '/api/products';
-      const method = product ? 'PATCH' : 'POST';
+    await run(async () => {
+      try {
+        const url = product ? `/api/products/${product.id}` : '/api/products';
+        const method = product ? 'PATCH' : 'POST';
 
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
-          name: values.name,
-          description: values.description,
-          price: values.price,
-          available: values.available,
-          ingredientIds: values.ingredientIds,
-        }),
-      });
+        await mutateJson(url, {
+          method,
+          json: {
+            name: values.name,
+            description: values.description,
+            price: values.price,
+            available: values.available,
+            ingredientIds: values.ingredientIds,
+          },
+          fallbackErrorMessage: t('saveFailed'),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('saveFailed'));
+        toast({ title: product ? tToast('updated') : tToast('created') });
+
+        onSuccess();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('saveFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
       }
-
-      toast({ title: product ? tToast('updated') : tToast('created') });
-
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    });
   });
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -214,10 +206,11 @@ export function ProductFormDialog({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
                   <div className="space-y-0.5">
-                    <FormLabel>{t('available')}</FormLabel>
+                    <FormLabel htmlFor="product-available">{t('available')}</FormLabel>
                   </div>
                   <FormControl>
                     <Switch
+                      id="product-available"
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />
@@ -303,7 +296,7 @@ export function ProductFormDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleOpenChange(false)}
                 disabled={isSaving}
               >
                 {t('cancel')}

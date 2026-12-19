@@ -1,7 +1,6 @@
 'use client';
 
-import type { ColumnDef } from '@tanstack/react-table';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 import type { CustomerRow } from '@/modules/customers/types';
 
 import Link from 'next/link';
@@ -11,25 +10,24 @@ import { CustomerActionsCell } from '@/modules/dashboard/components/customer-act
 
 export type { CustomerRow };
 
-export function getCustomerColumnLabels(t: (key: string) => string): Record<string, string> {
-  return {
-    name: t('customers.table.columns.name'),
-    phoneNumber: t('customers.table.columns.phone'),
-    address: t('customers.table.columns.address'),
-    notes: t('customers.table.columns.notes'),
-  };
-}
-
 export const createColumns = (
   t: (key: string) => string,
   tTable: (key: string) => string,
   onEdit?: (customer: CustomerRow) => void,
   onMerge?: (customer: CustomerRow) => void
-): ColumnDef<DataTableFeatures, CustomerRow>[] => {
-  const labels = getCustomerColumnLabels(t);
+): DataTableColumnDef<CustomerRow>[] => {
+  const labels = {
+    name: t('customers.table.columns.name'),
+    phoneNumber: t('customers.table.columns.phone'),
+    address: t('customers.table.columns.address'),
+    notes: t('customers.table.columns.notes'),
+    actions: tTable('columns.actions'),
+  };
+
   return [
     {
       accessorKey: 'name',
+      meta: { label: labels.name },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -51,6 +49,7 @@ export const createColumns = (
     },
     {
       accessorKey: 'phoneNumber',
+      meta: { label: labels.phoneNumber },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -64,6 +63,7 @@ export const createColumns = (
     },
     {
       accessorKey: 'address',
+      meta: { label: labels.address },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -77,6 +77,7 @@ export const createColumns = (
     },
     {
       accessorKey: 'notes',
+      meta: { label: labels.notes },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -91,7 +92,8 @@ export const createColumns = (
     {
       id: 'actions',
       enableHiding: false,
-      header: () => <div className="text-right">{tTable('columns.actions')}</div>,
+      meta: { label: labels.actions },
+      header: () => <div className="text-right">{labels.actions}</div>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <CustomerActionsCell

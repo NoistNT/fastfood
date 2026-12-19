@@ -1,146 +1,81 @@
 import type { NextRequest } from 'next/server';
 
-import { z } from 'zod';
 import { getTranslations } from 'next-intl/server';
-import { eq } from 'drizzle-orm';
 
-import { validateIngredientIds } from '@/app/api/products/_lib/validate';
-import { db } from '@/db/drizzle';
-import { products, productIngredients, ingredients } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
-import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
-import { sanitizeText } from '@/lib/sanitize';
+import { getProductById, updateProduct } from '@/modules/products/catalog';
+import { authorizeMutation, authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { parsePositiveIntId } from '@/lib/validation';
 
-const updateProductSchema = z.object({
-  name: z.string().min(1, 'Name is required').optional(),
-  description: z.string().optional(),
-  price: z
-    .string()
-    .refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-      message: 'Price must be a valid positive number',
-    })
-    .optional(),
-  available: z.boolean().optional(),
-  ingredientIds: z.array(z.number().int().positive()).optional(),
-});
-
+/** GET /api/products/[id] — operational product read (staff/admin). */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  let productId: number | undefined;
 
   try {
-    const productData = await db
-      .select({
-        id: products.id,
-        name: products.name,
-        description: products.description,
-        price: products.price,
-        available: products.available,
-      })
-      .from(products)
-      .where(eq(products.id, parseInt(id)))
-      .limit(1);
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
-    if (productData.length === 0) {
+    const parsedId = parsePositiveIntId(id);
+    if (!parsedId) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
+    }
+    productId = parsedId;
+
+    const product = await getProductById(productId);
+    if (!product) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
     }
 
-    const product = productData[0];
-
-    // Get ingredients for this product
-    const ingredientData = await db
-      .select({
-        id: ingredients.id,
-        name: ingredients.name,
-      })
-      .from(productIngredients)
-      .innerJoin(ingredients, eq(productIngredients.ingredientId, ingredients.id))
-      .where(eq(productIngredients.productId, parseInt(id)));
-
-    return apiSuccess({
-      ...product,
-      ingredients: ingredientData,
-    });
+    return apiSuccess(product);
   } catch (error) {
-    console.error('Get product error:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve product', { status: 500 });
+    return routeError(error, {
+      scope: 'products',
+      logMessage: 'Product fetch failed',
+      meta: { productId },
+      fallbackMessage: 'Failed to retrieve product',
+      mapZod: false,
+    });
   }
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations('Features.dashboard.products');
+  let productId: number | undefined;
 
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    // Admin-only mutation + CSRF
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
+
+    const parsedId = parsePositiveIntId(id);
+    if (!parsedId) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
     }
+    productId = parsedId;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) return parsed.response;
 
-    const body = await request.json();
-    const parsed = updateProductSchema.parse(body);
-
-    let ingredientIds: number[] | undefined;
-    if (parsed.ingredientIds !== undefined) {
-      const validated =
-        parsed.ingredientIds.length > 0
-          ? await validateIngredientIds(db, parsed.ingredientIds)
-          : [];
-      if (validated === null) {
+    const result = await updateProduct(productId, parsed.body);
+    if (!result.ok) {
+      if (result.error.code === 'not_found') {
+        return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
+      }
+      if (result.error.code === 'invalid_ingredients') {
         return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
       }
-      ingredientIds = validated;
-    }
-
-    const set: Record<string, unknown> = {};
-    if (parsed.name !== undefined) set.name = sanitizeText(parsed.name);
-    if (parsed.description !== undefined)
-      set.description = parsed.description ? sanitizeText(parsed.description) : null;
-    if (parsed.price !== undefined) set.price = parsed.price;
-    if (parsed.available !== undefined) set.available = parsed.available;
-
-    if (Object.keys(set).length > 0) {
-      await db
-        .update(products)
-        .set(set)
-        .where(eq(products.id, parseInt(id)));
-    }
-
-    if (ingredientIds !== undefined) {
-      // Remove existing
-      await db.delete(productIngredients).where(eq(productIngredients.productId, parseInt(id)));
-      // Add new
-      if (ingredientIds.length > 0) {
-        await db.insert(productIngredients).values(
-          ingredientIds.map((ingredientId: number) => ({
-            productId: parseInt(id),
-            ingredientId,
-          }))
-        );
-      }
+      return apiError(ERROR_CODES.VALIDATION_ERROR, result.error.message, { status: 400 });
     }
 
     return apiSuccess({});
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.issues[0];
-      return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
-    }
-
-    console.error('Update product error:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, t('updateFailed'), { status: 500 });
+    return routeError(error, {
+      scope: 'products',
+      logMessage: 'Product update failed',
+      meta: { productId },
+      fallbackMessage: t('updateFailed'),
+      mapZod: false,
+    });
   }
 }

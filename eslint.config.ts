@@ -93,7 +93,6 @@ export default [
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       'no-console': 'off',
-      'import/order': 'warn',
       // Allow @ts-expect-error comments in tests for complex mocking scenarios
       '@typescript-eslint/ban-ts-comment': 'warn',
       // Allow non-null assertions in tests where we know the value exists
@@ -101,15 +100,21 @@ export default [
     },
   },
   {
-    files: ['app/api/**/*.ts', 'lib/**/*.ts'],
+    files: ['scripts/**/*.ts'],
     rules: {
-      'no-console': 'off', // Allow console logging in API routes and utilities
+      'no-console': 'off', // CLI scripts may print progress
     },
   },
   {
-    files: ['modules/core/components/performance-monitor.tsx'],
+    files: ['app/api/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
     rules: {
-      'no-console': 'off', // Performance monitoring needs console statements
+      'no-console': 'error', // Server code must log through logError() only
+    },
+  },
+  {
+    files: ['lib/log-error.ts'],
+    rules: {
+      'no-console': 'off', // The single logging choke point itself
     },
   },
   {

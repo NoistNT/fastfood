@@ -71,29 +71,6 @@ export function apiError(
   return NextResponse.json(response, { status });
 }
 
-// Pagination helper - returns data with pagination metadata
-export function withPagination<T>(
-  data: T[],
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-  }
-) {
-  const { page, limit, total } = pagination;
-  const totalPages = Math.ceil(total / limit);
-
-  return {
-    data,
-    pagination: {
-      page,
-      limit,
-      total,
-      totalPages,
-    },
-  };
-}
-
 // Common error codes
 export const ERROR_CODES = {
   // Authentication errors
@@ -120,14 +97,6 @@ export const ERROR_CODES = {
 
   // Security
   CSRF_INVALID: 'CSRF_INVALID',
-} as const;
-
-// Common success responses
-export const SUCCESS_MESSAGES = {
-  CREATED: 'Resource created successfully',
-  UPDATED: 'Resource updated successfully',
-  DELETED: 'Resource deleted successfully',
-  RETRIEVED: 'Data retrieved successfully',
 } as const;
 
 // Type helpers

@@ -1,4 +1,4 @@
-export interface DirectoryCustomer {
+export interface CustomerRecord {
   id: string;
   name: string;
   phoneNumber: string | null;
@@ -6,7 +6,7 @@ export interface DirectoryCustomer {
   notes: string | null;
 }
 
-export interface CustomerRow extends DirectoryCustomer {
+export interface CustomerRow extends CustomerRecord {
   createdAt: Date;
   updatedAt: Date;
 }

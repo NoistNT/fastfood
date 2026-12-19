@@ -1,6 +1,6 @@
 'use server';
 
-import { and, count, desc, eq, gte, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
 import { updateTag, unstable_cache as cache } from 'next/cache';
 
@@ -14,15 +14,26 @@ import {
   users,
 } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
+import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
-import { canTransition, isValidStatus } from '@/modules/orders/helpers';
+import {
+  TERMINAL_ORDER_STATUSES,
+  canTransition,
+  isTerminalStatus,
+  isValidStatus,
+} from '@/modules/orders/helpers';
 import { orderWith } from '@/modules/orders/order-query';
 import { mapOrder } from '@/modules/orders/mappers';
-import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
-import { calculateOrderTotal } from '@/modules/orders/pricing';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
+import {
+  DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+  DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+  deliveryDriverRequiredForStatus,
+  deliveryFeeRequiredForStatus,
+} from '@/modules/orders/requirements';
+import { deliveryFeePresentSql, orderStatusListSql } from '@/modules/orders/requirements-sql';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
@@ -49,6 +60,19 @@ async function queryOrders(options: { where?: SQL; limit?: number; offset?: numb
     limit: options.limit,
     offset: options.offset,
   });
+}
+
+/** Write-time liveness predicate: active (not deactivated) delivery-role account. */
+function activeDeliveryDriverExists(driverId: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1
+    FROM ${users}
+    INNER JOIN ${userRoles} ON ${userRoles.userId} = ${users.id}
+    INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+    WHERE ${users.id} = ${driverId}
+      AND ${users.deletedAt} IS NULL
+      AND ${roles.name} = ${USER_ROLES.DELIVERY}
+  )`;
 }
 
 export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
@@ -92,13 +116,10 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   if (!order) throw new Error(t('orderNotFound'));
   if (!canTransition(order.status, newStatus)) throw new Error(t('invalidTransition'));
   if (order.orderType === ORDER_TYPE.DELIVERY) {
-    if (
-      order.deliveryFee === null &&
-      (newStatus === ORDER_STATUS.READY || newStatus === ORDER_STATUS.COMPLETED)
-    ) {
+    if (order.deliveryFee === null && deliveryFeeRequiredForStatus(newStatus)) {
       throw new Error(t('deliveryFeeRequired'));
     }
-    if (newStatus === ORDER_STATUS.COMPLETED) {
+    if (deliveryDriverRequiredForStatus(newStatus)) {
       if (!order.deliveredById) throw new Error(t('deliveryDriverRequired'));
       if (!(await isActiveDeliveryDriver(order.deliveredById))) {
         throw new Error(t('deliveryDriverInvalid'));
@@ -117,14 +138,17 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
         WHERE ${orders.id} = ${orderId}
           AND ${orders.status} = CAST(${order.status} AS order_status)
           AND (
-            CAST(${newStatus} AS order_status) NOT IN ('ready', 'completed')
+            CAST(${newStatus} AS order_status) NOT IN (${orderStatusListSql(DELIVERY_FEE_REQUIRED_NEXT_STATUSES)})
             OR ${orders.orderType} <> CAST(${ORDER_TYPE.DELIVERY} AS order_type)
             OR ${orders.deliveryFee} IS NOT NULL
           )
           AND (
-            CAST(${newStatus} AS order_status) <> 'completed'
+            CAST(${newStatus} AS order_status) NOT IN (${orderStatusListSql(DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES)})
             OR ${orders.orderType} <> CAST(${ORDER_TYPE.DELIVERY} AS order_type)
-            OR ${orders.deliveredById} IS NOT NULL
+            OR (
+              ${orders.deliveredById} IS NOT NULL
+              AND ${activeDeliveryDriverExists(sql`${orders.deliveredById}`)}
+            )
           )
         RETURNING id
       )
@@ -151,7 +175,7 @@ export const assignDeliveryDriver = async (orderId: string, driverId: string | n
   const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
   if (!order) throw new Error(t('orderNotFound'));
   if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('assignmentNotDelivery'));
-  if (order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED) {
+  if (isTerminalStatus(order.status)) {
     throw new Error(t('assignmentLocked'));
   }
 
@@ -167,21 +191,10 @@ export const assignDeliveryDriver = async (orderId: string, driverId: string | n
       SET delivered_by_id = ${driverId}, updated_at = now()
       WHERE ${orders.id} = ${orderId}
         AND ${orders.orderType} = CAST(${ORDER_TYPE.DELIVERY} AS order_type)
-        AND ${orders.status} NOT IN (
-          CAST(${ORDER_STATUS.COMPLETED} AS order_status),
-          CAST(${ORDER_STATUS.CANCELLED} AS order_status)
-        )
+        AND ${orders.status} NOT IN (${orderStatusListSql(TERMINAL_ORDER_STATUSES)})
         AND (
           ${driverId}::uuid IS NULL
-          OR EXISTS (
-            SELECT 1
-            FROM ${users}
-            INNER JOIN ${userRoles} ON ${userRoles.userId} = ${users.id}
-            INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
-            WHERE ${users.id} = ${driverId}
-              AND ${users.deletedAt} IS NULL
-              AND ${roles.name} = ${USER_ROLES.DELIVERY}
-          )
+          OR ${activeDeliveryDriverExists(sql`${driverId}`)}
         )
       RETURNING id
     `);
@@ -205,7 +218,9 @@ export const markOrderDelivered = async (orderId: string) => {
   if (!order) throw new Error(t('orderNotFound'));
   if (order.deliveredById !== guard.user.id) throw new Error(t('notAssignedToDriver'));
   if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('assignmentNotDelivery'));
-  if (order.deliveryFee === null) throw new Error(t('deliveryFeeRequired'));
+  if (order.deliveryFee === null && deliveryFeeRequiredForStatus(ORDER_STATUS.COMPLETED)) {
+    throw new Error(t('deliveryFeeRequired'));
+  }
   if (!canTransition(order.status, ORDER_STATUS.COMPLETED)) {
     throw new Error(t('invalidTransition'));
   }
@@ -219,7 +234,8 @@ export const markOrderDelivered = async (orderId: string) => {
           AND ${orders.deliveredById} = ${guard.user.id}
           AND ${orders.orderType} = CAST(${ORDER_TYPE.DELIVERY} AS order_type)
           AND ${orders.status} = CAST(${ORDER_STATUS.READY} AS order_status)
-          AND ${orders.deliveryFee} IS NOT NULL
+          AND ${deliveryFeePresentSql()}
+          AND ${activeDeliveryDriverExists(sql`${guard.user.id}`)}
         RETURNING id
       )
       INSERT INTO ${orderStatusHistory} (order_id, status, changed_by_id)
@@ -279,7 +295,7 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   }
   if (!order) throw new Error(t('orderNotFound'));
   if (order.orderType !== ORDER_TYPE.DELIVERY) throw new Error(t('invalidDeliveryFee'));
-  if (order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED) {
+  if (isTerminalStatus(order.status)) {
     throw new Error(t('deliveryFeeLocked'));
   }
 
@@ -287,11 +303,17 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   if (trimmed && !isValidDeliveryFee(trimmed)) {
     throw new Error(t('invalidDeliveryFee'));
   }
-  const fee = trimmed || null;
+  const fee = trimmed ? normalizeMoney(trimmed) : null;
   if (fee === null && order.status === ORDER_STATUS.READY) {
     throw new Error(t('deliveryFeeRequired'));
   }
-  const total = calculateOrderTotal(order.subtotal, fee);
+  let total: string;
+  try {
+    total = orderTotal(order.subtotal, fee);
+  } catch (error) {
+    if (error instanceof InvalidMoneyError) throw new Error(t('invalidDeliveryFee'));
+    throw error;
+  }
   try {
     const updated = await db
       .update(orders)
@@ -300,7 +322,7 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
         and(
           eq(orders.id, orderId),
           eq(orders.orderType, ORDER_TYPE.DELIVERY),
-          notInArray(orders.status, [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]),
+          notInArray(orders.status, [...TERMINAL_ORDER_STATUSES]),
           fee === null ? ne(orders.status, ORDER_STATUS.READY) : undefined
         )
       )
@@ -313,37 +335,3 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   updateTag('orders');
   return { success: true, deliveryFee: fee, total };
 };
-
-export async function findAllWithPages(
-  date?: Date,
-  limit: number = 10,
-  offset: number = 0
-): Promise<{ orders: DashboardOrderView[]; total: number }> {
-  await assertOperational();
-  const t = await getTranslations('Features.orders.errors');
-  try {
-    return await cachedFindAllWithPages(date, limit, offset);
-  } catch (_error) {
-    throw new Error(t('noOrders'));
-  }
-}
-
-const cachedFindAllWithPages = cache(
-  async (date?: Date, limit: number = 10, offset: number = 0) => {
-    const dayWindow = date ? businessDayWindow(date) : undefined;
-    const where = dayWindow
-      ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
-      : undefined;
-
-    const [allOrders, totalCount] = await Promise.all([
-      queryOrders({ where, limit, offset }),
-      db.select({ count: count() }).from(orders).where(where),
-    ]);
-
-    return { orders: allOrders.map(mapOrder), total: totalCount[0].count };
-  },
-  ['orders-findAllWithPages'],
-  { tags: ['orders'] }
-);
-
-export const revalidateOrders = async () => updateTag('orders');

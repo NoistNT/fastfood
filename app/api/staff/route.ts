@@ -2,11 +2,8 @@ import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
 
-import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { authorizeMutation, parseSchema, readJsonBody, routeError } from '@/lib/api-route';
 import { createStaffSetupLink } from '@/modules/staff/setup';
 import {
   createStaff,
@@ -23,30 +20,15 @@ const createStaffSchema = z.object({
 /** POST /api/staff — adds a staff account and returns its setup link. ADMIN only. */
 export async function POST(request: NextRequest) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const raw = await readJsonBody(request);
+    if (!raw.ok) return raw.response;
+    const parsed = parseSchema(createStaffSchema, raw.body);
+    if (!parsed.ok) return parsed.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const input = createStaffSchema.parse(body);
-    const staff = await createStaff(input);
+    const staff = await createStaff(parsed.data);
     const link = await createStaffSetupLink(staff.id, { sendEmail: true });
 
     return apiSuccess(
@@ -54,16 +36,16 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (error instanceof DuplicateStaffEmailError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
-    if (error instanceof StaffRoleNotFoundError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
-    logError('staff', 'Staff creation failed', { cause: errorMessage(error) });
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create staff account', { status: 500 });
+    return routeError(error, {
+      scope: 'staff',
+      logMessage: 'Staff creation failed',
+      fallbackMessage: 'Failed to create staff account',
+      map: (err) => {
+        if (err instanceof DuplicateStaffEmailError || err instanceof StaffRoleNotFoundError) {
+          return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });
+        }
+        return null;
+      },
+    });
   }
 }

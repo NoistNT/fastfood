@@ -18,10 +18,6 @@ vi.mock('next-intl', () => ({
   },
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({ toast: vi.fn() }));
 
 vi.mock('@/lib/utils', async (importOriginal) => {
@@ -135,6 +131,41 @@ describe('CustomersDashboard', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens edit and merge dialogs from the row actions for memoized columns', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<CustomersDashboard initialCustomers={customers} />);
+
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Features.dashboard.customers.actionsMenu:{"name":"Customer 01"}',
+      })[0]
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.edit' }));
+    const editDialog = await screen.findByRole('dialog');
+    expect(
+      within(editDialog).getByRole('heading', {
+        name: 'Features.dashboard.customers.form.titleEdit',
+      })
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<CustomersDashboard initialCustomers={customers} />);
+    await user.click(
+      screen.getAllByRole('button', {
+        name: 'Features.dashboard.customers.actionsMenu:{"name":"Customer 01"}',
+      })[0]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.customers.merge.action' })
+    );
+    const mergeDialog = await screen.findByRole('dialog');
+    expect(
+      within(mergeDialog).getByRole('heading', {
+        name: 'Features.dashboard.customers.merge.title',
+      })
+    ).toBeInTheDocument();
+  });
+
   it('sorts rows and hides a column from the directory toolbar', async () => {
     const user = userEvent.setup();
     render(<CustomersDashboard initialCustomers={[...customers].reverse()} />);
@@ -146,8 +177,24 @@ describe('CustomersDashboard', () => {
     expect(rows[1]).toHaveTextContent('Customer 01');
 
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
-    await user.click(
+    expect(
       await screen.findByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.name',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.address',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: 'Features.dashboard.customers.table.columns.notes',
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'phoneNumber' })).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('menuitemcheckbox', {
         name: 'Features.dashboard.customers.table.columns.phone',
       })
     );

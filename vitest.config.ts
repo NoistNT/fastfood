@@ -1,5 +1,5 @@
 /// <reference types="vitest" />
-import path from 'path';
+import path from 'node:path';
 
 import { defineConfig } from 'vitest/config';
 
@@ -18,5 +18,5 @@ export default defineConfig({
     ],
     include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
   },
-  resolve: { alias: { '@': path.resolve(__dirname, '.') } },
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, '.') } },
 });

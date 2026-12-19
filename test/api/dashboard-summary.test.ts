@@ -11,6 +11,9 @@ import { GET as getSummary } from '@/app/api/dashboard/summary/route';
 import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
+import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
+import { ORDER_TYPE } from '@/modules/orders/types';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockApiSuccess = vi.mocked(apiSuccess);
@@ -31,6 +34,9 @@ const mockUser: UserWithRoles = {
 function mockSummaryQueries({
   today = [] as unknown[],
   statuses = [] as unknown[],
+  active = [] as unknown[],
+  attention = [] as unknown[],
+  lowStock = [] as unknown[],
   recent = [] as unknown[],
 } = {}) {
   mockDb.select
@@ -41,7 +47,28 @@ function mockSummaryQueries({
     } as never)
     .mockReturnValueOnce({
       from: vi.fn().mockReturnValue({
-        groupBy: vi.fn().mockResolvedValue(statuses),
+        where: vi.fn().mockReturnValue({
+          groupBy: vi.fn().mockResolvedValue(statuses),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          orderBy: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue(active),
+          }),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue(attention),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue(lowStock),
       }),
     } as never)
     .mockReturnValueOnce({
@@ -51,6 +78,27 @@ function mockSummaryQueries({
         }),
       }),
     } as never);
+}
+
+function lazyDeferred<T>() {
+  let resolve!: (value: T) => void;
+  let subscriptions = 0;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return {
+    then<TResult1 = T, TResult2 = never>(
+      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
+      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+    ) {
+      subscriptions += 1;
+      return promise.then(onfulfilled, onrejected);
+    },
+    resolve,
+    get subscriptions() {
+      return subscriptions;
+    },
+  };
 }
 
 describe('/api/dashboard/summary', () => {
@@ -128,9 +176,20 @@ describe('/api/dashboard/summary', () => {
         { id: 'order-2', total: '15.50', status: 'pending', createdAt: new Date() },
       ];
 
+      const mockActiveQueue = [
+        {
+          id: 'order-2',
+          status: 'pending',
+          createdAt: new Date(),
+          contactName: 'Jane Smith',
+        },
+      ];
       mockSummaryQueries({
         today: mockTodayStats,
         statuses: mockStatusCounts,
+        active: mockActiveQueue,
+        attention: [{ missingFee: '1', unassignedDriver: '2' }],
+        lowStock: [{ count: '3' }],
         recent: mockRecentOrders,
       });
 
@@ -144,6 +203,8 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        activeQueue: mockActiveQueue,
+        needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
         recentOrders: [
           {
             id: 'order-1',
@@ -161,6 +222,24 @@ describe('/api/dashboard/summary', () => {
       });
     });
 
+    it('builds attention counts from the shared order attention predicates', async () => {
+      mockSummaryQueries();
+
+      await getSummary();
+
+      const selection = mockDb.select.mock.calls[3]?.[0] as {
+        missingFee: unknown;
+        unassignedDriver: unknown;
+      };
+      const feeSql = sqlWalk(selection.missingFee);
+      const driverSql = sqlWalk(selection.unassignedDriver);
+      const expectedValues = [ORDER_TYPE.DELIVERY, ...ACTIVE_ORDER_STATUSES];
+      expect(feeSql.values).toEqual(expect.arrayContaining(expectedValues));
+      expect(driverSql.values).toEqual(expect.arrayContaining(expectedValues));
+      expect(feeSql.text).toContain('delivery_fee');
+      expect(driverSql.text).toContain('delivered_by_id');
+    });
+
     it('should handle empty results gracefully', async () => {
       mockSummaryQueries();
 
@@ -174,7 +253,100 @@ describe('/api/dashboard/summary', () => {
         pending: 0,
         preparing: 0,
         ready: 0,
+        activeQueue: [],
+        needsAttention: { missingFee: 0, unassignedDriver: 0, lowStock: 0 },
         recentOrders: [],
+      });
+    });
+
+    it('should start all summary queries before awaiting any of them', async () => {
+      const today = lazyDeferred<unknown[]>();
+      const statuses = lazyDeferred<unknown[]>();
+      const active = lazyDeferred<unknown[]>();
+      const attention = lazyDeferred<unknown[]>();
+      const lowStock = lazyDeferred<unknown[]>();
+      const recent = lazyDeferred<unknown[]>();
+
+      mockDb.select
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(today),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              groupBy: vi.fn().mockReturnValue(statuses),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockReturnValue({
+                limit: vi.fn().mockReturnValue(active),
+              }),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(attention),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(lowStock),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockReturnValue({
+              limit: vi.fn().mockReturnValue(recent),
+            }),
+          }),
+        } as never);
+
+      let settled = false;
+      const responsePromise = getSummary().then((response) => {
+        settled = true;
+        return response;
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockDb.select).toHaveBeenCalledTimes(6);
+      expect(today.subscriptions).toBe(1);
+      expect(statuses.subscriptions).toBe(1);
+      expect(active.subscriptions).toBe(1);
+      expect(attention.subscriptions).toBe(1);
+      expect(lowStock.subscriptions).toBe(1);
+      expect(recent.subscriptions).toBe(1);
+      expect(settled).toBe(false);
+
+      const createdAt = new Date();
+      today.resolve([{ ordersToday: 3 }]);
+      statuses.resolve([
+        { status: 'pending', count: 2 },
+        { status: 'preparing', count: 1 },
+        { status: 'ready', count: 4 },
+      ]);
+      active.resolve([]);
+      attention.resolve([{ missingFee: '1', unassignedDriver: '2' }]);
+      lowStock.resolve([{ count: '3' }]);
+      recent.resolve([{ id: 'order-1', total: '25.99', status: 'completed', createdAt }]);
+
+      const response = await responsePromise;
+      const result = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(result.data).toEqual({
+        ordersToday: 3,
+        pending: 2,
+        preparing: 1,
+        ready: 4,
+        activeQueue: [],
+        needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
+        recentOrders: [{ id: 'order-1', total: 25.99, status: 'completed', createdAt }],
       });
     });
   });

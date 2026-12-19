@@ -1,24 +1,19 @@
 import type { NextRequest } from 'next/server';
 
 import { eq, desc } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { inventoryAlerts, inventory, ingredients } from '@/db/schema';
-import { requireOperationalRole } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
+
+const resolveAlertSchema = z.object({ alertId: z.uuid('Invalid alert ID') });
 
 export async function GET() {
   try {
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
     const alerts = await db
       .select({
@@ -40,34 +35,24 @@ export async function GET() {
 
     return apiSuccess(alerts);
   } catch (error) {
-    console.error('Failed to retrieve alerts:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve alerts', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Alerts retrieval failed',
+      fallbackMessage: 'Failed to retrieve alerts',
+      mapZod: false,
+    });
   }
 }
 
 export async function POST(request: NextRequest) {
+  let alertId: string | undefined;
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const auth = await authorizeMutation(request, { role: 'operational' });
+    if (!auth.ok) return auth.response;
 
-    const body = await request.json();
-    const { alertId } = body;
-
-    if (!alertId) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Alert ID is required', { status: 400 });
-    }
+    const parsed = await parseJsonRequest(request, resolveAlertSchema);
+    if (!parsed.ok) return parsed.response;
+    alertId = parsed.data.alertId;
 
     const result = await db
       .update(inventoryAlerts)
@@ -83,7 +68,11 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ alertId, resolved: true });
   } catch (error) {
-    console.error('Failed to resolve alert:', error);
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to resolve alert', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Alert resolution failed',
+      meta: { alertId },
+      fallbackMessage: 'Failed to resolve alert',
+    });
   }
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +14,7 @@ vi.mock('next-intl', () => ({
 }));
 
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
+import { getOrdersDayPopoverGeometry } from '@/modules/dashboard/orders-day-calendar';
 
 describe('OrdersDayNav', () => {
   beforeEach(() => {
@@ -76,6 +77,7 @@ describe('OrdersDayNav', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
+    await waitFor(() => expect(document.querySelector('[data-slot="calendar"]')).not.toBeNull());
     expect(screen.queryByRole('link', { name: 'historyLink' })).not.toBeInTheDocument();
 
     rerender(
@@ -85,7 +87,7 @@ describe('OrdersDayNav', () => {
         isAdmin
       />
     );
-    expect(screen.getByRole('link', { name: 'historyLink' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'historyLink' })).toHaveAttribute(
       'href',
       '/dashboard/orders/history'
     );
@@ -103,10 +105,13 @@ describe('OrdersDayNav', () => {
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
     const previousDate = new Date(2026, 11, 17, 12).toLocaleDateString();
-    const previousDay = document.querySelector<HTMLButtonElement>(
-      `[data-slot="calendar"] button[data-day="${previousDate}"]`
-    );
-    expect(previousDay).not.toBeNull();
+    let previousDay: HTMLButtonElement | null = null;
+    await waitFor(() => {
+      previousDay = document.querySelector<HTMLButtonElement>(
+        `[data-slot="calendar"] button[data-day="${previousDate}"]`
+      );
+      expect(previousDay).not.toBeNull();
+    });
     await user.click(previousDay!);
     expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-17', {
       scroll: false,
@@ -114,9 +119,36 @@ describe('OrdersDayNav', () => {
 
     await user.click(screen.getByRole('button', { name: /selectDay/ }));
     const futureDate = new Date(2026, 11, 21, 12).toLocaleDateString();
-    const futureDay = document.querySelector<HTMLButtonElement>(
-      `[data-slot="calendar"] button[data-day="${futureDate}"]`
-    );
+    let futureDay: HTMLButtonElement | null = null;
+    await waitFor(() => {
+      futureDay = document.querySelector<HTMLButtonElement>(
+        `[data-slot="calendar"] button[data-day="${futureDate}"]`
+      );
+      expect(futureDay).not.toBeNull();
+    });
     expect(futureDay).toBeDisabled();
+  });
+
+  it('reserves popover geometry for the month week count and admin history link', () => {
+    expect(getOrdersDayPopoverGeometry('2026-02-15', 'en', false)).toEqual({
+      width: 248,
+      height: 248,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-12-15', 'en', false)).toEqual({
+      width: 248,
+      height: 288,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-08-15', 'en', false)).toEqual({
+      width: 248,
+      height: 328,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-12-15', 'en', true)).toEqual({
+      width: 248,
+      height: 337,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-02-15', 'es', false)).toEqual({
+      width: 248,
+      height: 288,
+    });
   });
 });

@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 
@@ -28,8 +27,12 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { Select } from '@/modules/core/ui/select';
+import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
+import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface AdjustStockDialogProps {
   item: InventoryItem | null;
@@ -40,17 +43,26 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.adjust');
   const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange);
 
   const schema = z.object({
-    type: z.enum(['in', 'out', 'adjustment']),
+    type: z.enum(MANUAL_INVENTORY_MOVEMENT_TYPES),
     quantity: z
       .string()
       .trim()
-      .refine((value) => Number(value) !== 0 && Number.isFinite(Number(value)), {
-        message: t('quantityInvalid'),
-      }),
+      .refine(
+        (value) => {
+          const amount = Number(value);
+          return (
+            Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= MAX_INVENTORY_ADJUSTMENT
+          );
+        },
+        { message: t('quantityInvalid') }
+      ),
     reason: z.string().trim().max(200).optional(),
   });
   type FormValues = z.infer<typeof schema>;
@@ -61,49 +73,39 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   });
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
+    if (!guardOpenChange(next)) return;
     if (!next) form.reset();
-    onOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
     if (!item) return;
-    setIsSaving(true);
-    try {
-      const csrfToken = await getToken();
-      const amount = Math.abs(Number(values.quantity));
-      const delta =
-        values.type === 'out' ? -amount : values.type === 'in' ? amount : Number(values.quantity);
-      const response = await fetch('/api/inventory', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
-          inventoryId: item.id,
-          quantity: delta,
-          type: values.type,
-          ...(values.reason?.trim() ? { reason: values.reason.trim() } : {}),
-        }),
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('failed'));
+    await run(async () => {
+      try {
+        const amount = Math.abs(Number(values.quantity));
+        const delta =
+          values.type === 'out' ? -amount : values.type === 'in' ? amount : Number(values.quantity);
+        await mutateJson('/api/inventory', {
+          json: {
+            inventoryId: item.id,
+            quantity: delta,
+            type: values.type,
+            ...(values.reason?.trim() ? { reason: values.reason.trim() } : {}),
+          },
+          fallbackErrorMessage: t('failed'),
+        });
+        toast({ title: tToast('adjusted') });
+        form.reset();
+        router.refresh();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('failed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
       }
-      toast({ title: tToast('adjusted') });
-      form.reset();
-      onOpenChange(false);
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('failed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    });
   });
 
   return (
@@ -131,16 +133,16 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                 <FormItem>
                   <FormLabel htmlFor="adjust-type">{t('type')}</FormLabel>
                   <FormControl>
-                    <select
+                    <Select
                       id="adjust-type"
                       value={field.value}
                       onChange={(event) => field.onChange(event.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="w-full"
                     >
                       <option value="in">{t('typeIn')}</option>
                       <option value="out">{t('typeOut')}</option>
                       <option value="adjustment">{t('typeAdjustment')}</option>
-                    </select>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -156,7 +158,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     <Input
                       id="adjust-quantity"
                       type="number"
-                      step="any"
+                      step="1"
                       {...field}
                     />
                   </FormControl>

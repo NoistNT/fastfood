@@ -1,7 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
-import { canTransition, isValidStatus, validateData } from '@/modules/orders/helpers';
-import { ORDER_STATUS } from '@/modules/orders/types';
+import { sqlWalk } from '@/test/utils/sql-helpers';
+import {
+  NEXT_STATUS,
+  TERMINAL_ORDER_STATUSES,
+  canTransition,
+  isTerminalStatus,
+  isValidStatus,
+  mergeOrderActivity,
+  toOrderDetailsData,
+} from '@/modules/orders/helpers';
+import {
+  ACTIVE_ORDER_STATUSES,
+  DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+  DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+  deliveryDriverRequiredForStatus,
+  deliveryFeeRequiredForStatus,
+  getNextStepBlockers,
+  getOrderAttention,
+  isActiveOrderStatus,
+} from '@/modules/orders/requirements';
+import {
+  activeOrderStatusSql,
+  missingDeliveryDriverAttentionSql,
+  missingDeliveryFeeAttentionSql,
+} from '@/modules/orders/requirements-sql';
+import {
+  ORDER_STATUS,
+  ORDER_TYPE,
+  type DashboardOrderView,
+  type OrderPaymentHistoryView,
+  type OrderStatus,
+  type OrderStatusHistoryView,
+} from '@/modules/orders/types';
 
 describe('canTransition', () => {
   it('allows the kitchen progression', () => {
@@ -39,7 +70,7 @@ describe('isValidStatus', () => {
     expect(isValidStatus(ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
-  it('returns false for legacy and unknown statuses', () => {
+  it('returns false for unknown statuses', () => {
     expect(isValidStatus('PROCESSING')).toBe(false);
     expect(isValidStatus('shipped')).toBe(false);
     expect(isValidStatus('delivered')).toBe(false);
@@ -58,55 +89,414 @@ describe('isValidStatus', () => {
   });
 });
 
-describe('validateData', () => {
-  it('validates and returns data for valid input', () => {
-    const schema = { safeParse: () => ({ data: 'valid', error: null, success: true }) };
-    const result = validateData(schema as any, 'input');
-    expect(result).toBe('valid');
+describe('isTerminalStatus', () => {
+  it('treats completed and cancelled as terminal', () => {
+    expect(isTerminalStatus(ORDER_STATUS.COMPLETED)).toBe(true);
+    expect(isTerminalStatus(ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
-  it('throws error for invalid input', () => {
-    const mockError = {
-      issues: [{ message: 'Invalid input' }],
-    };
-    const schema = {
-      safeParse: () => ({
-        data: null,
-        error: mockError,
-        success: false,
-      }),
-    };
+  it('keeps active kitchen states non-terminal', () => {
+    expect(isTerminalStatus(ORDER_STATUS.PENDING)).toBe(false);
+    expect(isTerminalStatus(ORDER_STATUS.PREPARING)).toBe(false);
+    expect(isTerminalStatus(ORDER_STATUS.READY)).toBe(false);
+  });
+});
 
-    expect(() => validateData(schema as any, 'invalid')).toThrow('Invalid input');
+describe('getNextStepBlockers', () => {
+  const base = {
+    status: ORDER_STATUS.PENDING,
+    orderType: ORDER_TYPE.DELIVERY,
+    deliveryFee: null,
+    deliveredBy: null,
+  };
+
+  it('only advances pickup orders without fee or driver requirements', () => {
+    expect(
+      getNextStepBlockers({
+        ...base,
+        orderType: ORDER_TYPE.PICKUP,
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.PREPARING,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
+    });
+    expect(
+      getNextStepBlockers({
+        ...base,
+        status: ORDER_STATUS.READY,
+        orderType: ORDER_TYPE.PICKUP,
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.COMPLETED,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
+    });
   });
 
-  it('throws error with cause containing validation error', () => {
-    const mockError = {
-      issues: [{ message: 'Required field missing' }],
-    };
-    const schema = {
-      safeParse: () => ({
-        data: null,
-        error: mockError,
-        success: false,
-      }),
-    };
-
-    expect(() => validateData(schema as any, {})).toThrow('Required field missing');
+  it('requires a delivery fee only when ready or completed is next', () => {
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.PENDING })).toEqual({
+      nextStatus: ORDER_STATUS.PREPARING,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
+    });
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.PREPARING })).toEqual({
+      nextStatus: ORDER_STATUS.READY,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: false,
+      blocked: true,
+    });
+    expect(
+      getNextStepBlockers({
+        ...base,
+        status: ORDER_STATUS.PREPARING,
+        deliveryFee: '0.00',
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.READY,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
+    });
   });
 
-  it('handles complex validation schemas', () => {
-    const schema = {
-      safeParse: () => ({
-        data: { name: 'John', age: 30 },
-        error: null,
-        success: true,
+  it('requires both fee and driver before completing a delivery order', () => {
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.READY })).toEqual({
+      nextStatus: ORDER_STATUS.COMPLETED,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: true,
+      blocked: true,
+    });
+    expect(
+      getNextStepBlockers({
+        ...base,
+        status: ORDER_STATUS.READY,
+        deliveryFee: '3.50',
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.COMPLETED,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: true,
+      blocked: true,
+    });
+    expect(
+      getNextStepBlockers({
+        ...base,
+        status: ORDER_STATUS.READY,
+        deliveryFee: '3.50',
+        deliveredBy: { id: 'd1', name: 'Dana' },
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.COMPLETED,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
+    });
+    expect(
+      getNextStepBlockers({
+        ...base,
+        status: ORDER_STATUS.READY,
+        deliveredBy: { id: 'd1', name: 'Dana' },
+      })
+    ).toEqual({
+      nextStatus: ORDER_STATUS.COMPLETED,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: false,
+      blocked: true,
+    });
+  });
+
+  it('clears blockers on terminal orders', () => {
+    for (const status of [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]) {
+      expect(getNextStepBlockers({ ...base, status })).toEqual({
+        nextStatus: undefined,
+        feeBlocksNextStep: false,
+        driverBlocksNextStep: false,
+        blocked: false,
+      });
+    }
+  });
+});
+
+describe('getOrderAttention', () => {
+  const base = {
+    status: ORDER_STATUS.PENDING,
+    orderType: ORDER_TYPE.DELIVERY,
+    deliveryFee: null,
+    deliveredBy: null,
+  };
+
+  it('flags non-terminal delivery orders missing fee or driver early', () => {
+    for (const status of ACTIVE_ORDER_STATUSES) {
+      expect(getOrderAttention({ ...base, status })).toEqual({
+        missingFee: true,
+        missingDriver: true,
+      });
+    }
+    expect(
+      getOrderAttention({
+        ...base,
+        status: ORDER_STATUS.PENDING,
+        deliveryFee: '0.00',
+      })
+    ).toEqual({ missingFee: false, missingDriver: true });
+    expect(
+      getOrderAttention({
+        ...base,
+        status: ORDER_STATUS.PENDING,
+        deliveredBy: { id: 'd1', name: 'Dana' },
+      })
+    ).toEqual({ missingFee: true, missingDriver: false });
+  });
+
+  it('keeps attention separate from next-step blockers', () => {
+    const pending = { ...base, status: ORDER_STATUS.PENDING };
+    expect(getOrderAttention(pending)).toEqual({ missingFee: true, missingDriver: true });
+    expect(getNextStepBlockers(pending).blocked).toBe(false);
+  });
+
+  it('never flags pickup or terminal orders', () => {
+    expect(getOrderAttention({ ...base, orderType: ORDER_TYPE.PICKUP })).toEqual({
+      missingFee: false,
+      missingDriver: false,
+    });
+    for (const status of [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]) {
+      expect(getOrderAttention({ ...base, status })).toEqual({
+        missingFee: false,
+        missingDriver: false,
+      });
+    }
+  });
+});
+
+describe('order requirement SQL parity', () => {
+  const allStatuses = Object.values(ORDER_STATUS);
+
+  it('keeps active statuses equal to non-terminal statuses', () => {
+    const nonTerminal = allStatuses.filter((status) => !isTerminalStatus(status));
+    expect([...ACTIVE_ORDER_STATUSES]).toEqual(nonTerminal);
+    expect([...TERMINAL_ORDER_STATUSES]).toEqual(allStatuses.filter(isTerminalStatus));
+    for (const status of allStatuses) {
+      expect(isActiveOrderStatus(status)).toBe(!isTerminalStatus(status));
+    }
+  });
+
+  it('derives the active status SQL list from the shared active statuses', () => {
+    const { text, values } = sqlWalk(activeOrderStatusSql());
+    const joined = `${text} ${values.join(' ')}`;
+    for (const status of ACTIVE_ORDER_STATUSES) {
+      expect(joined).toContain(status);
+      expect(values).toContain(status);
+    }
+    for (const status of allStatuses.filter((candidate) => isTerminalStatus(candidate))) {
+      expect(joined).not.toContain(status);
+      expect(values).not.toContain(status);
+    }
+  });
+
+  it('mirrors missing fee and driver attention predicates in SQL', () => {
+    const feeSql = sqlWalk(missingDeliveryFeeAttentionSql());
+    const driverSql = sqlWalk(missingDeliveryDriverAttentionSql());
+
+    for (const sql of [feeSql, driverSql]) {
+      const joined = `${sql.text} ${sql.values.join(' ')}`;
+      expect(joined).toContain(ORDER_TYPE.DELIVERY);
+      expect(joined).toContain('status');
+      expect(joined).toContain('IN');
+      for (const status of ACTIVE_ORDER_STATUSES) {
+        expect(joined).toContain(status);
+      }
+    }
+    expect(feeSql.text).toContain('delivery_fee');
+    expect(feeSql.text).toContain('IS NULL');
+    expect(driverSql.text).toContain('delivered_by_id');
+    expect(driverSql.text).toContain('IS NULL');
+  });
+
+  it('keeps blocking status sets and descriptors aligned with transitions', () => {
+    const expectedFee = new Set<OrderStatus>([ORDER_STATUS.READY, ORDER_STATUS.COMPLETED]);
+    const expectedDriver = new Set<OrderStatus>([ORDER_STATUS.COMPLETED]);
+    for (const status of allStatuses) {
+      expect(deliveryFeeRequiredForStatus(status)).toBe(expectedFee.has(status));
+      expect(deliveryDriverRequiredForStatus(status)).toBe(expectedDriver.has(status));
+
+      const nextStatus = NEXT_STATUS[status];
+      const blockers = getNextStepBlockers({
+        status,
+        orderType: ORDER_TYPE.DELIVERY,
+        deliveryFee: null,
+        deliveredBy: null,
+      });
+      expect(blockers.nextStatus).toBe(nextStatus);
+      expect(blockers.feeBlocksNextStep).toBe(nextStatus ? expectedFee.has(nextStatus) : false);
+      expect(blockers.driverBlocksNextStep).toBe(
+        nextStatus ? expectedDriver.has(nextStatus) : false
+      );
+    }
+    expect(new Set(DELIVERY_FEE_REQUIRED_NEXT_STATUSES)).toEqual(expectedFee);
+    expect(new Set(DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES)).toEqual(expectedDriver);
+  });
+});
+
+describe('toOrderDetailsData', () => {
+  const createdAt = new Date('2026-12-16T10:00:00Z');
+  const view = {
+    order: {
+      id: 'order-1',
+      subtotal: '20.00',
+      deliveryFee: null,
+      total: '20.00',
+      status: 'preparing',
+      source: 'phone',
+      orderType: 'delivery',
+      paymentMethod: 'cash',
+      paymentStatus: 'unpaid',
+      contactName: 'Jane Smith',
+      contactPhone: '5491133333333',
+      deliveryAddress: 'Calle 1',
+      notes: 'Ring bell',
+      createdAt,
+      takenBy: null,
+      deliveredBy: null,
+      statusHistory: [],
+      paymentHistory: [],
+    },
+    items: [],
+  } as unknown as DashboardOrderView;
+
+  it('projects every details field and preserves null actors', () => {
+    expect(toOrderDetailsData(view)).toEqual({
+      id: 'order-1',
+      subtotal: '20.00',
+      deliveryFee: null,
+      total: '20.00',
+      status: 'preparing',
+      source: 'phone',
+      orderType: 'delivery',
+      paymentMethod: 'cash',
+      paymentStatus: 'unpaid',
+      contactName: 'Jane Smith',
+      contactPhone: '5491133333333',
+      deliveryAddress: 'Calle 1',
+      notes: 'Ring bell',
+      createdAt,
+      takenBy: null,
+      deliveredBy: null,
+    });
+  });
+
+  it('keeps a delivered-by actor and turns a missing one into null', () => {
+    const driver = { id: 'd1', name: 'Dana' };
+    const withDriver = {
+      ...view,
+      order: { ...view.order, takenBy: { id: 'u1', name: 'Bob' }, deliveredBy: driver },
+    } as DashboardOrderView;
+    expect(toOrderDetailsData(withDriver).deliveredBy).toEqual(driver);
+    expect(toOrderDetailsData(withDriver).takenBy).toEqual({ id: 'u1', name: 'Bob' });
+
+    const withoutDeliveredBy = {
+      ...view,
+      order: { ...view.order, deliveredBy: undefined },
+    } as unknown as DashboardOrderView;
+    expect(toOrderDetailsData(withoutDeliveredBy).deliveredBy).toBeNull();
+  });
+});
+
+describe('mergeOrderActivity', () => {
+  const actor = { id: 'u1', name: 'Bob' };
+  const makeStatus = (overrides: Partial<OrderStatusHistoryView> = {}): OrderStatusHistoryView => ({
+    id: 'h1',
+    orderId: 'order-1',
+    status: ORDER_STATUS.PENDING,
+    changedById: 'u1',
+    createdAt: new Date('2026-12-16T10:00:00Z'),
+    updatedAt: new Date('2026-12-16T10:00:00Z'),
+    changedBy: actor,
+    ...overrides,
+  });
+  const makePayment = (
+    overrides: Partial<OrderPaymentHistoryView> = {}
+  ): OrderPaymentHistoryView => ({
+    id: 'p1',
+    orderId: 'order-1',
+    paymentStatus: 'unpaid',
+    createdAt: new Date('2026-12-16T10:00:00Z'),
+    changedBy: actor,
+    ...overrides,
+  });
+
+  it('merges status and payment events in chronological order', () => {
+    const statusHistory = [
+      makeStatus({
+        id: 'h1',
+        status: ORDER_STATUS.PENDING,
+        createdAt: new Date('2026-12-16T10:00:00Z'),
       }),
-    };
+      makeStatus({
+        id: 'h2',
+        status: ORDER_STATUS.PREPARING,
+        createdAt: new Date('2026-12-16T10:20:00Z'),
+      }),
+    ];
+    const paymentHistory = [
+      makePayment({ id: 'p1', createdAt: new Date('2026-12-16T10:10:00Z') }),
+      makePayment({
+        id: 'p2',
+        paymentStatus: 'paid',
+        createdAt: new Date('2026-12-16T10:30:00Z'),
+      }),
+    ];
 
-    const input = { name: 'John', age: 30 };
-    const result = validateData(schema as any, input);
+    const activity = mergeOrderActivity(statusHistory, paymentHistory);
 
-    expect(result).toEqual({ name: 'John', age: 30 });
+    expect(activity.map((event) => `${event.kind}:${event.id}`)).toEqual([
+      'status:h1',
+      'payment:p1',
+      'status:h2',
+      'payment:p2',
+    ]);
+    expect(activity[0]).toMatchObject({
+      kind: 'status',
+      status: ORDER_STATUS.PENDING,
+      actor,
+      createdAt: new Date('2026-12-16T10:00:00Z'),
+    });
+    expect(activity[1]).toMatchObject({
+      kind: 'payment',
+      paymentStatus: 'unpaid',
+      actor,
+    });
+  });
+
+  it('keeps status events before payment events on equal timestamps', () => {
+    const timestamp = new Date('2026-12-16T10:00:00Z');
+    const activity = mergeOrderActivity(
+      [
+        makeStatus({ id: 'h1', createdAt: timestamp }),
+        makeStatus({ id: 'h2', status: ORDER_STATUS.PREPARING, createdAt: timestamp }),
+      ],
+      [makePayment({ id: 'p1', createdAt: timestamp })]
+    );
+
+    expect(activity.map((event) => `${event.kind}:${event.id}`)).toEqual([
+      'status:h1',
+      'status:h2',
+      'payment:p1',
+    ]);
+  });
+
+  it('falls back to a status-timestamp id when a status history row has no id', () => {
+    const createdAt = new Date('2026-12-16T11:15:00Z');
+    const activity = mergeOrderActivity(
+      [makeStatus({ id: '', status: ORDER_STATUS.READY, createdAt })],
+      []
+    );
+
+    expect(activity).toHaveLength(1);
+    expect(activity[0].id).toBe(`ready-${createdAt.getTime()}`);
+    expect(activity[0].createdAt).toEqual(createdAt);
   });
 });

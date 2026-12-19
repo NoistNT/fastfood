@@ -1,15 +1,23 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
+import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
+import { msg, msgRegex } from '@/e2e/helpers/i18n';
+
 test.describe('Dashboard Visual Regression', () => {
   // Authenticated dashboard screenshots need the seeded database, same as the
   // staff operations journey. Run with E2E_DB_URL against a seeded server.
-  test.skip(!process.env.E2E_DB_URL, 'Requires seeded database (E2E_DB_URL)');
+  test.skip(!isE2EDatabaseEnabled('explicit'), 'Requires seeded database (E2E_DB_URL)');
 
   test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(VISUAL_FIXED_NOW);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { name: "Today's orders" }).filter({ visible: true }).first()
+      page
+        .getByRole('heading', { name: msg('Features.dashboard.overview.queue.title') })
+        .filter({ visible: true })
+        .first()
     ).toBeVisible({ timeout: 10000 });
   });
 
@@ -17,10 +25,10 @@ test.describe('Dashboard Visual Regression', () => {
     await page.waitForSelector('main', { timeout: 10000 });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-overview.png');
 
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await page.getByRole('button', { name: msg('Components.sidebar.collapseSidebar') }).click();
     await page.waitForTimeout(300);
     await expect(page.locator('main')).toHaveScreenshot('dashboard-overview-collapsed.png');
-    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await page.getByRole('button', { name: msg('Components.sidebar.expandSidebar') }).click();
     await page.waitForTimeout(300);
 
     await page.goto('/dashboard/orders');
@@ -37,63 +45,90 @@ test.describe('Dashboard Visual Regression', () => {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });
       if (path === '/dashboard/inventory') {
-        await expect(page.getByRole('searchbox', { name: 'Search ingredients...' })).toBeVisible({
+        await expect(
+          page.getByRole('searchbox', {
+            name: msg('Features.dashboard.inventory.inventoryTable.search'),
+          })
+        ).toBeVisible({
           timeout: 10000,
         });
       }
       if (path === '/dashboard/reports') {
-        await expect(page.getByRole('button', { name: '30 Days' })).toBeVisible({
+        await expect(
+          page.getByRole('button', {
+            name: msg('Features.dashboard.reports.revenueChart.periods.30d'),
+          })
+        ).toBeVisible({
           timeout: 10000,
         });
-        await expect(page.getByText('Projected next 30 days')).toBeVisible({ timeout: 10000 });
+        await expect(page.getByText(msg('Features.dashboard.reports.summary.title'))).toBeVisible({
+          timeout: 10000,
+        });
+        await expect(
+          page.getByText(msg('Features.dashboard.reports.forecast.projected'))
+        ).toBeVisible({ timeout: 10000 });
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
 
     await page.goto('/dashboard/customers');
     await page
-      .getByRole('searchbox', { name: 'Search name, phone, address, or notes...' })
+      .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
-    await expect(page.getByText('No results.')).toBeVisible();
+    await expect(page.getByText(msg('Common.table.noResults'))).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customers-empty.png');
-    await page.getByRole('button', { name: 'Clear search' }).click();
+    await page
+      .getByRole('button', { name: msg('Features.dashboard.customers.search.clear') })
+      .click();
     await page.getByRole('link', { name: 'Jane Smith', exact: true }).click();
     await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customer-detail.png');
 
     await page.goto('/dashboard/orders/history');
-    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.title') })
+    ).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.getByRole('heading', { name: 'Driver earnings' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.payoutTitle') })
+    ).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('order-history-page.png');
   });
 
   test('order intake and order details match baselines', async ({ page }) => {
     await page.goto('/dashboard/orders/new');
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add item' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: msg('Features.dashboard.intake.addItem') })
+    ).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('order-intake.png');
 
     await page.goto('/dashboard/orders');
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
-    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+    ).toBeVisible();
+    await page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') }).click();
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-list.png');
-    await page.getByRole('button', { name: 'Grid view' }).click();
+    await page.getByRole('button', { name: msg('Features.dashboard.orders.viewGrid') }).click();
     await page
-      .getByRole('button', { name: /Order actions for/ })
+      .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
       .first()
       .click();
-    await page.getByRole('menuitem', { name: 'View Details' }).click();
+    await page
+      .getByRole('menuitem', { name: msg('Features.dashboard.table.row.viewDetails') })
+      .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveScreenshot('order-details-dialog.png');
 
     await page.goto('/dashboard/orders?date=2020-01-01');
-    await expect(page.getByText('No orders for this day.').first()).toBeVisible({
+    await expect(page.getByText(msg('Features.dashboard.orders.noOrdersDay')).first()).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-empty.png');
@@ -105,7 +140,9 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(page.locator('main')).toHaveScreenshot('dashboard-tablet.png');
 
     await page.goto('/dashboard/orders');
-    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+    ).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-tablet.png');
@@ -116,39 +153,78 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(page.locator('main')).toHaveScreenshot('dashboard-mobile.png');
 
     await page.goto('/dashboard/orders');
-    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
+    ).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
-    await page.getByRole('button', { name: 'List view' }).click();
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile-list.png');
-    await page.getByRole('button', { name: 'Grid view' }).click();
+
+    await page
+      .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
+      .first()
+      .click();
+    await page
+      .getByRole('menuitem', { name: msg('Features.dashboard.table.row.viewDetails') })
+      .click();
+    const mobileDialog = page.getByRole('dialog');
+    await expect(mobileDialog).toBeVisible();
+    await expect(mobileDialog).toHaveScreenshot('order-details-dialog-mobile.png');
+    await closeLayerWithEscape(page, mobileDialog);
+
+    await page.goto('/dashboard/orders/new');
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
+    ).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('order-intake-mobile.png');
 
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],
       ['/dashboard/products', 'products-mobile.png'],
       ['/dashboard/customers', 'customers-mobile.png'],
       ['/dashboard/staff', 'staff-mobile.png'],
+      ['/dashboard/reports', 'reports-page-mobile.png'],
     ] as const) {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });
       if (path === '/dashboard/inventory') {
-        await expect(page.getByRole('searchbox', { name: 'Search ingredients...' })).toBeVisible({
+        await expect(
+          page.getByRole('searchbox', {
+            name: msg('Features.dashboard.inventory.inventoryTable.search'),
+          })
+        ).toBeVisible({
           timeout: 10000,
         });
+      }
+      if (path === '/dashboard/reports') {
+        await expect(
+          page.getByRole('button', {
+            name: msg('Features.dashboard.reports.revenueChart.periods.30d'),
+          })
+        ).toBeVisible({
+          timeout: 10000,
+        });
+        await expect(page.getByText(msg('Features.dashboard.reports.summary.title'))).toBeVisible({
+          timeout: 10000,
+        });
+        await expect(
+          page.getByText(msg('Features.dashboard.reports.forecast.projected'))
+        ).toBeVisible({ timeout: 10000 });
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }
 
     await page.goto('/dashboard/customers');
     await page
-      .getByRole('searchbox', { name: 'Search name, phone, address, or notes...' })
+      .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
-    await expect(page.getByText('No results.')).toBeVisible();
+    await expect(page.getByText(msg('Common.table.noResults'))).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customers-empty-mobile.png');
 
     await page.goto('/dashboard/orders/history');
-    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.title') })
+    ).toBeVisible({
       timeout: 10000,
     });
     await expect(page.locator('main')).toHaveScreenshot('order-history-mobile.png');
