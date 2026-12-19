@@ -206,10 +206,19 @@ test.describe('Staff operations journey', () => {
     await page.goto('/dashboard/orders');
     await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
 
-    await page.keyboard.press('Control+k');
     const orderSearch = page.getByRole('searchbox', {
-      name: /Search customer, phone, notes, or order ID/,
+      name: /Search name, phone, order ID, or notes/,
     });
+    // Client shortcuts mount after hydration; retry until the listener responds.
+    await expect
+      .poll(
+        async () => {
+          await page.keyboard.press('Control+k');
+          return orderSearch.evaluate((element) => element === document.activeElement);
+        },
+        { timeout: 10000 }
+      )
+      .toBe(true);
     await expect(orderSearch).toBeFocused();
     await page.keyboard.press('Alt+d');
     await expect(page).toHaveURL(/\/dashboard\/orders$/);
