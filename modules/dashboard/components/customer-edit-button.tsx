@@ -9,6 +9,7 @@ import { Pencil } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
+import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
 
 interface CustomerEditButtonProps {
   customer: CustomerRecord;
@@ -18,6 +19,7 @@ export function CustomerEditButton({ customer }: CustomerEditButtonProps) {
   const t = useTranslations('CustomerDetail');
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
 
   return (
     <>
@@ -35,6 +37,16 @@ export function CustomerEditButton({ customer }: CustomerEditButtonProps) {
         onOpenChange={setOpen}
         customer={customer}
         onSuccess={() => router.refresh()}
+        onMerge={() => {
+          setOpen(false);
+          setMergeOpen(true);
+        }}
+      />
+      <CustomerMergeDialog
+        open={mergeOpen}
+        onOpenChange={setMergeOpen}
+        loser={customer}
+        onSuccess={(winnerId) => router.push(`/dashboard/customers/${winnerId}`)}
       />
     </>
   );

@@ -1,11 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { refreshMock } = vi.hoisted(() => ({ refreshMock: vi.fn() }));
+const { refreshMock, pushMock } = vi.hoisted(() => ({ refreshMock: vi.fn(), pushMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: refreshMock }),
+  useRouter: () => ({ refresh: refreshMock, push: pushMock }),
 }));
 
 vi.mock('next-intl', () => ({
@@ -76,5 +76,42 @@ describe('CustomerEditButton', () => {
       address: 'Calle 2',
       notes: 'New note',
     });
+  });
+  it('offers merging persisted duplicate customers from the detail edit flow', async () => {
+    const user = userEvent.setup();
+    const existing = {
+      id: 'c-existing',
+      name: 'Ana Real',
+      phoneNumber: '5491111111111',
+      address: 'Calle 1',
+      notes: null,
+    };
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse(
+        {
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Phone number already belongs to an existing customer',
+            details: { existingCustomerId: existing.id, customer: existing },
+          },
+        },
+        false
+      );
+    }) as never;
+
+    render(<CustomerEditButton customer={customer} />);
+
+    await user.click(screen.getByRole('button', { name: 'edit' }));
+    await user.clear(await screen.findByLabelText(/phone/));
+    await user.type(screen.getByLabelText(/phone/), '5491111111111');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await user.click(await screen.findByRole('button', { name: 'mergeFromForm' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'title' })).toBeInTheDocument();
   });
 });
