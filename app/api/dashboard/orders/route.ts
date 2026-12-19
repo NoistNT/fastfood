@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { revalidateTag } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { ZodError } from 'zod';
 
@@ -10,6 +11,7 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
+import { InvalidMoneyError } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { MAX_INT4, parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
@@ -97,6 +99,7 @@ export const intakeOrderSchema = z
  * walk-in). Operational roles only; totals are computed server-side.
  */
 export async function POST(request: NextRequest) {
+  const t = await getTranslations('Features.orders.errors');
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -164,6 +167,9 @@ export async function POST(request: NextRequest) {
     }
     if (error instanceof InvalidOrderProductError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
+    }
+    if (error instanceof InvalidMoneyError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidOrderAmount'), { status: 400 });
     }
     logError('orders', 'Order intake failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });

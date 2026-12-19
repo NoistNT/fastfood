@@ -70,12 +70,12 @@ VALUES
    '8.99','0.00','8.99','completed','pickup','walk_in','cash','paid','Jane Smith','5491133333333','','',
    GREATEST(date_trunc('day', now()), now() - interval '5 hours') + interval '3 minutes');
 
-INSERT INTO public.order_item (order_id, product_id, quantity) VALUES
-  ('11111111-1111-4111-8111-111111111111',1,2),
-  ('11111111-1111-4111-8111-111111111111',3,1),
-  ('22222222-2222-4222-8222-222222222222',4,1),
-  ('22222222-2222-4222-8222-222222222222',3,1),
-  ('33333333-3333-4333-8333-333333333333',1,1);
+INSERT INTO public.order_item (order_id, product_id, unit_price, quantity) VALUES
+  ('11111111-1111-4111-8111-111111111111',1,'8.99',2),
+  ('11111111-1111-4111-8111-111111111111',3,'3.99',1),
+  ('22222222-2222-4222-8222-222222222222',4,'12.99',1),
+  ('22222222-2222-4222-8222-222222222222',3,'3.99',1),
+  ('33333333-3333-4333-8333-333333333333',1,'8.99',1);
 
 INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at) VALUES
   ('11111111-1111-4111-8111-111111111111','pending',   (SELECT taken_by_id FROM public.orders WHERE id='11111111-1111-4111-8111-111111111111'), (SELECT created_at FROM public.orders WHERE id='11111111-1111-4111-8111-111111111111')),

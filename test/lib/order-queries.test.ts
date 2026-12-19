@@ -58,7 +58,7 @@ const orderRow = {
   deliveredBy: { id: 'd1', name: 'Dana Driver' },
   statusHistory: [],
   paymentHistory: [],
-  orderItems: [{ quantity: 2, product: { id: 1, name: 'Burger', price: '10.00' } }],
+  orderItems: [{ quantity: 2, unitPrice: '10.00', product: { id: 1, name: 'Burger' } }],
 };
 
 function mockActiveDriver(rows: unknown[]) {

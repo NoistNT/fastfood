@@ -59,7 +59,9 @@ through every role.
   `ready`/`completed` and an active assigned driver before `completed`;
   drivers are never offered once deactivated. Fees lock once terminal.
 - Money is server-authoritative: `numeric(10,2)` strings end-to-end; subtotal
-  and total computed server-side; client-submitted totals are never trusted.
+  and total computed server-side; client-submitted totals are never trusted;
+  order items persist their intake-time unit price so later menu price edits
+  never rewrite historical line items or subtotals.
 - Customers are contacts (`customers` table), not login accounts; duplicate live
   phones are rejected with the existing customer offered, never silently merged;
   explicit merge moves orders and retires the duplicate; soft delete preserves

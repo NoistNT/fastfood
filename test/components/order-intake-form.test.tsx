@@ -70,8 +70,8 @@ const productOptions = [
   { id: 2, name: 'Fries', price: '5.50' },
 ];
 
-async function renderReadyForm() {
-  render(<OrderIntakeForm products={productOptions} />);
+async function renderReadyForm(products = productOptions) {
+  render(<OrderIntakeForm products={products} />);
   await screen.findByPlaceholderText('searchPlaceholder');
   await waitFor(() => expect(screen.getByRole('button', { name: 'addItem' })).toBeEnabled());
   const user = userEvent.setup();
@@ -218,6 +218,35 @@ describe('OrderIntakeForm', () => {
 
     expect(await screen.findByText('5491123456789')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'createCustomerAction' })).toBeInTheDocument();
+  });
+
+  it('previews estimated totals in integer cents without float drift', async () => {
+    const user = await renderReadyForm([{ id: 1, name: 'Candy', price: '0.10' }]);
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+
+    expect((await screen.findAllByText('$0.30')).length).toBeGreaterThan(0);
+  });
+
+  it('keeps preview totals tolerant of out-of-range draft quantities', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    fireEvent.change(quantity, { target: { value: '1e16' } });
+
+    expect((await screen.findAllByText('$0.00')).length).toBeGreaterThan(0);
+  });
+
+  it('keeps preview totals tolerant of large valid catalog prices', async () => {
+    const user = await renderReadyForm([{ id: 1, name: 'Vault', price: '99999999.99' }]);
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+
+    expect((await screen.findAllByText('$199,999,999.98')).length).toBeGreaterThan(0);
   });
 
   it('requires choosing a product for a newly added row', async () => {

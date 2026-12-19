@@ -305,6 +305,26 @@ describe('delivery order actions', () => {
     );
   });
 
+  it('normalizes a delivery fee to two decimals when updating an order', async () => {
+    findFirstMock.mockResolvedValue(baseOrder);
+
+    await expect(updateDeliveryFee('o1', '3.5')).resolves.toEqual({
+      success: true,
+      deliveryFee: '3.50',
+      total: '23.50',
+    });
+    expect(updateSetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ deliveryFee: '3.50', total: '23.50' })
+    );
+  });
+
+  it('rejects a delivery fee whose total would overflow the column bound', async () => {
+    findFirstMock.mockResolvedValue({ ...baseOrder, subtotal: '99999999.99' });
+
+    await expect(updateDeliveryFee('o1', '1.00')).rejects.toThrow('invalidDeliveryFee');
+    expect(dbMock.update).not.toHaveBeenCalled();
+  });
+
   it('rejects clearing the delivery fee once the order is ready', async () => {
     findFirstMock.mockResolvedValue({
       ...baseOrder,

@@ -124,6 +124,19 @@ describe('DeliveryDashboard', () => {
     expect(screen.getByText('Features.dashboard.delivery.emptyActive')).toBeInTheDocument();
   });
 
+  it('sums completed delivery fees in integer cents without float drift', () => {
+    render(
+      <DeliveryDashboard
+        orders={[
+          makeView('done-1', 'completed', '0.10'),
+          makeView('done-2', 'completed', '0.20', { contactName: 'Beto' }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText('$0.30')).toBeInTheDocument();
+  });
+
   it('shows a destructive toast when marking delivered fails', async () => {
     const user = userEvent.setup();
     markDeliveredMock.mockRejectedValue(new Error('This order is not ready'));

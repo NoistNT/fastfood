@@ -7,6 +7,8 @@ import type {
   PaymentStatus,
 } from '@/modules/orders/types';
 
+import { lineSubtotal } from '@/lib/money';
+
 interface OrderHistoryRow {
   id: string;
   orderId: string;
@@ -27,7 +29,8 @@ interface OrderPaymentHistoryRow {
 
 interface OrderItemRow {
   quantity: number;
-  product: { id: number; name: string; price: string };
+  unitPrice: string;
+  product: { id: number; name: string };
 }
 
 interface MappableOrder {
@@ -92,11 +95,11 @@ export function mapOrder(order: MappableOrder): DashboardOrderView {
       takenBy: takenBy ?? null,
       deliveredBy: deliveredBy ?? null,
     } as unknown as DashboardOrderView['order'],
-    items: orderItems.map(({ product: { id, name, price }, quantity }) => ({
+    items: orderItems.map(({ product: { id, name }, quantity, unitPrice }) => ({
       id,
       name,
       quantity,
-      subtotal: ((Math.round(parseFloat(price) * 100) * quantity) / 100).toFixed(2),
+      subtotal: lineSubtotal(unitPrice, quantity),
     })),
   };
 }

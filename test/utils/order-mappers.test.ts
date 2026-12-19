@@ -2,7 +2,9 @@ import type { OrderStatus } from '@/modules/orders/types';
 
 import { describe, expect, it } from 'vitest';
 
+import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import { mapOrder } from '@/modules/orders/mappers';
+import { orderWith } from '@/modules/orders/order-query';
 
 const createdAt = new Date('2026-12-16T10:00:00Z');
 
@@ -31,7 +33,7 @@ function makeOrder(status: OrderStatus, history: { status: OrderStatus; createdA
       createdAt: row.createdAt,
       updatedAt: row.createdAt,
     })),
-    orderItems: [{ quantity: 2, product: { id: 1, name: 'Classic Burger', price: '8.99' } }],
+    orderItems: [{ quantity: 2, unitPrice: '8.99', product: { id: 1, name: 'Classic Burger' } }],
   } as never;
 }
 
@@ -131,13 +133,49 @@ describe('mapOrder', () => {
 
   it('keeps money subtotals at two decimals without float artifacts', () => {
     const order = makeOrder('pending', []) as {
-      orderItems: { quantity: number; product: { id: number; name: string; price: string } }[];
+      orderItems: { quantity: number; unitPrice: string; product: { id: number; name: string } }[];
     };
-    order.orderItems = [{ quantity: 3, product: { id: 2, name: 'Fries', price: '8.99' } }];
+    order.orderItems = [{ quantity: 3, unitPrice: '8.99', product: { id: 2, name: 'Fries' } }];
 
     const view = mapOrder(order as never);
 
     expect(view.items).toEqual([{ id: 2, name: 'Fries', quantity: 3, subtotal: '26.97' }]);
     expect(view.order).not.toHaveProperty('orderItems');
+  });
+
+  it('derives line subtotals from the persisted unit price, not the live catalog price', () => {
+    const order = makeOrder('completed', []) as Record<string, unknown>;
+    order.subtotal = '35.96';
+    order.orderItems = [
+      {
+        quantity: 2,
+        unitPrice: '8.99',
+        product: { id: 1, name: 'Classic Burger', price: '99.99' },
+      },
+      {
+        quantity: 1,
+        unitPrice: '17.98',
+        product: { id: 3, name: 'Family Combo', price: '99.99' },
+      },
+    ];
+
+    const view = mapOrder(order as never);
+
+    expect(view.items.map((item) => item.subtotal)).toEqual(['17.98', '17.98']);
+    expect(sumMoney(view.items.map((item) => item.subtotal))).toBe(view.order.subtotal);
+  });
+
+  it('reads persisted unit prices and excludes live product prices from order queries', () => {
+    expect(orderWith.orderItems.columns).toEqual({ quantity: true, unitPrice: true });
+    expect(orderWith.orderItems.with.product.columns).toEqual({ id: true, name: true });
+  });
+
+  it('rejects malformed persisted unit prices instead of coercing floats', () => {
+    const order = makeOrder('pending', []) as Record<string, unknown>;
+    order.orderItems = [
+      { quantity: 1, unitPrice: '8.99abc', product: { id: 1, name: 'Classic Burger' } },
+    ];
+
+    expect(() => mapOrder(order as never)).toThrow(InvalidMoneyError);
   });
 });

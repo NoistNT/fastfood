@@ -14,7 +14,8 @@ vi.mock('@/modules/customers/customers', () => ({
 }));
 
 import { db } from '@/db/drizzle';
-import { orders } from '@/db/schema';
+import { orderItem, orders } from '@/db/schema';
+import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import { createCustomer, findCustomerById } from '@/modules/customers/customers';
 import {
   createIntakeOrder,
@@ -22,6 +23,8 @@ import {
   CustomerPhoneRequiredError,
   type IntakeOrderInput,
 } from '@/modules/orders/actions/intake';
+import { mapOrder } from '@/modules/orders/mappers';
+import { computeOrderTotal } from '@/modules/orders/pricing';
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);
@@ -79,12 +82,16 @@ function mockAtomicWrites() {
   const batches: unknown[][] = [];
   const ordersValues: OrderValues[] = [];
   const dependentValues: { orderId: string }[] = [];
+  const orderItemValues: Record<string, unknown>[] = [];
 
   const insert = vi.fn((table: unknown) => ({
     values: (values: Record<string, unknown>) => {
       if (table === orders) {
         ordersValues.push(values);
       } else if (Array.isArray(values)) {
+        if (table === orderItem) {
+          orderItemValues.push(...(values as Record<string, unknown>[]));
+        }
         dependentValues.push(...(values as { orderId: string }[]));
       } else {
         dependentValues.push(values as { orderId: string });
@@ -99,7 +106,7 @@ function mockAtomicWrites() {
     return Promise.resolve(queries.map(() => []));
   }) as never);
 
-  return { batches, ordersValues, dependentValues };
+  return { batches, ordersValues, dependentValues, orderItemValues };
 }
 
 describe('createIntakeOrder', () => {
@@ -161,6 +168,51 @@ describe('createIntakeOrder', () => {
     expect(dependentValues.every((value) => value.orderId === result.id)).toBe(true);
   });
 
+  it('persists normalized catalog unit prices on each order item', async () => {
+    const { ordersValues, orderItemValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(intakeInput());
+
+    expect(ordersValues[0]).toMatchObject({ subtotal: '25.50', total: '25.50' });
+    expect(orderItemValues).toEqual([
+      { orderId: result.id, productId: 1, quantity: 2, unitPrice: '10.00' },
+      { orderId: result.id, productId: 2, quantity: 1, unitPrice: '5.50' },
+    ]);
+  });
+
+  it('keeps historical item subtotals and order subtotal when product prices change after intake', async () => {
+    const { ordersValues, orderItemValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(intakeInput({ items: [{ productId: 1, quantity: 2 }] }));
+    expect(ordersValues[0]).toMatchObject({ subtotal: '20.00', total: '20.00' });
+
+    // The live catalog price changes after the order was taken.
+    mockCatalog([{ id: 1, price: '99.99', available: true }]);
+    await expect(computeOrderTotal([{ productId: 1, quantity: 2 }])).resolves.toBe('199.98');
+
+    const storedItems = orderItemValues as {
+      quantity: number;
+      unitPrice: string;
+    }[];
+    const view = mapOrder({
+      id: result.id,
+      status: 'pending',
+      subtotal: result.subtotal,
+      createdAt: new Date('2026-12-16T10:00:00Z'),
+      updatedAt: new Date('2026-12-16T10:00:00Z'),
+      statusHistory: [],
+      orderItems: storedItems.map((item) => ({
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        product: { id: 1, name: 'Classic Burger' },
+      })),
+    } as never);
+
+    expect(view.order.subtotal).toBe('20.00');
+    expect(view.items).toEqual([{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '20.00' }]);
+    expect(sumMoney(view.items.map((item) => item.subtotal))).toBe(view.order.subtotal);
+  });
+
   it('stamps the contact snapshot, channel and payment state', async () => {
     const { ordersValues } = mockAtomicWrites();
 
@@ -195,6 +247,21 @@ describe('createIntakeOrder', () => {
       total: '29.00',
     });
     expect(result.total).toBe('29.00');
+  });
+
+  it('normalizes delivery fees to two decimals before persisting and returning', async () => {
+    const { ordersValues } = mockAtomicWrites();
+
+    const result = await createIntakeOrder(
+      intakeInput({ orderType: 'delivery', deliveryAddress: 'Calle 1', deliveryFee: '3.5' })
+    );
+
+    expect(ordersValues[0]).toMatchObject({
+      subtotal: '25.50',
+      deliveryFee: '3.50',
+      total: '29.00',
+    });
+    expect(result.deliveryFee).toBe('3.50');
   });
 
   it('stores an explicit zero delivery fee for pickup orders', async () => {
@@ -305,6 +372,24 @@ describe('createIntakeOrder', () => {
     mockAtomicWrites();
 
     await expect(createIntakeOrder(intakeInput())).rejects.toThrow(/Invalid product IDs: 2/);
+  });
+
+  it('validates the delivery fee before creating an inline customer', async () => {
+    mockAtomicWrites();
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+          orderType: 'delivery',
+          deliveryAddress: 'Calle 1',
+          deliveryFee: 'not-money',
+        })
+      )
+    ).rejects.toBeInstanceOf(InvalidMoneyError);
+    expect(createCustomerMock).not.toHaveBeenCalled();
+    expect(dbMock.batch).not.toHaveBeenCalled();
   });
 
   it('validates products before creating an inline customer', async () => {
