@@ -33,8 +33,8 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
 - **Activity timeline** — chronological merge of status and payment history events, each carrying its actor and timestamp; shown in order details (read-only in history).
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
-- **Delivery address** — order-specific address; prefilled from the selected customer for that order only and editable without changing the customer's saved address.
-- **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup.
+- **Delivery address** — order-specific address; prefilled from the selected customer for that order only when selected on delivery or when switching to delivery, and editable without changing the customer's saved address.
+- **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 
 ## Customers & staff UI
 

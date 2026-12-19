@@ -24,6 +24,17 @@ merging a PR.
 - Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
 - The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. Below `sm`, order details becomes a full-height full-screen dialog with compact padding and a pinned action footer. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
 
+### Order intake
+
+- `/dashboard/orders/new` keeps one customer-selection workflow: debounced POST
+  search combobox/listbox with exact-phone auto-selection and keyboard selection
+  (`customer-search-results`, `customer-option-<id>`), explicit create-customer
+  CTA (empty results and hint), selected customer card with Change, and
+  delivery-address prefill both when selecting a customer on delivery and when
+  switching a selected-customer order to delivery. Creating a contact seeds
+  name/phone only from search-query heuristics; back/change clear new-customer
+  fields without touching the saved customer.
+
 ### Customer & staff surfaces
 
 - Customer UI (`/dashboard/customers` admin): single toolbar with client-side search over name/phone/address/notes, CSV export (filtered rows), column visibility, pagination (`Page N of M. N customers`, Previous/Next), and New customer; directory uses the orders-history card/table grammar with compact mobile rows and three-dot actions (edit, merge, soft delete); notes disambiguate same-name contacts; detail page shows name/phone/address/notes + recent orders only.
@@ -98,6 +109,11 @@ merging a PR.
   coarse-pointer 44px styling stay uniform; never hand-roll select classes —
   #229.
 - Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
+- Order intake customer lookup keeps its combobox/listbox ARIA contract
+  (`role="combobox"`, `aria-expanded`, `aria-controls="customer-search-results"`,
+  `aria-autocomplete="list"`, `aria-activedescendant="customer-option-<id>"`,
+  option `aria-selected`); active-index keyboard handling stays in
+  `modules/dashboard/intake-customer.ts` and the picker renders controls/ARIA only.
 - WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 
 ### 4. i18n-visual — both locales render

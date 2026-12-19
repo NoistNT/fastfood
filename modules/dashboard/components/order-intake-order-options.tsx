@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
 
 const radioLabelClass = 'flex items-center gap-2 text-sm';
 
@@ -55,11 +56,7 @@ export function OrderIntakeOrderOptions({
                         checked={field.value === 'delivery'}
                         onChange={() => {
                           field.onChange('delivery');
-                          if (selectedCustomer) {
-                            form.setValue('deliveryAddress', selectedCustomer.address ?? '', {
-                              shouldValidate: true,
-                            });
-                          }
+                          applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
                         }}
                         className="accent-primary"
                       />

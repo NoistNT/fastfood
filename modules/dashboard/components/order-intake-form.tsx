@@ -1,10 +1,9 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/types';
-import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -16,14 +15,20 @@ import { parseIntakeOrderResult } from '@/modules/dashboard/client-contracts';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
 import { isValidMoney, lineSubtotal, normalizeMoney, sumMoney } from '@/lib/money';
-import { normalizePhoneNumber } from '@/lib/phone';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
+import { requiresPhone } from '@/modules/orders/validation';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
 import { OrderIntakeItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
 import { OrderIntakeOrderOptions } from '@/modules/dashboard/components/order-intake-order-options';
 import { OrderIntakeSummaryBar } from '@/modules/dashboard/components/order-intake-summary-bar';
+import {
+  applyCreateCustomerDraft,
+  applyDeliveryAddressPrefill,
+  clearNewCustomerFields,
+  isSelectedCustomerPhoneMissing,
+  useIntakeCustomer,
+} from '@/modules/dashboard/intake-customer';
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
-import { useCustomerSearch } from '@/modules/dashboard/use-customer-search';
 
 interface OrderIntakeFormProps {
   products: ProductOption[];
@@ -36,12 +41,15 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const [isSaving, setIsSaving] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [customerMode, setCustomerMode] = useState<CustomerMode>('search');
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
+  const customer = useIntakeCustomer();
 
   const intakeSchema = useMemo(
-    () => createIntakeSchema(t, { customerMode, selectedCustomer }),
-    [customerMode, selectedCustomer, t]
+    () =>
+      createIntakeSchema(t, {
+        customerMode: customer.mode,
+        selectedCustomer: customer.selectedCustomer,
+      }),
+    [customer.mode, customer.selectedCustomer, t]
   );
 
   const form = useForm<OrderIntakeFormValues>({
@@ -67,63 +75,29 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const source = useWatch({ control: form.control, name: 'source' });
   const deliveryFeeInput = useWatch({ control: form.control, name: 'deliveryFee' });
 
-  const handleSelectCustomer = useCallback(
-    (customer: CustomerRecord) => {
-      setSelectedCustomer(customer);
-      setCustomerMode('search');
-      form.clearErrors(['personName', 'personPhone']);
-      if (form.getValues('orderType') === 'delivery') {
-        form.setValue('deliveryAddress', customer.address ?? '', { shouldValidate: true });
-      }
-    },
-    [form]
-  );
-
-  const search = useCustomerSearch({
-    active: customerMode === 'search' && !selectedCustomer,
-    onSelectCustomer: handleSelectCustomer,
-  });
-
-  const clearNewCustomerFields = () => {
-    form.setValue('personName', '');
-    form.setValue('personPhone', '');
-    form.setValue('personAddress', '');
-    form.setValue('personNotes', '');
-  };
+  useEffect(() => {
+    const selected = customer.selectedCustomer;
+    if (!selected) return;
+    form.clearErrors(['personName', 'personPhone']);
+    applyDeliveryAddressPrefill(form, form.getValues('orderType'), selected);
+  }, [customer.selectedCustomer, form]);
 
   const changeCustomer = () => {
-    setSelectedCustomer(null);
-    setCustomerMode('search');
-    search.resetQuery();
-    clearNewCustomerFields();
+    customer.changeCustomer();
+    clearNewCustomerFields(form);
     form.clearErrors(['personName', 'personPhone']);
   };
 
   const startCreateCustomer = () => {
-    const trimmed = search.query.trim();
-    setCustomerMode('create');
-    setSelectedCustomer(null);
-    search.resetQuery();
+    const draft = customer.startCreateCustomer();
     form.clearErrors(['personName', 'personPhone']);
-    form.resetField('personName');
-    form.resetField('personPhone');
-    form.resetField('personAddress');
-    form.resetField('personNotes');
-    const digits = normalizePhoneNumber(trimmed);
-    if (trimmed && /[^\d\s()+-]/.test(trimmed)) {
-      form.setValue('personName', trimmed);
-    }
-    if (digits.length >= 4) {
-      form.setValue('personPhone', trimmed);
-    }
+    applyCreateCustomerDraft(form, draft);
     setTimeout(() => form.setFocus('personName'), 0);
   };
 
   const backToSearch = () => {
-    setCustomerMode('search');
-    setSelectedCustomer(null);
-    search.clearResults();
-    clearNewCustomerFields();
+    customer.backToSearch();
+    clearNewCustomerFields(form);
     form.clearErrors(['personName', 'personPhone']);
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
@@ -193,6 +167,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     return trimmed && trimmed.length > 0 ? trimmed : null;
   };
 
+  const selectedCustomer = customer.selectedCustomer;
   const handleSubmit = form.handleSubmit(async (values: OrderIntakeFormValues) => {
     setIsSaving(true);
     try {
@@ -206,7 +181,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               notes: optionalText(values.personNotes),
             },
           };
-      if (!selectedCustomer && customerMode !== 'create') {
+      if (!selectedCustomer && customer.mode !== 'create') {
         throw new Error(t('customerRequired'));
       }
       await mutateJson('/api/dashboard/orders', {
@@ -238,10 +213,26 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     }
   });
 
-  const needsPhone = source === 'phone' || source === 'text' || orderType === 'delivery';
-  const selectedPhoneMissing = Boolean(
-    selectedCustomer && needsPhone && !selectedCustomer.phoneNumber
-  );
+  const needsPhone = requiresPhone(source, orderType);
+  const selectedPhoneMissing = isSelectedCustomerPhoneMissing(selectedCustomer, needsPhone);
+  const pickerCustomer = {
+    mode: customer.mode,
+    selectedCustomer,
+    selectedPhoneMissing,
+    query: customer.query,
+    visibleResults: customer.visibleResults,
+    isSearching: customer.isSearching,
+    searchActive: customer.searchActive,
+    showSearching: customer.showSearching,
+    activeResultIndex: customer.activeResultIndex,
+    onQueryChange: customer.handleQueryChange,
+    onSearchKeyDown: customer.handleSearchKeyDown,
+    onActivateResult: customer.activateResult,
+    onSelectCustomer: customer.selectCustomer,
+    onStartCreateCustomer: startCreateCustomer,
+    onBackToSearch: backToSearch,
+    onChangeCustomer: changeCustomer,
+  };
 
   const summaryBar = (variant: 'inline' | 'sticky') => (
     <OrderIntakeSummaryBar
@@ -269,14 +260,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 <legend className="px-1 text-sm font-medium">{t('customer')}</legend>
                 <OrderIntakeCustomerPicker
                   form={form}
-                  customerMode={customerMode}
-                  selectedCustomer={selectedCustomer}
-                  selectedPhoneMissing={selectedPhoneMissing}
                   searchInputRef={searchInputRef}
-                  search={search}
-                  onStartCreateCustomer={startCreateCustomer}
-                  onBackToSearch={backToSearch}
-                  onChangeCustomer={changeCustomer}
+                  customer={pickerCustomer}
                 />
               </fieldset>
               <OrderIntakeItemsEditor

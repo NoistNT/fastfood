@@ -68,6 +68,10 @@ real shipped-or-caught bug; check the file, not the intent.
   `moneyToCents` for `numeric(10,2)`: max 8 integer digits + 2 decimals;
   `lib/validation.ts` and delivery-fee validation re-export it; delivery
   fee/products/ingredients delegate to it — #198, #228)
+- Phone requirement has one predicate: `requiresPhone(source, orderType)` in
+  `modules/orders/validation.ts` is used by the intake schema, intake form
+  (selected-customer warning), order action, and `/api/dashboard/orders` route —
+  never reimplement the source/order-type matrix per surface.
 - Order money uses persisted unit prices: `order_item.unit_price` is
   snapshotted at intake (the migration backfills pre-snapshot rows from the
   current catalog price as an approximation, leaving historical
@@ -218,6 +222,14 @@ real shipped-or-caught bug; check the file, not the intent.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
+- Order-intake customer lookup/selection state lives in one module
+  (`modules/dashboard/intake-customer.ts`): debounced/abortable POST search with
+  exact-phone auto-selection, active keyboard result index, search-vs-create
+  mode, selected customer, create-draft/clear form projection, and the shared
+  delivery-address prefill policy/helper. `OrderIntakeCustomerPicker` consumes
+  the picker model and renders controls/ARIA only; `OrderIntakeForm` reads the
+  selected customer/final mode for submission. Search failures stay silent (no
+  toast) and callers never duplicate prefill or phone policies.
 - Directory tables share one localized table module
   (`modules/core/components/data-table.tsx`): column defs use
   `DataTableColumnDef` with required translated `meta.label` values so

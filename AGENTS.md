@@ -197,6 +197,14 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module read helpers — `queries.ts`, or a feature catalog module
   such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
+- **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
+  lookup/selection state (debounced/abortable POST search, exact-phone
+  auto-selection, active keyboard index, search-vs-create mode, selected customer,
+  create-draft/clear form projection, shared delivery-address prefill helper);
+  the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
+  customer/final mode for submission. `requiresPhone`
+  (`modules/orders/validation.ts`) is the single phone-requirement predicate for
+  intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through
   `modules/core/lib/api-client.ts` (`requestJson` for safe reads and
   unauthenticated auth POSTs, `mutateJson` for CSRF-protected writes) with
