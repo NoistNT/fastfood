@@ -5,16 +5,10 @@ import type { CustomerRow } from '@/modules/customers/types';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { GitMerge, Pencil, Trash2 } from 'lucide-react';
 
-import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/modules/core/ui/dropdown-menu';
+import { DirectoryRowActions } from '@/modules/core/components/data-table-row-actions';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -50,48 +44,57 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
     }
   };
 
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('actionsMenu', { name: customer.name })}
-          >
-            <MoreHorizontal
-              className="size-4"
-              aria-hidden="true"
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {onEdit && (
-            <DropdownMenuItem onSelect={() => onEdit(customer)}>
+  const actions = [
+    ...(onEdit
+      ? [
+          {
+            id: 'edit',
+            label: common('actions.edit'),
+            icon: (
               <Pencil
                 className="size-4"
                 aria-hidden="true"
               />
-              {common('actions.edit')}
-            </DropdownMenuItem>
-          )}
-          {onMerge && (
-            <DropdownMenuItem onSelect={() => onMerge(customer)}>
-              {t('merge.action')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            className="text-destructive focus:text-destructive"
-            onSelect={() => setConfirmOpen(true)}
-          >
-            <Trash2
-              className="size-4"
-              aria-hidden="true"
-            />
-            {common('actions.delete')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            ),
+            onSelect: () => onEdit(customer),
+          },
+        ]
+      : []),
+    ...(onMerge
+      ? [
+          {
+            id: 'merge',
+            label: t('merge.action'),
+            icon: (
+              <GitMerge
+                className="size-4"
+                aria-hidden="true"
+              />
+            ),
+            onSelect: () => onMerge(customer),
+          },
+        ]
+      : []),
+    {
+      id: 'delete',
+      label: common('actions.delete'),
+      icon: (
+        <Trash2
+          className="size-4"
+          aria-hidden="true"
+        />
+      ),
+      onSelect: () => setConfirmOpen(true),
+      destructive: true,
+    },
+  ];
+
+  return (
+    <>
+      <DirectoryRowActions
+        label={t('actionsMenu', { name: customer.name })}
+        actions={actions}
+      />
 
       <ConfirmationDialog
         open={confirmOpen}

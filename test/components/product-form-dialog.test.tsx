@@ -102,4 +102,61 @@ describe('ProductFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+  it('rejects whitespace-only names and localized over-length names on the client', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock as never;
+
+    render(
+      <ProductFormDialog
+        open
+        onOpenChange={vi.fn()}
+        ingredients={[]}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const name = await screen.findByLabelText('name');
+    const price = screen.getByLabelText('price');
+    await user.type(name, '   ');
+    await user.type(price, '10');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    expect(await screen.findByText('nameRequired')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(name, { target: { value: 'a'.repeat(121) } });
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    expect(await screen.findByText('nameTooLong')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('renders the responsive dialog shell, ingredient fieldset, selected count, and touch-sized rows', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductFormDialog
+        open
+        onOpenChange={vi.fn()}
+        ingredients={[
+          { id: 1, name: 'Cheese', unit: 'g' },
+          { id: 2, name: 'Bun', unit: 'unit' },
+        ]}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveClass(
+      'max-w-[calc(100%-2rem)]',
+      'sm:max-w-2xl',
+      'flex-col',
+      'overflow-hidden'
+    );
+    expect(screen.getByRole('group', { name: 'ingredients' })).toBeInTheDocument();
+    expect(screen.getByText('ingredientsSelected')).toBeInTheDocument();
+    const cheese = screen.getByLabelText(/Cheese/);
+    await user.click(cheese);
+    expect(cheese).toBeChecked();
+    expect(cheese.closest('label')).toHaveClass('min-h-11');
+    expect(screen.getByRole('button', { name: 'save' })).toBeInTheDocument();
+  });
 });

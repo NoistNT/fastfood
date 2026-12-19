@@ -263,12 +263,22 @@ real shipped-or-caught bug; check the file, not the intent.
   payload; per-row quantity validation stays localized and focuses the first
   invalid field with an announced error count.
 - Directory tables share one localized table module
-  (`modules/core/components/data-table.tsx`): column defs use
-  `DataTableColumnDef` with required translated `meta.label` values so
-  visibility menus only list labeled columns (never raw column IDs), and
-  TanStack wiring, toolbar/search/export, pagination, and empty states live in
-  the shared hook/chrome — Products and Customers consume it instead of
-  re-implementing table state per screen.
+  (`modules/core/components/data-table.tsx` + `data-table-row-actions.tsx`):
+  column defs use `DataTableColumnDef` with required translated `meta.label`
+  values so visibility menus only list labeled columns (never raw column IDs),
+  and TanStack wiring/registered `sortFns`, toolbar/search/export, pagination,
+  accessible `aria-sort`/captions, dashed empty states, shared row-action kebab
+  (icons, destructive last), and `exportDirectoryCSV` mapped to localized
+  user-facing headers/values (never raw IDs/keys/timestamps) live in the shared
+  hook/chrome — Customers, Staff, Products, and Inventory consume it instead of
+  re-implementing table state per screen. Desktop tables start at `xl` with
+  compact card rows below `xl` so 768–1024px never clip actions; action columns
+  set `enableHiding: false` with an sr-only header. Products derives `canManage`
+  from the server session (staff read-only; mutations stay admin-guarded) and
+  updates archived rows immediately; Inventory keeps add/edit/delete admin-only
+  while staff adjust stock; directory forms trim names client+server and
+  localize max-length messages; the product form keeps Save pinned in a
+  scrolling dialog body.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { DirectoryPageHeader } from '@/modules/core/components/data-table';
 import { InventoryTable } from '@/modules/dashboard/components/inventory-table';
 import { InventoryStats } from '@/modules/dashboard/components/inventory-stats';
 import { LowStockAlerts } from '@/modules/dashboard/components/low-stock-alerts';
@@ -19,16 +20,16 @@ export default async function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('description')}</p>
-      </div>
+      <DirectoryPageHeader
+        title={t('title')}
+        description={t('description')}
+      />
 
       <InventoryStats stats={stats} />
 
-      <LowStockAlerts alerts={alerts} />
-
       <InventoryTable initialItems={items} />
+
+      <LowStockAlerts alerts={alerts} />
     </div>
   );
 }

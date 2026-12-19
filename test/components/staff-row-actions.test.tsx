@@ -113,4 +113,27 @@ describe('StaffRowActions', () => {
     ).toBeEnabled();
     expect(refreshMock).not.toHaveBeenCalled();
   });
+  it('lists role, setup link, and status actions with destructive deactivation last', async () => {
+    const user = userEvent.setup();
+    render(
+      <StaffRowActions
+        staff={staff}
+        currentUserId="current-user"
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.staff.actionsMenu:{"name":"Ana"}',
+      })
+    );
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Features.dashboard.staff.makeAdmin',
+      'Features.dashboard.staff.makeDelivery',
+      'Features.dashboard.staff.sendSetupLink',
+      'Features.dashboard.staff.deactivate',
+    ]);
+    expect(items.at(-1)).toHaveClass('text-destructive');
+  });
 });
