@@ -165,11 +165,30 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         )${insertCte}`;
     }
 
-    const result = await db.execute(sql`
-      WITH updated AS (${updateCte})${linkCtes}
-      SELECT id FROM updated
-    `);
-    const updated = result.rows[0] as { id: number } | undefined;
+    let updated: { id: number } | undefined;
+    if (ingredientIds === undefined) {
+      const result = await db.execute(sql`
+        WITH updated AS (${updateCte})
+        SELECT id FROM updated
+      `);
+      updated = result.rows[0] as { id: number } | undefined;
+    } else {
+      // Lock the product row before replacing links so concurrent PATCHes
+      // serialize and the replacing statement sees the latest link set.
+      const batchResults = await db.batch([
+        db.execute(sql`
+          SELECT ${products.id} FROM ${products}
+          WHERE ${products.id} = ${productId}
+          FOR UPDATE
+        `),
+        db.execute(sql`
+          WITH updated AS (${updateCte})${linkCtes}
+          SELECT id FROM updated
+        `),
+      ]);
+      const result = batchResults[1] as { rows: Record<string, unknown>[] };
+      updated = result.rows[0] as { id: number } | undefined;
+    }
     if (!updated) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
     }

@@ -157,13 +157,13 @@ export async function POST(request: NextRequest) {
       notes?: SQL;
     } = {};
     if (fieldsFilling.includes('phoneNumber')) {
-      fillSet.phoneNumber = sql`COALESCE(phone_number, (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+      fillSet.phoneNumber = sql`COALESCE(NULLIF(phone_number, ''), (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
     }
     if (fieldsFilling.includes('address')) {
-      fillSet.address = sql`COALESCE(address, (SELECT loser.address FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+      fillSet.address = sql`COALESCE(NULLIF(address, ''), (SELECT loser.address FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
     }
     if (fieldsFilling.includes('notes')) {
-      fillSet.notes = sql`COALESCE(notes, (SELECT loser.notes FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+      fillSet.notes = sql`COALESCE(NULLIF(notes, ''), (SELECT loser.notes FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
     }
 
     // Serialize the whole merge against concurrent edits/merges touching

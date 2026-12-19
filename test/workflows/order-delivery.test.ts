@@ -27,6 +27,7 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/test-helpers';
 import { getSession } from '@/lib/auth/session';
 import {
   assignDeliveryDriver,
@@ -111,40 +112,6 @@ function sqlValues(query: unknown): unknown[] {
   return values;
 }
 
-function sqlText(query: unknown): string {
-  const parts: string[] = [];
-  const walk = (node: unknown) => {
-    if (node === undefined || node === null) return;
-    if (typeof node === 'string') {
-      parts.push(node);
-      return;
-    }
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (typeof node === 'object') {
-      const record = node as Record<string, unknown>;
-      if ('queryChunks' in record) {
-        walk(record.queryChunks);
-        return;
-      }
-      const nameSymbol = Symbol.for('drizzle:Name');
-      if (nameSymbol in record && typeof record[nameSymbol] === 'string') {
-        parts.push(record[nameSymbol]);
-      }
-      if (typeof record.name === 'string') parts.push(record.name);
-      if (Array.isArray(record.value)) {
-        record.value.forEach((entry) => {
-          if (typeof entry === 'string') parts.push(entry);
-        });
-      }
-    }
-  };
-  walk(query);
-  return parts.join(' ');
-}
-
 describe('delivery order actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -218,7 +185,7 @@ describe('delivery order actions', () => {
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
       expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
-    const completionSql = sqlText(executeMock.mock.calls[0][0]);
+    const completionSql = sqlWalk(executeMock.mock.calls[0][0]).text;
     expect(completionSql).toContain('EXISTS');
     expect(completionSql).toContain('deleted_at');
     expect(completionSql).toContain('roles');
@@ -318,7 +285,7 @@ describe('delivery order actions', () => {
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
       expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
-    const deliverySql = sqlText(executeMock.mock.calls[0][0]);
+    const deliverySql = sqlWalk(executeMock.mock.calls[0][0]).text;
     expect(deliverySql).toContain('EXISTS');
     expect(deliverySql).toContain('deleted_at');
     expect(deliverySql).toContain('roles');

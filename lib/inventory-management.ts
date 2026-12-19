@@ -1,3 +1,5 @@
+import type { InventoryMovementType } from '@/lib/inventory-movements';
+
 import { eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
@@ -89,7 +91,7 @@ export async function deductInventoryForOrder(orderId: string): Promise<DeductIn
 async function deductStock(
   ingredientId: number,
   quantity: number,
-  type: 'in' | 'out' | 'adjustment' | 'order',
+  type: InventoryMovementType,
   reason: string,
   referenceId: string | null
 ): Promise<InventoryShortfall | null> {

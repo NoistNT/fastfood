@@ -30,7 +30,7 @@ let loserIdForBatch = '';
 const batchReturning = vi.fn(async (statements: unknown[]) =>
   statements.map((_, index) => {
     if (index === 0) return { rows: [] };
-    if (index === 1) return [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
+    if (index === 1) return [{ id: 'o1' }, { id: 'o2' }];
     if (index === 2) return [{ id: loserIdForBatch }];
     return [];
   })
@@ -117,7 +117,7 @@ describe('/api/customers/merge', () => {
     batchReturning.mockImplementation(async (statements: unknown[]) =>
       statements.map((_, index) => {
         if (index === 0) return { rows: [] };
-        if (index === 1) return [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
+        if (index === 1) return [{ id: 'o1' }, { id: 'o2' }];
         if (index === 2) return [{ id: loserIdForBatch }];
         return [];
       })
@@ -192,7 +192,7 @@ describe('/api/customers/merge', () => {
     });
 
     it('moves orders, fills contact fields, and retires the loser', async () => {
-      selectQueues.push([winnerRow], [loserRow], [{ value: 3 }]);
+      selectQueues.push([winnerRow], [loserRow]);
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
       const body = await response.json();
 
@@ -200,7 +200,7 @@ describe('/api/customers/merge', () => {
       expect(body.data.merged).toEqual({
         winnerId: WINNER_ID,
         loserId: LOSER_ID,
-        ordersMoved: 3,
+        ordersMoved: 2,
         fieldsFilled: ['phoneNumber', 'address', 'notes'],
       });
       expect(batchedStatements[0]).toHaveLength(4);
@@ -221,12 +221,14 @@ describe('/api/customers/merge', () => {
         expect(whereSql.text).toContain('deleted_at');
         expect(whereSql.values).toEqual(expect.arrayContaining([WINNER_ID, LOSER_ID]));
       }
+      const fillWhere = sqlWalk(statements[3].where?.[0]);
+      expect(fillWhere.text).toContain('loser');
       const fillSql = sqlWalk(statements[3].where?.[0]);
       expect(fillSql.text).toContain('loser');
     });
 
     it('returns 404 when a concurrent merge retires the loser before the batch', async () => {
-      selectQueues.push([winnerRow], [loserRow], [{ value: 3 }]);
+      selectQueues.push([winnerRow], [loserRow]);
       batchReturning.mockImplementation(async (statements: unknown[]) =>
         statements.map((_, index) => (index === 0 ? { rows: [] } : []))
       );

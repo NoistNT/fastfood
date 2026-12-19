@@ -19,8 +19,10 @@ export class InvalidOrderProductError extends Error {
 // Single source of truth for order totals across staff intake:
 // amounts derive from catalog prices only, never from client input.
 export function calculateOrderTotal(subtotal: string, deliveryFee: string | null): string {
-  const subtotalCents = Math.round(parseFloat(subtotal) * 100);
-  const feeCents = deliveryFee ? Math.round(parseFloat(deliveryFee) * 100) : 0;
+  const subtotalCents = moneyToCents(subtotal) ?? Math.round(parseFloat(subtotal) * 100);
+  const feeCents = deliveryFee
+    ? (moneyToCents(deliveryFee) ?? Math.round(parseFloat(deliveryFee) * 100))
+    : 0;
   return ((subtotalCents + feeCents) / 100).toFixed(2);
 }
 

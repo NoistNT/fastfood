@@ -28,6 +28,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -45,7 +46,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   const [isSaving, setIsSaving] = useState(false);
 
   const schema = z.object({
-    type: z.enum(['in', 'out', 'adjustment']),
+    type: z.enum(MANUAL_INVENTORY_MOVEMENT_TYPES),
     quantity: z
       .string()
       .trim()

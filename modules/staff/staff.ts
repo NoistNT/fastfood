@@ -207,6 +207,20 @@ function staffTargetCte(staffId: string): SQL {
   `;
 }
 
+async function runStaffGuardedWrite<Failure extends string>(
+  statement: SQL,
+  failures: readonly Failure[]
+): Promise<StaffWriteResult<Failure | 'not_found'>> {
+  const results = await db.batch([
+    db.execute(
+      sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
+    ),
+    db.execute(statement),
+  ]);
+  const status = guardStatus(results[1], failures);
+  return status === 'ok' ? { ok: true } : { ok: false, reason: status };
+}
+
 function activeAdminCountSql(): SQL {
   return sql`(
     SELECT count(*)
@@ -228,11 +242,8 @@ export async function replaceStaffRole(input: {
   actorId: string;
 }): Promise<StaffWriteResult<StaffRoleChangeFailure>> {
   const roleId = await getRoleId(input.roleName);
-  const results = await db.batch([
-    db.execute(
-      sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
-    ),
-    db.execute(sql`
+  return runStaffGuardedWrite(
+    sql`
       WITH target AS (${staffTargetCte(input.staffId)}),
       guard AS (
         SELECT t.id,
@@ -259,14 +270,9 @@ export async function replaceStaffRole(input: {
         RETURNING user_id
       )
       SELECT COALESCE((SELECT status FROM guard LIMIT 1), 'not_found') AS status
-    `),
-  ]);
-
-  const status = guardStatus(results[1], ['self_demotion', 'last_admin'] as const);
-  if (status !== 'ok') {
-    return { ok: false, reason: status };
-  }
-  return { ok: true };
+    `,
+    ['not_found', 'self_demotion', 'last_admin'] as const
+  );
 }
 
 /**
@@ -278,11 +284,8 @@ export async function setStaffActive(input: {
   active: boolean;
   actorId: string;
 }): Promise<StaffWriteResult<StaffStatusChangeFailure>> {
-  const results = await db.batch([
-    db.execute(
-      sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
-    ),
-    db.execute(sql`
+  return runStaffGuardedWrite(
+    sql`
       WITH target AS (${staffTargetCte(input.staffId)}),
       guard AS (
         SELECT t.id,
@@ -304,12 +307,7 @@ export async function setStaffActive(input: {
         RETURNING ${users.id}
       )
       SELECT COALESCE((SELECT status FROM guard LIMIT 1), 'not_found') AS status
-    `),
-  ]);
-
-  const status = guardStatus(results[1], ['self_deactivation', 'last_admin'] as const);
-  if (status !== 'ok') {
-    return { ok: false, reason: status };
-  }
-  return { ok: true };
+    `,
+    ['not_found', 'self_deactivation', 'last_admin'] as const
+  );
 }

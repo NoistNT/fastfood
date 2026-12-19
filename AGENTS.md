@@ -171,9 +171,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`db/schema.ts`** single-file Drizzle schema · **`db/drizzle.ts`** Neon client
 - **Neon write atomicity:** neon-http has no interactive transactions;
   check-then-write invariants use a single data-modifying CTE (see
-  `lib/inventory-management.ts` → `deductStock` and
-  `app/api/ingredients/route.ts`) — never read → check → `db.batch` a guarded
-  transition
+  `lib/inventory-management.ts` → `deductStock`, ingredient/product writes,
+  inventory adjustments) or a verified `db.batch()` transaction with advisory/
+  row locks and write-time guards (staff admin/self guards, customer merge) —
+  never read → check → `db.batch` an unguarded transition
 - Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
 - **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry)
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
@@ -185,10 +186,17 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
   only for charts/mutations
 - Money: columns are `numeric(10,2)`, carried as strings end-to-end; display
-  via `formatMoney` (`lib/money.ts`). Each order snapshots `subtotal` (server-side
-  `computeOrderTotal`), nullable `delivery_fee` (`NULL` = not detailed yet,
-  `0.00` = explicit free delivery), and `total = subtotal + delivery_fee`
-  (`calculateOrderTotal`) — never trust client-submitted totals
+  via `formatMoney` (`lib/money.ts`). Catalog/ingredient/delivery-fee inputs are
+  bounded through the shared `lib/validation.ts` money helpers (max 8 integer
+  digits + 2 decimals). Each order snapshots `subtotal` (server-side
+  `computeOrderTotal`, cents-based, rejects unavailable products), nullable
+  `delivery_fee` (`NULL` = not detailed yet, `0.00` = explicit free delivery),
+  and `total = subtotal + delivery_fee` (`calculateOrderTotal`) — never trust
+  client-submitted totals. Manual inventory adjustments accept non-zero whole
+  numbers within ±1,000,000 and record the actually applied delta atomically
+  with the clamped inventory update. Product catalog GET APIs
+  (`/api/products`, `/api/products/[id]`) require operational roles; product
+  mutations remain admin-only
 - Orders (auth-only ops): staff intake + kitchen flow + actor-attributed status/payment histories + delivery fee/assignment rules — full domain vocabulary and invariants live in [`GLOSSARY.md`](GLOSSARY.md) § Orders. Status is authoritative; delivery fee is required before `ready`/`completed`, an active driver is required before `completed`, and drivers are scoped to their own assigned board. No public checkout, cart, customer self-registration, or online payment flow
 - Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill (staff/admin/delivery), per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml`; `showcase-seed.sql` adds 3 delivery drivers (demo `dana.driver@example.com` / `DeliveryDemo2026`), expanded menu/inventory, live + historical assigned deliveries with fees and actor/payment histories. Local preview: `pnpm db:reset:showcase` (minimal seed stays stable for CI/E2E/visual)
 - Customers are contacts in the separate `customers` table (`name`, normalized

@@ -11,6 +11,8 @@ import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parseJsonBody } from '@/lib/validation';
 
+const resolveAlertSchema = z.object({ alertId: z.uuid('Invalid alert ID') });
+
 export async function GET() {
   try {
     const guard = await requireOperationalRole();
@@ -68,7 +70,7 @@ export async function POST(request: NextRequest) {
     if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
-    const { alertId } = z.object({ alertId: z.uuid('Alert ID is required') }).parse(body);
+    const { alertId } = resolveAlertSchema.parse(body);
 
     const result = await db
       .update(inventoryAlerts)

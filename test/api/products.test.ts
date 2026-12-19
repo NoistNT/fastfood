@@ -112,6 +112,7 @@ function mockDbChain() {
 
   mockDb.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) } as any);
   mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
+  mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [{ id: 1 }] }] as any);
 }
 
 describe('/api/products', () => {
@@ -428,12 +429,14 @@ describe('/api/products', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
       expect(mockDb.delete).not.toHaveBeenCalled();
       expect(mockDb.insert).not.toHaveBeenCalled();
-      expect(mockDb.execute).toHaveBeenCalledTimes(1);
-      const statement = sqlWalk(mockDb.execute.mock.calls[0][0]);
+      expect(mockDb.batch).toHaveBeenCalledTimes(1);
+      expect(mockDb.execute).toHaveBeenCalledTimes(2);
+      expect(sqlWalk(mockDb.execute.mock.calls[0][0]).text).toContain('FOR UPDATE');
+      const statement = sqlWalk(mockDb.execute.mock.calls[1][0]);
       expect(statement.text).toContain('deleted_links');
       expect(statement.text).toContain('inserted_links');
       expect(statement.text).toMatch(/name =/);
-      const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[0][0] as never);
+      const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[1][0] as never);
       expect(compiled.sql).toMatch(/SET\s+"?name"?\s*=/);
       expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
       expect(statement.values).toEqual(expect.arrayContaining(['Updated', 1, 3]));

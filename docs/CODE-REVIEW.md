@@ -11,9 +11,9 @@ real shipped-or-caught bug; check the file, not the intent.
   need operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
-- Mutation routes parse JSON bodies via shared `parseJsonBody` (or an
-  equivalent 400-on-malformed catch; malformed JSON never 500), and numeric
-  path ids use strict positive-int parsing bounded to int4 (`parsePositiveIntId`;
+- New or changed non-auth mutation routes parse JSON bodies via shared
+  `parseJsonBody` (or an equivalent 400-on-malformed catch; malformed JSON never 500) — legacy auth routes are tracked separately under C5; numeric path ids
+  use strict positive-int parsing bounded to int4 (`parsePositiveIntId`;
   `"1abc"`/`"1.5"` → 400) — write-path integrity
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
