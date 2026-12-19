@@ -12,10 +12,11 @@ interface EnhancedInputProps extends React.InputHTMLAttributes<HTMLInputElement>
   helperText?: string;
   success?: boolean;
   loading?: boolean;
+  endAdornment?: React.ReactNode;
 }
 
 export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
-  ({ className, label, error, helperText, success, loading, id, ...props }, ref) => {
+  ({ className, label, error, helperText, success, loading, id, endAdornment, ...props }, ref) => {
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -40,6 +41,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
             id={inputId}
             className={cn(
               'transition-all duration-200',
+              endAdornment && 'pr-12',
               error && 'border-destructive focus:border-destructive focus:ring-destructive/20',
               success && 'border-success focus:border-success focus:ring-success/20',
               loading && 'opacity-70 cursor-not-allowed',
@@ -72,6 +74,10 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
                 />
               </svg>
             </div>
+          )}
+
+          {endAdornment && (
+            <div className="absolute right-0.5 top-1/2 -translate-y-1/2">{endAdornment}</div>
           )}
         </div>
 

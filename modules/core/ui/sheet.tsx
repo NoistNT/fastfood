@@ -8,6 +8,8 @@ import { X } from 'lucide-react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 
 import { cn } from '@/lib/utils';
+import { FocusCapture, useFocusRestoration } from '@/modules/core/hooks/use-focus-restoration';
+import { focusRingClass } from '@/modules/core/ui/utils-focus';
 import { SheetPortal, sheetVariants } from '@/modules/core/ui/utils-sheet';
 
 export const SheetOverlay = React.forwardRef<
@@ -16,6 +18,7 @@ export const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     ref={ref}
+    data-slot="sheet-overlay"
     className={cn(
       'fixed inset-0 z-50 bg-black/80 ' +
         'data-[state=open]:animate-in data-[state=closed]:animate-out ' +
@@ -35,19 +38,33 @@ interface SheetContentProps
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = 'right', className, children, ...props }, ref) => {
+>(({ side = 'right', className, children, onCloseAutoFocus, onBlur, ...props }, ref) => {
   const t = useTranslations('Components.common');
+  const { captureOpener, handleCloseAutoFocus, handleFocusLoss } = useFocusRestoration();
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={ref}
+        data-slot="sheet-content"
         className={cn(sheetVariants({ side }), className)}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) handleCloseAutoFocus(event);
+        }}
+        onBlur={(event) => {
+          onBlur?.(event);
+          handleFocusLoss(event);
+        }}
         {...props}
       >
+        <FocusCapture onCapture={captureOpener} />
         <SheetPrimitive.Close
           data-slot="sheet-close"
-          className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none data-[state=open]:bg-secondary"
+          className={cn(
+            'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-secondary',
+            focusRingClass
+          )}
         >
           <X
             className="h-4 w-4"

@@ -1,0 +1,2 @@
+export const focusRingClass =
+  'focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring';

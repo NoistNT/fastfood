@@ -38,6 +38,16 @@ describe('Select', () => {
     expect(select).not.toHaveClass('w-full');
   });
 
+  it('matches the input bg/shadow grammar', () => {
+    render(
+      <Select aria-label="Role">
+        <option value="staff">Staff</option>
+      </Select>
+    );
+    const select = screen.getByRole('combobox', { name: 'Role' });
+    expect(select).toHaveClass('shadow-xs', 'dark:bg-input/30');
+  });
+
   it('forwards the ref, merges callers classes, and passes through native props', () => {
     const ref = React.createRef<HTMLSelectElement>();
     render(

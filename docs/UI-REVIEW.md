@@ -17,6 +17,7 @@ merging a PR.
 - Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome.
 - Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts).
 - Theme via `ThemeSubmenu` inside the account `UserMenu`; avatars via `<UserAvatar>` — single initial via `getUserInitials`, identical across chrome.
+- Header breadcrumb nav uses its own localized label (not the sidebar navigation label), marks the current crumb `aria-current="page"`, shows back + current page label on small screens, and omits the duplicate parent crumb on nested desktop routes; the sidebar brand's accessible name includes the visible `FastFood Operations`, and theme items expose menuitemradio/checked state.
 
 ### Order board behavior
 
@@ -66,7 +67,8 @@ merging a PR.
 ### States & feedback
 
 - Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button when the role permits an action. Pending report/summary states expose `aria-busy`/`role="status"` and preserve layout height; report period menus expose `aria-checked` with a checkmark and a chevron trigger. Client dashboard polling pauses while hidden.
-- Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error).
+- Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error). State-driven dialogs/sheets capture the opener only when open content mounts and restore focus on close (nested surfaces return to the nested trigger/parent dialog, never `<body>`); every open dialog keeps focus contained when a focused control is disabled/removed, confirmation dialogs pass `DialogContent busy` to lock Escape/outside/close with a disabled X and `aria-busy`, and Escape/Cancel/X work again after a failed action; form dialogs pass `busy={isSaving}` when their feature surface adopts the shared dialog lifecycle.
+- Toasts are live regions (`role="status"`, assertive for destructive/polite otherwise) with localized provider/viewport/close labels, `aria-hidden` close icons, and a visible 44px close affordance on coarse pointers.
 - Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
 ## Lenses
@@ -109,10 +111,13 @@ merging a PR.
   never hides actions/prices behind horizontal scroll at 768–1024px); long
   product descriptions and ingredient `+N` chips open popovers with the full
   content. On coarse pointers, buttons, popover triggers, icon controls, close
-  controls, inputs, selects, and textareas get 44px minimum targets (including
-  admin mobile row action buttons). The orders board compacts its mobile
-  header into title + New order and a single search/filter row so totals and
-  actions appear sooner.
+  controls, inputs (including RHF form-control inputs — `FormControl` preserves
+  the child input slot), selects, textareas, wrapping and associated
+  radio/checkbox/switch labels, nav/menu items, tel/mailto/auth and inline
+  links, and toast close controls get 44px minimum targets (including admin
+  mobile row action buttons). The orders board compacts its mobile header into
+  title + New order and a single search/filter row so totals and actions appear
+  sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
   `max-h-[85dvh]`, header/title) so board and history match; keep each screen's
   filter controls domain-specific — #227.
@@ -120,11 +125,16 @@ merging a PR.
 ### 3. Accessibility — usable by everyone
 
 - Keyboard path reaches and operates every control; focus visible
-  (`skip-to-content`, visible rings). Keyboard shortcuts mount only in the
-  operational dashboard shell (not auth/delivery/forbidden); Alt shortcuts
-  ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
-  focus, and Escape/Tab focus handling stays with Radix primitives — never add
-  global document Escape/Tab handlers (#224).
+  (2px general / 3px controls: buttons, links, inputs). The skip link is the first
+  focus stop and targets `main#main-content` inside the content region with
+  `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
+  focuses content programmatically so the next Tab stays in content. Keyboard
+  shortcuts mount only in the operational dashboard shell (not
+  auth/delivery/forbidden); Ctrl/Cmd+K only focuses a visible search input and
+  never navigates away (no-op otherwise), Alt shortcuts ignore editable targets,
+  all shortcuts ignore `defaultPrevented` and dialog focus, and Escape/Tab focus
+  handling stays with Radix primitives — never add global document Escape/Tab
+  handlers (#224).
 - E2E keyboard dismissal waits for Radix overlay focus/listener readiness
   (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`, dialogs/menus/popovers)
   before pressing Escape: Radix mounts its focus scope and DismissableLayer
@@ -140,7 +150,8 @@ merging a PR.
   `aria-autocomplete="list"`, `aria-activedescendant="customer-option-<id>"`,
   option `aria-selected`); active-index keyboard handling stays in
   `modules/dashboard/intake-customer.ts` and the picker renders controls/ARIA only.
-- WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
+- WCAG AA contrast (token math covers tinted semantic chips, demo banner, and destructive-soft in both modes; keep `app/globals.css`, `DESIGN.md`, and `.impeccable/design.json` in sync); shared FormLabel supports required/optional markers; new flows covered in `e2e/` keyboard journeys and labelled controls.
+- Auth pages post credentials (`method="post"`), set autocomplete (`email`/`current-password`/`new-password`), expose persistent inline `role="alert"` errors mapped from auth error categories (invalid credentials/rate-limit/network), lock fields/demo actions and announce signing in while pending, avoid timer autofocus, focus forgot-success headings, and use `next/link` back links; forgot/reset failures use localized fallback copy instead of raw API messages.
 
 ### 4. i18n-visual — both locales render
 

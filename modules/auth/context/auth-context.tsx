@@ -1,16 +1,18 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
 import { parseJsonObject, parseSessionPayload } from '@/modules/dashboard/client-contracts';
 import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
+import { type AuthErrorKind, classifyAuthError } from '@/modules/core/lib/auth-errors';
 
 interface AuthContextType {
   user: UserWithRoles | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<boolean>;
+  loginError: AuthErrorKind | null;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -27,7 +29,16 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const hasInitialUser = initialUser !== undefined;
   const [user, setUser] = useState<UserWithRoles | null>(initialUser ?? null);
   const [loading, setLoading] = useState(!hasInitialUser);
+  const [loginError, setLoginError] = useState<AuthErrorKind | null>(null);
+  const mountedRef = useRef(true);
   const router = useRouter();
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (hasInitialUser) return;
@@ -66,7 +77,10 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   }, [hasInitialUser]);
 
   const login = async (email: string, password: string) => {
-    setLoading(true);
+    if (mountedRef.current) {
+      setLoading(true);
+      setLoginError(null);
+    }
     try {
       const payload = await requestJson('/api/auth/login', {
         method: 'POST',
@@ -74,21 +88,27 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
         parse: parseSessionPayload,
       });
       clearCSRFTokenCache();
-      setUser(payload.user ?? null);
-
-      // Auth-only operations app: every operational session lands on the dashboard.
-      router.push('/dashboard');
+      if (mountedRef.current) {
+        setUser(payload.user ?? null);
+        setLoginError(null);
+        // Auth-only operations app: every operational session lands on the dashboard.
+        router.push('/dashboard');
+      }
 
       return true;
-    } catch (_error) {
+    } catch (error) {
+      if (mountedRef.current) setLoginError(classifyAuthError(error));
       return false;
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   };
 
   const logout = async () => {
-    setLoading(true);
+    if (mountedRef.current) {
+      setLoading(true);
+      setLoginError(null);
+    }
     try {
       await requestJson('/api/auth/logout', {
         method: 'POST',
@@ -97,17 +117,19 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     } catch (_error) {
       // Still clear the session locally even if the request fails.
     } finally {
-      setUser(null);
       clearCSRFTokenCache();
-      router.push('/login');
-      setLoading(false);
+      if (mountedRef.current) {
+        setUser(null);
+        router.push('/login');
+        setLoading(false);
+      }
     }
   };
 
   const isAuthenticated = !!user;
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, loginError, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
