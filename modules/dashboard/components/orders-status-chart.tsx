@@ -1,13 +1,11 @@
 'use client';
 
-import type { StatusDatum } from '@/modules/dashboard/chart-types';
-import type { ReportPeriod } from '@/modules/dashboard/reports-period';
+import type { StatusDatum } from '@/modules/dashboard/reports-data';
 
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 import { isValidStatus } from '@/modules/orders/helpers';
 import {
   CHART_PLOT_HEIGHT,
@@ -27,15 +25,21 @@ const CHART_COLORS = [
 ];
 
 interface OrdersStatusChartProps {
-  period: ReportPeriod;
+  statusData: StatusDatum[];
+  isPending: boolean;
+  error: Error | null;
+  onRetry: () => void;
 }
 
-export function OrdersStatusChart({ period }: OrdersStatusChartProps) {
+export function OrdersStatusChart({
+  statusData,
+  isPending,
+  error,
+  onRetry,
+}: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
-  const { data, isPending, isError, refetch } = useDashboardCharts(period);
-  const statusData: StatusDatum[] = data?.data.statusData ?? [];
   const chartData = statusData.map((item) => {
     const label =
       isValidStatus(item.status) && tStatus.has(item.status) ? tStatus(item.status) : item.status;
@@ -44,12 +48,12 @@ export function OrdersStatusChart({ period }: OrdersStatusChartProps) {
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) {
+  if (error) {
     return (
       <ChartError
         message={t('loadFailed')}
         retryLabel={tReports('retry')}
-        onRetry={() => void refetch()}
+        onRetry={onRetry}
       />
     );
   }
