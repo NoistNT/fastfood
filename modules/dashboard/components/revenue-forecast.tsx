@@ -1,7 +1,5 @@
 'use client';
 
-import type { ForecastData } from '@/modules/dashboard/chart-types';
-
 import { useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
@@ -9,17 +7,12 @@ import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-
-// Forecast stays fixed to the trailing two 30-day periods per GLOSSARY.md,
-// independent of the chart period selector.
-const FORECAST_PERIOD = '30d';
+import { useReportsForecast } from '@/modules/dashboard/reports-data';
 
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
-  const { data, isPending, isError, refetch } = useDashboardCharts(FORECAST_PERIOD);
-  const forecast: ForecastData | undefined = data?.data.forecast;
+  const { forecast, isPending, error, retry } = useReportsForecast();
 
   if (isPending) {
     return (
@@ -35,7 +28,7 @@ export function RevenueForecast() {
     );
   }
 
-  if (isError || !forecast) {
+  if (error || !forecast) {
     return (
       <Card>
         <CardHeader>
@@ -51,7 +44,7 @@ export function RevenueForecast() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => void refetch()}
+              onClick={retry}
             >
               {tReports('retry')}
             </Button>

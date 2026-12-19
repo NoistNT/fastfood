@@ -4,6 +4,10 @@ export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
 export const DEFAULT_REPORT_PERIOD: ReportPeriod = '30d';
 
+// Forecast stays fixed to the trailing two 30-day periods per GLOSSARY.md,
+// independent of the chart period selector.
+export const FORECAST_REPORT_PERIOD: ReportPeriod = '30d';
+
 export function parseReportPeriod(value?: string | null): ReportPeriod {
   return value && (REPORT_PERIODS as readonly string[]).includes(value)
     ? (value as ReportPeriod)
