@@ -36,6 +36,16 @@ async function checkCsrf(request: Request) {
   return null;
 }
 
+function mapMergeValidationError(error: unknown) {
+  if (error instanceof z.ZodError) {
+    return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
+  }
+  if (error instanceof CustomerMergeSelfError) {
+    return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
+  }
+  return null;
+}
+
 /**
  * GET /api/customers/merge?winnerId=&loserId= — previews a duplicate merge:
  * orders moving and empty contact fields that get filled from the loser.
@@ -58,12 +68,8 @@ export async function GET(request: NextRequest) {
 
     return apiSuccess(preview);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (error instanceof CustomerMergeSelfError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
+    const validationError = mapMergeValidationError(error);
+    if (validationError) return validationError;
     logError('customers', 'Merge preview failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to preview merge', { status: 500 });
   }
@@ -100,12 +106,8 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ merged });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (error instanceof CustomerMergeSelfError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
-    }
+    const validationError = mapMergeValidationError(error);
+    if (validationError) return validationError;
     logError('customers', 'Customer merge failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge customers', { status: 500 });
   }

@@ -228,6 +228,17 @@ function assertDistinctMergeIds(winnerId: string, loserId: string) {
   if (winnerId === loserId) throw new CustomerMergeSelfError();
 }
 
+async function loadLiveMergePair(winnerId: string, loserId: string) {
+  assertDistinctMergeIds(winnerId, loserId);
+
+  const [winner, loser] = await Promise.all([
+    findCustomerById(winnerId),
+    findCustomerById(loserId),
+  ]);
+  if (!winner || !loser) return null;
+  return { winner, loser };
+}
+
 /**
  * Previews a duplicate merge: live contacts, orders moving to the winner, and
  * empty contact fields filled from the loser. Returns null when either contact
@@ -237,13 +248,9 @@ export async function previewCustomerMerge(
   winnerId: string,
   loserId: string
 ): Promise<CustomerMergePreview | null> {
-  assertDistinctMergeIds(winnerId, loserId);
-
-  const [winner, loser] = await Promise.all([
-    findCustomerById(winnerId),
-    findCustomerById(loserId),
-  ]);
-  if (!winner || !loser) return null;
+  const pair = await loadLiveMergePair(winnerId, loserId);
+  if (!pair) return null;
+  const { winner, loser } = pair;
 
   const [orderCount] = await db
     .select({ value: count() })
@@ -268,13 +275,9 @@ export async function mergeCustomers(input: {
   loserId: string;
 }): Promise<CustomerMergeResult | null> {
   const { winnerId, loserId } = input;
-  assertDistinctMergeIds(winnerId, loserId);
-
-  const [winner, loser] = await Promise.all([
-    findCustomerById(winnerId),
-    findCustomerById(loserId),
-  ]);
-  if (!winner || !loser) return null;
+  const pair = await loadLiveMergePair(winnerId, loserId);
+  if (!pair) return null;
+  const { winner, loser } = pair;
 
   const fieldsFilling = fillableFields(winner, loser);
   const fillSet: {
@@ -282,14 +285,13 @@ export async function mergeCustomers(input: {
     address?: SQL;
     notes?: SQL;
   } = {};
-  if (fieldsFilling.includes('phoneNumber')) {
-    fillSet.phoneNumber = sql`COALESCE(NULLIF(phone_number, ''), (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
-  }
-  if (fieldsFilling.includes('address')) {
-    fillSet.address = sql`COALESCE(NULLIF(address, ''), (SELECT loser.address FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
-  }
-  if (fieldsFilling.includes('notes')) {
-    fillSet.notes = sql`COALESCE(NULLIF(notes, ''), (SELECT loser.notes FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+  const fillExpressions: Record<CustomerMergeField, SQL> = {
+    phoneNumber: sql`COALESCE(NULLIF(phone_number, ''), (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`,
+    address: sql`COALESCE(NULLIF(address, ''), (SELECT loser.address FROM ${customers} AS loser WHERE loser.id = ${loserId}))`,
+    notes: sql`COALESCE(NULLIF(notes, ''), (SELECT loser.notes FROM ${customers} AS loser WHERE loser.id = ${loserId}))`,
+  };
+  for (const field of fieldsFilling) {
+    fillSet[field] = fillExpressions[field];
   }
 
   // Serialize the whole merge against concurrent edits/merges touching

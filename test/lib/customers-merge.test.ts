@@ -167,7 +167,9 @@ describe('customers merge lifecycle', () => {
     it('returns null when either contact is missing or no longer live', async () => {
       selectQueues.push([winnerRow], []);
       await expect(previewCustomerMerge(WINNER_ID, LOSER_ID)).resolves.toBeNull();
-      expect(selectCalls).toHaveLength(2);
+      selectQueues.push([], [loserRow]);
+      await expect(previewCustomerMerge(WINNER_ID, LOSER_ID)).resolves.toBeNull();
+      expect(selectCalls).toHaveLength(4);
       expect(batchedStatements).toHaveLength(0);
     });
 
@@ -224,6 +226,8 @@ describe('customers merge lifecycle', () => {
 
     it('returns null when either contact is missing or retired', async () => {
       selectQueues.push([winnerRow], []);
+      await expect(mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID })).resolves.toBeNull();
+      selectQueues.push([], [loserRow]);
       await expect(mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID })).resolves.toBeNull();
       expect(batchedStatements).toHaveLength(0);
     });
