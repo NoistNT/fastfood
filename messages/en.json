@@ -813,32 +813,29 @@
       "login": {
         "title": "Sign In",
         "emailPlaceholder": "jane@example.com",
-        "passwordPlaceholder": "Minimum 8 characters",
+        "passwordPlaceholder": "Enter your password",
         "forgotPasswordLink": "Forgot your password?",
         "tryAsStaff": "Try as staff",
         "tryAsAdmin": "Try as admin",
-        "toast": {
-          "success": {
-            "title": "Welcome back!",
-            "description": "You're now logged in."
-          },
-          "error": {
-            "title": "Login Failed",
-            "description": "Invalid email or password."
-          },
-          "genericError": "Something went wrong. Please try again."
-        },
         "brand": "FastFood Operations",
         "checkingSession": "Checking session...",
         "description": "Enter your staff credentials to access the operations dashboard",
         "emailLabel": "Email",
         "passwordLabel": "Password",
         "submit": "Sign In",
-        "submitting": "Signing In...",
+        "submitting": "Signing in...",
         "tryAsDelivery": "Try as delivery",
         "validation": {
           "emailInvalid": "Please enter a valid email address",
           "passwordRequired": "Password is required"
+        },
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "errors": {
+          "invalidCredentials": "Invalid email or password. Please try again.",
+          "rateLimited": "Too many login attempts. Please wait a few minutes and try again.",
+          "network": "Unable to reach the server. Check your connection and try again.",
+          "generic": "We couldn't sign you in right now. Please try again."
         }
       },
       "forgotPassword": {
@@ -857,13 +854,11 @@
           "checkSpam": "Check your spam folder"
         },
         "toast": {
-          "success": {
-            "title": "Reset Email Sent",
-            "description": "If your email is registered, you will receive a password reset link."
-          },
           "error": {
             "title": "Error",
-            "description": "An error occurred. Please try again."
+            "description": "An error occurred. Please try again.",
+            "rateLimited": "Too many requests. Please wait a moment and try again.",
+            "network": "Unable to reach the server. Check your connection and try again."
           }
         },
         "emailInvalid": "Please enter a valid email address"
@@ -887,7 +882,9 @@
           },
           "error": {
             "title": "Reset Failed",
-            "description": "Failed to reset password. Please try again."
+            "description": "Failed to reset password. Please try again.",
+            "rateLimited": "Too many requests. Please wait a moment and try again.",
+            "network": "Unable to reach the server. Check your connection and try again."
           },
           "invalidLink": {
             "title": "Invalid Link",
@@ -1005,16 +1002,14 @@
       "title": "Demo environment",
       "description": "Data resets every 6 hours · Changes are shared — please don't enter real customer details"
     },
-    "main": {
-      "landmark": "Main content"
-    },
     "header": {
       "userMenu": "User menu",
       "avatarAlt": "User avatar",
       "backTo": "Back to {section}",
       "newOrder": "New order",
       "orderHistory": "Order history",
-      "customer": "Customer"
+      "customer": "Customer",
+      "breadcrumb": "Breadcrumb"
     },
     "errors": {
       "general": {
@@ -1070,14 +1065,24 @@
       "toggle": "Toggle navigation",
       "brand": "FastFood",
       "brandSubtitle": "Operations",
-      "home": "FastFood dashboard",
+      "home": "FastFood Operations dashboard",
       "navigation": "Dashboard navigation",
       "collapseSidebar": "Collapse sidebar",
       "expandSidebar": "Expand sidebar",
-      "staff": "Staff"
+      "staff": "Staff",
+      "mainLandmark": "Main content"
     },
     "common": {
       "close": "Close"
+    },
+    "toast": {
+      "provider": "Notifications",
+      "viewport": "Notifications ({hotkey})",
+      "close": "Dismiss notification"
+    },
+    "form": {
+      "required": "Required",
+      "optional": "Optional"
     }
   },
   "CustomerDetail": {

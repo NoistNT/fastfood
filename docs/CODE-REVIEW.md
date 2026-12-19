@@ -122,6 +122,9 @@ real shipped-or-caught bug; check the file, not the intent.
   `closeOnSuccess: false` when a parent callback owns the hand-off) — never
   re-thread local `isLoading` or hand-written busy guards in callers (async
   dialog lifecycle seam; no originating issue)
+- Overlay focus restoration is shared (`modules/core/hooks/use-focus-restoration.ts` used by `DialogContent`/`SheetContent`): capture the opener only while open content mounts, restore on close (nested overlays return to nested trigger/parent dialog), and keep focus inside every open dialog when a focused control is disabled/removed; pending actions pass `DialogContent busy` to lock Escape/outside/close with `aria-busy`. Radix `triggerRef` is absent for state-driven dialogs — never let close auto-focus fall to `<body>`; `FormControl` must preserve the child control's `data-slot` and only reference a `FormDescription` id when one is registered (shared a11y foundation; no originating issue).
+- Auth pages: `method="post"` prevents credentials in URLs pre-hydration/without JS; map API failures through `classifyAuthError` to localized inline login alerts and forgot/reset toasts (never raw server messages), disable/inert fields and controls while pending, focus forgot-success headings, and keep back links as `next/link` (shared a11y foundation; no originating issue).
+- Keyboard shortcuts never navigate as a fallback: Ctrl/Cmd+K only focuses a visible search input (otherwise no-op) so dirty forms are not discarded; Escape/Tab remain owned by Radix overlays (shared a11y foundation; no originating issue).
 - Submit gates cover all invalid states, not just the obvious ones?
   (delivery-without-address had no `<form>`, so `required` was inert — #60)
 - Async races closed? (stale request closing a reopened dialog; submit
@@ -237,6 +240,7 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Shared primitives carry durable accessibility rules: `CardTitle` defaults to `h2` with an `as` override; toasts have localized provider/viewport/close labels, `role="status"` live regions with assertive destructive/polite normal updates, and coarse-pointer close visibility; contrast/token changes update `DESIGN.md` + `.impeccable/design.json` with the math tested; the skip link targets content `main#main-content` (shell chrome outside) (shared a11y foundation; no originating issue).
 - Move forward, no legacy shims: never keep backward/retro-compatibility
   facades, aliases, fallback formats/paths, or re-export barrels; import from
   the original module and delete the shim. Make breaking changes and migrate

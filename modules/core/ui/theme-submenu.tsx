@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 
 import {
-  DropdownMenuItem,
   DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -14,20 +15,31 @@ import {
 
 export function ThemeSubmenu() {
   const t = useTranslations('ModeToggle');
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <Sun className="size-4 dark:hidden" />
-        <Moon className="hidden size-4 dark:block" />
+        <Sun
+          className="size-4 dark:hidden"
+          aria-hidden="true"
+        />
+        <Moon
+          className="hidden size-4 dark:block"
+          aria-hidden="true"
+        />
         <span>{t('theme')}</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuPortal>
         <DropdownMenuSubContent>
-          <DropdownMenuItem onClick={() => setTheme('light')}>{t('light')}</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme('dark')}>{t('dark')}</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setTheme('system')}>{t('system')}</DropdownMenuItem>
+          <DropdownMenuRadioGroup
+            value={theme ?? 'system'}
+            onValueChange={setTheme}
+          >
+            <DropdownMenuRadioItem value="light">{t('light')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="dark">{t('dark')}</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="system">{t('system')}</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
         </DropdownMenuSubContent>
       </DropdownMenuPortal>
     </DropdownMenuSub>

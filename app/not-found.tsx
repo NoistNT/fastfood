@@ -7,7 +7,11 @@ export default async function NotFound() {
   const t = await getTranslations('Components.errors.notFound');
 
   return (
-    <div className="flex h-full min-h-[70vh] flex-col items-center justify-center gap-6 bg-background p-8 text-center">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex h-full min-h-[70vh] flex-col items-center justify-center gap-6 bg-background p-8 text-center"
+    >
       <div className="space-y-2">
         <h1 className="text-5xl font-semibold tracking-tight text-primary">{t('title')}</h1>
         <p className="text-muted-foreground">{t('description')}</p>
@@ -18,6 +22,6 @@ export default async function NotFound() {
       >
         <Link href="/dashboard">{t('goHome')}</Link>
       </Button>
-    </div>
+    </main>
   );
 }

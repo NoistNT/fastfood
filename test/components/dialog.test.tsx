@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
@@ -204,6 +205,148 @@ describe('Dialog', () => {
 
     fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
     expect(screen.queryByText('Test')).not.toBeInTheDocument();
+  });
+
+  it('restores focus to the opener after close button and Escape dismissal', async () => {
+    function ControlledDialog() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+          >
+            Open controlled
+          </button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+          >
+            <DialogContent>
+              <DialogTitle>Controlled dialog</DialogTitle>
+              <DialogDescription>Controlled description</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+
+    render(<ControlledDialog />);
+    const opener = screen.getByRole('button', { name: 'Open controlled' });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+
+    fireEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it('returns focus to a pointer-clicked opener even when WebKit left focus on an earlier control', async () => {
+    function PointerDialog() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button">Earlier control</button>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+          >
+            Pointer opener
+          </button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+          >
+            <DialogContent>
+              <DialogTitle>Pointer dialog</DialogTitle>
+              <DialogDescription>Opened without replacing focus</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+
+    render(<PointerDialog />);
+    const earlier = screen.getByRole('button', { name: 'Earlier control' });
+    const opener = screen.getByRole('button', { name: 'Pointer opener' });
+    earlier.focus();
+    expect(earlier).toHaveFocus();
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it('returns focus to the nested trigger and then to the parent dialog opener', async () => {
+    function NestedDialogs() {
+      const [parentOpen, setParentOpen] = useState(false);
+      const [childOpen, setChildOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => setParentOpen(true)}
+          >
+            Open parent
+          </button>
+          <Dialog
+            open={parentOpen}
+            onOpenChange={setParentOpen}
+          >
+            <DialogContent>
+              <DialogTitle>Parent</DialogTitle>
+              <DialogDescription>Parent description</DialogDescription>
+              <button
+                type="button"
+                onClick={() => setChildOpen(true)}
+              >
+                Open nested
+              </button>
+            </DialogContent>
+          </Dialog>
+          <Dialog
+            open={childOpen}
+            onOpenChange={setChildOpen}
+          >
+            <DialogContent>
+              <DialogTitle>Nested</DialogTitle>
+              <DialogDescription>Nested description</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+
+    render(<NestedDialogs />);
+    const parentOpener = screen.getByRole('button', { name: 'Open parent' });
+    parentOpener.focus();
+    fireEvent.click(parentOpener);
+    const nestedTrigger = screen.getByRole('button', { name: 'Open nested' });
+    nestedTrigger.focus();
+    fireEvent.click(nestedTrigger);
+    expect(screen.getByRole('dialog', { name: 'Nested' })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Nested' })).not.toBeInTheDocument()
+    );
+    await waitFor(() => expect(nestedTrigger).toHaveFocus());
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Parent' })).not.toBeInTheDocument()
+    );
+    await waitFor(() => expect(parentOpener).toHaveFocus());
   });
 
   it('renders with proper accessibility attributes', () => {

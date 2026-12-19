@@ -166,7 +166,10 @@ chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
 `app/components-test` renders every primitive and doubles as the Playwright
 visual-regression fixture. Primitives deep-import from `modules/core/ui`; native
 selects use the shared `Select` primitive so focus, disabled, and touch-target
-styling stays uniform.
+styling stays uniform. Keyboard focus uses a 2px general / 3px control outline,
+semantic tokens keep WCAG AA contrast on tinted chips and soft controls, the skip
+link targets the content `main` landmark, dialogs/sheets restore focus to their
+opener, and toasts are localized live regions with accessible close controls.
 
 ---
 
@@ -178,6 +181,10 @@ styling stays uniform.
   deactivated or demoted accounts lose access immediately, memoizing that
   resolution once per request so layouts, pages, guards, and CSRF checks share
   one liveness query
+- Sign-in forms use `method="post"`, autocomplete hints, password reveal, a
+  persistent inline localized error alert mapped from API/rate-limit/network
+  failures, and a locked signing-in state; forgot/reset pages use localized
+  error toasts and link back to sign-in.
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`

@@ -11,6 +11,7 @@ import {
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import { Label } from '@/modules/core/ui/label';
@@ -39,6 +40,14 @@ const FormField = <
   );
 };
 
+type FormItemContextValue = {
+  id: string;
+  hasDescription: boolean;
+  registerDescription: () => () => void;
+};
+
+const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
+
 const useFormField = () => {
   const fieldContext = React.useContext(FormFieldContext);
   const itemContext = React.useContext(FormItemContext);
@@ -50,7 +59,7 @@ const useFormField = () => {
     throw new Error('useFormField should be used within <FormField>');
   }
 
-  const { id } = itemContext;
+  const { id, hasDescription, registerDescription } = itemContext;
 
   return {
     id,
@@ -58,21 +67,26 @@ const useFormField = () => {
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
     formMessageId: `${id}-form-item-message`,
+    hasDescription,
+    registerDescription,
     ...fieldState,
   };
 };
 
-type FormItemContextValue = {
-  id: string;
-};
-
-const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
-
 function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   const id = React.useId();
+  const [hasDescription, setHasDescription] = React.useState(false);
+  const registerDescription = React.useCallback(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, []);
+  const contextValue = React.useMemo(
+    () => ({ id, hasDescription, registerDescription }),
+    [id, hasDescription, registerDescription]
+  );
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider value={contextValue}>
       <div
         data-slot="form-item"
         className={cn('grid gap-2', className)}
@@ -82,36 +96,74 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<'label'>) {
+interface FormLabelProps extends React.ComponentProps<'label'> {
+  required?: boolean;
+  optional?: boolean;
+}
+
+function FormLabel({
+  className,
+  required = false,
+  optional = false,
+  children,
+  ...props
+}: FormLabelProps) {
   const { error, formItemId } = useFormField();
+  const t = useTranslations('Components.form');
 
   return (
     <Label
       data-slot="form-label"
       data-error={!!error}
+      data-required={required || undefined}
+      data-optional={optional || undefined}
       className={cn('data-[error=true]:text-destructive', className)}
       htmlFor={formItemId}
       {...props}
-    />
+    >
+      {children}
+      {required && (
+        <>
+          <span
+            aria-hidden="true"
+            className="text-destructive"
+          >
+            *
+          </span>{' '}
+          <span className="sr-only">{t('required')}</span>
+        </>
+      )}
+      {!required && optional && (
+        <span className="text-xs font-normal text-muted-foreground">({t('optional')})</span>
+      )}
+    </Label>
   );
 }
 
-function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
+function FormControl({
+  required = false,
+  ...props
+}: React.ComponentProps<typeof Slot> & { required?: boolean }) {
+  const { error, formItemId, formDescriptionId, formMessageId, hasDescription } = useFormField();
+  const describedBy = [hasDescription ? formDescriptionId : null, error ? formMessageId : null]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Slot
-      data-slot="form-control"
       id={formItemId}
-      aria-describedby={!error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`}
+      aria-describedby={describedBy || undefined}
       aria-invalid={!!error}
+      aria-required={required || undefined}
       {...props}
     />
   );
 }
 
 function FormDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  const { formDescriptionId } = useFormField();
+  const { formDescriptionId, registerDescription } = useFormField();
+
+  React.useEffect(() => registerDescription(), [registerDescription]);
 
   return (
     <p

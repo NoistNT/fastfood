@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -13,6 +14,7 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { requestJson } from '@/modules/core/lib/api-client';
+import { classifyAuthError, getAuthToastKeySet } from '@/modules/core/lib/auth-errors';
 
 type ResetPasswordForm = {
   password: string;
@@ -53,7 +55,7 @@ export default function ResetPasswordPage() {
       // Allow form submission with Ctrl/Cmd + Enter
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !isSubmitting && token) {
         event.preventDefault();
-        const form = document.querySelector('form') as HTMLFormElement;
+        const form = document.querySelector('form');
         if (form) {
           form.requestSubmit();
         }
@@ -63,17 +65,6 @@ export default function ResetPasswordPage() {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isSubmitting, token]);
-
-  // Focus management
-  useEffect(() => {
-    if (token) {
-      // Focus the password input when component mounts
-      const passwordInput = document.getElementById('password') as HTMLInputElement;
-      if (passwordInput) {
-        setTimeout(() => passwordInput.focus(), 100);
-      }
-    }
-  }, [token]);
 
   const {
     register,
@@ -114,9 +105,13 @@ export default function ResetPasswordPage() {
       });
       router.push('/login');
     } catch (error) {
+      const { titleKey, descriptionKey } = getAuthToastKeySet(
+        'resetPassword',
+        classifyAuthError(error)
+      );
       toast({
-        title: t('toast.error.title'),
-        description: error instanceof Error ? error.message : t('toast.error.description'),
+        title: t(titleKey),
+        description: t(descriptionKey),
         variant: 'destructive',
       });
     } finally {
@@ -126,24 +121,32 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="flex min-h-full items-center justify-center bg-background py-8"
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-full items-center justify-center bg-background px-4 py-8"
       >
-        <div className="flex flex-col items-center space-y-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center space-y-4"
+        >
           <Loader2
             className="h-8 w-8 animate-spin text-primary"
             aria-hidden="true"
           />
           <p className="text-muted-foreground">{t('redirecting')}</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-background py-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-full items-center justify-center bg-background px-4 py-8"
+    >
       <section
         className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8"
         aria-labelledby="reset-password-heading"
@@ -159,7 +162,7 @@ export default function ResetPasswordPage() {
           </div>
           <h1
             id="reset-password-heading"
-            className="text-2xl font-bold"
+            className="text-2xl font-semibold tracking-tight"
           >
             {t('title')}
           </h1>
@@ -167,6 +170,7 @@ export default function ResetPasswordPage() {
         </header>
 
         <form
+          method="post"
           onSubmit={handleSubmit(onSubmit)}
           className="space-y-6"
           aria-labelledby="reset-password-heading"
@@ -181,7 +185,7 @@ export default function ResetPasswordPage() {
                 placeholder={t('passwordPlaceholder')}
                 {...register('password')}
                 aria-label={t('passwordLabel')}
-                className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
+                className={errors.password ? 'border-destructive pr-12' : 'pr-12'}
                 aria-required="true"
                 aria-invalid={errors.password ? 'true' : 'false'}
                 aria-describedby={
@@ -194,10 +198,11 @@ export default function ResetPasswordPage() {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="absolute right-1 top-1"
+                className="absolute right-0 top-1/2 -translate-y-1/2"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                 aria-pressed={showPassword}
+                disabled={isSubmitting}
               >
                 {showPassword ? (
                   <EyeOff
@@ -239,7 +244,7 @@ export default function ResetPasswordPage() {
                 placeholder={t('confirmPasswordPlaceholder')}
                 {...register('confirmPassword')}
                 aria-label={t('confirmPasswordLabel')}
-                className={errors.confirmPassword ? 'border-destructive pr-10' : 'pr-10'}
+                className={errors.confirmPassword ? 'border-destructive pr-12' : 'pr-12'}
                 aria-required="true"
                 aria-invalid={errors.confirmPassword ? 'true' : 'false'}
                 aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
@@ -250,12 +255,13 @@ export default function ResetPasswordPage() {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="absolute right-1 top-1"
+                className="absolute right-0 top-1/2 -translate-y-1/2"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 aria-label={
                   showConfirmPassword ? t('hideConfirmPassword') : t('showConfirmPassword')
                 }
                 aria-pressed={showConfirmPassword}
+                disabled={isSubmitting}
               >
                 {showConfirmPassword ? (
                   <EyeOff
@@ -303,16 +309,21 @@ export default function ResetPasswordPage() {
         </form>
 
         <div className="mt-6 text-center">
-          <button
-            onClick={() => router.push('/login')}
-            className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
-            disabled={isSubmitting}
-            aria-label={t('backToLogin')}
+          <Link
+            href="/login"
+            data-slot="auth-link"
+            className={
+              isSubmitting
+                ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'
+                : 'text-sm font-medium text-primary transition-colors hover:text-primary/80'
+            }
+            tabIndex={isSubmitting ? -1 : undefined}
+            aria-disabled={isSubmitting || undefined}
           >
             {t('backToLogin')}
-          </button>
+          </Link>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

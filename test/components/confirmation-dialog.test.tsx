@@ -61,6 +61,38 @@ describe('ConfirmationDialog', () => {
     expect(onOpenChange).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps focus inside while pending and closes with Escape after a failed confirmation', async () => {
+    const pending = deferred();
+    const onConfirm = vi.fn(() => pending.promise);
+    const { onOpenChange } = renderDialog({ onConfirm });
+
+    const confirmButton = screen.getByRole('button', { name: 'Cancel order' });
+    const dialog = screen.getByRole('dialog', { name: 'Cancel order' });
+    confirmButton.focus();
+    expect(confirmButton).toHaveFocus();
+
+    fireEvent.click(confirmButton);
+    await waitFor(() => expect(confirmButton).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'close' })).toBeDisabled();
+    expect(dialog).toHaveAttribute('aria-busy', 'true');
+
+    // Browsers drop focus to <body> when a focused button becomes disabled.
+    fireEvent.blur(confirmButton);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(confirmButton);
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    pending.reject(new Error('Simulated 500'));
+    await waitFor(() => expect(confirmButton).toBeEnabled());
+    await waitFor(() => expect(confirmButton).not.toHaveAttribute('aria-busy'));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
   it('stays open when confirmation returns false and restores the idle controls', async () => {
     const onConfirm = vi.fn(async () => false);
     const { onOpenChange } = renderDialog({ onConfirm });
