@@ -13,6 +13,13 @@ function isUsableFocusTarget(element: HTMLElement | null | undefined): element i
   if (element === document.body || element === document.documentElement) return false;
   if (element.matches('[hidden], [inert]')) return false;
   if (element.closest('[hidden], [inert]')) return false;
+  if (
+    element.closest(
+      '[role="menu"][data-state="closed"], [data-slot="popover-content"][data-state="closed"], [role="dialog"][data-state="closed"]'
+    )
+  ) {
+    return false;
+  }
   if ('disabled' in element && (element as HTMLButtonElement).disabled) return false;
   const style = window.getComputedStyle(element);
   if (style.display === 'none' || style.visibility === 'hidden' || style.pointerEvents === 'none') {
@@ -55,13 +62,15 @@ function installFocusHistory() {
 installFocusHistory();
 
 function captureOpener(): HTMLElement | null {
-  const active = document.activeElement;
-  if (active instanceof HTMLElement && isUsableFocusTarget(active)) {
-    return active;
-  }
+  // Prefer the most recent pointer/focus target: WebKit does not focus buttons
+  // on click, so activeElement can still point at a previously focused control.
   for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
     const candidate = focusHistory[index].deref();
     if (isUsableFocusTarget(candidate)) return candidate;
+  }
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && isUsableFocusTarget(active)) {
+    return active;
   }
   return null;
 }

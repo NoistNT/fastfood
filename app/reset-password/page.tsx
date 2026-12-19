@@ -124,11 +124,13 @@ export default function ResetPasswordPage() {
       <main
         id="main-content"
         tabIndex={-1}
-        role="status"
-        aria-live="polite"
         className="flex min-h-full items-center justify-center bg-background px-4 py-8"
       >
-        <div className="flex flex-col items-center space-y-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center space-y-4"
+        >
           <Loader2
             className="h-8 w-8 animate-spin text-primary"
             aria-hidden="true"

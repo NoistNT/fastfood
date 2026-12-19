@@ -248,6 +248,45 @@ describe('Dialog', () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
+  it('returns focus to a pointer-clicked opener even when WebKit left focus on an earlier control', async () => {
+    function PointerDialog() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button">Earlier control</button>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+          >
+            Pointer opener
+          </button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+          >
+            <DialogContent>
+              <DialogTitle>Pointer dialog</DialogTitle>
+              <DialogDescription>Opened without replacing focus</DialogDescription>
+            </DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+
+    render(<PointerDialog />);
+    const earlier = screen.getByRole('button', { name: 'Earlier control' });
+    const opener = screen.getByRole('button', { name: 'Pointer opener' });
+    earlier.focus();
+    expect(earlier).toHaveFocus();
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   it('returns focus to the nested trigger and then to the parent dialog opener', async () => {
     function NestedDialogs() {
       const [parentOpen, setParentOpen] = useState(false);
