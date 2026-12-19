@@ -433,4 +433,61 @@ describe('OrderIntakeForm', () => {
 
     await waitFor(() => expect(pushMock).not.toHaveBeenCalled());
   });
+
+  it('seeds create-mode fields from the search query text or phone digits', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    expect(screen.getByLabelText('name')).toHaveValue('Nueva');
+
+    await user.click(screen.getByRole('button', { name: 'backToSearch' }));
+    const searchInput = await screen.findByPlaceholderText('searchPlaceholder');
+    expect(searchInput).toHaveValue('');
+    await user.type(searchInput, '+54 9 11 5555-0100');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+
+    expect(screen.getByLabelText('phone')).toHaveValue('+54 9 11 5555-0100');
+    expect(screen.getByLabelText('name')).toHaveValue('');
+  });
+
+  it('clears new customer fields when returning to search', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    await user.type(screen.getByLabelText('name'), ' extra');
+    await user.type(screen.getByLabelText('phone'), '5491123456789');
+    await user.type(screen.getByLabelText('customerAddress'), 'Calle 9');
+
+    await user.click(screen.getByRole('button', { name: 'backToSearch' }));
+    const searchInput = await screen.findByPlaceholderText('searchPlaceholder');
+    await waitFor(() => expect(searchInput).toHaveFocus());
+
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    expect(screen.getByLabelText('name')).toHaveValue('');
+    expect(screen.getByLabelText('phone')).toHaveValue('');
+    expect(screen.getByLabelText('customerAddress')).toHaveValue('');
+  });
+
+  it('prefills delivery address when selecting a customer while delivery is active', async () => {
+    const user = await renderReadyForm();
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    await selectExisting(user, 'ana');
+
+    await waitFor(() => expect(screen.getByLabelText('address')).toHaveValue('Calle 1'));
+  });
+
+  it('allows a walk-in pickup for a phone-less selected customer', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'beto');
+
+    expect(await screen.findByText('phoneRequired')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
+    await waitFor(() => expect(screen.queryByText('phoneRequired')).not.toBeInTheDocument());
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+  });
 });

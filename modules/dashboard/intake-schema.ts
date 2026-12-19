@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
+import { requiresPhone } from '@/modules/orders/validation';
 
 export type CustomerMode = 'search' | 'create';
 
@@ -49,8 +50,7 @@ export function createIntakeSchema(
       notes: z.string().trim().max(500).optional(),
     })
     .superRefine((value, ctx) => {
-      const needsPhone =
-        value.source === 'phone' || value.source === 'text' || value.orderType === 'delivery';
+      const needsPhone = requiresPhone(value.source, value.orderType);
 
       if (!selectedCustomer) {
         if (customerMode !== 'create') {

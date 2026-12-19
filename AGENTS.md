@@ -201,6 +201,14 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   `useReportsData`/`useReportsForecast`; `RevenueChart`/`OrdersStatusChart` are
   presentation-only props) — rules in
   [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+- **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
+  lookup/selection state (debounced/abortable POST search, exact-phone
+  auto-selection, active keyboard index, search-vs-create mode, selected customer,
+  create-draft/clear form projection, shared delivery-address prefill helper);
+  the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
+  customer/final mode for submission. `requiresPhone`
+  (`modules/orders/validation.ts`) is the single phone-requirement predicate for
+  intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through
   `modules/core/lib/api-client.ts` (`requestJson` for safe reads and
   unauthenticated auth POSTs, `mutateJson` for CSRF-protected writes) with
