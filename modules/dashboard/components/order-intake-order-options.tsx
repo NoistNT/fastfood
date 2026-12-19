@@ -1,6 +1,7 @@
 'use client';
 
-import type { CustomerRecord, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { CustomerRecord } from '@/modules/customers/customers';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';

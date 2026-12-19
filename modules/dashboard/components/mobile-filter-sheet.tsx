@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react';
 
-import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
 
 interface MobileFilterSheetProps {
@@ -10,17 +9,10 @@ interface MobileFilterSheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
-  className?: string;
 }
 
 /** Shared bottom-sheet shell for responsive filter controls on mobile/tablet. */
-export function MobileFilterSheet({
-  open,
-  onOpenChange,
-  title,
-  children,
-  className,
-}: MobileFilterSheetProps) {
+export function MobileFilterSheet({ open, onOpenChange, title, children }: MobileFilterSheetProps) {
   return (
     <Sheet
       open={open}
@@ -28,7 +20,7 @@ export function MobileFilterSheet({
     >
       <SheetContent
         side="bottom"
-        className={cn('max-h-[85dvh] space-y-4 overflow-y-auto', className)}
+        className="max-h-[85dvh] space-y-4 overflow-y-auto"
       >
         <SheetHeader className="text-left">
           <SheetTitle>{title}</SheetTitle>

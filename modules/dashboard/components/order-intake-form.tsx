@@ -1,10 +1,7 @@
 'use client';
 
-import type {
-  CustomerMode,
-  CustomerRecord,
-  OrderIntakeFormValues,
-} from '@/modules/dashboard/intake-schema';
+import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
 
 import { useCallback, useMemo, useRef, useState } from 'react';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/dashboard/intake-schema';
+import type { CustomerRecord } from '@/modules/customers/customers';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -32,7 +32,6 @@ export interface UseCustomerSearchResult {
   selectCustomer: (customer: CustomerRecord) => void;
   resetQuery: () => void;
   clearResults: () => void;
-  clearSearch: () => void;
 }
 
 // Kept in one place so the endpoint contract can change without touching UI state.
@@ -52,6 +51,8 @@ export function useCustomerSearch({
   const selectCustomer = useCallback(
     (customer: CustomerRecord) => {
       setSearchState(null);
+      setIsSearching(false);
+      setActiveResultIndex(-1);
       onSelectCustomer(customer);
     },
     [onSelectCustomer]
@@ -113,14 +114,11 @@ export function useCustomerSearch({
   const resetQuery = () => {
     setQuery('');
     setSearchState(null);
+    setIsSearching(false);
+    setActiveResultIndex(-1);
   };
 
   const clearResults = () => {
-    setSearchState(null);
-  };
-
-  const clearSearch = () => {
-    setQuery('');
     setSearchState(null);
     setIsSearching(false);
     setActiveResultIndex(-1);
@@ -144,6 +142,5 @@ export function useCustomerSearch({
     selectCustomer,
     resetQuery,
     clearResults,
-    clearSearch,
   };
 }

@@ -1,10 +1,7 @@
 'use client';
 
-import type {
-  CustomerMode,
-  CustomerRecord,
-  OrderIntakeFormValues,
-} from '@/modules/dashboard/intake-schema';
+import type { CustomerRecord } from '@/modules/customers/customers';
+import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { UseCustomerSearchResult } from '@/modules/dashboard/use-customer-search';
 import type { RefObject } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
@@ -49,7 +46,7 @@ export function OrderIntakeCustomerPicker({
     activeResultIndex,
     setActiveResultIndex,
     handleQueryChange,
-    clearSearch,
+    resetQuery,
     selectCustomer,
   } = search;
 
@@ -82,7 +79,7 @@ export function OrderIntakeCustomerPicker({
                   }
                 } else if (event.key === 'Escape' && query.length > 0) {
                   event.preventDefault();
-                  clearSearch();
+                  resetQuery();
                 }
               }}
               placeholder={t('searchPlaceholder')}

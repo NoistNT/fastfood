@@ -6,7 +6,6 @@ import { normalizePhoneNumber } from '@/lib/phone';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
 
 export type CustomerMode = 'search' | 'create';
-export type { CustomerRecord };
 
 type IntakeSchemaMessageKey =
   | 'itemsRequired'
