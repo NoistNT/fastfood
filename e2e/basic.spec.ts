@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { msgRegex } from '@/e2e/helpers/i18n';
+
 test('homepage redirects to login', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/login/);
@@ -8,7 +10,9 @@ test('homepage redirects to login', async ({ page }) => {
 
 test('login page accessible', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.locator('h1').filter({ hasText: /Sign In/ })).toBeVisible();
+  await expect(
+    page.locator('h1').filter({ hasText: msgRegex('Features.auth.login.title') })
+  ).toBeVisible();
 });
 
 test('dashboard requires authentication', async ({ page }) => {

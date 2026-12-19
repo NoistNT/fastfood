@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { msg } from '@/e2e/helpers/i18n';
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
 });
@@ -42,7 +44,11 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
     await capture('/dashboard', 'dark-es-dashboard-overview.png');
     await capture('/dashboard/orders', 'dark-es-dashboard-orders.png');
     await capture('/dashboard/orders/new', 'dark-es-order-intake.png');
-    await capture('/dashboard/reports', 'dark-es-reports.png', 'Pronóstico de ingresos');
+    await capture(
+      '/dashboard/reports',
+      'dark-es-reports.png',
+      msg('Features.dashboard.reports.forecast.title', undefined, 'es')
+    );
     await capture('/dashboard/inventory', 'dark-es-inventory.png');
   });
 });

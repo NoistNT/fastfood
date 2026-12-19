@@ -72,4 +72,54 @@ describe('rate-limit in-memory fallback', () => {
       errorSpy.mockRestore();
     }
   });
+
+  it('keeps production auth rate-limit defaults when E2E overrides are unset', async () => {
+    vi.resetModules();
+    const { authRateLimit, authIpRateLimit, loginUserRateLimitMax } =
+      await import('@/lib/rate-limit');
+
+    expect((await authRateLimit.limit('default-email')).limit).toBe(5);
+    expect((await authIpRateLimit.limit('default-ip')).limit).toBe(10);
+    expect(loginUserRateLimitMax).toBe(5);
+  });
+
+  it('applies positive E2E auth overrides outside Vercel production', async () => {
+    vi.resetModules();
+    vi.stubEnv('E2E_AUTH_RATE_LIMIT_MAX', '2');
+    vi.stubEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', '3');
+    vi.stubEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', '4');
+    const { authRateLimit, authIpRateLimit, loginUserRateLimitMax } =
+      await import('@/lib/rate-limit');
+
+    expect((await authRateLimit.limit('override-email')).limit).toBe(2);
+    expect((await authIpRateLimit.limit('override-ip')).limit).toBe(3);
+    expect(loginUserRateLimitMax).toBe(4);
+  });
+
+  it('ignores invalid E2E auth overrides', async () => {
+    vi.resetModules();
+    vi.stubEnv('E2E_AUTH_RATE_LIMIT_MAX', '0');
+    vi.stubEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', 'not-a-number');
+    vi.stubEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', '1.5');
+    const { authRateLimit, authIpRateLimit, loginUserRateLimitMax } =
+      await import('@/lib/rate-limit');
+
+    expect((await authRateLimit.limit('invalid-email')).limit).toBe(5);
+    expect((await authIpRateLimit.limit('invalid-ip')).limit).toBe(10);
+    expect(loginUserRateLimitMax).toBe(5);
+  });
+
+  it('ignores E2E auth overrides in Vercel production', async () => {
+    vi.resetModules();
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('E2E_AUTH_RATE_LIMIT_MAX', '1000');
+    vi.stubEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', '1000');
+    vi.stubEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', '1000');
+    const { authRateLimit, authIpRateLimit, loginUserRateLimitMax } =
+      await import('@/lib/rate-limit');
+
+    expect((await authRateLimit.limit('prod-email')).limit).toBe(5);
+    expect((await authIpRateLimit.limit('prod-ip')).limit).toBe(10);
+    expect(loginUserRateLimitMax).toBe(5);
+  });
 });

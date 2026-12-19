@@ -47,6 +47,18 @@ if (redisUrl && redisToken) {
   }
 }
 
+// E2E servers run several login-heavy Playwright specs plus retries from one
+// IP/account, so they may raise these limits explicitly via env. Production
+// defaults stay 5/10m (email), 10/10m (IP), and 5/15m (per user), and Vercel
+// production ignores the E2E overrides entirely.
+function readPositiveIntEnv(name: string, fallback: number): number {
+  if (process.env.VERCEL_ENV === 'production') return fallback;
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 interface RateLimitResult {
   success: boolean;
   limit: number;
@@ -122,10 +134,19 @@ class RateLimiter {
   }
 }
 
-export const authRateLimit = new RateLimiter(5, '10 m', 'ratelimit:auth');
-export const authIpRateLimit = new RateLimiter(10, '10 m', 'ratelimit:auth-ip');
+export const authRateLimit = new RateLimiter(
+  readPositiveIntEnv('E2E_AUTH_RATE_LIMIT_MAX', 5),
+  '10 m',
+  'ratelimit:auth'
+);
+export const authIpRateLimit = new RateLimiter(
+  readPositiveIntEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', 10),
+  '10 m',
+  'ratelimit:auth-ip'
+);
 export const passwordResetRateLimit = new RateLimiter(3, '60 m', 'ratelimit:password-reset');
 export const demoMutationRateLimit = new RateLimiter(60, '10 m', 'ratelimit:demo-mutation');
+export const loginUserRateLimitMax = readPositiveIntEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', 5);
 
 // Per-user limiters must be shared across requests: in the in-memory fallback
 // each RateLimiter owns its hit map, so constructing a new instance per request

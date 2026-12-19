@@ -4,7 +4,12 @@ import type { UserWithRoles } from '@/types/auth';
 import { z } from 'zod';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
-import { authIpRateLimit, authRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
+import {
+  authIpRateLimit,
+  authRateLimit,
+  createUserRateLimiter,
+  loginUserRateLimitMax,
+} from '@/lib/rate-limit';
 import { login } from '@/lib/auth/session';
 import { verifyPassword } from '@/lib/auth/password';
 import { db } from '@/db/drizzle';
@@ -79,7 +84,7 @@ export async function POST(request: NextRequest) {
     const user = userResult[0];
 
     // Additional user-based rate limiting for failed attempts
-    const userLimiter = createUserRateLimiter(user.id, 5, '15 m');
+    const userLimiter = createUserRateLimiter(user.id, loginUserRateLimitMax, '15 m');
     const { success: userSuccess } = await userLimiter.limit(user.id);
 
     if (!userSuccess) {

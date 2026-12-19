@@ -70,6 +70,12 @@ export default defineConfig({
       // than a shared Upstash instance across server restarts.
       UPSTASH_REDIS_REST_URL: '',
       UPSTASH_REDIS_REST_TOKEN: '',
+      // E2E servers run multiple login-heavy specs + retries; these explicit
+      // test-scoped overrides keep login tests from hitting the auth lockout.
+      // Production defaults stay unchanged (and Vercel production ignores them).
+      E2E_AUTH_RATE_LIMIT_MAX: process.env.E2E_AUTH_RATE_LIMIT_MAX ?? '1000',
+      E2E_AUTH_IP_RATE_LIMIT_MAX: process.env.E2E_AUTH_IP_RATE_LIMIT_MAX ?? '1000',
+      E2E_LOGIN_USER_RATE_LIMIT_MAX: process.env.E2E_LOGIN_USER_RATE_LIMIT_MAX ?? '1000',
       ...(process.env.VISUAL_FIXED_NOW ? { VISUAL_FIXED_NOW: process.env.VISUAL_FIXED_NOW } : {}),
     },
   },
