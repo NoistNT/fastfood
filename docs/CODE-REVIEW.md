@@ -20,6 +20,20 @@ real shipped-or-caught bug; check the file, not the intent.
 - Delivery-role actions re-check active delivery-role liveness
   (assignment write predicate; completion/delivery checks — #198); apply the
   same liveness rule when touching operational/admin guards?
+- Auth/session liveness is DB-backed: `getSession()` resolves the active user
+  (`deleted_at IS NULL`) and fresh roles from the database before any guard,
+  page, or proxy decision — stale JWT roles and deactivated accounts never
+  authorize (Next 16 `proxy` runs on the Node runtime so it shares this check;
+  audit C1).
+- Session cookies use one options helper everywhere (login, refresh, logout):
+  `httpOnly`, `secure` in production, `sameSite: 'strict'`, `path: '/'`, with
+  logout clearing using the same attributes.
+- Passwords are opaque credentials: validate presence/complexity only and never
+  sanitize, trim, or collapse whitespace (login and reset must store/compare
+  verbatim); sanitize emails only.
+- Per-user rate limiters are shared from a module-level bounded cache, never
+  recreated per request (the in-memory fallback's hit map lives on the
+  limiter instance, so a new instance silently resets the lockout).
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server, including legacy cookies read back
   through `decrypt` (ops revamp)?
@@ -36,7 +50,13 @@ real shipped-or-caught bug; check the file, not the intent.
 - Numeric validators reused across API/form/action share one helper bounded
   to the DB column precision (e.g. `modules/orders/delivery-fee.ts` for
   `numeric(10,2)` — #198)
-- Malformed JSON bodies answer 400, never 500? (#81)
+- Malformed JSON bodies answer 400, never 500? (#81) — includes login and
+  password-reset routes.
+- Password reset tokens are consumed atomically in one data-modifying CTE
+  (delete valid unexpired token `RETURNING user_id`, update password from that
+  set, hash before the statement) so concurrent reuse fails with 400; account
+  email lookups use `lower(email)` consistently between login and reset request
+  (audit C5).
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)

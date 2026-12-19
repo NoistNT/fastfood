@@ -25,6 +25,37 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
+function mockUserLookup(rows: unknown[]) {
+  const limit = vi.fn().mockResolvedValue(rows);
+  const where = vi.fn().mockReturnValue({ limit });
+  const from = vi.fn().mockReturnValue({ where });
+  mockDb.select.mockReturnValue({ from } as any);
+  return where;
+}
+
+function collectSqlText(node: unknown): string[] {
+  const out: string[] = [];
+  const seen = new Set<unknown>();
+  const walk = (value: unknown) => {
+    if (typeof value === 'string') {
+      out.push(value);
+      return;
+    }
+    if (!value || typeof value !== 'object' || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    if (Array.isArray(record.queryChunks)) walk(record.queryChunks);
+    if ('value' in record) walk(record.value);
+    if (typeof record.name === 'string') out.push(record.name);
+  };
+  walk(node);
+  return out;
+}
+
 describe('/api/auth/password-reset/request', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -68,15 +99,7 @@ describe('/api/auth/password-reset/request', () => {
       pending: Promise.resolve(),
     });
 
-    // Mock database
-    mockDb.query = {
-      users: {
-        findFirst: vi.fn().mockResolvedValue(null), // No user by default
-      },
-    } as any;
-
-    // Cast to allow mocking
-    (mockDb.query.users.findFirst as any).mockResolvedValue(null);
+    mockUserLookup([]);
 
     mockDb.insert.mockReturnValue({
       values: vi.fn().mockResolvedValue(undefined),
@@ -89,8 +112,7 @@ describe('/api/auth/password-reset/request', () => {
   describe('POST /api/auth/password-reset/request', () => {
     it('should send reset email for existing user', async () => {
       const mockUser = { id: 'user-1', email: 'user@example.com' };
-
-      (mockDb.query as any).users.findFirst.mockResolvedValue(mockUser);
+      mockUserLookup([mockUser]);
 
       const response = await requestPasswordReset(
         new Request('http://localhost:3000/api/auth/password-reset/request', {
@@ -106,8 +128,31 @@ describe('/api/auth/password-reset/request', () => {
       expect(result.data.message).toBe(
         'If your email is in our system, you will receive a password reset link.'
       );
+      expect(mockSanitizeInput).toHaveBeenCalledWith('user@example.com', 'email');
       expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
         'user@example.com',
+        expect.any(String)
+      );
+    });
+
+    it('looks up users case-insensitively via lower(email) like login', async () => {
+      const where = mockUserLookup([{ id: 'user-1', email: 'Mixed@Example.com' }]);
+
+      const response = await requestPasswordReset(
+        new Request('http://localhost:3000/api/auth/password-reset/request', {
+          method: 'POST',
+          body: JSON.stringify({ email: 'Mixed@Example.com' }),
+          headers: { 'x-forwarded-for': '127.0.0.1' },
+        })
+      );
+
+      expect(response.status).toBe(200);
+      expect(mockDb.select).toHaveBeenCalledTimes(1);
+      const sqlChunks = collectSqlText(where.mock.calls[0][0]);
+      expect(sqlChunks.some((chunk) => chunk.includes('lower'))).toBe(true);
+      expect(sqlChunks).toContain('email');
+      expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
+        'mixed@example.com',
         expect.any(String)
       );
     });
@@ -143,6 +188,21 @@ describe('/api/auth/password-reset/request', () => {
       expect(response.status).toBe(400);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('returns 400 for malformed JSON bodies', async () => {
+      const response = await requestPasswordReset(
+        new Request('http://localhost:3000/api/auth/password-reset/request', {
+          method: 'POST',
+          body: '{invalid',
+          headers: { 'x-forwarded-for': '127.0.0.1' },
+        })
+      );
+      const result = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(mockSendPasswordResetEmail).not.toHaveBeenCalled();
     });
   });
 });
