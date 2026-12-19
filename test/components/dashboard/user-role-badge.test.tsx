@@ -16,11 +16,11 @@ describe('UserRoleBadge', () => {
     const badge = screen.getByText('Features.dashboard.customers.roleBadges.admin');
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveClass(
-      'border-destructive/40',
-      'bg-destructive/10',
-      'text-destructive',
-      'dark:border-destructive/30',
-      'dark:bg-destructive/[8%]'
+      'border-primary/40',
+      'bg-primary/10',
+      'text-primary',
+      'dark:border-primary/30',
+      'dark:bg-primary/[8%]'
     );
   });
 

@@ -55,8 +55,8 @@ merging a PR.
 
 ### Customer & staff surfaces
 
-- Customer UI (`/dashboard/customers` admin): single toolbar with client-side search over name/phone/address/notes, CSV export (filtered rows), column visibility, pagination (`Page N of M. N customers`, Previous/Next), and New customer; directory uses the orders-history card/table grammar with compact mobile rows and three-dot actions (edit, merge, soft delete); notes disambiguate same-name contacts; detail page shows name/phone/address/notes + recent orders only.
-- `/dashboard/staff` (admin) shares that table/card grammar and manages staff accounts and delivery drivers: add with setup link via the existing reset flow (copyable fallback), change role (`admin`/`staff`/`delivery`), deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes are blocked.
+- Directory surfaces (`/dashboard/customers` and `/dashboard/staff` admin; `/dashboard/products` and `/dashboard/inventory` operational) share one grammar: page header, toolbar card with search, mapped CSV export (filtered rows, localized user-facing headers/values), column visibility (never the actions column), and primary CTA; table card at `xl+` with compact card rows below `xl` (no clipped actions at 768–1024px), 10 rows/page with live `Page N of M` info, sortable headers with `aria-sort`, sr-only actions header, and a three-dot row-action menu (icons, destructive last); empty and no-match states are dashed with icon + message + an action when the role permits (read-only staff see the message without management CTAs). Customer detail shows name/description (the shared header supplies the back link and customer breadcrumb), contact fields, and recent orders with count, touch-sized order links, and order-history link.
+- Customers search name/phone/address/notes (New customer, edit, merge, soft delete; duplicate-phone alert offers opening or merging persisted duplicates); Staff manages accounts and delivery drivers with search name/email/role (add with setup link/copyable fallback, role, deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes blocked); Products searches name/description/ingredients, uses a kebab row menu for edit/archive, shows read-only framing for staff (no add/edit/archive; API stays admin-guarded), and fixes archive state immediately; Inventory searches ingredient/unit with admin-only add ingredient/edit/delete and staff Adjust stock.
 
 ### Dashboard & reports
 
@@ -64,7 +64,7 @@ merging a PR.
 
 ### States & feedback
 
-- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button.
+- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button when the role permits an action.
 - Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error).
 - Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
@@ -103,13 +103,15 @@ merging a PR.
 - Base styles target small screens, `sm:`+ enhances upward (mobile-first).
 - No horizontal overflow at any target width; touch targets stay tappable;
   verify below `md` as well as desktop (emulation is enough, devices optional).
-- Below `md`, Products and Inventory render compact card rows instead of wide
-  tables; long product descriptions and ingredient `+N` chips open popovers
-  with the full content. On coarse pointers, buttons, popover triggers, icon
-  controls, close controls, inputs, selects, and textareas get 44px minimum
-  targets (including admin mobile row action buttons). The orders board
-  compacts its mobile header into title + New order and a single search/filter
-  row so totals and actions appear sooner.
+- Below `xl`, Customers, Staff, Products, and Inventory render compact card
+  rows instead of wide tables (desktop tables begin at `xl` so the sidebar
+  never hides actions/prices behind horizontal scroll at 768–1024px); long
+  product descriptions and ingredient `+N` chips open popovers with the full
+  content. On coarse pointers, buttons, popover triggers, icon controls, close
+  controls, inputs, selects, and textareas get 44px minimum targets (including
+  admin mobile row action buttons). The orders board compacts its mobile
+  header into title + New order and a single search/filter row so totals and
+  actions appear sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
   `max-h-[85dvh]`, header/title) so board and history match; keep each screen's
   filter controls domain-specific — #227.

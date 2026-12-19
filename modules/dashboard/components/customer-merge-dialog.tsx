@@ -29,7 +29,7 @@ interface CustomerMergeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   loser: CustomerRecord | null;
-  onSuccess: () => void;
+  onSuccess: (winnerId: string) => void;
 }
 
 /**
@@ -166,7 +166,7 @@ export function CustomerMergeDialog({
           fallbackErrorMessage: t('mergeFailed'),
         });
         toast({ title: tToast('merged') });
-        onSuccess();
+        onSuccess(winner.id);
         return true;
       } catch (error) {
         toast({
@@ -294,7 +294,7 @@ export function CustomerMergeDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             onClick={() => handleOpenChange(false)}
             disabled={isMerging || loadingPreview}
           >

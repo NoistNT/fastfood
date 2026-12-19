@@ -5,18 +5,20 @@ import type { ProductCatalogItem } from '@/modules/products/types';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Archive, Pencil } from 'lucide-react';
 
-import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
+import { DirectoryRowActions } from '@/modules/core/components/data-table-row-actions';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { mutateJson } from '@/modules/core/lib/api-client';
 
 interface ProductActionsCellProps {
   product: ProductCatalogItem;
   onEdit: (product: ProductCatalogItem) => void;
+  onArchived?: (productId: number) => void;
 }
 
-export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps) {
+export function ProductActionsCell({ product, onEdit, onArchived }: ProductActionsCellProps) {
   const router = useRouter();
   const { toast } = useToast();
   const common = useTranslations('Common');
@@ -31,6 +33,7 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
       });
 
       toast({ title: t('archive.success') });
+      onArchived?.(product.id);
       router.refresh();
       return true;
     } catch (error) {
@@ -43,24 +46,42 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
     }
   };
 
+  const actions = [
+    {
+      id: 'edit',
+      label: common('actions.edit'),
+      icon: (
+        <Pencil
+          className="size-4"
+          aria-hidden="true"
+        />
+      ),
+      onSelect: () => onEdit(product),
+    },
+    ...(product.available
+      ? [
+          {
+            id: 'archive',
+            label: common('actions.archive'),
+            icon: (
+              <Archive
+                className="size-4"
+                aria-hidden="true"
+              />
+            ),
+            onSelect: () => setConfirmOpen(true),
+            destructive: true,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
-      <div className="flex space-x-2">
-        <Button
-          onClick={() => onEdit(product)}
-          variant="outline"
-          size="sm"
-        >
-          {common('actions.edit')}
-        </Button>
-        <Button
-          onClick={() => setConfirmOpen(true)}
-          variant="destructive-soft"
-          size="sm"
-        >
-          {common('actions.archive')}
-        </Button>
-      </div>
+      <DirectoryRowActions
+        label={t('actionsMenu', { name: product.name })}
+        actions={actions}
+      />
 
       <ConfirmationDialog
         open={confirmOpen}

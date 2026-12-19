@@ -1,7 +1,7 @@
 'use client';
 
-import type { ProductCatalogItem } from '@/modules/products/types';
 import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
+import type { ProductCatalogItem } from '@/modules/products/types';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { formatMoney } from '@/lib/money';
@@ -10,10 +10,19 @@ import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
-export const createColumns = (
-  onEdit: (product: ProductCatalogItem) => void,
-  tTable: (key: string) => string
-): DataTableColumnDef<ProductCatalogItem>[] => {
+interface ProductColumnsOptions {
+  tTable: (key: string) => string;
+  canManage: boolean;
+  onEdit: (product: ProductCatalogItem) => void;
+  onArchived?: (productId: number) => void;
+}
+
+export const createColumns = ({
+  tTable,
+  canManage,
+  onEdit,
+  onArchived,
+}: ProductColumnsOptions): DataTableColumnDef<ProductCatalogItem>[] => {
   const labels = {
     name: tTable('columns.name'),
     description: tTable('columns.description'),
@@ -23,7 +32,7 @@ export const createColumns = (
     actions: tTable('columns.actions'),
   };
 
-  return [
+  const columns: DataTableColumnDef<ProductCatalogItem>[] = [
     {
       accessorKey: 'name',
       meta: { label: labels.name },
@@ -59,15 +68,17 @@ export const createColumns = (
         <DataTableColumnHeader
           column={column}
           title={labels.price}
+          className="justify-end"
         />
       ),
       cell: ({ row }) => {
         const price: string = row.getValue('price');
-        return <span className="font-mono font-medium">{formatMoney(price)}</span>;
+        return <div className="text-right font-mono font-medium">{formatMoney(price)}</div>;
       },
     },
     {
       accessorKey: 'ingredients',
+      enableSorting: false,
       meta: { label: labels.ingredients },
       header: labels.ingredients,
       cell: ({ row }) => {
@@ -77,6 +88,7 @@ export const createColumns = (
     },
     {
       accessorKey: 'available',
+      enableSorting: false,
       meta: { label: labels.status },
       header: labels.status,
       cell: ({ row }) => {
@@ -84,16 +96,26 @@ export const createColumns = (
         return <ProductAvailabilityBadge available={available} />;
       },
     },
-    {
-      id: 'actions',
-      meta: { label: labels.actions },
-      header: labels.actions,
-      cell: ({ row }) => (
-        <ProductActionsCell
-          product={row.original}
-          onEdit={onEdit}
-        />
-      ),
-    },
   ];
+
+  if (canManage) {
+    columns.push({
+      id: 'actions',
+      enableHiding: false,
+      enableSorting: false,
+      meta: { label: labels.actions },
+      header: () => <span className="sr-only">{labels.actions}</span>,
+      cell: ({ row }) => (
+        <div className="flex justify-end">
+          <ProductActionsCell
+            product={row.original}
+            onEdit={onEdit}
+            onArchived={onArchived}
+          />
+        </div>
+      ),
+    });
+  }
+
+  return columns;
 };

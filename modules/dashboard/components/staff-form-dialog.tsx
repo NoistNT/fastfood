@@ -55,8 +55,8 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
   const staffFormSchema = useMemo(
     () =>
       z.object({
-        name: z.string().trim().min(1, t('form.nameRequired')),
-        email: z.email(t('form.emailInvalid')),
+        name: z.string().trim().min(1, t('form.nameRequired')).max(120, t('form.nameTooLong')),
+        email: z.email(t('form.emailInvalid')).max(120, t('form.emailTooLong')),
         roleName: z.enum(['admin', 'staff', 'delivery']),
       }),
     [t]
