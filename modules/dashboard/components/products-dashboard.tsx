@@ -168,11 +168,11 @@ export function ProductsDashboard({
     );
   }
 
-  const addProductButton = (
+  const addProductButton = (variant: 'default' | 'outline' = 'default') => (
     <Button
       type="button"
       size="sm"
-      variant="outline"
+      variant={variant}
       onClick={() => setIsCreateDialogOpen(true)}
     >
       <Plus
@@ -208,21 +208,7 @@ export function ProductsDashboard({
           placeholder: t('search.placeholder'),
         }}
         onExportCSV={handleExportProductsCSV}
-        actions={
-          canManage ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setIsCreateDialogOpen(true)}
-            >
-              <Plus
-                className="size-4"
-                aria-hidden="true"
-              />
-              {t('addProduct')}
-            </Button>
-          ) : undefined
-        }
+        actions={canManage ? addProductButton() : undefined}
       />
 
       <DirectoryTableSurface
@@ -242,8 +228,8 @@ export function ProductsDashboard({
                   aria-hidden="true"
                 />
               }
-              message={t('empty')}
-              action={canManage ? addProductButton : undefined}
+              message={canManage ? t('empty') : t('emptyReadOnly')}
+              action={canManage ? addProductButton('outline') : undefined}
             />
           ) : (
             <DirectoryTableEmptyState
@@ -264,7 +250,7 @@ export function ProductsDashboard({
                   >
                     {t('search.clear')}
                   </Button>
-                  {canManage && addProductButton}
+                  {canManage && addProductButton('outline')}
                 </div>
               }
             />

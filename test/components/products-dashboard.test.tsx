@@ -2,7 +2,7 @@ import type { ProductWithIngredients } from '@/modules/products/types';
 import type * as UtilsModule from '@/lib/utils';
 import type * as ApiClientModule from '@/modules/core/lib/api-client';
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -162,19 +162,17 @@ describe('ProductsDashboard', () => {
     const search = screen.getByRole('searchbox', {
       name: 'Features.dashboard.products.search.placeholder',
     });
-    await user.type(search, 'special sauce');
+    fireEvent.change(search, { target: { value: 'special sauce' } });
     expect(within(screen.getByRole('table')).getByText('Product 02')).toBeInTheDocument();
     expect(within(screen.getByRole('table')).queryByText('Product 11')).not.toBeInTheDocument();
     expect(
       screen.getByText('Features.dashboard.products.pageInfo:{"page":1,"totalPages":1,"total":1}')
     ).toBeInTheDocument();
 
-    await user.clear(search);
-    await user.type(search, 'cheese');
+    fireEvent.change(search, { target: { value: 'cheese' } });
     expect(within(screen.getByRole('table')).getByText('Product 03')).toBeInTheDocument();
 
-    await user.clear(search);
-    await user.type(search, 'not a product');
+    fireEvent.change(search, { target: { value: 'not a product' } });
     expect(screen.getByText('Features.dashboard.products.noResults')).toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.products.search.clear' })
@@ -245,6 +243,21 @@ describe('ProductsDashboard', () => {
       screen.getByRole('searchbox', { name: 'Features.dashboard.products.search.placeholder' })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Common.table.exportCsv' })).toBeInTheDocument();
+  });
+
+  it('uses read-only empty copy for staff with an empty catalog', () => {
+    render(
+      <ProductsDashboard
+        initialProducts={[]}
+        ingredients={[]}
+        canManage={false}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.products.emptyReadOnly')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.products.addProduct' })
+    ).not.toBeInTheDocument();
   });
 
   it('archives a product, updates its row to unavailable, and hides the archive action', async () => {

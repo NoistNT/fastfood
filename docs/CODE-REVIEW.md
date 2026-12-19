@@ -266,8 +266,9 @@ real shipped-or-caught bug; check the file, not the intent.
   set `enableHiding: false` with an sr-only header. Products derives `canManage`
   from the server session (staff read-only; mutations stay admin-guarded) and
   updates archived rows immediately; Inventory keeps add/edit/delete admin-only
-  while staff adjust stock; directory forms trim names client+server, localize
-  max-length messages, and keep Save pinned in a scrolling dialog body.
+  while staff adjust stock; directory forms trim names client+server and
+  localize max-length messages; the product form keeps Save pinned in a
+  scrolling dialog body.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays

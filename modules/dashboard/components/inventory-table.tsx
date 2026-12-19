@@ -195,11 +195,11 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     });
   };
 
-  const addIngredientButton = (
+  const addIngredientButton = (variant: 'default' | 'outline' = 'default') => (
     <Button
       type="button"
-      variant="outline"
       size="sm"
+      variant={variant}
       onClick={() => {
         setEditingItem(null);
         setDialogOpen(true);
@@ -223,24 +223,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
           placeholder: t('inventoryTable.search'),
         }}
         onExportCSV={handleExportCSV}
-        actions={
-          isAdmin ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setEditingItem(null);
-                setDialogOpen(true);
-              }}
-            >
-              <Plus
-                className="size-4"
-                aria-hidden="true"
-              />
-              {t('inventoryTable.addItem')}
-            </Button>
-          ) : undefined
-        }
+        actions={isAdmin ? addIngredientButton() : undefined}
       />
 
       <DirectoryTableSurface
@@ -261,7 +244,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
                 />
               }
               message={t('inventoryTable.noItems')}
-              action={isAdmin ? addIngredientButton : undefined}
+              action={isAdmin ? addIngredientButton('outline') : undefined}
             />
           ) : (
             <DirectoryTableEmptyState
@@ -282,7 +265,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
                   >
                     {t('inventoryTable.clearSearch')}
                   </Button>
-                  {isAdmin && addIngredientButton}
+                  {isAdmin && addIngredientButton('outline')}
                 </div>
               }
             />

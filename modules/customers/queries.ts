@@ -1,6 +1,6 @@
 import type { CustomerRow } from '@/modules/customers/types';
 
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
@@ -53,4 +53,14 @@ export async function getRecentCustomerOrders(
     .where(eq(orders.customerId, customerId))
     .orderBy(desc(orders.createdAt))
     .limit(limit);
+}
+
+/** Total number of orders placed by a customer. */
+export async function getCustomerOrderCount(customerId: string): Promise<number> {
+  const [row] = await db
+    .select({ value: count() })
+    .from(orders)
+    .where(eq(orders.customerId, customerId));
+
+  return Number(row?.value ?? 0);
 }

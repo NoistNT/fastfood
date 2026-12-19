@@ -9,7 +9,11 @@ import { Badge } from '@/modules/core/ui/badge';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
 import { CustomerEditButton } from '@/modules/dashboard/components/customer-edit-button';
-import { getCustomerById, getRecentCustomerOrders } from '@/modules/customers/queries';
+import {
+  getCustomerById,
+  getCustomerOrderCount,
+  getRecentCustomerOrders,
+} from '@/modules/customers/queries';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -21,9 +25,10 @@ export default async function CustomerDetailPage({ params }: Props) {
   const t = await getTranslations('CustomerDetail');
   const locale = await getLocale();
 
-  const [customer, recentOrders] = await Promise.all([
+  const [customer, recentOrders, orderCount] = await Promise.all([
     getCustomerById(id),
     getRecentCustomerOrders(id),
+    getCustomerOrderCount(id),
   ]);
   if (!customer) notFound();
 
@@ -61,7 +66,12 @@ export default async function CustomerDetailPage({ params }: Props) {
         <section className="rounded-lg border bg-card p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold">{t('recentOrders')}</h2>
-            <Badge variant="secondary">{recentOrders.length}</Badge>
+            <Badge
+              variant="secondary"
+              aria-label={t('totalOrders', { count: orderCount })}
+            >
+              {orderCount}
+            </Badge>
           </div>
           {recentOrders.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('noRecentOrders')}</p>

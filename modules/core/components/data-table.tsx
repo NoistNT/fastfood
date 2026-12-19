@@ -172,7 +172,7 @@ export function useDirectoryTable<TData extends RowData>({
 
 interface DirectoryTableGridProps<TData extends RowData> {
   table: DirectoryTableModel<TData>;
-  label?: string;
+  label: string;
 }
 
 export function DirectoryTableGrid<TData extends RowData>({
@@ -181,7 +181,7 @@ export function DirectoryTableGrid<TData extends RowData>({
 }: DirectoryTableGridProps<TData>) {
   return (
     <Table>
-      {label && <TableCaption className="sr-only">{label}</TableCaption>}
+      <TableCaption className="sr-only">{label}</TableCaption>
       <TableHeader>
         {table.headerGroups.map((headerGroup) => (
           <TableRow key={headerGroup.id}>
@@ -385,17 +385,17 @@ export function DirectoryPageHeader({
   description,
 }: {
   title: string;
-  description?: string;
+  description: string;
 }) {
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
     </div>
   );
 }
 
-export function DirectoryTableCard({ children }: { children: ReactNode }) {
+function DirectoryTableCard({ children }: { children: ReactNode }) {
   return <div className="overflow-hidden rounded-xl border bg-card">{children}</div>;
 }
 

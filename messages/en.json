@@ -466,7 +466,8 @@
         "noResults": "No products match your search.",
         "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# product} other {# products}}",
         "actionsMenu": "Actions for {name}",
-        "readOnlyNotice": "You have read-only access to the product catalog."
+        "readOnlyNotice": "You have read-only access to the product catalog.",
+        "emptyReadOnly": "No products are available in the catalog yet."
       },
       "inventory": {
         "title": "Inventory",
@@ -537,7 +538,6 @@
             "optional": "optional",
             "thresholdHint": "Alert when stock reaches or falls below this level."
           },
-          "exportCsv": "Export CSV",
           "loadFailed": "Failed to load inventory",
           "noResults": "No ingredients match your search.",
           "openMenu": "Open actions for {name}",
@@ -1057,6 +1057,7 @@
     "recentOrders": "Recent orders",
     "noRecentOrders": "No orders for this customer yet.",
     "edit": "Edit",
-    "viewOrderHistory": "View order history"
+    "viewOrderHistory": "View order history",
+    "totalOrders": "Total orders: {count}"
   }
 }

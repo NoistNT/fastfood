@@ -33,6 +33,7 @@ import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
+import { FormOptionalMarker } from '@/modules/dashboard/components/form-optional-marker';
 
 interface DuplicatePhoneState {
   customer: CustomerRecord;
@@ -170,8 +171,7 @@ export function CustomerFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel htmlFor="customer-phone">
-                    {t('phone')}{' '}
-                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                    {t('phone')} <FormOptionalMarker label={t('optional')} />
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -192,8 +192,7 @@ export function CustomerFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel htmlFor="customer-address">
-                    {t('address')}{' '}
-                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                    {t('address')} <FormOptionalMarker label={t('optional')} />
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -213,8 +212,7 @@ export function CustomerFormDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel htmlFor="customer-notes">
-                    {t('notes')}{' '}
-                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                    {t('notes')} <FormOptionalMarker label={t('optional')} />
                   </FormLabel>
                   <FormControl>
                     <Textarea

@@ -110,11 +110,11 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     table.resetPage();
   };
 
-  const newCustomerButton = (
+  const newCustomerButton = (variant: 'default' | 'outline' = 'default') => (
     <Button
       type="button"
       size="sm"
-      variant="outline"
+      variant={variant}
       onClick={handleNewCustomer}
     >
       <Plus
@@ -140,19 +140,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
           placeholder: t('customers.search.placeholder'),
         }}
         onExportCSV={handleExportCSV}
-        actions={
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleNewCustomer}
-          >
-            <Plus
-              className="size-4"
-              aria-hidden="true"
-            />
-            {t('customers.newPerson')}
-          </Button>
-        }
+        actions={newCustomerButton()}
       />
 
       <DirectoryTableSurface
@@ -173,7 +161,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
                 />
               }
               message={t('customers.empty')}
-              action={newCustomerButton}
+              action={newCustomerButton('outline')}
             />
           ) : (
             <DirectoryTableEmptyState
@@ -194,7 +182,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
                   >
                     {t('customers.search.clear')}
                   </Button>
-                  {newCustomerButton}
+                  {newCustomerButton('outline')}
                 </div>
               }
             />

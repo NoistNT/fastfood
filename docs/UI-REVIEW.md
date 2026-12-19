@@ -37,7 +37,7 @@ merging a PR.
 
 ### Customer & staff surfaces
 
-- Directory surfaces (`/dashboard/customers` and `/dashboard/staff` admin; `/dashboard/products` and `/dashboard/inventory` operational) share one grammar: page header, toolbar card with search, mapped CSV export (filtered rows, localized user-facing headers/values), column visibility (never the actions column), and primary CTA; table card at `xl+` with compact card rows below `xl` (no clipped actions at 768–1024px), 10 rows/page with live `Page N of M` info, sortable headers with `aria-sort`, sr-only actions header, and a three-dot row-action menu (icons, destructive last); empty and no-match states are dashed with icon + message + action. Customer detail shows name/description, contact fields, and recent orders with count, touch-sized order links, and order-history link.
+- Directory surfaces (`/dashboard/customers` and `/dashboard/staff` admin; `/dashboard/products` and `/dashboard/inventory` operational) share one grammar: page header, toolbar card with search, mapped CSV export (filtered rows, localized user-facing headers/values), column visibility (never the actions column), and primary CTA; table card at `xl+` with compact card rows below `xl` (no clipped actions at 768–1024px), 10 rows/page with live `Page N of M` info, sortable headers with `aria-sort`, sr-only actions header, and a three-dot row-action menu (icons, destructive last); empty and no-match states are dashed with icon + message + an action when the role permits (read-only staff see the message without management CTAs). Customer detail shows name/description (the shared header supplies the back link and customer breadcrumb), contact fields, and recent orders with count, touch-sized order links, and order-history link.
 - Customers search name/phone/address/notes (New customer, edit, merge, soft delete; duplicate-phone alert offers opening or merging persisted duplicates); Staff manages accounts and delivery drivers with search name/email/role (add with setup link/copyable fallback, role, deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes blocked); Products searches name/description/ingredients, uses a kebab row menu for edit/archive, shows read-only framing for staff (no add/edit/archive; API stays admin-guarded), and fixes archive state immediately; Inventory searches ingredient/unit with admin-only add ingredient/edit/delete and staff Adjust stock.
 
 ### Dashboard & reports
@@ -46,7 +46,7 @@ merging a PR.
 
 ### States & feedback
 
-- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button.
+- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button when the role permits an action.
 - Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error).
 - Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 

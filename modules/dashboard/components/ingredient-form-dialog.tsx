@@ -34,6 +34,7 @@ import { MAX_INT4 } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
+import { FormOptionalMarker } from '@/modules/dashboard/components/form-optional-marker';
 
 interface IngredientFormDialogProps {
   open: boolean;
@@ -188,8 +189,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
               render={({ field }) => (
                 <FormItem>
                   <FormLabel htmlFor="ingredient-threshold">
-                    {t('threshold')}{' '}
-                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                    {t('threshold')} <FormOptionalMarker label={t('optional')} />
                   </FormLabel>
                   <FormControl>
                     <Input

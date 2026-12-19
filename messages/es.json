@@ -466,7 +466,8 @@
         "noResults": "Ningún producto coincide con tu búsqueda.",
         "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# producto} other {# productos}}",
         "actionsMenu": "Acciones para {name}",
-        "readOnlyNotice": "Tenés acceso de solo lectura al catálogo de productos."
+        "readOnlyNotice": "Tenés acceso de solo lectura al catálogo de productos.",
+        "emptyReadOnly": "Todavía no hay productos disponibles en el catálogo."
       },
       "inventory": {
         "title": "Inventario",
@@ -537,7 +538,6 @@
             "optional": "opcional",
             "thresholdHint": "Avisa cuando el stock llegue o caiga por debajo de este nivel."
           },
-          "exportCsv": "Exportar CSV",
           "loadFailed": "No se pudo cargar el inventario",
           "noResults": "Ningún ingrediente coincide con tu búsqueda.",
           "openMenu": "Abrir acciones para {name}",
@@ -1057,6 +1057,7 @@
     "recentOrders": "Pedidos recientes",
     "noRecentOrders": "Este cliente aún no tiene pedidos.",
     "edit": "Editar",
-    "viewOrderHistory": "Ver historial de pedidos"
+    "viewOrderHistory": "Ver historial de pedidos",
+    "totalOrders": "Pedidos totales: {count}"
   }
 }
