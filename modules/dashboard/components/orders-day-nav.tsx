@@ -2,27 +2,43 @@
 
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { formatDayKey, shiftDateKey } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/modules/core/ui/popover';
+import {
+  getOrdersDayPopoverGeometry,
+  type OrdersDayPopoverGeometry,
+} from '@/modules/dashboard/orders-day-calendar';
 
 const loadOrdersDayPopoverContent = () =>
   import('@/modules/dashboard/components/orders-day-popover-content').then(
     (mod) => mod.OrdersDayPopoverContent
   );
 
-const OrdersDayPopoverContent = dynamic(loadOrdersDayPopoverContent, {
-  ssr: false,
-  loading: () => (
+const preloadOrdersDayPopoverContent = () => {
+  void loadOrdersDayPopoverContent().catch(() => undefined);
+};
+
+const OrdersDayPopoverGeometryContext = createContext<OrdersDayPopoverGeometry | null>(null);
+
+function OrdersDayPopoverFallback() {
+  const geometry = useContext(OrdersDayPopoverGeometryContext);
+  const { width, height } = geometry ?? { width: 248, height: 288 };
+  return (
     <div
       aria-hidden="true"
-      className="h-[288px] w-[248px]"
+      style={{ width, height }}
     />
-  ),
+  );
+}
+
+const OrdersDayPopoverContent = dynamic(loadOrdersDayPopoverContent, {
+  ssr: false,
+  loading: () => <OrdersDayPopoverFallback />,
 });
 
 interface OrdersDayNavProps {
@@ -85,8 +101,8 @@ export function OrdersDayNav({
               variant="ghost"
               size="sm"
               aria-label={`${t('selectDay')}: ${selectedLabel}`}
-              onPointerEnter={() => void loadOrdersDayPopoverContent()}
-              onFocus={() => void loadOrdersDayPopoverContent()}
+              onPointerEnter={preloadOrdersDayPopoverContent}
+              onFocus={preloadOrdersDayPopoverContent}
             >
               <CalendarDays aria-hidden="true" />
               <span aria-live="polite">{selectedLabel}</span>
@@ -97,13 +113,17 @@ export function OrdersDayNav({
             className="w-auto p-0"
           >
             {open && (
-              <OrdersDayPopoverContent
-                selectedDay={selectedDay}
-                todayKey={todayKey}
-                isAdmin={isAdmin}
-                onSelectDay={goToDay}
-                onClose={() => setOpen(false)}
-              />
+              <OrdersDayPopoverGeometryContext.Provider
+                value={getOrdersDayPopoverGeometry(selectedDay, locale, isAdmin)}
+              >
+                <OrdersDayPopoverContent
+                  selectedDay={selectedDay}
+                  todayKey={todayKey}
+                  isAdmin={isAdmin}
+                  onSelectDay={goToDay}
+                  onClose={() => setOpen(false)}
+                />
+              </OrdersDayPopoverGeometryContext.Provider>
             )}
           </PopoverContent>
         </Popover>

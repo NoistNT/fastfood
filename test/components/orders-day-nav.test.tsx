@@ -14,6 +14,7 @@ vi.mock('next-intl', () => ({
 }));
 
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
+import { getOrdersDayPopoverGeometry } from '@/modules/dashboard/orders-day-calendar';
 
 describe('OrdersDayNav', () => {
   beforeEach(() => {
@@ -126,5 +127,28 @@ describe('OrdersDayNav', () => {
       expect(futureDay).not.toBeNull();
     });
     expect(futureDay).toBeDisabled();
+  });
+
+  it('reserves popover geometry for the month week count and admin history link', () => {
+    expect(getOrdersDayPopoverGeometry('2026-02-15', 'en', false)).toEqual({
+      width: 248,
+      height: 248,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-12-15', 'en', false)).toEqual({
+      width: 248,
+      height: 288,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-08-15', 'en', false)).toEqual({
+      width: 248,
+      height: 328,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-12-15', 'en', true)).toEqual({
+      width: 248,
+      height: 337,
+    });
+    expect(getOrdersDayPopoverGeometry('2026-02-15', 'es', false)).toEqual({
+      width: 248,
+      height: 288,
+    });
   });
 });

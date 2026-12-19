@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { enUS } from 'react-day-picker/locale/en-US';
 import { es } from 'react-day-picker/locale/es';
@@ -8,6 +9,7 @@ import { History } from 'lucide-react';
 
 import { toDateKey } from '@/lib/dates';
 import { Calendar } from '@/modules/core/ui/calendar';
+import { keyToLocalDate } from '@/modules/dashboard/orders-day-calendar';
 
 interface OrdersDayPopoverContentProps {
   selectedDay: string;
@@ -17,9 +19,25 @@ interface OrdersDayPopoverContentProps {
   onClose: () => void;
 }
 
-function keyToLocalDate(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number);
-  return new Date(year, month - 1, day, 12);
+function findFirstTabbableControl(container: HTMLElement): HTMLElement | null {
+  const candidates = container.querySelectorAll<HTMLElement>(
+    'a[href], button, input, select, textarea, [tabindex]'
+  );
+  for (const candidate of candidates) {
+    const isHiddenInput =
+      candidate.tagName === 'INPUT' && (candidate as HTMLInputElement).type === 'hidden';
+    if (
+      candidate.tagName === 'A' ||
+      (candidate as HTMLButtonElement).disabled ||
+      candidate.hidden ||
+      isHiddenInput ||
+      candidate.tabIndex < 0
+    ) {
+      continue;
+    }
+    return candidate;
+  }
+  return null;
 }
 
 export function OrdersDayPopoverContent({
@@ -32,6 +50,16 @@ export function OrdersDayPopoverContent({
   const t = useTranslations('Features.dashboard.orders');
   const locale = useLocale();
   const selectedDate = keyToLocalDate(selectedDay);
+
+  useEffect(() => {
+    const container = document
+      .querySelector('[data-slot="calendar"]')
+      ?.closest<HTMLElement>('[data-slot="popover-content"]');
+    if (!container) return;
+    const activeElement = document.activeElement;
+    if (activeElement !== container && activeElement !== document.body) return;
+    findFirstTabbableControl(container)?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <>
