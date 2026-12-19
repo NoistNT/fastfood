@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { msg } from '@/e2e/helpers/i18n';
+import { appFrame } from '@/e2e/helpers/visual';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -18,9 +19,9 @@ test.describe('Dark theme + Spanish locale visual regression', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('[data-app-scroll]')).toBeVisible();
+    await expect(page.locator('main')).toBeVisible();
 
-    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('login-page-dark-es.png');
+    await expect(appFrame(page)).toHaveScreenshot('login-page-dark-es.png');
   });
 });
 
@@ -39,7 +40,7 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
         await expect(page.getByText(ready).first()).toBeVisible({ timeout: 10000 });
       }
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('[data-app-scroll]')).toHaveScreenshot(name);
+      await expect(appFrame(page)).toHaveScreenshot(name);
     };
 
     await capture('/dashboard', 'dark-es-dashboard-overview.png');
