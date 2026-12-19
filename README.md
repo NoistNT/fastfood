@@ -59,7 +59,7 @@ cannot sign in.
 | `pnpm format`            | ESLint --fix + Prettier --write                           |
 | `pnpm test`              | Vitest watcher (uses `.env.test` if present)              |
 | `pnpm test:run`          | Vitest, single run                                        |
-| `pnpm test:e2e`          | Playwright E2E (server auto-boots via config)             |
+| `pnpm test:e2e`          | Playwright E2E chromium (server auto-boots via config)    |
 | `pnpm test:visual`       | Update Playwright visual snapshots                        |
 | `pnpm test:visual:ci`    | Run visual tests without updating                         |
 | `pnpm db:push`           | Push Drizzle schema to DB                                 |

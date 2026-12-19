@@ -1,5 +1,6 @@
 import type { UserWithRoles } from '@/types/auth';
 
+import { revalidateTag } from 'next/cache';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,8 +38,6 @@ vi.mock('@/modules/customers/customers', () => {
 vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
 }));
-
-import { revalidateTag } from 'next/cache';
 
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';

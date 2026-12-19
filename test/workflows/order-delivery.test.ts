@@ -1,7 +1,7 @@
 import type { UserWithRoles } from '@/types/auth';
-
 import type { Mock } from 'vitest';
 
+import { updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db/drizzle', () => ({
@@ -25,8 +25,6 @@ vi.mock('next/cache', () => ({
   updateTag: vi.fn(),
   unstable_cache: (fn: unknown) => fn,
 }));
-
-import { updateTag } from 'next/cache';
 
 import { db } from '@/db/drizzle';
 import { getSession } from '@/lib/auth/session';

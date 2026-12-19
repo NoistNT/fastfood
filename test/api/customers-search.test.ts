@@ -1,3 +1,5 @@
+import type { UserWithRoles } from '@/types/auth';
+
 import { NextRequest } from 'next/server';
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 
@@ -14,8 +16,6 @@ vi.mock('@/db/drizzle', () => ({
 import { getSession } from '@/lib/auth/session';
 import { db } from '@/db/drizzle';
 import { GET } from '@/app/api/customers/search/route';
-
-import type { UserWithRoles } from '@/types/auth';
 
 const getSessionMock = vi.mocked(getSession);
 const dbMock = vi.mocked(db);

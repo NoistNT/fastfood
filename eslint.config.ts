@@ -93,7 +93,6 @@ export default [
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       'no-console': 'off',
-      'import/order': 'warn',
       // Allow @ts-expect-error comments in tests for complex mocking scenarios
       '@typescript-eslint/ban-ts-comment': 'warn',
       // Allow non-null assertions in tests where we know the value exists
@@ -101,15 +100,9 @@ export default [
     },
   },
   {
-    files: ['app/api/**/*.ts', 'lib/**/*.ts'],
+    files: ['app/api/**/*.ts', 'lib/**/*.ts', 'scripts/**/*.ts'],
     rules: {
-      'no-console': 'off', // Allow console logging in API routes and utilities
-    },
-  },
-  {
-    files: ['modules/core/components/performance-monitor.tsx'],
-    rules: {
-      'no-console': 'off', // Performance monitoring needs console statements
+      'no-console': 'off', // Allow console logging in API routes, utilities, and CLI scripts
     },
   },
   {
