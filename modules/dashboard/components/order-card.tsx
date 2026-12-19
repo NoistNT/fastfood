@@ -315,9 +315,9 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
   return (
     <article
       data-layout="grid"
-      className="flex h-full flex-col rounded-xl border bg-card p-5 transition-colors hover:border-border/80"
+      className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5"
     >
-      <div className="pb-4">
+      <div className="pb-3 sm:pb-4">
         <div className="flex items-center justify-between gap-3">
           {heading}
           <OrderStatusBadge status={status} />

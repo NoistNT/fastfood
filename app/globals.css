@@ -303,6 +303,28 @@
   }
 }
 
+/* Comfortable tap targets on touch hardware without changing desktop density */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'],
+  [data-slot='popover-trigger'],
+  input[data-slot='input'],
+  select,
+  textarea {
+    min-height: 2.75rem;
+  }
+
+  [data-slot='button'][data-size='icon'],
+  [data-slot='button'][data-size='icon-sm'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'] {
+    min-width: 2.75rem;
+  }
+}
+
 /* High contrast focus for better visibility */
 @media (prefers-contrast: high) {
   *:focus-visible {

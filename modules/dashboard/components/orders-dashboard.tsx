@@ -3,15 +3,17 @@
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { OrderDetailsPatch } from '@/modules/orders/components/order-details-dialog';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
+import { ChevronRight, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
 import { Input } from '@/modules/core/ui/input';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
+import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
@@ -42,28 +44,6 @@ type AttentionFilter = 'all' | 'missing_fee' | 'unassigned_driver';
 type ViewMode = 'grid' | 'list';
 
 const ORDERS_VIEW_KEY = 'fastfood.orders.view';
-const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
-
-function subscribeToDesktop(callback: () => void) {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => {};
-  }
-  const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
-  media.addEventListener('change', callback);
-  return () => media.removeEventListener('change', callback);
-}
-
-function getDesktopSnapshot() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(DESKTOP_MEDIA_QUERY).matches
-  );
-}
-
-function getServerDesktopSnapshot() {
-  return false;
-}
 
 function isViewMode(value: string): value is ViewMode {
   return value === 'grid' || value === 'list';
@@ -97,11 +77,7 @@ export default function OrdersDashboard({
   now,
 }: Props) {
   const pathname = usePathname();
-  const isDesktop = useSyncExternalStore(
-    subscribeToDesktop,
-    getDesktopSnapshot,
-    getServerDesktopSnapshot
-  );
+  const isDesktop = useIsDesktop();
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
@@ -116,6 +92,7 @@ export default function OrdersDashboard({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(parseStatusFilter(initialStatus));
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>(parseSourceFilter(initialSource));
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [attentionFilter, setAttentionFilter] = useState<AttentionFilter>(
     parseAttentionFilter(initialAttention)
   );
@@ -220,6 +197,93 @@ export default function OrdersDashboard({
   const selectClass =
     'h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
+  const activeFilterCount = [statusFilter, sourceFilter, attentionFilter].filter(
+    (value) => value !== 'all'
+  ).length;
+
+  const selectWidth = isDesktop ? '' : ' w-full';
+
+  const filterControls = (
+    <>
+      <select
+        value={statusFilter}
+        onChange={(event) => {
+          const value = event.target.value as StatusFilter;
+          setStatusFilter(value);
+          syncUrl({ status: value });
+        }}
+        aria-label={t('statusFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="all">{t('allStatuses')}</option>
+        {Object.values(ORDER_STATUS).map((status) => (
+          <option
+            key={status}
+            value={status}
+          >
+            {tStatus(status)}
+          </option>
+        ))}
+      </select>
+      <select
+        value={sourceFilter}
+        onChange={(event) => {
+          const value = event.target.value as SourceFilter;
+          setSourceFilter(value);
+          syncUrl({ source: value });
+        }}
+        aria-label={t('sourceFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="all">{t('allSources')}</option>
+        {Object.values(ORDER_SOURCE).map((source) => (
+          <option
+            key={source}
+            value={source}
+          >
+            {tSource(source)}
+          </option>
+        ))}
+      </select>
+      {attentionFilter !== 'all' && (
+        <div className={isDesktop ? '' : 'grid w-full'}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={t('removeAttentionFilter')}
+            onClick={() => {
+              setAttentionFilter('all');
+              syncUrl({ attention: 'all' });
+            }}
+          >
+            {t(`attention.${attentionFilter}`)}
+            <X
+              className="ml-1 h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+          </Button>
+        </div>
+      )}
+      {hasFilters && (
+        <div className={isDesktop ? '' : 'grid w-full'}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearFilters}
+          >
+            <X
+              className="mr-1 h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+            {t('clearFilters')}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+
   const isTerminalStatus = (status: OrderStatus) =>
     status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
   const activeOrders = filtered.filter(({ order }) => !isTerminalStatus(order.status));
@@ -300,31 +364,36 @@ export default function OrdersDashboard({
 
   return (
     <div className="flex h-full flex-1 flex-col">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 sm:mb-5 sm:flex sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t('subtitle', { count: filtered.length })}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <OrdersDayNav
-            selectedDay={selectedDay}
-            todayKey={todayKey}
-            isAdmin={isAdmin}
-            filterQuery={filterQuery}
-          />
-          <Button asChild>
+        <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+          <Button
+            asChild
+            className="col-start-2 row-start-1 justify-self-end sm:order-2"
+          >
             <Link href="/dashboard/orders/new">
               <Plus className="mr-1.5 h-4 w-4" />
               {t('newOrder')}
             </Link>
           </Button>
+          <div className="col-span-2 row-start-2 sm:order-1">
+            <OrdersDayNav
+              selectedDay={selectedDay}
+              todayKey={todayKey}
+              isAdmin={isAdmin}
+              filterQuery={filterQuery}
+            />
+          </div>
         </div>
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
-        <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
@@ -335,73 +404,22 @@ export default function OrdersDashboard({
             className="pl-8"
           />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(event) => {
-            const value = event.target.value as StatusFilter;
-            setStatusFilter(value);
-            syncUrl({ status: value });
-          }}
-          aria-label={t('statusFilter')}
-          className={`${selectClass} flex-1 sm:flex-none`}
-        >
-          <option value="all">{t('allStatuses')}</option>
-          {Object.values(ORDER_STATUS).map((status) => (
-            <option
-              key={status}
-              value={status}
-            >
-              {tStatus(status)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={sourceFilter}
-          onChange={(event) => {
-            const value = event.target.value as SourceFilter;
-            setSourceFilter(value);
-            syncUrl({ source: value });
-          }}
-          aria-label={t('sourceFilter')}
-          className={`${selectClass} flex-1 sm:flex-none`}
-        >
-          <option value="all">{t('allSources')}</option>
-          {Object.values(ORDER_SOURCE).map((source) => (
-            <option
-              key={source}
-              value={source}
-            >
-              {tSource(source)}
-            </option>
-          ))}
-        </select>
-        {attentionFilter !== 'all' && (
+        {isDesktop ? (
+          <div className="flex flex-wrap items-center gap-2">{filterControls}</div>
+        ) : (
           <Button
             type="button"
-            variant="secondary"
-            size="sm"
-            aria-label={t('removeAttentionFilter')}
-            onClick={() => {
-              setAttentionFilter('all');
-              syncUrl({ attention: 'all' });
-            }}
+            variant="outline"
+            onClick={() => setFiltersOpen(true)}
           >
-            {t(`attention.${attentionFilter}`)}
-            <X
-              className="ml-1 h-3.5 w-3.5"
+            <SlidersHorizontal
+              className="size-4"
               aria-hidden="true"
             />
-          </Button>
-        )}
-        {hasFilters && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={clearFilters}
-          >
-            <X className="mr-1 h-3.5 w-3.5" />
-            {t('clearFilters')}
+            {t('filters')}
+            {activeFilterCount > 0 && (
+              <span className="font-mono text-xs">({activeFilterCount})</span>
+            )}
           </Button>
         )}
         <div
@@ -525,6 +543,21 @@ export default function OrdersDashboard({
           {finishedSection}
         </div>
       )}
+
+      <Sheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+      >
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] space-y-4 overflow-y-auto"
+        >
+          <SheetHeader className="text-left">
+            <SheetTitle>{t('filters')}</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-3">{filterControls}</div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

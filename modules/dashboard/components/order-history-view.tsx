@@ -4,11 +4,13 @@ import type { OrderHistoryFilters, OrderHistoryResult } from '@/modules/orders/h
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
+import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { OrderHistoryTable } from '@/modules/dashboard/components/order-history-table';
 import {
   ORDER_SOURCE,
@@ -36,13 +38,15 @@ interface OrderHistoryViewProps {
 export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
   const tRow = useTranslations('Features.dashboard.table.row');
+  const isDesktop = useIsDesktop();
   const [result, setResult] = useState<OrderHistoryResult>(initialResult);
   const [draft, setDraft] = useState<OrderHistoryFilters>(EMPTY_FILTERS);
   const [active, setActive] = useState<OrderHistoryFilters>(EMPTY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async (filters: OrderHistoryFilters) => {
+  const load = async (filters: OrderHistoryFilters): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
     try {
@@ -59,16 +63,24 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
       setResult(payload.data as OrderHistoryResult);
       setActive(filters);
       setDraft(filters);
+      return true;
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t('loadFailed'));
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const clearFilters = () => {
+  const applyFilters = async () => {
+    const ok = await load({ ...draft, page: 1 });
+    if (ok) setFiltersOpen(false);
+  };
+
+  const clearFilters = async () => {
     setDraft(EMPTY_FILTERS);
-    void load(EMPTY_FILTERS);
+    const ok = await load(EMPTY_FILTERS);
+    if (ok) setFiltersOpen(false);
   };
 
   const hasFilters =
@@ -80,14 +92,132 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
     active.from !== undefined ||
     active.to !== undefined;
 
+  const activeFilterCount = [
+    active.status,
+    active.source,
+    active.paymentStatus,
+    active.driverId,
+    active.from,
+    active.to,
+  ].filter(Boolean).length;
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void load({ ...draft, page: 1 });
+    void applyFilters();
   };
 
   const patchDraft = (patch: Partial<OrderHistoryFilters>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
   };
+
+  const selectWidth = isDesktop ? '' : ' w-full';
+
+  const errorAlert = error ? (
+    <p
+      role="alert"
+      className="text-sm text-destructive"
+    >
+      {error}
+    </p>
+  ) : null;
+
+  const filterSelects = (
+    <>
+      <select
+        value={draft.status ?? ''}
+        onChange={(event) =>
+          patchDraft({ status: (event.target.value || undefined) as OrderStatus | undefined })
+        }
+        aria-label={t('statusFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="">{t('allStatuses')}</option>
+        {Object.values(ORDER_STATUS).map((status) => (
+          <option
+            key={status}
+            value={status}
+          >
+            {tRow(`status.${status}`)}
+          </option>
+        ))}
+      </select>
+      <select
+        value={draft.source ?? ''}
+        onChange={(event) =>
+          patchDraft({ source: (event.target.value || undefined) as OrderSource | undefined })
+        }
+        aria-label={t('sourceFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="">{t('allSources')}</option>
+        {Object.values(ORDER_SOURCE).map((source) => (
+          <option
+            key={source}
+            value={source}
+          >
+            {tRow(`source.${source}`)}
+          </option>
+        ))}
+      </select>
+      <select
+        value={draft.paymentStatus ?? ''}
+        onChange={(event) =>
+          patchDraft({
+            paymentStatus: (event.target.value || undefined) as PaymentStatus | undefined,
+          })
+        }
+        aria-label={t('paymentFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="">{t('allPayments')}</option>
+        {Object.values(PAYMENT_STATUS).map((status) => (
+          <option
+            key={status}
+            value={status}
+          >
+            {tRow(`paymentStatus.${status}`)}
+          </option>
+        ))}
+      </select>
+      <select
+        value={draft.driverId ?? ''}
+        onChange={(event) => patchDraft({ driverId: event.target.value || undefined })}
+        aria-label={t('driverFilter')}
+        className={`${selectClass}${selectWidth}`}
+      >
+        <option value="">{t('allDrivers')}</option>
+        {result.drivers.map((driver) => (
+          <option
+            key={driver.id}
+            value={driver.id}
+          >
+            {driver.name}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+
+  const dateInputs = (
+    <>
+      <label className={inputLabelClass}>
+        <span>{t('from')}</span>
+        <Input
+          type="date"
+          value={draft.from ?? ''}
+          onChange={(event) => patchDraft({ from: event.target.value || undefined })}
+        />
+      </label>
+      <label className={inputLabelClass}>
+        <span>{t('to')}</span>
+        <Input
+          type="date"
+          value={draft.to ?? ''}
+          onChange={(event) => patchDraft({ to: event.target.value || undefined })}
+        />
+      </label>
+    </>
+  );
 
   return (
     <div
@@ -104,7 +234,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
         className="space-y-3 rounded-xl border bg-card p-3"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-56 flex-1">
+          <div className={isDesktop ? 'relative min-w-56 flex-1' : 'relative min-w-0 flex-1'}>
             <Search
               className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
               aria-hidden="true"
@@ -118,124 +248,91 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
               className="pl-8"
             />
           </div>
-          <select
-            value={draft.status ?? ''}
-            onChange={(event) =>
-              patchDraft({ status: (event.target.value || undefined) as OrderStatus | undefined })
-            }
-            aria-label={t('statusFilter')}
-            className={selectClass}
-          >
-            <option value="">{t('allStatuses')}</option>
-            {Object.values(ORDER_STATUS).map((status) => (
-              <option
-                key={status}
-                value={status}
-              >
-                {tRow(`status.${status}`)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={draft.source ?? ''}
-            onChange={(event) =>
-              patchDraft({ source: (event.target.value || undefined) as OrderSource | undefined })
-            }
-            aria-label={t('sourceFilter')}
-            className={selectClass}
-          >
-            <option value="">{t('allSources')}</option>
-            {Object.values(ORDER_SOURCE).map((source) => (
-              <option
-                key={source}
-                value={source}
-              >
-                {tRow(`source.${source}`)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={draft.paymentStatus ?? ''}
-            onChange={(event) =>
-              patchDraft({
-                paymentStatus: (event.target.value || undefined) as PaymentStatus | undefined,
-              })
-            }
-            aria-label={t('paymentFilter')}
-            className={selectClass}
-          >
-            <option value="">{t('allPayments')}</option>
-            {Object.values(PAYMENT_STATUS).map((status) => (
-              <option
-                key={status}
-                value={status}
-              >
-                {tRow(`paymentStatus.${status}`)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={draft.driverId ?? ''}
-            onChange={(event) => patchDraft({ driverId: event.target.value || undefined })}
-            aria-label={t('driverFilter')}
-            className={selectClass}
-          >
-            <option value="">{t('allDrivers')}</option>
-            {result.drivers.map((driver) => (
-              <option
-                key={driver.id}
-                value={driver.id}
-              >
-                {driver.name}
-              </option>
-            ))}
-          </select>
+          {isDesktop ? (
+            filterSelects
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <SlidersHorizontal
+                className="size-4"
+                aria-hidden="true"
+              />
+              {t('filters')}
+              {activeFilterCount > 0 && (
+                <span className="font-mono text-xs">({activeFilterCount})</span>
+              )}
+            </Button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-end gap-2">
-          <label className={inputLabelClass}>
-            <span>{t('from')}</span>
-            <Input
-              type="date"
-              value={draft.from ?? ''}
-              onChange={(event) => patchDraft({ from: event.target.value || undefined })}
-            />
-          </label>
-          <label className={inputLabelClass}>
-            <span>{t('to')}</span>
-            <Input
-              type="date"
-              value={draft.to ?? ''}
-              onChange={(event) => patchDraft({ to: event.target.value || undefined })}
-            />
-          </label>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={isLoading}
-          >
-            {isLoading && <Loader2 className="size-3.5 animate-spin" />}
-            {t('apply')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={clearFilters}
-            disabled={isLoading}
-          >
-            {t('clear')}
-          </Button>
-        </div>
-        {error && (
-          <p
-            role="alert"
-            className="text-sm text-destructive"
-          >
-            {error}
-          </p>
+        {isDesktop && (
+          <div className="flex flex-wrap items-end gap-2">
+            {dateInputs}
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isLoading}
+            >
+              {isLoading && <Loader2 className="size-3.5 animate-spin" />}
+              {t('apply')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void clearFilters()}
+              disabled={isLoading}
+            >
+              {t('clear')}
+            </Button>
+          </div>
         )}
+        {!filtersOpen && errorAlert}
       </form>
+
+      {!isDesktop && (
+        <Sheet
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+        >
+          <SheetContent
+            side="bottom"
+            className="max-h-[85dvh] space-y-4 overflow-y-auto"
+          >
+            <SheetHeader className="text-left">
+              <SheetTitle>{t('filters')}</SheetTitle>
+            </SheetHeader>
+            <div className="space-y-3">
+              <div className="grid gap-2 sm:grid-cols-2">{filterSelects}</div>
+              <div className="grid grid-cols-2 gap-2">{dateInputs}</div>
+              {filtersOpen && errorAlert}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void applyFilters()}
+                  disabled={isLoading}
+                >
+                  {isLoading && <Loader2 className="size-3.5 animate-spin" />}
+                  {t('apply')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void clearFilters()}
+                  disabled={isLoading}
+                >
+                  {t('clear')}
+                </Button>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
 
       <section className="rounded-xl border bg-card p-4">
         <div className="mb-3">
@@ -281,7 +378,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={clearFilters}
+                onClick={() => void clearFilters()}
                 disabled={isLoading}
               >
                 {t('clear')}

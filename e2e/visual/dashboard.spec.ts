@@ -122,6 +122,17 @@ test.describe('Dashboard Visual Regression', () => {
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
 
+    await page
+      .getByRole('button', { name: /Order actions for/ })
+      .first()
+      .click();
+    await page.getByRole('menuitem', { name: 'View Details' }).click();
+    const mobileDialog = page.getByRole('dialog');
+    await expect(mobileDialog).toBeVisible();
+    await expect(mobileDialog).toHaveScreenshot('order-details-dialog-mobile.png');
+    await page.keyboard.press('Escape');
+    await expect(mobileDialog).toHaveCount(0);
+
     await page.goto('/dashboard/orders/new');
     await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('order-intake-mobile.png');

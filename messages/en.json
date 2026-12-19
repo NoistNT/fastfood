@@ -584,7 +584,8 @@
         "laneEmpty": "No orders",
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
-        "ageHoursMinutes": "{hours} h {minutes} min"
+        "ageHoursMinutes": "{hours} h {minutes} min",
+        "filters": "Filters"
       },
       "loading": {
         "dashboard": "Loading dashboard",
@@ -722,7 +723,8 @@
           "actions": "Actions"
         },
         "refresh": "Refresh",
-        "loadFailed": "Could not load order history."
+        "loadFailed": "Could not load order history.",
+        "filters": "Filters"
       }
     },
     "auth": {

@@ -83,8 +83,8 @@ system rules. Run it against every UI diff before merging a PR.
 - Primitives fixture: buttons, badges, cards, forms, misc (`components.spec`)
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders board desktop/tablet/mobile (status lanes + list
-  toggle on desktop, compact list on mobile/tablet, empty-day baselines) and
-  collapsed sidebar (`dashboard.spec`); calendar popover is
+  toggle on desktop, compact list on mobile/tablet, mobile Filters sheet,
+  empty-day baselines) and collapsed sidebar (`dashboard.spec`); calendar popover is
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
 - Management pages: inventory, products, customers (including filtered empty
@@ -92,10 +92,11 @@ system rules. Run it against every UI diff before merging a PR.
   authenticated subset with `E2E_DB_URL`);
   customer detail (contact edit + recent-orders alignment) desktop baseline;
   admin order history desktop + mobile baselines (`order-history-page.png`,
-  `order-history-mobile.png`)
+  `order-history-mobile.png`, mobile Filters sheet covered by `admin-flows.spec.ts`)
 - Theme/locale parity: representative dark-theme + Spanish baselines for login, overview, orders, intake, reports, and inventory (`theme-locale.spec.ts`), run under the fixed visual clock.
-- Flows: new-order intake and order-details dialog (`dashboard.spec`);
-  admin order-history filters/details covered by `admin-flows.spec.ts`;
+- Flows: new-order intake and order-details dialog desktop + mobile full-screen
+  (`dashboard.spec`); admin order-history filters/details covered by
+  `admin-flows.spec.ts`;
   delivery board flow covered by component/action tests + manual demo-mode
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
