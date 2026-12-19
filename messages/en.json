@@ -258,7 +258,8 @@
         "deliveryFeeShort": "Delivery",
         "createFailed": "Could not create the order.",
         "searchHint": "Not finding them? Create a new contact.",
-        "deliveryFeePending": "fee pending"
+        "deliveryFeePending": "fee pending",
+        "resultsCount": "{count, plural, one {# customer found} other {# customers found}}"
       },
       "details": {
         "items": "Items",

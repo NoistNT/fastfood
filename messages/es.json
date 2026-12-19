@@ -258,7 +258,8 @@
         "deliveryFeeShort": "Envío",
         "createFailed": "No se pudo crear el pedido.",
         "searchHint": "¿No lo encontrás? Creá un contacto nuevo.",
-        "deliveryFeePending": "costo pendiente"
+        "deliveryFeePending": "costo pendiente",
+        "resultsCount": "{count, plural, one {# cliente encontrado} other {# clientes encontrados}}"
       },
       "details": {
         "items": "Productos",

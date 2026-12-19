@@ -242,6 +242,15 @@ test.describe('Staff operations journey', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/dashboard/orders/new');
+    const customerSearch = page.getByRole('combobox', { name: 'Search by name or phone…' });
+    await customerSearch.focus();
+    await customerSearch.fill('Ja');
+    await expect(page.getByRole('option', { name: /Jane Smith/ })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Selected:').first()).toBeVisible();
   });
 
   test('accessibility keyboard navigation', async ({ page }) => {
