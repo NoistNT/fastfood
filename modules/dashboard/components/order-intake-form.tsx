@@ -26,6 +26,7 @@ import {
   applyDeliveryAddressPrefill,
   clearNewCustomerFields,
   isSelectedCustomerPhoneMissing,
+  type IntakeCustomerPickerModel,
   useIntakeCustomer,
 } from '@/modules/dashboard/intake-customer';
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
@@ -215,23 +216,12 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const needsPhone = requiresPhone(source, orderType);
   const selectedPhoneMissing = isSelectedCustomerPhoneMissing(selectedCustomer, needsPhone);
-  const pickerCustomer = {
-    mode: customer.mode,
-    selectedCustomer,
+  const pickerCustomer: IntakeCustomerPickerModel = {
+    ...customer,
     selectedPhoneMissing,
-    query: customer.query,
-    visibleResults: customer.visibleResults,
-    isSearching: customer.isSearching,
-    searchActive: customer.searchActive,
-    showSearching: customer.showSearching,
-    activeResultIndex: customer.activeResultIndex,
-    onQueryChange: customer.handleQueryChange,
-    onSearchKeyDown: customer.handleSearchKeyDown,
-    onActivateResult: customer.activateResult,
-    onSelectCustomer: customer.selectCustomer,
-    onStartCreateCustomer: startCreateCustomer,
-    onBackToSearch: backToSearch,
-    onChangeCustomer: changeCustomer,
+    startCreateCustomer,
+    backToSearch,
+    changeCustomer,
   };
 
   const summaryBar = (variant: 'inline' | 'sticky') => (

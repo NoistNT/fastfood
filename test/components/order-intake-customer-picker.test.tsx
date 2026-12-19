@@ -36,13 +36,13 @@ function pickerModel(
     searchActive: false,
     showSearching: false,
     activeResultIndex: -1,
-    onQueryChange: vi.fn(),
-    onSearchKeyDown: vi.fn(),
-    onActivateResult: vi.fn(),
-    onSelectCustomer: vi.fn(),
-    onStartCreateCustomer: vi.fn(),
-    onBackToSearch: vi.fn(),
-    onChangeCustomer: vi.fn(),
+    handleQueryChange: vi.fn(),
+    handleSearchKeyDown: vi.fn(),
+    activateResult: vi.fn(),
+    selectCustomer: vi.fn(),
+    startCreateCustomer: vi.fn(),
+    backToSearch: vi.fn(),
+    changeCustomer: vi.fn(),
     ...overrides,
   };
 }
@@ -98,16 +98,16 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(option).toHaveAttribute('aria-selected', 'true');
 
     fireEvent.change(combobox, { target: { value: 'an' } });
-    expect(customer.onQueryChange).toHaveBeenCalledWith('an');
+    expect(customer.handleQueryChange).toHaveBeenCalledWith('an');
 
     fireEvent.keyDown(combobox, { key: 'ArrowDown' });
-    expect(customer.onSearchKeyDown).toHaveBeenCalledTimes(1);
+    expect(customer.handleSearchKeyDown).toHaveBeenCalledTimes(1);
 
     fireEvent.mouseEnter(option);
-    expect(customer.onActivateResult).toHaveBeenCalledWith(0);
+    expect(customer.activateResult).toHaveBeenCalledWith(0);
 
     fireEvent.click(option);
-    expect(customer.onSelectCustomer).toHaveBeenCalledWith(ana);
+    expect(customer.selectCustomer).toHaveBeenCalledWith(ana);
   });
 
   it('shows searching and empty-result create action states', async () => {
@@ -120,7 +120,7 @@ describe('OrderIntakeCustomerPicker', () => {
 
     expect(screen.getByText('searchEmpty')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'createCustomerAction' })[0]);
-    expect(customer.onStartCreateCustomer).toHaveBeenCalled();
+    expect(customer.startCreateCustomer).toHaveBeenCalled();
 
     rerender(
       <PickerHarness
@@ -140,7 +140,7 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
     expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
-    expect(customer.onBackToSearch).toHaveBeenCalled();
+    expect(customer.backToSearch).toHaveBeenCalled();
   });
 
   it('renders selected customer summary, missing-phone alert, and change action', async () => {
@@ -157,6 +157,6 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'change' }));
-    expect(customer.onChangeCustomer).toHaveBeenCalled();
+    expect(customer.changeCustomer).toHaveBeenCalled();
   });
 });

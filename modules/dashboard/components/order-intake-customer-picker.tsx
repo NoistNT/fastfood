@@ -32,13 +32,13 @@ export function OrderIntakeCustomerPicker({
     searchActive,
     isSearching,
     activeResultIndex,
-    onQueryChange,
-    onSearchKeyDown,
-    onActivateResult,
-    onSelectCustomer,
-    onStartCreateCustomer,
-    onBackToSearch,
-    onChangeCustomer,
+    handleQueryChange,
+    handleSearchKeyDown,
+    activateResult,
+    selectCustomer,
+    startCreateCustomer,
+    backToSearch,
+    changeCustomer,
   } = customer;
 
   return (
@@ -50,8 +50,8 @@ export function OrderIntakeCustomerPicker({
             <Input
               ref={searchInputRef}
               value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              onKeyDown={(event) => onSearchKeyDown(event)}
+              onChange={(event) => handleQueryChange(event.target.value)}
+              onKeyDown={(event) => handleSearchKeyDown(event)}
               placeholder={t('searchPlaceholder')}
               className="pl-8"
               aria-label={t('searchPlaceholder')}
@@ -84,7 +84,7 @@ export function OrderIntakeCustomerPicker({
               <Button
                 type="button"
                 size="sm"
-                onClick={onStartCreateCustomer}
+                onClick={startCreateCustomer}
               >
                 {t('createCustomerAction')}
               </Button>
@@ -108,7 +108,7 @@ export function OrderIntakeCustomerPicker({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={onStartCreateCustomer}
+                onClick={startCreateCustomer}
               >
                 {t('createCustomerAction')}
               </Button>
@@ -128,8 +128,8 @@ export function OrderIntakeCustomerPicker({
                   role="option"
                   aria-selected={index === activeResultIndex}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => onSelectCustomer(result)}
-                  onMouseEnter={() => onActivateResult(index)}
+                  onClick={() => selectCustomer(result)}
+                  onMouseEnter={() => activateResult(index)}
                   className={`flex cursor-pointer flex-col gap-1 px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${
                     index === activeResultIndex ? 'bg-accent' : ''
                   }`}
@@ -230,7 +230,7 @@ export function OrderIntakeCustomerPicker({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onBackToSearch}
+            onClick={backToSearch}
           >
             {t('backToSearch')}
           </Button>
@@ -259,7 +259,7 @@ export function OrderIntakeCustomerPicker({
               type="button"
               variant="outline"
               size="sm"
-              onClick={onChangeCustomer}
+              onClick={changeCustomer}
             >
               {t('change')}
             </Button>

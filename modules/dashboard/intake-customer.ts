@@ -24,41 +24,33 @@ export interface CreateCustomerDraft {
   personPhone?: string;
 }
 
-export interface IntakeCustomerPickerModel {
+interface IntakeCustomerState {
   mode: CustomerMode;
   selectedCustomer: CustomerRecord | null;
-  selectedPhoneMissing: boolean;
   query: string;
   visibleResults: CustomerRecord[];
   isSearching: boolean;
   searchActive: boolean;
   showSearching: boolean;
   activeResultIndex: number;
-  onQueryChange: (value: string) => void;
-  onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-  onActivateResult: (index: number) => void;
-  onSelectCustomer: (customer: CustomerRecord) => void;
-  onStartCreateCustomer: () => void;
-  onBackToSearch: () => void;
-  onChangeCustomer: () => void;
 }
 
-export interface IntakeCustomerController {
-  mode: CustomerMode;
-  selectedCustomer: CustomerRecord | null;
-  query: string;
-  visibleResults: CustomerRecord[];
-  isSearching: boolean;
-  searchActive: boolean;
-  showSearching: boolean;
-  activeResultIndex: number;
+interface IntakeCustomerActions {
   handleQueryChange: (value: string) => void;
   handleSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   activateResult: (index: number) => void;
   selectCustomer: (customer: CustomerRecord) => void;
-  startCreateCustomer: () => CreateCustomerDraft;
   backToSearch: () => void;
   changeCustomer: () => void;
+}
+
+export interface IntakeCustomerPickerModel extends IntakeCustomerState, IntakeCustomerActions {
+  selectedPhoneMissing: boolean;
+  startCreateCustomer: () => void;
+}
+
+export interface IntakeCustomerController extends IntakeCustomerState, IntakeCustomerActions {
+  startCreateCustomer: () => CreateCustomerDraft;
 }
 
 /** Search results containing the phone typed verbatim select that customer. */
