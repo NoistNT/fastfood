@@ -114,4 +114,23 @@ describe('POST /api/customers/[id]/delete', () => {
 
     expect(response.status).toBe(404);
   });
+
+  it('returns a generic 500 when the delete fails', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockArchiveCustomer.mockRejectedValue(new Error('db down'));
+
+    const response = await deleteCustomer(request(), {
+      params: Promise.resolve({ id: CUSTOMER_ID }),
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body.error.code).toBe('INTERNAL_ERROR');
+    expect(body.error.message).toBe('Failed to delete customer');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[customers] Customer deletion failed',
+      expect.anything()
+    );
+    errorSpy.mockRestore();
+  });
 });

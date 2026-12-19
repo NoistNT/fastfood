@@ -106,6 +106,20 @@ describe('/api/customers/merge', () => {
       expect(mockPreviewCustomerMerge).toHaveBeenCalledWith(WINNER_ID, LOSER_ID);
     });
 
+    it('returns a generic 500 when the preview fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockPreviewCustomerMerge.mockRejectedValue(new Error('db down'));
+
+      const response = await previewMerge(previewRequest(WINNER_ID, LOSER_ID));
+      const body = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(body.error.code).toBe('INTERNAL_ERROR');
+      expect(body.error.message).toBe('Failed to preview merge');
+      expect(errorSpy).toHaveBeenCalledWith('[customers] Merge preview failed', expect.anything());
+      errorSpy.mockRestore();
+    });
+
     it('previews orders moving and empty contact fields being filled', async () => {
       const preview: CustomersModule.CustomerMergePreview = {
         winner: { id: WINNER_ID, name: 'Ana Real' },
@@ -150,6 +164,12 @@ describe('/api/customers/merge', () => {
       expect(mockMergeCustomers).not.toHaveBeenCalled();
     });
 
+    it('rejects malformed ids', async () => {
+      const response = await executeMerge(mergeRequest({ winnerId: 'bad', loserId: LOSER_ID }));
+      expect(response.status).toBe(400);
+      expect(mockMergeCustomers).not.toHaveBeenCalled();
+    });
+
     it('maps a self-merge validation error to 400', async () => {
       mockMergeCustomers.mockRejectedValue(new CustomerMergeSelfError());
       const response = await executeMerge(
@@ -183,6 +203,20 @@ describe('/api/customers/merge', () => {
       mockMergeCustomers.mockResolvedValue(null);
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
       expect(response.status).toBe(404);
+    });
+
+    it('returns a generic 500 when the merge fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockMergeCustomers.mockRejectedValue(new Error('db down'));
+
+      const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
+      const body = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(body.error.code).toBe('INTERNAL_ERROR');
+      expect(body.error.message).toBe('Failed to merge customers');
+      expect(errorSpy).toHaveBeenCalledWith('[customers] Customer merge failed', expect.anything());
+      errorSpy.mockRestore();
     });
   });
 });

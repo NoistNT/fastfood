@@ -6,9 +6,6 @@ import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
 import { customerColumns } from '@/modules/customers/customers';
 
-/** Backwards-compatible alias for directory rows with timestamps. */
-export type CustomerListItem = CustomerRow;
-
 export interface CustomerRecentOrder {
   id: string;
   total: string;
@@ -23,7 +20,7 @@ const customerDirectoryColumns = {
 } as const;
 
 /** Live customers for the client-side directory, ordered by name. */
-export async function listCustomers(): Promise<CustomerListItem[]> {
+export async function listCustomers(): Promise<CustomerRow[]> {
   return db
     .select(customerDirectoryColumns)
     .from(customers)
@@ -31,7 +28,7 @@ export async function listCustomers(): Promise<CustomerListItem[]> {
     .orderBy(customers.name);
 }
 
-export async function getCustomerById(id: string): Promise<CustomerListItem | null> {
+export async function getCustomerById(id: string): Promise<CustomerRow | null> {
   const [customer] = await db
     .select(customerDirectoryColumns)
     .from(customers)
