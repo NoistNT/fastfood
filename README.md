@@ -257,16 +257,16 @@ login through `e2e/helpers/auth.ts`, guarded by
 
 ### Workflows
 
-| Workflow                | Purpose                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E                      |
-| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`                        |
-| `vercel-production.yml` | Quality gates + Lighthouse perf audit + deploy to production |
-| `monitoring.yml`        | Health check every 30 min + email alert                      |
-| `security.yml`          | `pnpm audit` on push/PR to `dev`/`main` + weekly             |
-| `visual-regression.yml` | Manual visual regression against seeded `ci-e2e` DB          |
-| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch                |
-| `labeler.yml`           | Path-based PR area labels                                    |
+| Workflow                | Purpose                                                       |
+| ----------------------- | ------------------------------------------------------------- |
+| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E                       |
+| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`                         |
+| `vercel-production.yml` | Quality gates + Lighthouse perf audit + deploy to production  |
+| `monitoring.yml`        | Health check every 30 min + email alert                       |
+| `security.yml`          | `pnpm audit` on push/PR to `dev`/`main` + weekly              |
+| `visual-regression.yml` | Manual visual regression against seeded `ci-e2e` DB           |
+| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch                 |
+| `labeler.yml`           | Automatic PR area + type labels (Dependabot → `dependencies`) |
 
 ### Deployment (Vercel)
 
