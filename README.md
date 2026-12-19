@@ -203,9 +203,10 @@ styling stays uniform.
   Finished section split into completed/cancelled counts; cards lead with a
   source chip, customer, type chip, and status, show items in a soft callout
   box (pickup orders omit the delivery-fee row and cancelled deliveries never
-  show a pending fee), and use a contextual outline next action (`Add delivery
-fee` / `Assign driver` opens details when a delivery fee or driver blocks the
-  next step) beside total + breakdown in the footer. `?order=<id>` deep-links a
+  show a pending fee), and use a contextual outline next action beside total +
+  breakdown in the footer (`Add delivery fee` / `Assign driver` opens the
+  details dialog when a fee or driver blocks the next step). `?order=<id>`
+  deep-links a
   card's details. Filters (including attention) use a draft + Apply model with
   removable active chips and a mobile Filters sheet; board search survives day
   navigation. Order details opens full-screen on small screens, focuses the
