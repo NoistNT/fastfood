@@ -111,7 +111,7 @@ real shipped-or-caught bug; check the file, not the intent.
   `UPDATE … RETURNING`; liveness predicate in the UPDATE; single
   data-modifying CTE pattern from `lib/inventory-management.ts` →
   `adjustStock`/`deductInventoryForOrder` shared ledger movement writer when
-  neon-http has no interactive transactions — #40, #76, #198)
+  neon-http has no interactive transactions — #40, #76, #198, #235)
 - Multi-table writes on neon-http are one data-modifying CTE (product +
   ingredient links, ingredient + inventory, inventory + movement) or a
   verified `db.batch()` transaction; cross-row invariants (staff last-admin/
@@ -125,12 +125,12 @@ real shipped-or-caught bug; check the file, not the intent.
   `lib/inventory-management.ts`: `adjustStock` for clamped manual deltas and
   `deductInventoryForOrder` for one multi-row guarded order statement
   aggregated to one movement per ingredient — never duplicate movement INSERTs
-  or loop per-ingredient writes that can partially fail
+  or loop per-ingredient writes that can partially fail — #235
 - Server stock status uses one client-safe classifier (`getStockStatus` in
   `lib/inventory-status.ts`) and one set-based predicate
   (`stockNeedsAttentionSql()` in `modules/dashboard/inventory-queries.ts`,
   shared by alerts and dashboard attention): inventory stats split `out` from
-  `low`, while alerts/attention count both at/below threshold
+  `low`, while alerts/attention count both at/below threshold — #235
 - Order completion/delivery CTEs embed active delivery-driver liveness and
   catalog pricing rejects unavailable products server-side (direct API callers
   cannot bypass UI filters) — #228
