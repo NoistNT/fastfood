@@ -4,7 +4,7 @@ import type { IngredientOption, ProductWithIngredients } from '@/modules/product
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { PackageOpen, Plus } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { DataTable } from '@/modules/core/components/data-table';
@@ -16,6 +16,7 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
 
 export type { ProductWithIngredients };
@@ -37,12 +38,14 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
     try {
       setLoading(true);
       const response = await fetch('/api/products');
-      if (response.ok) {
-        const data = await response.json();
-        setProducts(data.data ?? []);
-      }
+      if (!response.ok) throw new Error('fetch failed');
+      const data = await response.json();
+      setProducts(data.data ?? []);
     } catch (_error) {
-      // TODO: Add proper error handling
+      toast({
+        title: t('loadFailed'),
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
@@ -85,43 +88,68 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
         </Button>
       </div>
 
-      <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
-        <DataTable
-          columns={createColumns(setEditingProduct, tTable)}
-          data={products}
-          onExportCSV={handleExportProductsCSV}
-        />
-      </div>
-
-      <ul className="space-y-3 md:hidden">
-        {products.map((product) => (
-          <li
-            key={product.id}
-            className="rounded-xl border bg-card p-4"
+      {products.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
+          <PackageOpen
+            className="size-8 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="text-sm text-muted-foreground">{t('empty')}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsCreateDialogOpen(true)}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <h2 className="font-medium">{product.name}</h2>
-                <ProductDescription
-                  description={product.description}
-                  multiline
-                />
-              </div>
-              <ProductAvailabilityBadge available={product.available} />
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-sm font-semibold">{formatMoney(product.price)}</span>
-              <ProductIngredients ingredients={product.ingredients} />
-            </div>
-            <div className="mt-3 border-t pt-3">
-              <ProductActionsCell
-                product={product}
-                onEdit={setEditingProduct}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
+            <Plus
+              className="size-4"
+              aria-hidden="true"
+            />
+            {t('addProduct')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="hidden overflow-hidden rounded-lg border border-border bg-card px-2 py-0 md:block">
+            <DataTable
+              columns={createColumns(setEditingProduct, tTable)}
+              data={products}
+              onExportCSV={handleExportProductsCSV}
+            />
+          </div>
+
+          <ul className="space-y-3 md:hidden">
+            {products.map((product) => (
+              <li
+                key={product.id}
+                className="rounded-xl border bg-card p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h2 className="font-medium">{product.name}</h2>
+                    <ProductDescription
+                      description={product.description}
+                      multiline
+                    />
+                  </div>
+                  <ProductAvailabilityBadge available={product.available} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold">
+                    {formatMoney(product.price)}
+                  </span>
+                  <ProductIngredients ingredients={product.ingredients} />
+                </div>
+                <div className="mt-3 border-t pt-3">
+                  <ProductActionsCell
+                    product={product}
+                    onEdit={setEditingProduct}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <ProductFormDialog
         key={`create-${isCreateDialogOpen}`}

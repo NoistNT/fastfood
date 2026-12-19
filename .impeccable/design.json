@@ -1,0 +1,730 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T23:20:37.485Z",
+  "title": "Design System: FastFood Operations",
+  "extensions": {
+    "colorMeta": {
+      "ember-orange-red": {
+        "role": "primary",
+        "displayName": "Ember Orange-Red",
+        "canonical": "hsl(12 82% 42%)",
+        "tonalRamp": [
+          "hsl(12 31% 15%)",
+          "hsl(12 48% 25%)",
+          "hsl(12 66% 35%)",
+          "hsl(12 82% 45%)",
+          "hsl(12 74% 56%)",
+          "hsl(12 59% 68%)",
+          "hsl(12 35% 81%)",
+          "hsl(12 16% 93%)"
+        ]
+      },
+      "ember-orange-red-lifted": {
+        "role": "primary",
+        "displayName": "Ember Orange-Red Lifted",
+        "canonical": "hsl(16 88% 62%)",
+        "tonalRamp": [
+          "hsl(16 34% 15%)",
+          "hsl(16 51% 25%)",
+          "hsl(16 71% 35%)",
+          "hsl(16 88% 45%)",
+          "hsl(16 79% 56%)",
+          "hsl(16 63% 68%)",
+          "hsl(16 37% 81%)",
+          "hsl(16 18% 93%)"
+        ]
+      },
+      "ember-charcoal": {
+        "role": "neutral",
+        "displayName": "Ember Charcoal",
+        "canonical": "hsl(20 10% 8%)",
+        "tonalRamp": [
+          "hsl(20 4% 15%)",
+          "hsl(20 6% 25%)",
+          "hsl(20 8% 35%)",
+          "hsl(20 10% 45%)",
+          "hsl(20 9% 56%)",
+          "hsl(20 7% 68%)",
+          "hsl(20 4% 81%)",
+          "hsl(20 2% 93%)"
+        ]
+      },
+      "paper-cream": {
+        "role": "neutral",
+        "displayName": "Paper Cream",
+        "canonical": "hsl(32 22% 94%)",
+        "tonalRamp": [
+          "hsl(32 8% 15%)",
+          "hsl(32 13% 25%)",
+          "hsl(32 18% 35%)",
+          "hsl(32 22% 45%)",
+          "hsl(32 20% 56%)",
+          "hsl(32 16% 68%)",
+          "hsl(32 9% 81%)",
+          "hsl(32 4% 93%)"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "hsl(0 0% 100%)",
+        "tonalRamp": [
+          "hsl(0 0% 15%)",
+          "hsl(0 0% 25%)",
+          "hsl(0 0% 35%)",
+          "hsl(0 0% 45%)",
+          "hsl(0 0% 56%)",
+          "hsl(0 0% 68%)",
+          "hsl(0 0% 81%)",
+          "hsl(0 0% 93%)"
+        ]
+      },
+      "toasted-sand": {
+        "role": "neutral",
+        "displayName": "Toasted Sand",
+        "canonical": "hsl(32 18% 92%)",
+        "tonalRamp": [
+          "hsl(32 7% 15%)",
+          "hsl(32 11% 25%)",
+          "hsl(32 15% 35%)",
+          "hsl(32 18% 45%)",
+          "hsl(32 16% 56%)",
+          "hsl(32 13% 68%)",
+          "hsl(32 8% 81%)",
+          "hsl(32 4% 93%)"
+        ]
+      },
+      "sand-accent": {
+        "role": "neutral",
+        "displayName": "Sand Accent",
+        "canonical": "hsl(32 20% 91%)",
+        "tonalRamp": [
+          "hsl(32 8% 15%)",
+          "hsl(32 12% 25%)",
+          "hsl(32 16% 35%)",
+          "hsl(32 20% 45%)",
+          "hsl(32 18% 56%)",
+          "hsl(32 14% 68%)",
+          "hsl(32 9% 81%)",
+          "hsl(32 4% 93%)"
+        ]
+      },
+      "warm-taupe": {
+        "role": "neutral",
+        "displayName": "Warm Taupe",
+        "canonical": "hsl(26 9% 42%)",
+        "tonalRamp": [
+          "hsl(26 3% 15%)",
+          "hsl(26 5% 25%)",
+          "hsl(26 7% 35%)",
+          "hsl(26 9% 45%)",
+          "hsl(26 8% 56%)",
+          "hsl(26 6% 68%)",
+          "hsl(26 4% 81%)",
+          "hsl(26 2% 93%)"
+        ]
+      },
+      "dark-muted-taupe": {
+        "role": "neutral",
+        "displayName": "Dark Muted Taupe",
+        "canonical": "hsl(30 9% 67%)",
+        "tonalRamp": [
+          "hsl(30 3% 15%)",
+          "hsl(30 5% 25%)",
+          "hsl(30 7% 35%)",
+          "hsl(30 9% 45%)",
+          "hsl(30 8% 56%)",
+          "hsl(30 6% 68%)",
+          "hsl(30 4% 81%)",
+          "hsl(30 2% 93%)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "hsl(28 16% 80%)",
+        "tonalRamp": [
+          "hsl(28 6% 15%)",
+          "hsl(28 9% 25%)",
+          "hsl(28 13% 35%)",
+          "hsl(28 16% 45%)",
+          "hsl(28 14% 56%)",
+          "hsl(28 12% 68%)",
+          "hsl(28 7% 81%)",
+          "hsl(28 3% 93%)"
+        ]
+      },
+      "input-boundary": {
+        "role": "neutral",
+        "displayName": "Input Boundary",
+        "canonical": "hsl(28 16% 72%)",
+        "tonalRamp": [
+          "hsl(28 6% 15%)",
+          "hsl(28 9% 25%)",
+          "hsl(28 13% 35%)",
+          "hsl(28 16% 45%)",
+          "hsl(28 14% 56%)",
+          "hsl(28 12% 68%)",
+          "hsl(28 7% 81%)",
+          "hsl(28 3% 93%)"
+        ]
+      },
+      "charcoal-panel": {
+        "role": "neutral",
+        "displayName": "Charcoal Panel",
+        "canonical": "hsl(22 9% 12%)",
+        "tonalRamp": [
+          "hsl(22 3% 15%)",
+          "hsl(22 5% 25%)",
+          "hsl(22 7% 35%)",
+          "hsl(22 9% 45%)",
+          "hsl(22 8% 56%)",
+          "hsl(22 6% 68%)",
+          "hsl(22 4% 81%)",
+          "hsl(22 2% 93%)"
+        ]
+      },
+      "charcoal-popover": {
+        "role": "neutral",
+        "displayName": "Charcoal Popover",
+        "canonical": "hsl(22 9% 14%)",
+        "tonalRamp": [
+          "hsl(22 3% 15%)",
+          "hsl(22 5% 25%)",
+          "hsl(22 7% 35%)",
+          "hsl(22 9% 45%)",
+          "hsl(22 8% 56%)",
+          "hsl(22 6% 68%)",
+          "hsl(22 4% 81%)",
+          "hsl(22 2% 93%)"
+        ]
+      },
+      "warm-ink": {
+        "role": "neutral",
+        "displayName": "Warm Ink",
+        "canonical": "hsl(24 14% 12%)",
+        "tonalRamp": [
+          "hsl(24 5% 15%)",
+          "hsl(24 8% 25%)",
+          "hsl(24 11% 35%)",
+          "hsl(24 14% 45%)",
+          "hsl(24 13% 56%)",
+          "hsl(24 10% 68%)",
+          "hsl(24 6% 81%)",
+          "hsl(24 3% 93%)"
+        ]
+      },
+      "secondary-ink": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "hsl(24 12% 15%)",
+        "tonalRamp": [
+          "hsl(24 5% 15%)",
+          "hsl(24 7% 25%)",
+          "hsl(24 9% 35%)",
+          "hsl(24 10% 45%)",
+          "hsl(24 9% 56%)",
+          "hsl(24 7% 68%)",
+          "hsl(24 4% 81%)",
+          "hsl(24 2% 93%)"
+        ]
+      },
+      "warm-white-ink": {
+        "role": "neutral",
+        "displayName": "Warm White Ink",
+        "canonical": "hsl(34 22% 94%)",
+        "tonalRamp": [
+          "hsl(34 8% 15%)",
+          "hsl(34 13% 25%)",
+          "hsl(34 18% 35%)",
+          "hsl(34 22% 45%)",
+          "hsl(34 20% 56%)",
+          "hsl(34 16% 68%)",
+          "hsl(34 9% 81%)",
+          "hsl(34 4% 93%)"
+        ]
+      },
+      "signal-red": {
+        "role": "destructive",
+        "displayName": "Signal Red",
+        "canonical": "hsl(0 72% 47%)",
+        "tonalRamp": [
+          "hsl(0 28% 15%)",
+          "hsl(0 42% 25%)",
+          "hsl(0 58% 35%)",
+          "hsl(0 72% 45%)",
+          "hsl(0 65% 56%)",
+          "hsl(0 52% 68%)",
+          "hsl(0 31% 81%)",
+          "hsl(0 14% 93%)"
+        ]
+      },
+      "kitchen-green": {
+        "role": "success",
+        "displayName": "Kitchen Green",
+        "canonical": "hsl(145 63% 29%)",
+        "tonalRamp": [
+          "hsl(145 24% 15%)",
+          "hsl(145 37% 25%)",
+          "hsl(145 51% 35%)",
+          "hsl(145 63% 45%)",
+          "hsl(145 57% 56%)",
+          "hsl(145 45% 68%)",
+          "hsl(145 27% 81%)",
+          "hsl(145 13% 93%)"
+        ]
+      },
+      "ticket-amber": {
+        "role": "warning",
+        "displayName": "Ticket Amber",
+        "canonical": "hsl(32 92% 32%)",
+        "tonalRamp": [
+          "hsl(32 35% 15%)",
+          "hsl(32 54% 25%)",
+          "hsl(32 74% 35%)",
+          "hsl(32 92% 45%)",
+          "hsl(32 83% 56%)",
+          "hsl(32 66% 68%)",
+          "hsl(32 39% 81%)",
+          "hsl(32 18% 93%)"
+        ]
+      },
+      "courier-blue": {
+        "role": "info",
+        "displayName": "Courier Blue",
+        "canonical": "hsl(212 85% 44%)",
+        "tonalRamp": [
+          "hsl(212 33% 15%)",
+          "hsl(212 50% 25%)",
+          "hsl(212 69% 35%)",
+          "hsl(212 85% 45%)",
+          "hsl(212 77% 56%)",
+          "hsl(212 61% 68%)",
+          "hsl(212 36% 81%)",
+          "hsl(212 17% 93%)"
+        ]
+      },
+      "dark-signal-red": {
+        "role": "destructive",
+        "displayName": "Dark Signal Red",
+        "canonical": "hsl(0 78% 66%)",
+        "tonalRamp": [
+          "hsl(0 30% 15%)",
+          "hsl(0 46% 25%)",
+          "hsl(0 63% 35%)",
+          "hsl(0 78% 45%)",
+          "hsl(0 70% 56%)",
+          "hsl(0 56% 68%)",
+          "hsl(0 33% 81%)",
+          "hsl(0 16% 93%)"
+        ]
+      },
+      "dark-kitchen-green": {
+        "role": "success",
+        "displayName": "Dark Kitchen Green",
+        "canonical": "hsl(142 58% 48%)",
+        "tonalRamp": [
+          "hsl(142 22% 15%)",
+          "hsl(142 34% 25%)",
+          "hsl(142 47% 35%)",
+          "hsl(142 58% 45%)",
+          "hsl(142 52% 56%)",
+          "hsl(142 42% 68%)",
+          "hsl(142 25% 81%)",
+          "hsl(142 12% 93%)"
+        ]
+      },
+      "dark-ticket-amber": {
+        "role": "warning",
+        "displayName": "Dark Ticket Amber",
+        "canonical": "hsl(36 92% 58%)",
+        "tonalRamp": [
+          "hsl(36 35% 15%)",
+          "hsl(36 54% 25%)",
+          "hsl(36 74% 35%)",
+          "hsl(36 92% 45%)",
+          "hsl(36 83% 56%)",
+          "hsl(36 66% 68%)",
+          "hsl(36 39% 81%)",
+          "hsl(36 18% 93%)"
+        ]
+      },
+      "dark-courier-blue": {
+        "role": "info",
+        "displayName": "Dark Courier Blue",
+        "canonical": "hsl(210 85% 62%)",
+        "tonalRamp": [
+          "hsl(210 33% 15%)",
+          "hsl(210 50% 25%)",
+          "hsl(210 69% 35%)",
+          "hsl(210 85% 45%)",
+          "hsl(210 77% 56%)",
+          "hsl(210 61% 68%)",
+          "hsl(210 36% 81%)",
+          "hsl(210 17% 93%)"
+        ]
+      },
+      "dark-hairline": {
+        "role": "neutral",
+        "displayName": "Dark Hairline",
+        "canonical": "hsl(24 8% 21%)",
+        "tonalRamp": [
+          "hsl(24 3% 15%)",
+          "hsl(24 5% 25%)",
+          "hsl(24 6% 35%)",
+          "hsl(24 8% 45%)",
+          "hsl(24 7% 56%)",
+          "hsl(24 6% 68%)",
+          "hsl(24 3% 81%)",
+          "hsl(24 2% 93%)"
+        ]
+      },
+      "dark-input-boundary": {
+        "role": "neutral",
+        "displayName": "Dark Input Boundary",
+        "canonical": "hsl(24 8% 24%)",
+        "tonalRamp": [
+          "hsl(24 3% 15%)",
+          "hsl(24 5% 25%)",
+          "hsl(24 6% 35%)",
+          "hsl(24 8% 45%)",
+          "hsl(24 7% 56%)",
+          "hsl(24 6% 68%)",
+          "hsl(24 3% 81%)",
+          "hsl(24 2% 93%)"
+        ]
+      },
+      "dark-secondary-surface": {
+        "role": "neutral",
+        "displayName": "Dark Secondary Surface",
+        "canonical": "hsl(24 8% 17%)",
+        "tonalRamp": [
+          "hsl(24 3% 15%)",
+          "hsl(24 5% 25%)",
+          "hsl(24 6% 35%)",
+          "hsl(24 8% 45%)",
+          "hsl(24 7% 56%)",
+          "hsl(24 6% 68%)",
+          "hsl(24 3% 81%)",
+          "hsl(24 2% 93%)"
+        ]
+      },
+      "chart-sun": {
+        "role": "chart",
+        "displayName": "Chart Sun",
+        "canonical": "hsl(32 85% 52%)",
+        "tonalRamp": [
+          "hsl(32 33% 15%)",
+          "hsl(32 50% 25%)",
+          "hsl(32 69% 35%)",
+          "hsl(32 85% 45%)",
+          "hsl(32 77% 56%)",
+          "hsl(32 61% 68%)",
+          "hsl(32 36% 81%)",
+          "hsl(32 17% 93%)"
+        ]
+      },
+      "chart-mint": {
+        "role": "chart",
+        "displayName": "Chart Mint",
+        "canonical": "hsl(145 55% 38%)",
+        "tonalRamp": [
+          "hsl(145 21% 15%)",
+          "hsl(145 32% 25%)",
+          "hsl(145 44% 35%)",
+          "hsl(145 55% 45%)",
+          "hsl(145 50% 56%)",
+          "hsl(145 40% 68%)",
+          "hsl(145 23% 81%)",
+          "hsl(145 11% 93%)"
+        ]
+      },
+      "chart-sky": {
+        "role": "chart",
+        "displayName": "Chart Sky",
+        "canonical": "hsl(212 72% 48%)",
+        "tonalRamp": [
+          "hsl(212 28% 15%)",
+          "hsl(212 42% 25%)",
+          "hsl(212 58% 35%)",
+          "hsl(212 72% 45%)",
+          "hsl(212 65% 56%)",
+          "hsl(212 52% 68%)",
+          "hsl(212 31% 81%)",
+          "hsl(212 14% 93%)"
+        ]
+      },
+      "chart-plum": {
+        "role": "chart",
+        "displayName": "Chart Plum",
+        "canonical": "hsl(280 45% 52%)",
+        "tonalRamp": [
+          "hsl(280 17% 15%)",
+          "hsl(280 26% 25%)",
+          "hsl(280 36% 35%)",
+          "hsl(280 45% 45%)",
+          "hsl(280 41% 56%)",
+          "hsl(280 32% 68%)",
+          "hsl(280 19% 81%)",
+          "hsl(280 9% 93%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Top-level page titles such as Overview and Inventory."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page section titles, auth headings, error headings, and default card titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Order customer names, dialog and sheet titles, and dense card headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface copy, table cells, form text, and descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metadata lines, helper labels, notes, and small supporting copy."
+      },
+      "mono-label": {
+        "displayName": "Mono Label",
+        "purpose": "Status chips, order IDs, timestamps, phone numbers, quantities, and compact counters."
+      },
+      "mono-price": {
+        "displayName": "Mono Price",
+        "purpose": "Order totals and headline stat numbers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shell-hairline",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.04)",
+        "purpose": "Outer app panel and login card only."
+      },
+      {
+        "name": "overlay-lift",
+        "value": "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)",
+        "purpose": "Dialogs, sheets, and dropdown submenus (shadow-lg)."
+      },
+      {
+        "name": "floating-menu",
+        "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
+        "purpose": "Dropdown menu content and popovers (shadow-md)."
+      },
+      {
+        "name": "control-lip",
+        "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "purpose": "Inputs, checkboxes, switches, outline buttons, calendar, and the login brand mark (shadow-xs/sm)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-transition-200",
+        "value": "200ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Buttons, cards, and interactive hover color transitions (sidebar nav rows use Tailwind default transition-colors)."
+      },
+      {
+        "name": "sidebar-width",
+        "value": "200ms ease-out",
+        "purpose": "Sidebar rail width collapse/expand."
+      },
+      {
+        "name": "overlay-enter",
+        "value": "200ms ease-out",
+        "purpose": "Dialog and menu fade plus 95%→100% zoom, with 2px direction-aware slide for menus."
+      },
+      {
+        "name": "sheet-slide",
+        "value": "300ms ease-in-out close / 500ms ease-in-out open",
+        "purpose": "Sheet slide-in and slide-out."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "purpose": "Loading skeleton pulse."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Filled ember orange-red CTA for the single next action in a view.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Save order</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease; }\n.ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); }\n.ds-btn-primary:active { background: hsl(var(--primary) / 0.82); }\n.ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; box-shadow: 0 0 0 1px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }\n.ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tonal secondary action on toasted sand.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">View details</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease; }\n.ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); }\n.ds-btn-secondary:active { background: hsl(var(--secondary) / 0.7); }\n.ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; box-shadow: 0 0 0 1px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }\n.ds-btn-secondary:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Destructive Soft Button",
+      "kind": "button",
+      "refersTo": "button-destructive-soft",
+      "description": "Tinted error action for cancel and delete flows.",
+      "html": "<button class=\"ds-btn-destructive-soft\" type=\"button\">Cancel order</button>",
+      "css": ".ds-btn-destructive-soft { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--destructive) / 0.3); border-radius: 0.625rem; background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease; }\n.ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); }\n.ds-btn-destructive-soft:active { background: hsl(var(--destructive) / 0.16); }\n.ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; box-shadow: 0 0 0 1px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }\n.ds-btn-destructive-soft:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Hairline-bordered action for quiet secondary controls.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\">View details</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }\n.ds-btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }\n.ds-btn-outline:active { background: hsl(var(--accent) / 0.8); }\n.ds-btn-outline:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; box-shadow: 0 0 0 1px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }\n.ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; }"
+    },
+    {
+      "name": "Status Chip (Primary)",
+      "kind": "chip",
+      "refersTo": "badge-default",
+      "description": "Tinted receipt-like chip used for ready and primary-tinted statuses.",
+      "html": "<span class=\"ds-chip-default\">Ready</span>",
+      "css": ".ds-chip-default { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; width: fit-content; padding: 0.125rem 0.5rem; border: 1px solid hsl(var(--primary) / 0.4); border-radius: 0.625rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.75rem; font-weight: 500; line-height: 1.33; white-space: nowrap; }\n.ds-chip-default:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Chip (Success)",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Tinted green chip for completed and paid states.",
+      "html": "<span class=\"ds-chip-success\">Completed</span>",
+      "css": ".ds-chip-success { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; width: fit-content; padding: 0.125rem 0.5rem; border: 1px solid hsl(var(--success) / 0.4); border-radius: 0.625rem; background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.75rem; font-weight: 500; line-height: 1.33; white-space: nowrap; }\n.ds-chip-success:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact hairline text field with a 3px focus halo.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Customer name\" aria-label=\"Customer name\" />",
+      "css": ".ds-input { height: 2.25rem; width: 100%; min-width: 0; padding: 0.25rem 0.75rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: transparent; color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; line-height: 1.5; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }\n.ds-input::placeholder { color: hsl(var(--muted-foreground)); }\n.ds-input:hover { border-color: hsl(var(--ring) / 0.6); }\n.ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }\n.ds-input[aria-invalid=\"true\"] { border-color: hsl(var(--destructive)); box-shadow: 0 0 0 3px hsl(var(--destructive) / 0.2); }\n.ds-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Border-first surface for grouped operational content.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Today's orders</h3><p class=\"ds-card-desc\">Active queue across the counter and kitchen.</p><div class=\"ds-card-value\">12</div></div>",
+      "css": ".ds-card { padding: 1.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); transition: border-color 0.2s ease; }\n.ds-card:hover { border-color: hsl(var(--border) / 0.8); }\n.ds-card:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-card-title { margin: 0 0 0.25rem; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; color: hsl(var(--card-foreground)); }\n.ds-card-desc { margin: 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }\n.ds-card-value { margin-top: 1rem; font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 1.5rem; font-weight: 700; }"
+    },
+    {
+      "name": "Order Card",
+      "kind": "custom",
+      "refersTo": "order-card",
+      "description": "Signature board card: source chip, customer, status, mono meta, soft item callout, and total footer.",
+      "html": "<article class=\"ds-order-card\">\n  <div class=\"ds-order-head\">\n    <div class=\"ds-order-identity\">\n      <span class=\"ds-order-source\" aria-label=\"Phone\">\n        <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z\"/></svg>\n      </span>\n      <h2 class=\"ds-order-name\">Jane Smith</h2>\n    </div>\n    <span class=\"ds-chip-info ds-order-status\">Preparing</span>\n  </div>\n  <p class=\"ds-order-meta\">14:32 · #A1B2C3</p>\n  <div class=\"ds-order-items\"><span class=\"ds-order-qty\">2×</span> Classic Burger · <span class=\"ds-order-qty\">1×</span> Fries</div>\n  <div class=\"ds-order-footer\">\n    <div>\n      <p class=\"ds-order-total-label\">Total</p>\n      <p class=\"ds-order-total\">$24.50</p>\n      <p class=\"ds-order-breakdown\">Food $22.00 · Delivery $2.50</p>\n    </div>\n    <button class=\"ds-order-action\" type=\"button\">Mark ready</button>\n  </div>\n</article>",
+      "css": ".ds-order-card { display: flex; flex-direction: column; padding: 1.25rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); transition: border-color 0.2s ease; }\n.ds-order-card:hover { border-color: hsl(var(--border) / 0.8); }\n.ds-order-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }\n.ds-order-identity { display: flex; align-items: center; gap: 0.625rem; min-width: 0; }\n.ds-order-source { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 0.75rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); }\n.ds-order-name { margin: 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.ds-chip-info { display: inline-flex; align-items: center; justify-content: center; width: fit-content; padding: 0.125rem 0.5rem; border: 1px solid hsl(var(--info) / 0.4); border-radius: 0.625rem; background: hsl(var(--info) / 0.1); color: hsl(var(--info)); font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }\n.ds-order-meta { margin: 0.375rem 0 0; font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.6875rem; color: hsl(var(--muted-foreground)); }\n.ds-order-items { margin-top: 1rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: hsl(var(--secondary) / 0.7); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.8125rem; line-height: 1.625; }\n.ds-order-qty { font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }\n.ds-order-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid hsl(var(--border)); }\n.ds-order-total-label { margin: 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.6875rem; color: hsl(var(--muted-foreground)); }\n.ds-order-total { margin: 0; font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }\n.ds-order-breakdown { margin: 0.25rem 0 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.6875rem; color: hsl(var(--muted-foreground)); }\n.ds-order-action { display: inline-flex; align-items: center; justify-content: center; height: 2rem; padding: 0 0.75rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 0.2s ease; }\n.ds-order-action:hover { background: hsl(var(--primary) / 0.9); }\n.ds-order-action:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "description": "Primary-tinted active row with quiet muted idle rows in the narrow collapsible rail.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Orders</a><a class=\"ds-nav-item ds-nav-item--idle\" href=\"#\">Products</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 0.25rem; width: 14rem; padding: 0.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); }\n.ds-nav-item { display: flex; align-items: center; gap: 0.75rem; min-height: 2.25rem; padding: 0.5rem 1rem; border-radius: 0.75rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background-color 0.2s ease, color 0.2s ease; }\n.ds-nav-item:hover { color: hsl(var(--primary)); }\n.ds-nav-item--idle { background: transparent; color: hsl(var(--muted-foreground)); }\n.ds-nav-item--idle:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }\n.ds-nav-item:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Counter Ticket Rail",
+    "overview": "FastFood Operations is an internal tool for a small food shop, so the design behaves like a kitchen ticket rail: warm paper order tickets clipped in a row, bold status stamps, mono timestamps, and a counter that stays legible at a glance. The chrome is calm, warm, and operational. Staff should read an order, its status, and the next action in one pass without decorative competition. The visual language is a restrained operations console, not a hospitality marketing site.\n\nThe UI leans on structure rather than ornament. Hairline borders and tonal layering separate the warm paper canvas, the white app panel, and the muted work area; orange-red appears only where it means action or attention. Both light and dark modes stay in sync with the same semantic token roles. The only persistent flavor lives in the materials: warm neutrals, a functional ember accent, and receipt-like precision in monospace details. Avoid generic blue-gray enterprise SaaS dashboards.",
+    "keyCharacteristics": [
+      "Warm paper and charcoal neutrals with one functional ember orange-red accent.",
+      "Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.",
+      "Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, and numeric counters.",
+      "Tinted receipt-like status chips paired with solid buttons, never confusable.",
+      "Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.",
+      "Semantic tokens only across both light and dark themes."
+    ],
+    "rules": [
+      {
+        "name": "The Restraint Rule",
+        "body": "`primary` is reserved for CTAs, active states, focus rings, and key highlights. It never becomes a large surface fill or body text color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinted Chip Rule",
+        "body": "Every status variant (`default`, `success`, `warning`, `info`, `destructive`) is a tinted chip: `border-<token>/40 bg-<token>/10 text-<token>` (dark: `/30` border and `/8%` fill), rendered through the built-in badge variants; `secondary` and unfilled `outline` are supporting chip variants. Chips are tinted; buttons are solid; never inline raw palette colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paired Modes Rule",
+        "body": "Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens (`background`, `foreground`, `card`, `primary`, `muted`, `border`, etc.). No raw palette utilities or hex values in components.",
+        "section": "colors"
+      },
+      {
+        "name": "The Receipt Mono Rule",
+        "body": "JetBrains Mono is reserved for prices, order IDs, phones, timestamps, quantities, numeric counters, and status chips. Never set body copy, descriptions, or navigation labels in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The Noise Rule",
+        "body": "Hierarchy comes from size, weight, and color (`foreground`, `muted-foreground`, semantic status tokens), not from adding a third typeface or decorative lettering.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Scroller Rule",
+        "body": "The shell stays fixed to the viewport; the sidebar, account menu, header, and demo banner never scroll away. Only the content region scrolls.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Borders and tonal layers create hierarchy; if a card has a shadow, it is either the outer shell, the login card, or a floating overlay. Never add shadows to ordinary cards, table containers, or order cards.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Three-Radius Rule",
+        "body": "Keep forms within three steps: 16px for the outermost panel, 12px for cards and grouped rows, 10px for controls and chips. Smaller inner affordances step down to 8px rather than introducing new radii.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.",
+      "Do keep orange-red `primary` for CTAs, active navigation, focus rings, and key highlights; keep one filled-primary CTA per view.",
+      "Do render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for buttons.",
+      "Do reserve JetBrains Mono for prices, order IDs, phones, timestamps, quantities, counters, and chips.",
+      "Do carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.",
+      "Do use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.",
+      "Do keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.",
+      "Do use lucide-react icons only, typically at `size-4` (chips use `size-3`, the order-card source chip `size-3.5`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl."
+    ],
+    "donts": [
+      "Don't use raw palette utilities, hex values, or inline color classes instead of semantic token roles.",
+      "Don't add drop shadows to ordinary cards, order cards, tables, or stat tiles.",
+      "Don't use emoji in interface chrome or set body copy, descriptions, or navigation labels in monospace.",
+      "Don't introduce a third typeface, extra accent hue, or large primary surface fills.",
+      "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.",
+      "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
+      "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
+      "Don't make chips look like buttons or buttons look like chips; tinted means status, solid means action."
+    ]
+  }
+}

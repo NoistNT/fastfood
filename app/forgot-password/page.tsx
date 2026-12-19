@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,11 +13,9 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 
-const forgotPasswordSchema = z.object({
-  email: z.email('Please enter a valid email address'),
-});
-
-type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
+type ForgotPasswordForm = {
+  email: string;
+};
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -25,6 +23,13 @@ export default function ForgotPasswordPage() {
   const t = useTranslations('Features.auth.forgotPassword');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEmailSent, setIsEmailSent] = useState(false);
+  const forgotPasswordSchema = useMemo(
+    () =>
+      z.object({
+        email: z.email(t('emailInvalid')),
+      }),
+    [t]
+  );
   // Focus management
   useEffect(() => {
     // Focus the email input when component mounts
@@ -105,7 +110,10 @@ export default function ForgotPasswordPage() {
         <div className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8 text-center">
           <div className="flex justify-center">
             <div className="rounded-full bg-success/15 p-3">
-              <Mail className="h-8 w-8 text-success" />
+              <Mail
+                className="h-8 w-8 text-success"
+                aria-hidden="true"
+              />
             </div>
           </div>
           <header>
@@ -140,9 +148,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-full items-center justify-center bg-background py-8">
-      <div
+      <section
         className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8"
-        role="main"
         aria-labelledby="forgot-password-heading"
       >
         <header className="text-center">
@@ -195,11 +202,14 @@ export default function ForgotPasswordPage() {
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Sending...
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+                {t('submittingButton')}
               </>
             ) : (
-              'Send Reset Link'
+              t('submitButton')
             )}
           </Button>
         </form>
@@ -213,7 +223,7 @@ export default function ForgotPasswordPage() {
             {t('backToLogin')}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

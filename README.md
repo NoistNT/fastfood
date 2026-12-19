@@ -75,11 +75,13 @@ cannot sign in.
 ## Review & quality workflow
 
 Every diff passes `pnpm lint` → `pnpm test:run` → `pnpm build`; CI also
-verifies locale key sync with `pnpm i18n:check`. Before presenting a PR for
-approval or merging, self-check `docs/CODE-REVIEW.md` (and
-`docs/UI-REVIEW.md` for UI changes), run the `code-review` skill on the full
-diff (Standards + Spec), record the verdict table, and re-review any fixes. The exact gate lives in
-[`AGENTS.md`](AGENTS.md).
+verifies locale key sync with `pnpm i18n:check`. Before opening and merging a
+PR, self-check `docs/CODE-REVIEW.md` (and `docs/UI-REVIEW.md` for UI changes),
+run the `code-review` skill on the full diff (Standards + Spec), record the
+verdict table, and re-review any fixes. Agents ship complete tasks
+autonomously: open the PR through the `pr` skill, then merge feature PRs into
+`dev` once required checks are green (release PRs to `main` follow the
+true-merge flow). The exact gate lives in [`AGENTS.md`](AGENTS.md).
 
 ---
 
@@ -143,13 +145,14 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 
 ## Design system
 
-The UI follows a token-based design language defined in `app/globals.css`:
-warm paper light / charcoal dark surfaces, an orange-red functional `primary`
-for CTAs and active navigation, border-first rounded panels/cards, Inter for UI
-copy plus JetBrains Mono for prices, order IDs, and timestamps, and tinted
-status chips. The full rules live in **[`AGENTS.md`](AGENTS.md)** → _Design
-system & UX rules_; `app/components-test` renders every primitive and doubles
-as the Playwright visual-regression fixture.
+The visual system lives in **[`DESIGN.md`](DESIGN.md)** (normative tokens in
+frontmatter, applied in `app/globals.css` with a machine-readable sidecar at
+`.impeccable/design.json`): the "Counter Ticket Rail" — warm paper and charcoal
+surfaces, an ember orange-red functional primary, border-first elevation, Inter
+for UI copy, JetBrains Mono for prices/order IDs/timestamps, and tinted status
+chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
+`app/components-test` renders every primitive and doubles as the Playwright
+visual-regression fixture.
 
 ---
 
@@ -169,12 +172,18 @@ as the Playwright visual-regression fixture.
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
   prev/next/Today and a calendar picker for any day up to today, and a persisted grid/list
-  view switch; admins can open Order history from the calendar popover. No
+  view switch; admins can open Order history from the calendar popover. Board
+  cards lead with a source-icon chip, customer, and status, show items in a
+  soft callout box, and use a contextual primary action (`Add delivery fee` /
+  `Assign driver` opens details when a delivery fee or driver blocks the next
+  step) beside total + breakdown in the footer. No
   online payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
-  delivered). Status and payment changes keep actor-attributed history.
+  delivered after a confirmation step). Status and payment changes keep
+  actor-attributed history; cancellations, staff role/status changes, and
+  delivery completion require explicit confirmation.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
   are ADMIN-only; customers are contacts/order history with a client-side
   name/phone/address/notes search, filtered CSV export, column visibility,

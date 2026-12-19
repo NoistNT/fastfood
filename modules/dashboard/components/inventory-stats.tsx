@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { Package, AlertTriangle, TrendingUp, DollarSign } from 'lucide-react';
+import { Package, AlertTriangle, PackageX, DollarSign } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { Badge } from '@/modules/core/ui/badge';
@@ -42,7 +42,7 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
     {
       title: t('stats.outOfStock'),
       value: finalStats.outOfStockItems.toString(),
-      icon: TrendingUp,
+      icon: PackageX,
       description: t('stats.outOfStockDesc'),
       variant: 'destructive' as const,
     },
@@ -55,20 +55,23 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {statItems.map((stat, index) => (
         <Card key={index}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-            <stat.icon className="h-4 w-4 text-muted-foreground" />
+            <stat.icon
+              className="h-4 w-4 text-muted-foreground"
+              aria-hidden="true"
+            />
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-2xl font-bold">{stat.value}</span>
-              {stat.variant === 'warning' && (
+              {stat.variant === 'warning' && finalStats.lowStockItems > 0 && (
                 <Badge variant="warning">{t('stats.lowStockBadge')}</Badge>
               )}
-              {stat.variant === 'destructive' && (
+              {stat.variant === 'destructive' && finalStats.outOfStockItems > 0 && (
                 <Badge variant="destructive">{t('stats.outOfStockBadge')}</Badge>
               )}
             </div>

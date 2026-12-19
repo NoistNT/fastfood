@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +27,12 @@ vi.mock('@/modules/orders/actions/actions', () => ({
   assignDeliveryDriver: vi.fn(),
 }));
 
+vi.mock('@/modules/orders/components/order-details-dialog', () => ({
+  OrderDetailsDialog: ({ open }: { open?: boolean }) =>
+    open ? <div role="dialog">details dialog</div> : null,
+}));
+
+import { updateStatus } from '@/modules/orders/actions/actions';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 
 function makeView(
@@ -68,7 +74,7 @@ describe('OrderCard', () => {
     vi.clearAllMocks();
   });
 
-  it('shows one status badge, muted meta line, and the next kitchen action for active orders', () => {
+  it('shows one status badge, channel icon, payment, and the next kitchen action for active orders', () => {
     render(
       <OrderCard
         view={makeView('pending')}
@@ -77,8 +83,9 @@ describe('OrderCard', () => {
     );
 
     expect(screen.getAllByText('Features.dashboard.table.row.status.pending')).toHaveLength(1);
-    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
-    expect(screen.getByText('Features.dashboard.table.row.type.pickup')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Features.dashboard.table.row.source.phone' })
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Features\.dashboard\.table\.row\.paymentStatus\.paid/)
     ).toBeInTheDocument();
@@ -88,7 +95,83 @@ describe('OrderCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Bob Brown/)).toBeInTheDocument();
+    expect(screen.queryByText(/Bob Brown/)).not.toBeInTheDocument();
+  });
+
+  it('turns the primary action into add delivery fee when a fee blocks the next status', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('preparing', {
+          orderType: 'delivery',
+          deliveryFee: null,
+          total: '20.00',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.ready' })
+    ).not.toBeInTheDocument();
+    const addFeeButton = screen.getByRole('button', {
+      name: 'Features.dashboard.table.row.actions.addDeliveryFee',
+    });
+    addFeeButton.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('turns the primary action into assign driver when a driver blocks completion', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderCard
+        view={makeView('ready', {
+          orderType: 'delivery',
+          deliveryFee: '3.50',
+          total: '23.50',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.assignDriver' })
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it('requires confirmation before cancelling an order', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+
+    expect(updateStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledWith('order-123456', 'cancelled'));
+    expect(onUpdated).toHaveBeenCalledWith('order-123456', { status: 'cancelled' });
   });
 
   it('keeps view details and cancel order inside the action menu', async () => {
@@ -100,9 +183,7 @@ describe('OrderCard', () => {
       />
     );
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
 
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
@@ -129,9 +210,7 @@ describe('OrderCard', () => {
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
     ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
 
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
@@ -154,9 +233,7 @@ describe('OrderCard', () => {
       screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', {
         name: 'Features.dashboard.table.row.actions.cancelled',
@@ -177,9 +254,7 @@ describe('OrderCard', () => {
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
     ).not.toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
     ).toBeInTheDocument();
@@ -239,9 +314,7 @@ describe('OrderCard', () => {
       screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
     ).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.orderActions' })
-    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
     expect(
       await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
     ).toBeInTheDocument();

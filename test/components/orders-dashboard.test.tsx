@@ -114,13 +114,12 @@ describe('OrdersDashboard', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('shows the day-empty state with Today and New order CTAs', () => {
+  it('shows the day-empty state with a New order CTA and no duplicate Today link', () => {
     renderDashboard([], '2026-12-19');
     expect(screen.getByText('Features.dashboard.orders.noOrdersDay')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Features.dashboard.orders.today' })).toHaveAttribute(
-      'href',
-      '/dashboard/orders'
-    );
+    expect(
+      screen.queryByRole('link', { name: 'Features.dashboard.orders.today' })
+    ).not.toBeInTheDocument();
     expect(
       screen
         .getAllByRole('link', { name: /newOrder/ })

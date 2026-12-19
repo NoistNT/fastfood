@@ -23,6 +23,7 @@ vi.mock('next-intl', () => ({
     const translations: Record<string, string> = {
       'title': 'Forgot Password?',
       'description': "Enter your email address and we'll send you a link to reset your password.",
+      'emailInvalid': 'Please enter a valid email address',
       'emailLabel': 'Email',
       'emailPlaceholder': 'your@email.com',
       'submitButton': 'Send Reset Link',
@@ -61,7 +62,7 @@ describe('ForgotPasswordPage', () => {
   it('renders the forgot password form', () => {
     render(<ForgotPasswordPage />);
 
-    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /forgot password/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /forgot password/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();

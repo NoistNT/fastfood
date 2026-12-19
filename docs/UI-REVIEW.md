@@ -2,7 +2,8 @@
 
 How user-facing changes ship correctly and stay coherent across the template
 and its forks. Companion to `CODE-REVIEW.md` (which owns code); this file
-owns what the user sees. Run it against every UI diff before presenting a PR.
+owns verification of what the user sees, while `DESIGN.md` owns the visual
+system rules. Run it against every UI diff before merging a PR.
 
 ## Lenses
 
@@ -25,8 +26,8 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
-  layout; otherwise add a sibling `loading.tsx` (known gap:
-  `customers/[id]` currently inherits the customers list skeleton).
+  layout; otherwise add a sibling `loading.tsx` (customer detail has its own
+  `CustomerDetailSkeleton` fixture).
 
 ### 2. Responsive — no breakpoint left behind
 
@@ -52,15 +53,16 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
 
 ### 5. Fork-safety — trunk stays neutral
 
-- Semantic tokens only (no raw palette or hex); no fork-specific copy,
-  branding, or business rules in trunk — forks override, trunk never assumes.
+- Visual rules follow `DESIGN.md` (including token-only color usage); no
+  fork-specific copy, branding, or business rules in trunk — forks override,
+  trunk never assumes.
 - Showcase changes keep the demo legible (seeded content, demo banner intact).
 
 ## Procedure
 
 1. Self-check the diff against this file during implementation; the PR review
    gate (`AGENTS.md`) runs `code-review` and records the UI verdict table
-   before presentation/merge.
+   before merge.
 2. Build against the fixture first for primitives; route coverage for flows.
 3. Run the affected visual specs locally against a production `next start`
    (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
@@ -93,10 +95,10 @@ owns what the user sees. Run it against every UI diff before presenting a PR.
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)
 - Loading skeletons fixture: `/components-test?fixture=skeletons` desktop +
-  mobile (`components.spec`), including Customers/Staff directory section
-  baselines; route-shaped skeletons cover page layouts (including order history
-  and the delivery-only dashboard); new routes add their own when the parent
-  skeleton does not match
+  mobile (`components.spec`), including Customers/Staff directory and customer
+  detail section baselines; route-shaped skeletons cover page layouts
+  (including order history and the delivery-only dashboard); new routes add
+  their own when the parent skeleton does not match
 - Missing (tracked follow-ups): toast and error/404 route baselines
 
 ## Exit ramp

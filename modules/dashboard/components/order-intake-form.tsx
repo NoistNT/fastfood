@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -52,6 +52,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const router = useRouter();
   const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [customerMode, setCustomerMode] = useState<CustomerMode>('search');
   const [searchQuery, setSearchQuery] = useState('');
@@ -73,7 +74,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           items: z
             .array(
               z.object({
-                productId: z.number().int().positive(),
+                productId: z.number().int().min(0),
                 quantity: z.number().int().min(1).max(99),
               })
             )
@@ -116,6 +117,14 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               code: 'custom',
               path: ['personPhone'],
               message: t('phoneRequired'),
+            });
+          }
+
+          if (value.items.some((item) => item.productId <= 0)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['items'],
+              message: t('itemPlaceholder'),
             });
           }
 
@@ -251,6 +260,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   };
 
   const startCreateCustomer = () => {
+    const trimmed = searchQuery.trim();
     setCustomerMode('create');
     setSelectedCustomer(null);
     setSearchState(null);
@@ -260,7 +270,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.resetField('personPhone');
     form.resetField('personAddress');
     form.resetField('personNotes');
-    const trimmed = searchQuery.trim();
     const digits = normalizePhoneNumber(trimmed);
     if (trimmed && /[^\d\s()+-]/.test(trimmed)) {
       form.setValue('personName', trimmed);
@@ -268,6 +277,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     if (digits.length >= 4) {
       form.setValue('personPhone', trimmed);
     }
+    setTimeout(() => form.setFocus('personName'), 0);
   };
 
   const backToSearch = () => {
@@ -276,12 +286,13 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     setSearchState(null);
     clearNewCustomerFields();
     form.clearErrors(['personName', 'personPhone']);
+    setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
   const addItemRow = () => {
     if (products.length === 0) return;
-    form.setValue('items', [...items, { productId: products[0].id, quantity: 1 }], {
-      shouldValidate: true,
+    form.setValue('items', [...items, { productId: 0, quantity: 1 }], {
+      shouldValidate: false,
     });
   };
 
@@ -311,11 +322,16 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     }, 0);
   }, [items, products]);
 
+  const hasValidDeliveryFee = useMemo(() => {
+    const trimmed = deliveryFeeInput?.trim() ?? '';
+    return orderType === 'delivery' && trimmed.length > 0 && isValidDeliveryFee(trimmed);
+  }, [deliveryFeeInput, orderType]);
+
   const estimatedDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    if (orderType !== 'delivery' || !isValidDeliveryFee(trimmed)) return 0;
+    if (!hasValidDeliveryFee || !trimmed) return 0;
     return parseFloat(trimmed);
-  }, [deliveryFeeInput, orderType]);
+  }, [deliveryFeeInput, hasValidDeliveryFee]);
 
   const estimatedTotal = estimatedSubtotal + estimatedDeliveryFee;
 
@@ -406,6 +422,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 <div className="relative">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
+                    ref={searchInputRef}
                     value={searchQuery}
                     onChange={(event) => handleQueryChange(event.target.value)}
                     placeholder={t('searchPlaceholder')}
@@ -436,6 +453,19 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                       </FormItem>
                     )}
                   />
+                )}
+                {!isSearching && (!searchActive || visibleResults.length > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
+                    <p className="text-sm text-muted-foreground">{t('searchHint')}</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={startCreateCustomer}
+                    >
+                      {t('createCustomerAction')}
+                    </Button>
+                  </div>
                 )}
                 {visibleResults.length > 0 && (
                   <ul className="divide-y rounded-md border">
@@ -623,19 +653,25 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                   className="flex items-center gap-2"
                 >
                   <select
-                    aria-label={t('items')}
+                    aria-label={`${t('items')} ${index + 1}`}
                     value={item.productId}
                     onChange={(event) =>
                       updateItemRow(index, { productId: Number(event.target.value) })
                     }
-                    className="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm"
+                    className="h-9 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
+                    <option
+                      value={0}
+                      disabled
+                    >
+                      {t('itemPlaceholder')}
+                    </option>
                     {products.map((product) => (
                       <option
                         key={product.id}
                         value={product.id}
                       >
-                        {product.name} · ${product.price}
+                        {product.name} · {formatMoney(product.price)}
                       </option>
                     ))}
                   </select>
@@ -643,7 +679,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                     type="number"
                     min={1}
                     max={99}
-                    aria-label={t('quantity')}
+                    aria-label={`${t('quantity')} ${index + 1}`}
                     value={item.quantity}
                     onChange={(event) =>
                       updateItemRow(index, { quantity: Number(event.target.value) })
@@ -654,7 +690,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={t('removeItem')}
+                    aria-label={`${t('removeItem')} ${index + 1}`}
                     onClick={() => removeItemRow(index)}
                   >
                     <X className="h-4 w-4" />
@@ -663,7 +699,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               ))}
             </ul>
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -671,15 +707,26 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 onClick={addItemRow}
                 disabled={products.length === 0}
               >
-                <Plus className="mr-1 h-4 w-4" />
+                <Plus
+                  className="mr-1 h-4 w-4"
+                  aria-hidden="true"
+                />
                 {t('addItem')}
               </Button>
-              <span className="font-mono text-xs text-muted-foreground sm:text-sm">
+              <span className="text-right font-mono text-xs text-muted-foreground sm:text-sm">
                 {orderType === 'delivery'
-                  ? `${t('foodSubtotal')}: ${formatMoney(estimatedSubtotal)} · ${t('deliveryFeeShort')}: ${formatMoney(estimatedDeliveryFee)} · ${t('estimatedTotal')}: ${formatMoney(estimatedTotal)}`
+                  ? `${t('foodSubtotal')}: ${formatMoney(estimatedSubtotal)} · ${t('deliveryFeeShort')}: ${hasValidDeliveryFee ? formatMoney(estimatedDeliveryFee) : t('deliveryFeePending')} · ${t('estimatedTotal')}: ${formatMoney(estimatedTotal)}`
                   : `${t('estimatedTotal')}: ${formatMoney(estimatedSubtotal)}`}
               </span>
             </div>
+            {products.length === 0 && (
+              <p
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t('productsLoadFailed')}
+              </p>
+            )}
             <FormField
               control={form.control}
               name="items"
@@ -818,24 +865,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                   />
                 </div>
               )}
-
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel htmlFor="intake-notes">{t('notes')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        id="intake-notes"
-                        placeholder={t('notesPlaceholder')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </fieldset>
 
             <fieldset className="space-y-3 rounded-md border p-4">
@@ -874,8 +903,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 name="paymentStatus"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('paymentStatus')}</FormLabel>
-                    <FormControl>
+                    <fieldset className="space-y-2">
+                      <legend className="text-sm font-medium">{t('paymentStatus')}</legend>
                       <div className="flex gap-4">
                         {(['unpaid', 'paid'] as const).map((status) => (
                           <label
@@ -894,7 +923,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                           </label>
                         ))}
                       </div>
-                    </FormControl>
+                    </fieldset>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -902,12 +931,38 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
             </fieldset>
           </div>
 
+          <fieldset className="space-y-3 rounded-md border p-4">
+            <legend className="px-1 text-sm font-medium">{t('notes')}</legend>
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input
+                      id="intake-notes"
+                      placeholder={t('notesPlaceholder')}
+                      aria-label={t('notes')}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </fieldset>
+
           <div className="flex justify-end">
             <Button
               type="submit"
               disabled={isSaving || products.length === 0}
             >
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && (
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
               {isSaving ? t('submitting') : t('submit')}
             </Button>
           </div>

@@ -14,8 +14,10 @@ import {
 import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
+import { Textarea } from '@/modules/core/ui/textarea';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
+  CustomerDetailSkeleton,
   CustomersPageSkeleton,
   DashboardOverviewSkeleton,
   DeliveryBoardSkeleton,
@@ -53,6 +55,7 @@ function SkeletonFixture() {
     { title: 'Products', component: <ProductsPageSkeleton /> },
     { title: 'Inventory', component: <InventoryPageSkeleton /> },
     { title: 'Customers', component: <CustomersPageSkeleton /> },
+    { title: 'Customer detail', component: <CustomerDetailSkeleton /> },
     { title: 'Staff', component: <StaffPageSkeleton /> },
     { title: 'Reports', component: <ReportsPageSkeleton /> },
   ];
@@ -191,6 +194,13 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             id="ct-email"
             type="email"
             placeholder="name@example.com"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ct-notes">Notes</Label>
+          <Textarea
+            id="ct-notes"
+            placeholder="Order notes"
           />
         </div>
         <div className="flex items-center gap-2">

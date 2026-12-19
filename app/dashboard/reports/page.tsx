@@ -17,8 +17,8 @@ export default async function ReportsPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="col-span-4">
+      <div className="grid gap-6 lg:grid-cols-7">
+        <Card className="lg:col-span-4">
           <CardHeader>
             <CardTitle>{t('revenueChart.title')}</CardTitle>
             <CardDescription>{t('revenueChart.description')}</CardDescription>
@@ -30,7 +30,7 @@ export default async function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="col-span-3">
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>{t('statusChart.title')}</CardTitle>
             <CardDescription>{t('statusChart.description')}</CardDescription>

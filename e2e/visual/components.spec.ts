@@ -34,6 +34,7 @@ test.describe('Component Visual Regression', () => {
     await expect(page.getByRole('heading', { name: 'Loading skeletons fixture' })).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('components-skeletons.png');
     await expectSectionBaseline('Customers', 'components-skeletons-customers.png');
+    await expectSectionBaseline('Customer detail', 'components-skeletons-customer-detail.png');
     await expectSectionBaseline('Staff', 'components-skeletons-staff.png');
 
     await page.setViewportSize({ width: 375, height: 667 });
@@ -41,6 +42,10 @@ test.describe('Component Visual Regression', () => {
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('main')).toHaveScreenshot('components-skeletons-mobile.png');
     await expectSectionBaseline('Customers', 'components-skeletons-customers-mobile.png');
+    await expectSectionBaseline(
+      'Customer detail',
+      'components-skeletons-customer-detail-mobile.png'
+    );
     await expectSectionBaseline('Staff', 'components-skeletons-staff-mobile.png');
   });
 

@@ -78,7 +78,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
         {!collapsed && (
           <span className="flex flex-col whitespace-nowrap leading-tight">
             <span className="text-sm font-semibold tracking-tight">{tNav('brand')}</span>
-            <span className="text-[11px] text-muted-foreground">{tNav('brandSubtitle')}</span>
+            <span className="text-xs text-muted-foreground">{tNav('brandSubtitle')}</span>
           </span>
         )}
       </Link>
@@ -208,7 +208,7 @@ export default function DashboardSidebar() {
           <Button
             variant="outline"
             size="icon"
-            className="fixed left-5 top-5 z-40 bg-card md:hidden"
+            className="absolute left-3 top-2.5 z-40 bg-card md:hidden"
             aria-label={tNav('toggle')}
           >
             <MenuIcon
