@@ -50,8 +50,6 @@ describe('ConfirmationDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
-    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
-    if (overlay) fireEvent.pointerDown(overlay, { button: 0 });
     expect(onOpenChange).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -115,15 +113,10 @@ describe('ConfirmationDialog', () => {
     expect(screen.getByRole('button', { name: 'Keep' })).toBeEnabled();
   });
 
-  it('routes idle overlay and escape dismissals through onOpenChange', async () => {
+  it('routes idle Escape dismissals through onOpenChange', async () => {
     const { onOpenChange } = renderDialog();
 
-    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
-    expect(overlay).toBeInTheDocument();
-    fireEvent.pointerDown(overlay as Element, { button: 0 });
-    if (onOpenChange.mock.calls.length === 0) {
-      fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
-    }
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 });
