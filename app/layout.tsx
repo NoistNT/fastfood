@@ -7,7 +7,6 @@ import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google'
 import { cn } from '@/lib/utils';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
 import { SkipToContent } from '@/modules/core/components/skip-to-content';
-import { QueryProvider } from '@/modules/core/components/query-provider';
 import { KeyboardShortcuts } from '@/modules/core/components/keyboard-shortcuts';
 import { ThemeProvider } from '@/modules/core/theme-provider';
 import { Toaster } from '@/modules/core/ui/toaster';
@@ -72,20 +71,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               attribute="class"
               defaultTheme="system"
             >
-              <QueryProvider>
-                <SkipToContent />
-                <KeyboardShortcuts />
-                <Toaster />
-                <DemoBanner />
-                <main
-                  id="main-content"
-                  className="min-h-0 flex-1 overflow-y-auto"
-                  role="main"
-                  aria-label={t('main.landmark')}
-                >
-                  <div className="h-full">{children}</div>
-                </main>
-              </QueryProvider>
+              <SkipToContent />
+              <KeyboardShortcuts />
+              <Toaster />
+              <DemoBanner />
+              <main
+                id="main-content"
+                className="min-h-0 flex-1 overflow-y-auto"
+                role="main"
+                aria-label={t('main.landmark')}
+              >
+                <div className="h-full">{children}</div>
+              </main>
             </ThemeProvider>
           </AuthProvider>
         </NextIntlClientProvider>
