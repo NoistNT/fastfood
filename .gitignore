@@ -48,3 +48,6 @@ e2e/.auth/
 # opencode session artifacts
 .openchamber/
 .opencode/plans/
+
+# lighthouse local report
+performance-report.json
