@@ -181,7 +181,8 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`db/schema.ts`** single-file Drizzle schema · **`db/drizzle.ts`** Neon client
 - **Neon write atomicity:** neon-http has no interactive transactions;
   check-then-write invariants use a single data-modifying CTE (e.g.
-  `lib/inventory-management.ts` → `deductStock`) or a verified `db.batch()`
+  `lib/inventory-management.ts` shared ledger movement CTE →
+  `adjustStock`/`deductInventoryForOrder`) or a verified `db.batch()`
   transaction with advisory/row locks and write-time guards — never read →
   check → `db.batch` an unguarded transition; write-path checklist in
   [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Data integrity

@@ -310,7 +310,7 @@ describe('/api/inventory', () => {
       expect(sql.text).toContain('GREATEST');
       expect(sql.text).toContain('inventory_movements');
       expect(sql.text).toContain('new_quantity - previous_quantity');
-      expect(sql.values).toEqual(expect.arrayContaining([10, 'in', 'Restock']));
+      expect(sql.values).toEqual(expect.arrayContaining([10, 'in', 'Restock', mockUser.id]));
     });
 
     it('should report the clamped applied delta when stock would go negative', async () => {
@@ -346,7 +346,7 @@ describe('/api/inventory', () => {
       });
       const sql = sqlWalk(mockDb.execute.mock.calls[0][0]);
       expect(sql.text).toContain('new_quantity - previous_quantity');
-      expect(sql.values).toEqual(expect.arrayContaining([-10, 'out', 'Manual out']));
+      expect(sql.values).toEqual(expect.arrayContaining([-10, 'out', 'Manual out', mockUser.id]));
     });
 
     it('logs adjustment failures with the inventory correlation id and no raw message', async () => {
