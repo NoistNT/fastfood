@@ -204,7 +204,7 @@ styling stays uniform.
   source chip, customer, type chip, and status, show items in a soft callout
   box (pickup orders omit the delivery-fee row and cancelled deliveries never
   show a pending fee), and use a contextual outline next action (`Add delivery
-fee` / `Assign driver` opens details when a delivery fee or driver blocks the
+  fee` / `Assign driver` opens details when a delivery fee or driver blocks the
   next step) beside total + breakdown in the footer. `?order=<id>` deep-links a
   card's details. Filters (including attention) use a draft + Apply model with
   removable active chips and a mobile Filters sheet; board search survives day
