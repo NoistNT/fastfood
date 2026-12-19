@@ -115,6 +115,8 @@ describe('deductInventoryForOrder', () => {
     expect(sql.text).toContain('FOR UPDATE');
     expect(sql.text).toContain('inventory_movements');
     expect(sql.text).toContain('>= requirements.requested');
+    expect(sql.text).toContain("'order'");
+    expect(sql.text).toContain('-requested');
     expect(sql.values).toEqual(expect.arrayContaining([3, 2, 'Order order-1', 'order-1']));
   });
 
