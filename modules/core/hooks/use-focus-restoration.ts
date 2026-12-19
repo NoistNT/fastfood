@@ -26,9 +26,9 @@ const INTERACTIVE_TARGET_SELECTOR =
   'button, a[href], input, select, textarea, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [tabindex]';
 
 function recordFocusTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return;
-  const candidate = target.closest<HTMLElement>(INTERACTIVE_TARGET_SELECTOR);
-  if (!candidate) return;
+  if (!(target instanceof Element)) return;
+  const candidate = target.closest<Element>(INTERACTIVE_TARGET_SELECTOR);
+  if (!(candidate instanceof HTMLElement)) return;
   if (candidate === document.body || candidate === document.documentElement) return;
   if (candidate.closest('[hidden], [inert]')) return;
   if (candidate.matches('[data-slot="dialog-overlay"], [data-slot="sheet-overlay"]')) {

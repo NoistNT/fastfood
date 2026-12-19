@@ -12,7 +12,11 @@ import { Button } from '@/modules/core/ui/button';
 import '@/app/globals.css';
 
 function getClientLocale(): 'en' | 'es' {
-  const lang = document.documentElement.lang || navigator.language || 'en';
+  const documentLang = document.documentElement.lang.trim().toLowerCase();
+  const lang =
+    documentLang && documentLang !== 'en'
+      ? documentLang
+      : navigator.language || documentLang || 'en';
   return lang.toLowerCase().startsWith('es') ? 'es' : 'en';
 }
 

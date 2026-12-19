@@ -47,4 +47,19 @@ describe('Global error fallback', () => {
     expect(html).toContain('Algo salió mal');
     expect(html).toContain('Intentar de nuevo');
   });
+
+  it('uses navigator.language when the fallback document lang stayed on the default en', () => {
+    document.documentElement.lang = 'en';
+    const languageSpy = vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('es-AR');
+    const html = renderToString(
+      <GlobalError
+        error={new Error('boom')}
+        reset={vi.fn()}
+      />
+    );
+    languageSpy.mockRestore();
+
+    expect(html).toContain('lang="es"');
+    expect(html).toContain('Algo salió mal');
+  });
 });
