@@ -19,6 +19,7 @@ Next 16 defaults dev and production builds to Turbopack (clear `.next` if it mis
 | `pnpm test:coverage`     | Vitest coverage report                                                      |
 | `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit                                      |
 | `pnpm test:visual`       | Update visual snapshots                                                     |
+| `pnpm visual:diff`       | Summarize Playwright visual diff artifacts (default `test-results/`)        |
 | `pnpm db:push`           | Push Drizzle schema to database                                             |
 | `pnpm db:studio`         | Drizzle Studio (data browser)                                               |
 | `pnpm db:generate`       | Generate Drizzle migrations                                                 |
@@ -76,7 +77,10 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   CI, fix failures on the same branch, and squash-merge into `dev` once
   required checks are green; delete the branch and report the PR URL, merge
   commit, and verification.
-- **Release PRs (`dev`→`main`) complete tasks that ask to ship/release**: open
+- **Release PRs (`dev`→`main`) complete tasks that ask to ship/release**: dispatch
+  `visual-regression.yml` on `dev` before opening the PR, confirm it is green,
+  and record the run in the release PR Evidence (workflow:
+  [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) § Visual verification). Open
   the release PR via the `pr` skill (`Summary` carries the shipped changes),
   merge it with the true-merge flow, then merge `main` back into `dev` with an
   `--no-ff` sync commit (`chore(release): sync main into dev after …`); report

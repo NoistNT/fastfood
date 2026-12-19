@@ -4,6 +4,7 @@ import { isE2EDatabaseEnabled } from '@/e2e/environment';
 import { signIn } from '@/e2e/helpers/auth';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
+import { requireBoundingBox } from '@/e2e/helpers/layout';
 
 test.describe('Staff operations journey', () => {
   // Requires a real (seeded) database. Skipped by default in CI; set
@@ -113,27 +114,24 @@ test.describe('Staff operations journey', () => {
     await test.step('Collapse and persist the desktop sidebar', async () => {
       const sidebar = page.locator('#dashboard-sidebar');
       const avatar = sidebar.locator('[data-slot="user-avatar"]');
-      const before = await avatar.boundingBox();
+      const before = await requireBoundingBox(avatar);
       await page.getByRole('button', { name: msg('Components.sidebar.collapseSidebar') }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
       await page.waitForTimeout(300);
-      const after = await avatar.boundingBox();
-      expect(before).not.toBeNull();
-      expect(after).not.toBeNull();
-      expect(Math.abs(after!.x - before!.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(after!.width - before!.width)).toBeLessThanOrEqual(1);
-      expect(Math.abs(after!.height - before!.height)).toBeLessThanOrEqual(1);
+      const after = await requireBoundingBox(avatar);
+      expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
 
       await page.reload();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
       await page.getByRole('button', { name: msg('Components.sidebar.expandSidebar') }).click();
       await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
       await page.waitForTimeout(300);
-      const expanded = await avatar.boundingBox();
-      expect(expanded).not.toBeNull();
-      expect(Math.abs(expanded!.x - before!.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(expanded!.y - before!.y)).toBeLessThanOrEqual(1);
+      const expanded = await requireBoundingBox(avatar);
+      expect(Math.abs(expanded.x - before.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(expanded.y - before.y)).toBeLessThanOrEqual(1);
     });
 
     await test.step('Log out from the sidebar account menu', async () => {
@@ -213,11 +211,11 @@ test.describe('Staff operations journey', () => {
       scroller.scrollTop = 0;
       return metrics;
     });
-    expect(scrollMetrics).not.toBeNull();
-    expect(scrollMetrics!.windowScrollY).toBe(0);
-    expect(scrollMetrics!.scrollerTop).toBeGreaterThan(0);
-    expect(scrollMetrics!.sidebarBottom).toBeLessThanOrEqual(scrollMetrics!.innerHeight + 1);
-    expect(scrollMetrics!.accountBottom).toBeLessThanOrEqual(scrollMetrics!.innerHeight + 1);
+    if (!scrollMetrics) throw new Error('Expected dashboard scroll metrics');
+    expect(scrollMetrics.windowScrollY).toBe(0);
+    expect(scrollMetrics.scrollerTop).toBeGreaterThan(0);
+    expect(scrollMetrics.sidebarBottom).toBeLessThanOrEqual(scrollMetrics.innerHeight + 1);
+    expect(scrollMetrics.accountBottom).toBeLessThanOrEqual(scrollMetrics.innerHeight + 1);
   });
 
   test('unauthenticated user cannot access protected or retired routes', async ({ page }) => {
