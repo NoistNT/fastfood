@@ -193,7 +193,8 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`.opencode/plugins/<name>/index.ts`** local OpenCode V2 plugins — plural only
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads (pass initial data to client
-  islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
+  islands via module read helpers — `queries.ts`, or a feature catalog module
+  such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
 - Money: `numeric(10,2)` strings end-to-end, display via `formatMoney`
   (`lib/money.ts`); server-side totals (`computeOrderTotal` cents-based /

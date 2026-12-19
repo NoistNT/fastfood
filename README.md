@@ -127,6 +127,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 │   ├── customers/ staff/         #   Customer contacts + staff accounts
 │   ├── dashboard/                #   Console UI + server queries (orders, inventory)
 │   ├── <feature>/queries.ts      #   Server read helpers passed to client islands
+│   ├── products/catalog.ts       #   Deep catalog module (product reads + writes)
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
@@ -217,12 +218,17 @@ styling stays uniform.
   and read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
 - Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
-  an operational role; product mutations remain ADMIN-only. Money inputs are
-  bounded to `numeric(10,2)` and manual stock adjustments accept non-zero whole
-  numbers within ±1,000,000, written atomically with the stock ledger. Order
-  intake deducts all linked ingredients in one atomic stock-ledger statement
-  (aggregated per ingredient; an ingredient short on stock is left untouched
-  and logged as a shortfall while the order is still accepted).
+  an operational role; product mutations remain ADMIN-only. Catalog reads and
+  writes live in `modules/products/catalog.ts`: pages and `GET /api/products`
+  share one `listProducts` projection (including `createdAt`/`updatedAt` and
+  ingredient links), read outages propagate to the error boundary/500 envelope
+  instead of an empty catalog, and write domain results map to the existing
+  route statuses/envelopes. Money inputs are bounded to `numeric(10,2)` and
+  manual stock adjustments accept non-zero whole numbers within ±1,000,000,
+  written atomically with the stock ledger. Order intake deducts all linked
+  ingredients in one atomic stock-ledger statement (aggregated per ingredient;
+  an ingredient short on stock is left untouched and logged as a shortfall
+  while the order is still accepted).
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header)
