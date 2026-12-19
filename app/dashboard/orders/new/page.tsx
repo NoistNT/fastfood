@@ -16,6 +16,7 @@ export default async function NewOrderPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
       </div>
       <div className="rounded-xl border bg-card p-4 sm:p-6">
+        {/* Separate from the shell boundary so retry resets only the intake form. */}
         <ErrorBoundary>
           <OrderIntakeForm products={products} />
         </ErrorBoundary>

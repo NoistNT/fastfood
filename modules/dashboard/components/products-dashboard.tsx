@@ -17,7 +17,7 @@ import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
 import { toast } from '@/modules/core/hooks/use-toast';
-import { TableSkeleton } from '@/modules/core/ui/skeleton-components';
+import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
 export type { ProductWithIngredients };
 

@@ -17,6 +17,7 @@ const TIME_ZONE_KEY = 'NEXT_PUBLIC_BUSINESS_TIMEZONE';
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('getBusinessTimeZone', () => {
@@ -33,6 +34,24 @@ describe('getBusinessTimeZone', () => {
   it('falls back to UTC on an invalid zone', () => {
     vi.stubEnv(TIME_ZONE_KEY, 'Bogus/Zone');
     expect(getBusinessTimeZone()).toBe('UTC');
+  });
+
+  it('revalidates the cached timezone when the env changes', () => {
+    vi.stubEnv(TIME_ZONE_KEY, 'America/Argentina/Buenos_Aires');
+    expect(getBusinessTimeZone()).toBe('America/Argentina/Buenos_Aires');
+    vi.stubEnv(TIME_ZONE_KEY, 'UTC');
+    expect(getBusinessTimeZone()).toBe('UTC');
+  });
+
+  it('warns once per invalid configured zone', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv(TIME_ZONE_KEY, 'Bogus/Zone-Cache');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(getBusinessTimeZone()).toBe('UTC');
+    expect(getBusinessTimeZone()).toBe('UTC');
+
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -87,6 +106,33 @@ describe('formatters', () => {
     expect(formatDateTime('2026-09-11T22:30:00Z', { locale: 'en-US' })).toBe(
       '09/11/2026, 07:30 PM'
     );
+  });
+
+  it('uses the updated business zone after an env change', () => {
+    vi.stubEnv(TIME_ZONE_KEY, 'America/Argentina/Buenos_Aires');
+    expect(formatTime('2026-09-11T22:30:00Z', { locale: 'en-US' })).toBe('07:30 PM');
+    vi.stubEnv(TIME_ZONE_KEY, 'UTC');
+    expect(formatTime('2026-09-11T22:30:00Z', { locale: 'en-US' })).toBe('10:30 PM');
+  });
+
+  it('reuses cached DateTimeFormat instances for identical options', () => {
+    const OriginalDateTimeFormat = Intl.DateTimeFormat;
+    const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (
+      locales?: Intl.LocalesArgument,
+      options?: Intl.DateTimeFormatOptions
+    ) {
+      return new OriginalDateTimeFormat(locales, options);
+    });
+    const formatOptions = { locale: 'ja-JP', timeZone: 'Asia/Tokyo', weekday: 'long' as const };
+    const callsBefore = spy.mock.calls.length;
+
+    const first = formatDate('2026-09-05T12:00:00Z', formatOptions);
+    const callsAfterFirst = spy.mock.calls.length;
+    const second = formatDate('2026-09-05T12:00:00Z', formatOptions);
+
+    expect(callsAfterFirst).toBe(callsBefore + 1);
+    expect(second).toBe(first);
+    expect(spy.mock.calls.length).toBe(callsAfterFirst);
   });
 });
 

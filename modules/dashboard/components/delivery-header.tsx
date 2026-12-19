@@ -1,5 +1,3 @@
-'use client';
-
 import { UtensilsCrossed } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
