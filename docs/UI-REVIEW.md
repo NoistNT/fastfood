@@ -24,7 +24,8 @@ system rules. Run it against every UI diff before merging a PR.
   switches replace only the content region and preserve shell scroll/state.
 - Loading states are real: each route's loading boundary uses a skeleton in
   `skeleton-components/` (barrel for server components/loading routes/fixture;
-  client islands import their domain module) covered by `/components-test?fixture=skeletons`
+  client islands import their domain module; #224) covered by
+  `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
   layout; otherwise add a sibling `loading.tsx` (customer detail has its own
@@ -43,7 +44,7 @@ system rules. Run it against every UI diff before merging a PR.
   operational dashboard shell (not auth/delivery/forbidden); Alt shortcuts
   ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
   focus, and Escape/Tab focus handling stays with Radix primitives — never add
-  global document Escape/Tab handlers.
+  global document Escape/Tab handlers (#224).
 - Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
 - WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 

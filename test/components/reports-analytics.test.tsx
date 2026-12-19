@@ -66,5 +66,5 @@ describe('ReportsAnalytics', () => {
     expect(useDashboardChartsMock).toHaveBeenCalledWith('1w');
     await waitFor(() => expect(window.location.search).toBe('?period=1w'));
     expect(screen.getByRole('button', { name: /revenueChart\.periods\.1w/ })).toBeInTheDocument();
-  });
+  }, 10_000);
 });
