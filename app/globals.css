@@ -6,8 +6,8 @@
 
 /*
   Font stacks reference next/font CSS variables applied on <body>; inline them
-  so utilities resolve those variables on :root instead of reading an
-  undefined --font-sans/--font-mono there.
+  so .font-sans/.font-mono resolve those variables on <body> instead of reading
+  undefined --font-sans/--font-mono from :root.
 */
 @theme inline {
   --font-sans:
