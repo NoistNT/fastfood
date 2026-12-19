@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 
-import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireAdmin } from '@/lib/auth/guards';
-import { errorMeta, logError } from '@/lib/log-error';
+import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
+import { isRecord } from '@/lib/type-guards';
 import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/history';
 
 /**
@@ -12,26 +12,17 @@ import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/hist
  */
 export async function POST(request: NextRequest) {
   try {
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    const raw = await readJsonBody(request, { allowNull: true });
+    if (!raw.ok) return raw.response;
+
+    if (!isRecord(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid history filters', { status: 400 });
     }
 
-    const record = body as Record<string, unknown>;
+    const record = raw.body;
     const filters = parseOrderHistoryParams({
       q: typeof record.q === 'string' ? record.q : undefined,
       status: typeof record.status === 'string' ? record.status : undefined,
@@ -48,7 +39,11 @@ export async function POST(request: NextRequest) {
     const result = await findOrderHistory(filters);
     return apiSuccess(result);
   } catch (error) {
-    logError('orders', 'Order history query failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to load order history', { status: 500 });
+    return routeError(error, {
+      scope: 'orders',
+      logMessage: 'Order history query failed',
+      fallbackMessage: 'Failed to load order history',
+      mapZod: false,
+    });
   }
 }

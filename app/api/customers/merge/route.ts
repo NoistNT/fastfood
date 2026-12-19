@@ -3,11 +3,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMeta, logError } from '@/lib/log-error';
-import { parseJsonBody } from '@/lib/validation';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import {
   CustomerMergeSelfError,
   mergeCustomers,
@@ -19,27 +15,7 @@ const mergeIdsSchema = z.object({
   loserId: z.uuid('Invalid loser ID'),
 });
 
-function checkAdminGuard(guard: { ok: boolean; reason?: string }) {
-  if (guard.ok) return null;
-  return {
-    reason: guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-    message: guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-    status: guard.reason === 'forbidden' ? 403 : 401,
-  } as const;
-}
-
-async function checkCsrf(request: Request) {
-  const csrfToken = await getCSRFTokenFromRequest(request);
-  if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-    return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-  }
-  return null;
-}
-
-function mapMergeValidationError(error: unknown) {
-  if (error instanceof z.ZodError) {
-    return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-  }
+function mapMergeError(error: unknown) {
   if (error instanceof CustomerMergeSelfError) {
     return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
   }
@@ -52,11 +28,8 @@ function mapMergeValidationError(error: unknown) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const guard = await requireAdmin();
-    const denied = checkAdminGuard(guard);
-    if (denied) {
-      return apiError(denied.reason, denied.message, { status: denied.status });
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const { winnerId, loserId } = mergeIdsSchema.parse(
       Object.fromEntries(request.nextUrl.searchParams)
@@ -68,10 +41,12 @@ export async function GET(request: NextRequest) {
 
     return apiSuccess(preview);
   } catch (error) {
-    const validationError = mapMergeValidationError(error);
-    if (validationError) return validationError;
-    logError('customers', 'Merge preview failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to preview merge', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Merge preview failed',
+      fallbackMessage: 'Failed to preview merge',
+      map: mapMergeError,
+    });
   }
 }
 
@@ -82,33 +57,24 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    const denied = checkAdminGuard(guard);
-    if (denied) {
-      return apiError(denied.reason, denied.message, { status: denied.status });
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfFailed = await checkCsrf(request);
-    if (csrfFailed) return csrfFailed;
+    const parsed = await parseJsonRequest(request, mergeIdsSchema);
+    if (!parsed.ok) return parsed.response;
 
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const { winnerId, loserId } = mergeIdsSchema.parse(body);
-
-    const merged = await mergeCustomers({ winnerId, loserId });
+    const merged = await mergeCustomers(parsed.data);
     if (!merged) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
 
     return apiSuccess({ merged });
   } catch (error) {
-    const validationError = mapMergeValidationError(error);
-    if (validationError) return validationError;
-    logError('customers', 'Customer merge failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to merge customers', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Customer merge failed',
+      fallbackMessage: 'Failed to merge customers',
+      map: mapMergeError,
+    });
   }
 }
