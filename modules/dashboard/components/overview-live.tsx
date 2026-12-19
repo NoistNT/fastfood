@@ -3,13 +3,14 @@
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
 import { useState } from 'react';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { QueryProvider } from '@/modules/core/components/query-provider';
 import { requestJson } from '@/modules/core/lib/api-client';
 import { ActiveQueue } from '@/modules/dashboard/components/active-queue';
 import { NeedsAttention } from '@/modules/dashboard/components/needs-attention';
@@ -25,25 +26,13 @@ interface OverviewLiveProps {
 }
 
 export function OverviewLive({ initialSummary, initialUpdatedAt }: OverviewLiveProps) {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: false,
-            refetchOnWindowFocus: false,
-          },
-        },
-      })
-  );
-
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryProvider>
       <OverviewLiveContent
         initialSummary={initialSummary}
         initialUpdatedAt={initialUpdatedAt}
       />
-    </QueryClientProvider>
+    </QueryProvider>
   );
 }
 
@@ -65,6 +54,7 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
     refetchInterval: SUMMARY_POLL_INTERVAL_MS,
     refetchIntervalInBackground: false,
     staleTime: SUMMARY_POLL_INTERVAL_MS / 2,
+    refetchOnWindowFocus: false,
     retry: false,
   });
   const summary = summaryQuery.data ?? initialSummary;

@@ -37,6 +37,38 @@ const OrdersStatusChart = dynamic(
   { ssr: false, loading: () => <ChartSkeleton /> }
 );
 
+function RetryAlert({
+  message,
+  retryLabel,
+  onRetry,
+  isFetching,
+  className,
+}: {
+  message: string;
+  retryLabel: string;
+  onRetry: () => void;
+  isFetching: boolean;
+  className: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className={className}
+    >
+      <span className="text-muted-foreground">{message}</span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        disabled={isFetching}
+        aria-busy={isFetching}
+      >
+        {retryLabel}
+      </Button>
+    </div>
+  );
+}
+
 interface ReportsAnalyticsProps {
   initialPeriod: ReportPeriod;
 }
@@ -150,21 +182,13 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
           aria-busy={isPending || isFetching}
         >
           {showSummaryError ? (
-            <div
-              role="alert"
+            <RetryAlert
               className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm"
-            >
-              <p className="text-muted-foreground">{t('summary.loadFailed')}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={retry}
-                disabled={isFetching}
-                aria-busy={isFetching}
-              >
-                {t('retry')}
-              </Button>
-            </div>
+              message={t('summary.loadFailed')}
+              retryLabel={t('retry')}
+              onRetry={retry}
+              isFetching={isFetching}
+            />
           ) : (
             <div className="space-y-4 border-t pt-4">
               {isPending && <Skeleton className="h-4 w-52" />}
@@ -175,21 +199,13 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
                     {coverageLabel && <p>{coverageLabel}</p>}
                   </div>
                   {error && (
-                    <div
-                      role="alert"
+                    <RetryAlert
                       className="flex items-center gap-2"
-                    >
-                      <span>{t('summary.refreshFailed')}</span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={retry}
-                        disabled={isFetching}
-                        aria-busy={isFetching}
-                      >
-                        {t('retry')}
-                      </Button>
-                    </div>
+                      message={t('summary.refreshFailed')}
+                      retryLabel={t('retry')}
+                      onRetry={retry}
+                      isFetching={isFetching}
+                    />
                   )}
                 </div>
               )}

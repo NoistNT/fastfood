@@ -33,7 +33,8 @@ import {
   normalizeStatusData,
   STATUS_CHART_COLORS,
 } from '@/modules/dashboard/status-data';
-import { ORDER_STATUS } from '@/modules/orders/types';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 describe('chart presentation primitives', () => {
   it('renders the shared message-only error state without its own retry', () => {
@@ -155,6 +156,22 @@ describe('status chart model', () => {
       'hsl(var(--muted-foreground))',
     ]);
     expect(STATUS_CHART_COLORS[ORDER_STATUS.READY]).toBe('hsl(var(--primary))');
+  });
+
+  it('keeps chart colors coupled to the semantic badge variant tokens', () => {
+    const tokenByStatus: Record<OrderStatus, string> = {
+      pending: 'warning',
+      preparing: 'info',
+      ready: 'primary',
+      completed: 'success',
+      cancelled: 'destructive',
+    };
+    for (const [status, token] of Object.entries(tokenByStatus) as Array<[OrderStatus, string]>) {
+      const { container, unmount } = render(<OrderStatusBadge status={status} />);
+      expect(container.querySelector('[data-slot="badge"]')).toHaveClass(`text-${token}`);
+      expect(STATUS_CHART_COLORS[status]).toBe(`hsl(var(--${token}))`);
+      unmount();
+    }
   });
 
   it('shares workflow normalization with the charts API', () => {
