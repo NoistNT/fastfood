@@ -12,7 +12,7 @@ import { Eye, EyeOff, Loader2, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
 import { useAuth } from '@/modules/auth/context/auth-context';
-import { type AuthErrorKind, getLoginErrorMessageKey } from '@/modules/core/lib/auth-errors';
+import { getLoginErrorMessageKey } from '@/modules/core/lib/auth-errors';
 
 type LoginForm = {
   email: string;
@@ -24,8 +24,6 @@ export default function LoginPage() {
   const router = useRouter();
   const t = useTranslations('Features.auth.login');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [failedLogin, setFailedLogin] = useState(false);
-  const [thrownError, setThrownError] = useState<AuthErrorKind | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const loginSchema = useMemo(
     () =>
@@ -61,14 +59,8 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginForm) => {
     setIsSubmitting(true);
-    setFailedLogin(false);
-    setThrownError(null);
     try {
-      const success = await login(data.email, data.password);
-      if (!success) setFailedLogin(true);
-    } catch {
-      setThrownError('generic');
-      setFailedLogin(true);
+      await login(data.email, data.password);
     } finally {
       setIsSubmitting(false);
     }
@@ -77,8 +69,7 @@ export default function LoginPage() {
   if (isAuthenticated && !loading) return null;
 
   const isFormDisabled = loading || isSubmitting;
-  const errorKind = thrownError ?? (failedLogin ? (loginError ?? 'generic') : null);
-  const errorMessage = errorKind ? t(getLoginErrorMessageKey(errorKind)) : null;
+  const errorMessage = loginError ? t(getLoginErrorMessageKey(loginError)) : null;
 
   return (
     <main

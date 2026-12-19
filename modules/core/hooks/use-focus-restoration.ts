@@ -7,10 +7,6 @@ import { useCallback, useLayoutEffect, useRef } from 'react';
 const FOCUS_HISTORY_LIMIT = 20;
 const focusHistory: WeakRef<HTMLElement>[] = [];
 
-function isDialogSurface(element: Element): boolean {
-  return element.closest('[data-slot="dialog-content"], [data-slot="sheet-content"]') !== null;
-}
-
 function isUsableFocusTarget(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element) return false;
   if (!element.isConnected) return false;
@@ -73,7 +69,7 @@ function captureOpener(): HTMLElement | null {
 function findFallbackTarget(): HTMLElement | null {
   for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
     const candidate = focusHistory[index].deref();
-    if (isUsableFocusTarget(candidate) && !isDialogSurface(candidate)) return candidate;
+    if (isUsableFocusTarget(candidate)) return candidate;
   }
   return null;
 }

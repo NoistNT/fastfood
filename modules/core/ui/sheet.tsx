@@ -18,6 +18,7 @@ export const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     ref={ref}
+    data-slot="sheet-overlay"
     className={cn(
       'fixed inset-0 z-50 bg-black/80 ' +
         'data-[state=open]:animate-in data-[state=closed]:animate-out ' +
@@ -37,9 +38,9 @@ interface SheetContentProps
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = 'right', className, children, onCloseAutoFocus, ...props }, ref) => {
+>(({ side = 'right', className, children, onCloseAutoFocus, onBlur, ...props }, ref) => {
   const t = useTranslations('Components.common');
-  const { captureOpener, handleCloseAutoFocus } = useFocusRestoration();
+  const { captureOpener, handleCloseAutoFocus, handleFocusLoss } = useFocusRestoration();
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -50,6 +51,10 @@ export const SheetContent = React.forwardRef<
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
           if (!event.defaultPrevented) handleCloseAutoFocus(event);
+        }}
+        onBlur={(event) => {
+          onBlur?.(event);
+          handleFocusLoss(event);
         }}
         {...props}
       >
