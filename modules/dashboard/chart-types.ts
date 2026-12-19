@@ -29,3 +29,8 @@ export interface DashboardChartsPayload {
   summary: ReportsSummary;
   period: ReportPeriod;
 }
+
+/** React Query `data` shape: the API envelope wrapping the chart payload. */
+export interface DashboardChartsResponse {
+  data: DashboardChartsPayload;
+}

@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/money';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 import {
   CHART_PLOT_HEIGHT,
+  CHART_PLOT_HEIGHT_CLASS,
   CHART_TOOLTIP_CONTENT_STYLE,
   CHART_TOOLTIP_ITEM_STYLE,
   CHART_TOOLTIP_LABEL_STYLE,
@@ -63,7 +64,9 @@ export function RevenueChart({ period }: RevenueChartProps) {
       {chartData.length === 0 ? (
         <ChartEmpty message={t('empty')} />
       ) : chartData.length === 1 ? (
-        <div className="flex h-[350px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center">
+        <div
+          className={`flex ${CHART_PLOT_HEIGHT_CLASS} flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center`}
+        >
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('singleDayTitle')}
           </p>

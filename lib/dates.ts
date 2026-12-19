@@ -58,12 +58,14 @@ export function getBusinessTimeZone(): string {
   if (cached !== undefined) return cached;
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: configured });
+    if (timeZoneCache.size >= FORMATTER_CACHE_LIMIT) timeZoneCache.clear();
     timeZoneCache.set(configured, configured);
     return configured;
   } catch {
     if (process.env.NODE_ENV === 'development') {
       console.warn(`[dates] invalid ${TIME_ZONE_ENV_KEY}="${configured}", falling back to UTC`);
     }
+    if (timeZoneCache.size >= FORMATTER_CACHE_LIMIT) timeZoneCache.clear();
     timeZoneCache.set(configured, DEFAULT_TIME_ZONE);
     return DEFAULT_TIME_ZONE;
   }

@@ -3,6 +3,7 @@
 import { Button } from '@/modules/core/ui/button';
 
 export const CHART_PLOT_HEIGHT = 350;
+export const CHART_PLOT_HEIGHT_CLASS = 'h-[350px]';
 
 export const CHART_TOOLTIP_CONTENT_STYLE = {
   backgroundColor: 'hsl(var(--card))',
@@ -25,7 +26,7 @@ export function ChartError({
   return (
     <div
       role="alert"
-      className="flex h-[350px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground"
+      className={`flex ${CHART_PLOT_HEIGHT_CLASS} flex-col items-center justify-center gap-3 rounded-lg border border-dashed text-sm text-muted-foreground`}
     >
       <p>{message}</p>
       <Button
@@ -41,7 +42,9 @@ export function ChartError({
 
 export function ChartEmpty({ message }: { message: string }) {
   return (
-    <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+    <div
+      className={`flex ${CHART_PLOT_HEIGHT_CLASS} items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground`}
+    >
       {message}
     </div>
   );

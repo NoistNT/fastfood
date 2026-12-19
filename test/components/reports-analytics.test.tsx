@@ -54,6 +54,7 @@ describe('ReportsAnalytics', () => {
     expect(screen.getAllByText('$150.00').length).toBeGreaterThan(0);
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('+50.0%')).toBeInTheDocument();
+    // Dynamic chart chunks resolve asynchronously; allow headroom under load.
     expect(
       await screen.findByText('singleDayTitle', undefined, { timeout: 5000 })
     ).toBeInTheDocument();

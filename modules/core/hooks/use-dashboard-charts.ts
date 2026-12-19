@@ -1,12 +1,8 @@
-import type { DashboardChartsPayload } from '@/modules/dashboard/chart-types';
+import type { DashboardChartsResponse } from '@/modules/dashboard/chart-types';
 
 import { useQuery } from '@tanstack/react-query';
 
 export const dashboardChartKey = (period: string) => ['dashboard', 'charts', period] as const;
-
-export interface DashboardChartsResponse {
-  data: DashboardChartsPayload;
-}
 
 export function useDashboardCharts(period: string = '30d') {
   return useQuery<DashboardChartsResponse>({

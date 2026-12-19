@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
+import { toSafeUser } from '@/lib/auth/safe-user';
 import { getSession } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
@@ -53,18 +54,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   ]);
   // Seed the client auth context with the safe session projection only, so
   // authenticated renders don't flash a loading state or refetch /api/auth/session.
-  const initialUser = session
-    ? {
-        id: session.id,
-        name: session.name,
-        email: session.email,
-        lastLoginAt: session.lastLoginAt,
-        deletedAt: session.deletedAt,
-        createdAt: session.createdAt,
-        updatedAt: session.updatedAt,
-        roles: session.roles,
-      }
-    : null;
+  const initialUser = session ? toSafeUser(session) : null;
 
   return (
     <html

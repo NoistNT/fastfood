@@ -122,6 +122,6 @@ real shipped-or-caught bug; check the file, not the intent.
   fraction digits) so env stubs and option variants never read stale output.
 - Client islands import skeleton blocks from their domain module
   (`skeleton-components/charts`, `/table`), never the all-routes barrel;
-  loading routes and the fixture page may use the barrel.
+  server components, loading routes and the fixture page may use the barrel.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   five lenses above; fix valid-only; one-line skip reasons.
