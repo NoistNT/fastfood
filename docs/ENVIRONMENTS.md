@@ -212,8 +212,12 @@ type/breaking labels only).
 
 UI PRs verify visual baselines against the deterministic fixed visual clock
 (`VISUAL_FIXED_NOW` in `e2e/environment.ts`; never change it without updating
-baselines). When a local worktree lacks a seeded `development` database (or
-you want CI to verify the baselines), push the branch and dispatch the manual
+baselines) and showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true` renders the
+demo banner above `<main>`; the committed baselines include it). Next inlines
+`NEXT_PUBLIC_*` into client bundles at build time, so the visual workflow sets
+`NEXT_PUBLIC_DEMO_MODE=true` at job level for both `pnpm build` and the
+server. When a local worktree lacks a seeded `development` database (or you
+want CI to verify the baselines), push the branch and dispatch the manual
 workflow for it:
 
 ```bash
@@ -222,18 +226,21 @@ gh workflow run visual-regression.yml --ref <branch>
 
 The workflow is gated on repository secrets `CI_E2E_DB_URL` +
 `CI_E2E_SESSION_SECRET` (skipped honestly when absent), resets/seeds `ci-e2e`
-with `scripts/visual-reset.ts` at the fixed clock, builds and starts the
-production server via `scripts/start-e2e-server.ts --visual` (shared test-only
-env + fixed clock), runs `pnpm test:visual:ci` without updating snapshots, and
-uploads visual results. It queues in the `ci-shared-db` concurrency group.
+with `scripts/visual-reset.ts` at the fixed clock, builds with
+`NEXT_PUBLIC_DEMO_MODE=true` and starts the production server via
+`scripts/start-e2e-server.ts --visual` (shared test-only env + fixed clock),
+runs `pnpm test:visual:ci` without updating snapshots, and uploads visual
+results. It queues in the `ci-shared-db` concurrency group.
 
 Local fixed-clock path (requires `.env.development` with a `development`
 `DB_URL`; the reset recreates and seeds that DB):
 
 1. Stop any running dev/prod server and remove `.next/cache` (`unstable_cache`
    and the dev overlay drift pixels); ensure a production build exists by
-   running `pnpm build` (or verifying `.next/BUILD_ID` from a production build —
-   a `.next` from `pnpm dev` is not enough).
+   running `NEXT_PUBLIC_DEMO_MODE=true pnpm build` — the production build reads
+   `.env.production`, not `.env.development`, so pass the demo flag explicitly
+   to match the baselines (or verify `.next/BUILD_ID` from such a production
+   build — a `.next` from `pnpm dev` is not enough).
 2. `pnpm db:reset:visual` — resets the `development` DB to the minimal seed
    shifted to the fixed visual clock. **This overwrites showcase data.**
 3. `E2E_DB_URL=true pnpm test:visual` — updates baselines via Playwright's
