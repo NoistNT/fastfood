@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { ReportsAnalytics } from '@/modules/dashboard/components/reports-analytics';
+import { FORECAST_REPORT_PERIOD } from '@/modules/dashboard/reports-period';
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
 import {
   isCanonicalReportPeriodParam,
@@ -34,7 +35,7 @@ export default async function ReportsPage({ searchParams }: Props) {
       />
 
       <Suspense fallback={<ForecastCardSkeleton />}>
-        <RevenueForecast />
+        <RevenueForecast showRetry={initialPeriod !== FORECAST_REPORT_PERIOD} />
       </Suspense>
     </div>
   );

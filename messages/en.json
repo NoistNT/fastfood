@@ -179,7 +179,6 @@
           "unavailable": "—",
           "loadFailed": "Could not load the period summary.",
           "refreshFailed": "Could not refresh. Showing the last loaded data.",
-          "range": "{start} – {end}",
           "coverage": "Data available from {date}.",
           "emptyPeriod": "No orders in this period.",
           "viewAllTime": "View all time",

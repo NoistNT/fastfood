@@ -56,7 +56,7 @@ describe('ReportsAnalytics', () => {
     render(<ReportsAnalytics initialPeriod="30d" />);
 
     expect(screen.getByText('summary.title')).toBeInTheDocument();
-    expect(screen.getByText('summary.range')).toBeInTheDocument();
+    expect(screen.getByText(/Dec 16, 2025\s*–\s*Jan 15, 2026/)).toBeInTheDocument();
     expect(screen.getByText('summary.coverage')).toBeInTheDocument();
     expect(screen.getAllByText('$150.00').length).toBeGreaterThan(0);
     expect(screen.getByText('2')).toBeInTheDocument();

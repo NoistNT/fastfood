@@ -20,9 +20,14 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
+import { ReportRetryAlert } from '@/modules/dashboard/components/report-retry-alert';
 import { useReportsData } from '@/modules/dashboard/reports-data';
 import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
-import { formatReportDateKey, formatSignedPercent } from '@/modules/dashboard/report-format';
+import {
+  formatReportDateKey,
+  formatReportDateRange,
+  formatSignedPercent,
+} from '@/modules/dashboard/report-format';
 
 const RevenueChart = dynamic(
   () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),
@@ -36,38 +41,6 @@ const OrdersStatusChart = dynamic(
     ),
   { ssr: false, loading: () => <ChartSkeleton /> }
 );
-
-function RetryAlert({
-  message,
-  retryLabel,
-  onRetry,
-  isFetching,
-  className,
-}: {
-  message: string;
-  retryLabel: string;
-  onRetry: () => void;
-  isFetching: boolean;
-  className: string;
-}) {
-  return (
-    <div
-      role="alert"
-      className={className}
-    >
-      <span className="text-muted-foreground">{message}</span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onRetry}
-        disabled={isFetching}
-        aria-busy={isFetching}
-      >
-        {retryLabel}
-      </Button>
-    </div>
-  );
-}
 
 interface ReportsAnalyticsProps {
   initialPeriod: ReportPeriod;
@@ -115,18 +88,14 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
         ? t('summary.noPriorRevenue')
         : t('summary.vsPrevious');
 
-  const formatRangeKey = (key: string) => formatReportDateKey(key, locale);
   const rangeLabel = summary?.rangeStart
-    ? t('summary.range', {
-        start: formatRangeKey(summary.rangeStart),
-        end: formatRangeKey(summary.rangeEnd),
-      })
+    ? formatReportDateRange(summary.rangeStart, summary.rangeEnd, locale)
     : null;
   const coverageLabel =
     summary?.rangeStart &&
     summary.dataAvailableFrom &&
     summary.dataAvailableFrom > summary.rangeStart
-      ? t('summary.coverage', { date: formatRangeKey(summary.dataAvailableFrom) })
+      ? t('summary.coverage', { date: formatReportDateKey(summary.dataAvailableFrom, locale) })
       : null;
   const showSummaryError = Boolean(error) && !isPending && !summary;
   const showSummary = Boolean(summary) && !isPending;
@@ -182,7 +151,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
           aria-busy={isPending || isFetching}
         >
           {showSummaryError ? (
-            <RetryAlert
+            <ReportRetryAlert
               className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm"
               message={t('summary.loadFailed')}
               retryLabel={t('retry')}
@@ -199,7 +168,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
                     {coverageLabel && <p>{coverageLabel}</p>}
                   </div>
                   {error && (
-                    <RetryAlert
+                    <ReportRetryAlert
                       className="flex items-center gap-2"
                       message={t('summary.refreshFailed')}
                       retryLabel={t('retry')}

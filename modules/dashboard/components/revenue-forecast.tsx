@@ -5,13 +5,18 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useReportsForecast } from '@/modules/dashboard/reports-data';
 import { ChartLoading } from '@/modules/dashboard/components/chart-primitives';
-import { formatReportDateKey, formatSignedPercent } from '@/modules/dashboard/report-format';
+import { ReportRetryAlert } from '@/modules/dashboard/components/report-retry-alert';
+import { formatReportDateRange, formatSignedPercent } from '@/modules/dashboard/report-format';
 
-export function RevenueForecast() {
+interface RevenueForecastProps {
+  /** Hide the local retry when the shared reports query already owns one. */
+  showRetry?: boolean;
+}
+
+export function RevenueForecast({ showRetry = true }: RevenueForecastProps) {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
@@ -41,21 +46,22 @@ export function RevenueForecast() {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
-          >
-            <p>{t('loadFailed')}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={retry}
-              disabled={isFetching}
-              aria-busy={isFetching}
+          {showRetry ? (
+            <ReportRetryAlert
+              className="flex items-center justify-between gap-3 text-sm"
+              message={t('loadFailed')}
+              retryLabel={tReports('retry')}
+              onRetry={retry}
+              isFetching={isFetching}
+            />
+          ) : (
+            <div
+              role="alert"
+              className="text-sm text-muted-foreground"
             >
-              {tReports('retry')}
-            </Button>
-          </div>
+              <p>{t('loadFailed')}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     );
@@ -74,11 +80,21 @@ export function RevenueForecast() {
         ? 'text-destructive'
         : 'text-muted-foreground';
 
-  const formatKey = (key: string) => formatReportDateKey(key, locale);
-  const formatRange = (start: string, end: string) => `${formatKey(start)} – ${formatKey(end)}`;
-  const currentRange = formatRange(forecast.window.currentStart, forecast.window.currentEnd);
-  const previousRange = formatRange(forecast.window.previousStart, forecast.window.previousEnd);
-  const nextRange = formatRange(forecast.window.nextStart, forecast.window.nextEnd);
+  const currentRange = formatReportDateRange(
+    forecast.window.currentStart,
+    forecast.window.currentEnd,
+    locale
+  );
+  const previousRange = formatReportDateRange(
+    forecast.window.previousStart,
+    forecast.window.previousEnd,
+    locale
+  );
+  const nextRange = formatReportDateRange(
+    forecast.window.nextStart,
+    forecast.window.nextEnd,
+    locale
+  );
 
   return (
     <Card>

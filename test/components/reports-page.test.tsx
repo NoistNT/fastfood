@@ -45,6 +45,20 @@ function findAnalyticsElement(node: unknown): ReactElement<{ initialPeriod: stri
   return null;
 }
 
+function findForecastElement(node: unknown): ReactElement<{ showRetry?: boolean }> | null {
+  if (!isValidElement(node)) return null;
+  const props = node.props as { showRetry?: boolean; children?: unknown };
+  if (typeof props.showRetry === 'boolean') {
+    return node as ReactElement<{ showRetry?: boolean }>;
+  }
+  const children = Array.isArray(props.children) ? props.children : [props.children];
+  for (const child of children) {
+    const match = findForecastElement(child);
+    if (match) return match;
+  }
+  return null;
+}
+
 describe('ReportsPage period canonicalization', () => {
   beforeEach(() => {
     redirectMock.mockClear();
@@ -84,5 +98,15 @@ describe('ReportsPage period canonicalization', () => {
     expect(defaultElement?.props.initialPeriod).toBe('30d');
     expect(halfYearElement?.key).toBe('6m');
     expect(halfYearElement?.props.initialPeriod).toBe('6m');
+
+    const defaultForecast = findForecastElement(
+      await ReportsPage({ searchParams: Promise.resolve({}) })
+    );
+    const weekForecast = findForecastElement(
+      await ReportsPage({ searchParams: Promise.resolve({ period: '1w' }) })
+    );
+    // Default 30d shares the reports query's retry; other periods need their own.
+    expect(defaultForecast?.props.showRetry).toBe(false);
+    expect(weekForecast?.props.showRetry).toBe(true);
   });
 });

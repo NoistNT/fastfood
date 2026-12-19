@@ -179,7 +179,6 @@
           "unavailable": "—",
           "loadFailed": "No se pudo cargar el resumen del período.",
           "refreshFailed": "No se pudo actualizar. Se muestran los últimos datos cargados.",
-          "range": "{start} – {end}",
           "coverage": "Datos disponibles desde {date}.",
           "emptyPeriod": "No hay pedidos en este período.",
           "viewAllTime": "Ver todo",

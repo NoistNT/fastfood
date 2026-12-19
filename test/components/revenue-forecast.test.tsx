@@ -10,39 +10,18 @@ const { useReportsForecastMock } = vi.hoisted(() => ({
 
 let mockLocale = 'en';
 
-const translations: Record<string, string> = {
-  'Features.dashboard.reports.forecast.title': 'Revenue forecast',
-  'Features.dashboard.reports.forecast.description':
-    'Next 30 days (fixed window), independent of the selected period.',
-  'Features.dashboard.reports.forecast.basis':
-    'Last 30 days {currentRange} vs prior 30 days {previousRange}; next 30 days {nextRange} projected.',
-  'Features.dashboard.reports.forecast.current': 'Last 30 days',
-  'Features.dashboard.reports.forecast.previous': 'Prior 30 days',
-  'Features.dashboard.reports.forecast.projected': 'Next 30 days (projected)',
-  'Features.dashboard.reports.forecast.growthRate': 'Growth rate',
-  'Features.dashboard.reports.forecast.noBaseline': 'No prior period to compare',
-  'Features.dashboard.reports.forecast.loadFailed': 'Could not load revenue forecast.',
-  'Features.dashboard.reports.forecast.trend': 'Trend',
-  'Features.dashboard.reports.forecast.growing': 'Growing',
-  'Features.dashboard.reports.forecast.declining': 'Declining',
-  'Features.dashboard.reports.forecast.stable': 'Stable',
-  'Features.dashboard.reports.summary.unavailable': '—',
-  'Features.dashboard.reports.retry': 'Try again',
-  'Features.dashboard.reports.loading': 'Loading chart data…',
-};
-
-const esTranslations: Record<string, string> = {
-  ...translations,
-  'Features.dashboard.reports.forecast.current': 'Últimos 30 días',
-  'Features.dashboard.reports.forecast.description':
-    'Próximos 30 días (ventana fija), independiente del período seleccionado.',
-};
-
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
-    const path = `${namespace ? `${namespace}.` : ''}${key}`;
-    const dict = mockLocale === 'es' ? esTranslations : translations;
-    let text = dict[path] ?? path;
+    const dict = mockLocale === 'es' ? es : en;
+    const path = `${namespace ? `${namespace}.` : ''}${key}`.split('.');
+    let value: unknown = dict;
+    for (const part of path) {
+      value =
+        typeof value === 'object' && value !== null
+          ? (value as Record<string, unknown>)[part]
+          : undefined;
+    }
+    let text = typeof value === 'string' ? value : path.join('.');
     if (values) {
       for (const [name, replacement] of Object.entries(values)) {
         text = text.replaceAll(`{${name}}`, String(replacement));
@@ -59,6 +38,8 @@ vi.mock('@/modules/dashboard/reports-data', async (importOriginal) => {
 });
 
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
+import en from '@/messages/en.json';
+import es from '@/messages/es.json';
 
 const forecastFixture = {
   currentRevenue: 150,
@@ -96,9 +77,10 @@ describe('RevenueForecast', () => {
     expect(
       screen.getByText('Next 30 days (fixed window), independent of the selected period.')
     ).toBeInTheDocument();
-    expect(screen.getByText(/Dec 17, 2025 – Jan 15, 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Nov 17, 2025 – Dec 16, 2025/)).toBeInTheDocument();
-    expect(screen.getByText(/Jan 16, 2026 – Feb 14, 2026/)).toBeInTheDocument();
+    const basis = screen.getByText(/vs prior 30 days/);
+    expect(basis).toHaveTextContent(/Dec 17, 2025\s*–\s*Jan 15, 2026/);
+    expect(basis).toHaveTextContent(/Nov 17\s*–\s*Dec 16, 2025/);
+    expect(basis).toHaveTextContent(/Jan 16\s*–\s*Feb 14, 2026/);
     expect(screen.getByText('Last 30 days')).toBeInTheDocument();
     expect(screen.getByText('Prior 30 days')).toBeInTheDocument();
     expect(screen.getByText('Next 30 days (projected)')).toBeInTheDocument();
@@ -150,6 +132,10 @@ describe('RevenueForecast', () => {
     const { rerender } = render(<RevenueForecast />);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
+
+    rerender(<RevenueForecast showRetry={false} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load revenue forecast.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
     useReportsForecastMock.mockReturnValue({
       forecast: undefined,
