@@ -82,8 +82,9 @@ system rules. Run it against every UI diff before merging a PR.
 
 - Primitives fixture: buttons, badges, cards, forms, misc (`components.spec`)
 - Auth pages: login + responsive components fixture (`components.spec`)
-- Dashboard shell + orders board desktop/tablet/mobile (grid, list, empty-day
-  baselines) and collapsed sidebar (`dashboard.spec`); calendar popover is
+- Dashboard shell + orders board desktop/tablet/mobile (status lanes + list
+  toggle on desktop, compact list on mobile/tablet, empty-day baselines) and
+  collapsed sidebar (`dashboard.spec`); calendar popover is
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
 - Management pages: inventory, products, customers (including filtered empty

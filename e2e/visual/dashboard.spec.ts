@@ -121,9 +121,6 @@ test.describe('Dashboard Visual Regression', () => {
       timeout: 10000,
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
-    await page.getByRole('button', { name: 'List view' }).click();
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile-list.png');
-    await page.getByRole('button', { name: 'Grid view' }).click();
 
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],

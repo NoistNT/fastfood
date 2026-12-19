@@ -3,17 +3,18 @@
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { OrderDetailsPatch } from '@/modules/orders/components/order-details-dialog';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { LayoutGrid, List, Plus, Search, X } from 'lucide-react';
+import { ChevronRight, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
 import {
   ORDER_SOURCE,
@@ -32,6 +33,7 @@ interface Props {
   initialStatus?: string;
   initialSource?: string;
   initialAttention?: string;
+  now: string;
 }
 
 type StatusFilter = 'all' | OrderStatus;
@@ -40,6 +42,28 @@ type AttentionFilter = 'all' | 'missing_fee' | 'unassigned_driver';
 type ViewMode = 'grid' | 'list';
 
 const ORDERS_VIEW_KEY = 'fastfood.orders.view';
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
+function subscribeToDesktop(callback: () => void) {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  media.addEventListener('change', callback);
+  return () => media.removeEventListener('change', callback);
+}
+
+function getDesktopSnapshot() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+  );
+}
+
+function getServerDesktopSnapshot() {
+  return false;
+}
 
 function isViewMode(value: string): value is ViewMode {
   return value === 'grid' || value === 'list';
@@ -70,8 +94,14 @@ export default function OrdersDashboard({
   initialStatus,
   initialSource,
   initialAttention,
+  now,
 }: Props) {
   const pathname = usePathname();
+  const isDesktop = useSyncExternalStore(
+    subscribeToDesktop,
+    getDesktopSnapshot,
+    getServerDesktopSnapshot
+  );
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
@@ -190,6 +220,84 @@ export default function OrdersDashboard({
   const selectClass =
     'h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
+  const isTerminalStatus = (status: OrderStatus) =>
+    status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
+  const activeOrders = filtered.filter(({ order }) => !isTerminalStatus(order.status));
+  const finishedOrders = filtered.filter(({ order }) => isTerminalStatus(order.status));
+  const isTerminalFilter =
+    statusFilter === ORDER_STATUS.COMPLETED || statusFilter === ORDER_STATUS.CANCELLED;
+  const nowMs = new Date(now).getTime();
+  const formatAge = (createdAt: Date) => {
+    const minutes = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 60_000));
+    if (minutes < 60) return t('ageMinutes', { minutes });
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? t('ageHoursMinutes', { hours, minutes: rest }) : t('ageHours', { hours });
+  };
+
+  const renderCards = (views: typeof filtered, layout: 'grid' | 'list') =>
+    layout === 'grid' ? (
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
+        {views.map((view) => (
+          <OrderCard
+            key={view.order.id}
+            view={view}
+            drivers={drivers}
+            layout="grid"
+            onUpdated={handleUpdated}
+          />
+        ))}
+      </div>
+    ) : (
+      <div className="flex flex-col gap-3">
+        {views.map((view) => (
+          <OrderCard
+            key={view.order.id}
+            view={view}
+            drivers={drivers}
+            layout="list"
+            onUpdated={handleUpdated}
+          />
+        ))}
+      </div>
+    );
+
+  const noActiveBlock = (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
+      <p className="text-sm text-muted-foreground">{t('noActiveOrders')}</p>
+      <Button
+        asChild
+        size="sm"
+      >
+        <Link href="/dashboard/orders/new">
+          <Plus
+            className="mr-1.5 h-4 w-4"
+            aria-hidden="true"
+          />
+          {t('newOrder')}
+        </Link>
+      </Button>
+    </div>
+  );
+
+  const finishedSection = finishedOrders.length > 0 && (
+    <details
+      className="group rounded-xl border bg-card/50"
+      open={activeOrders.length === 0 ? true : undefined}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          className="size-4 transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        />
+        {t('finishedToday', { count: finishedOrders.length })}
+      </summary>
+      <div className="border-t p-3">
+        {renderCards(finishedOrders, isDesktop ? viewMode : 'list')}
+      </div>
+    </details>
+  );
+
   return (
     <div className="flex h-full flex-1 flex-col">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -299,7 +407,7 @@ export default function OrdersDashboard({
         <div
           role="group"
           aria-label={t('viewToggle')}
-          className="ml-auto inline-flex items-center rounded-md border bg-card p-0.5"
+          className="ml-auto hidden items-center rounded-md border bg-card p-0.5 lg:inline-flex"
         >
           <Button
             type="button"
@@ -359,29 +467,62 @@ export default function OrdersDashboard({
             </Button>
           )}
         </div>
-      ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
-          {filtered.map((view) => (
-            <OrderCard
-              key={view.order.id}
-              view={view}
-              drivers={drivers}
-              layout="grid"
-              onUpdated={handleUpdated}
-            />
-          ))}
-        </div>
+      ) : isTerminalFilter ? (
+        renderCards(filtered, isDesktop ? viewMode : 'list')
       ) : (
-        <div className="flex flex-col gap-3">
-          {filtered.map((view) => (
-            <OrderCard
-              key={view.order.id}
-              view={view}
-              drivers={drivers}
-              layout="list"
-              onUpdated={handleUpdated}
-            />
-          ))}
+        <div className="space-y-4">
+          {activeOrders.length === 0 ? (
+            noActiveBlock
+          ) : viewMode === 'list' || !isDesktop ? (
+            renderCards(activeOrders, 'list')
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-3">
+              {(['pending', 'preparing', 'ready'] as const).map((status) => {
+                const laneOrders = activeOrders.filter(({ order }) => order.status === status);
+                return (
+                  <section
+                    key={status}
+                    aria-label={tStatus(status)}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 rounded-lg border bg-card/60 px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <OrderStatusBadge status={status} />
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {laneOrders.length}
+                        </span>
+                      </div>
+                      {laneOrders.length > 0 && (
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {t('oldestWaiting', {
+                            age: formatAge(laneOrders[0].order.createdAt),
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    {laneOrders.length === 0 ? (
+                      <p className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                        {t('laneEmpty')}
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {laneOrders.map((view) => (
+                          <OrderCard
+                            key={view.order.id}
+                            view={view}
+                            drivers={drivers}
+                            layout="grid"
+                            onUpdated={handleUpdated}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+          {finishedSection}
         </div>
       )}
     </div>

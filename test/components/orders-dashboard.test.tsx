@@ -69,6 +69,7 @@ function renderDashboard(orders: DashboardOrderView[], selectedDay = '2026-12-20
       isAdmin={false}
       selectedDay={selectedDay}
       todayKey="2026-12-20"
+      now="2026-12-20T12:00:00.000Z"
     />
   );
 }
@@ -93,6 +94,15 @@ describe('OrdersDashboard', () => {
     storage.clear();
     Object.defineProperty(window, 'localStorage', {
       value: storage,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'matchMedia', {
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('min-width: 1024px'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
       configurable: true,
     });
   });
@@ -131,6 +141,7 @@ describe('OrdersDashboard', () => {
         todayKey="2026-12-20"
         initialStatus="preparing"
         initialAttention="missing_fee"
+        now="2026-12-20T12:00:00.000Z"
       />
     );
 

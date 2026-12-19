@@ -576,7 +576,14 @@
           "missing_fee": "Missing fee",
           "unassigned_driver": "Unassigned driver"
         },
-        "removeAttentionFilter": "Remove attention filter"
+        "removeAttentionFilter": "Remove attention filter",
+        "finishedToday": "{count, plural, one {Finished (#)} other {Finished (#)}}",
+        "noActiveOrders": "No active orders right now.",
+        "oldestWaiting": "Oldest waiting {age}",
+        "laneEmpty": "No orders",
+        "ageMinutes": "{minutes} min",
+        "ageHours": "{hours} h",
+        "ageHoursMinutes": "{hours} h {minutes} min"
       },
       "loading": {
         "dashboard": "Loading dashboard",
