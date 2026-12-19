@@ -14,7 +14,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - New or changed non-auth mutation routes parse JSON bodies via shared
   `parseJsonBody` (or an equivalent 400-on-malformed catch; malformed JSON never 500) — legacy auth routes are tracked separately under C5; numeric path ids
   use strict positive-int parsing bounded to int4 (`parsePositiveIntId`;
-  `"1abc"`/`"1.5"` → 400) — write-path integrity
+  `"1abc"`/`"1.5"` → 400) — #228
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
   so spraying many accounts and targeting one account are both limited.
@@ -41,7 +41,7 @@ real shipped-or-caught bug; check the file, not the intent.
   to the DB column precision (`lib/validation.ts` `MONEY_PATTERN`/
   `isValidMoney`/`moneyToCents` for `numeric(10,2)`: max 8 integer digits +
   2 decimals; delivery fee/products/ingredients delegate to it — #198,
-  write-path integrity)
+  #228)
 - Malformed JSON bodies answer 400, never 500? (#81)
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
@@ -78,13 +78,13 @@ real shipped-or-caught bug; check the file, not the intent.
   verified `db.batch()` transaction; cross-row invariants (staff last-admin/
   self guards, customer-merge liveness/field fills) are re-evaluated under an
   advisory/row lock or write-time live predicates plus affected-row checks,
-  never trusting an unguarded pre-read alone — write-path integrity
+  never trusting an unguarded pre-read alone — #228
 - Stock adjustments clamp atomically (`GREATEST(0, quantity + delta)`) and the
   movement/response record the actually applied delta, not the requested one —
   write-path integrity
 - Order completion/delivery CTEs embed active delivery-driver liveness and
   catalog pricing rejects unavailable products server-side (direct API callers
-  cannot bypass UI filters) — write-path integrity
+  cannot bypass UI filters) — #228
 - Destructive scripts: run atomically when the driver supports transactions,
   else ensure idempotent re-runnability (demo reseed — #79)
 - Unique constraints: pre-check → 400 path AND race catch?
