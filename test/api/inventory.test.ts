@@ -348,5 +348,22 @@ describe('/api/inventory', () => {
       expect(sql.text).toContain('new_quantity - previous_quantity');
       expect(sql.values).toEqual(expect.arrayContaining([-10, 'out', 'Manual out']));
     });
+
+    it('logs adjustment failures with the inventory correlation id and no raw message', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockDb.execute.mockRejectedValueOnce(new Error('db down secret'));
+      const request = new NextRequest('http://localhost:3000/api/inventory', {
+        method: 'POST',
+        body: JSON.stringify({ inventoryId: INVENTORY_ID, quantity: 10, type: 'in' }),
+      });
+      const response = await adjustInventory(request);
+      expect(response.status).toBe(500);
+      expect(errorSpy).toHaveBeenCalledWith('[inventory] Inventory adjustment failed', {
+        inventoryId: INVENTORY_ID,
+        errorName: 'Error',
+      });
+      expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret');
+      errorSpy.mockRestore();
+    });
   });
 });

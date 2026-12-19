@@ -9,7 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 
 const resolveAlertSchema = z.object({ alertId: z.uuid('Invalid alert ID') });
@@ -45,7 +45,7 @@ export async function GET() {
 
     return apiSuccess(alerts);
   } catch (error) {
-    logError('inventory', 'Alerts retrieval failed', { cause: errorMessage(error) });
+    logError('inventory', 'Alerts retrieval failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve alerts', { status: 500 });
   }
 }
@@ -92,10 +92,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('inventory', 'Alert resolution failed', {
-      alertId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Alert resolution failed', errorMeta(error, { alertId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to resolve alert', { status: 500 });
   }
 }

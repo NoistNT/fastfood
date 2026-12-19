@@ -7,7 +7,7 @@ import { orders } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
     };
     return apiSuccess(payload);
   } catch (error) {
-    logError('dashboard', 'Chart data query failed', { cause: errorMessage(error) });
+    logError('dashboard', 'Chart data query failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch chart data', { status: 503 });
   }
 }

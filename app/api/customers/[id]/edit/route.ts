@@ -6,7 +6,7 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError, updateCustomer } from '@/modules/customers/customers';
 import {
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (error instanceof DuplicateCustomerPhoneError) {
       return duplicateCustomerError(error.existing);
     }
-    logError('customers', 'Customer update failed', { cause: errorMessage(error) });
+    logError('customers', 'Customer update failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to update customer', { status: 500 });
   }
 }

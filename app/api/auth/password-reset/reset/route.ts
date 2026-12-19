@@ -8,7 +8,7 @@ import { users, passwordResetTokens } from '@/db/schema';
 import { hashPassword } from '@/lib/auth/password';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 const resetPasswordSchema = z
   .object({
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
     }
 
-    logError('auth', 'Password reset failed', { cause: errorMessage(error) });
+    logError('auth', 'Password reset failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
   }
 }

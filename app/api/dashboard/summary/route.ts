@@ -1,7 +1,7 @@
 import { requireOperationalRole } from '@/lib/auth/guards';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 export async function GET() {
   try {
@@ -19,7 +19,7 @@ export async function GET() {
     const summary = await getDashboardSummary();
     return apiSuccess(summary);
   } catch (error) {
-    logError('dashboard', 'Dashboard summary query failed', { cause: errorMessage(error) });
+    logError('dashboard', 'Dashboard summary query failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch dashboard data', { status: 500 });
   }
 }

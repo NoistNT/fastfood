@@ -44,4 +44,32 @@ describe('rate-limit in-memory fallback', () => {
       createUserRateLimiter('user-4', 2, '15 m')
     );
   });
+
+  it('logs redis initialization failures safely and falls back to memory', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://example.upstash.io');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token');
+    vi.resetModules();
+    vi.doMock('@upstash/redis', () => ({
+      Redis: class {
+        constructor() {
+          throw new TypeError('redis init failed secret');
+        }
+      },
+    }));
+    vi.doMock('@upstash/ratelimit', () => ({ Ratelimit: class {} }));
+    try {
+      const { createUserRateLimiter } = await import('@/lib/rate-limit');
+      expect((await createUserRateLimiter('user-5', 1, '1 m').limit('user-5')).success).toBe(true);
+      expect(errorSpy).toHaveBeenCalledWith(
+        '[rate-limit] Redis initialization failed; using in-memory rate limiting',
+        { errorName: 'TypeError' }
+      );
+      expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret');
+    } finally {
+      vi.doUnmock('@upstash/redis');
+      vi.doUnmock('@upstash/ratelimit');
+      errorSpy.mockRestore();
+    }
+  });
 });

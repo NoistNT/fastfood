@@ -9,7 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { MAX_INT4, parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
@@ -134,10 +134,11 @@ export async function POST(request: NextRequest) {
         });
       }
     } catch (error) {
-      logError('orders', 'Inventory deduction failed for transcribed order', {
-        orderId: order.id,
-        cause: errorMessage(error),
-      });
+      logError(
+        'orders',
+        'Inventory deduction failed for transcribed order',
+        errorMeta(error, { orderId: order.id })
+      );
     }
 
     return apiSuccess(order, { status: 201 });
@@ -164,7 +165,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof InvalidOrderProductError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
-    logError('orders', 'Order intake failed', { cause: errorMessage(error) });
+    logError('orders', 'Order intake failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });
   }
 }

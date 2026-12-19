@@ -46,8 +46,9 @@ real shipped-or-caught bug; check the file, not the intent.
   governed by the Privacy rule — #88)
 - Server logging goes through `logError()` only (`no-console` is an ESLint
   error in `app/api/**` and `lib/**` except `lib/log-error.ts`): curated scoped
-  message plus safe correlation IDs/allowlisted metadata — never raw error
-  objects, PII, bodies, tokens, search queries, IPs, or user agents — #PR
+  message plus allowlisted correlation IDs and safe error class/code
+  (`errorMeta`) — never raw error objects/messages, PII, bodies, tokens, search
+  queries, IPs, or user agents — #PR
 
 ## Correctness
 
@@ -67,7 +68,7 @@ real shipped-or-caught bug; check the file, not the intent.
   set, hash before the statement) so concurrent reuse fails with 400; account
   email lookups use `lower(email)` consistently between login and reset request
   (audit C5).
-- Outages never fabricate data or leak driver details: `/api/health` returns
+- Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
   revenue/status/forecast) and log via `logError()` — #PR

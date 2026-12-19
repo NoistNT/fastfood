@@ -16,6 +16,7 @@ import {
 } from '@/modules/core/ui/dialog';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -66,13 +67,10 @@ export function CustomerMergeDialog({
   useEffect(() => {
     if (query.trim().length < 2) return;
     let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch('/api/customers/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query }),
-        });
+        const response = await requestCustomerSearch(query, controller.signal);
         if (!response.ok) throw new Error('search failed');
         const result = await response.json();
         if (!cancelled) {
@@ -90,6 +88,7 @@ export function CustomerMergeDialog({
     }, 300);
     return () => {
       cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [query]);

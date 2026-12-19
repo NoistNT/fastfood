@@ -7,7 +7,7 @@ function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return walk(full);
-    return entry.isFile() && full.endsWith('.ts') ? [full] : [];
+    return entry.isFile() && /\.(ts|tsx)$/.test(full) ? [full] : [];
   });
 }
 

@@ -12,7 +12,7 @@ import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT, parseJsonBody } from '@/lib/validation';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 const adjustInventorySchema = z.object({
   inventoryId: z.uuid('Invalid inventory ID'),
@@ -40,7 +40,7 @@ export async function GET() {
     const inventoryItems = await getInventoryItems();
     return apiSuccess(inventoryItems);
   } catch (error) {
-    logError('inventory', 'Inventory retrieval failed', { cause: errorMessage(error) });
+    logError('inventory', 'Inventory retrieval failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve inventory', { status: 500 });
   }
 }
@@ -135,10 +135,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('inventory', 'Inventory adjustment failed', {
-      inventoryId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Inventory adjustment failed', errorMeta(error, { inventoryId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to adjust inventory', { status: 500 });
   }
 }

@@ -140,8 +140,9 @@ describe('POST /api/customers/search', () => {
     expect(body.error.message).toBe('Failed to search customers');
     expect(errorSpy).toHaveBeenCalledWith(
       '[customers] Customer search failed',
-      expect.objectContaining({ cause: expect.any(String) })
+      expect.objectContaining({ errorName: 'Error' })
     );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('ana@example.com');
     errorSpy.mockRestore();
   });
 });

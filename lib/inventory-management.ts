@@ -4,7 +4,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { inventory, productIngredients, inventoryMovements, orderItem } from '@/db/schema';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 export interface InventoryShortfall {
   ingredientId: number;
@@ -72,10 +72,7 @@ export async function deductInventoryForOrder(orderId: string): Promise<DeductIn
 
     return { shortfalls };
   } catch (error) {
-    logError('inventory', 'Order inventory deduction failed', {
-      orderId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Order inventory deduction failed', errorMeta(error, { orderId }));
     throw new Error('Inventory deduction failed');
   }
 }
@@ -126,10 +123,7 @@ async function deductStock(
 
     return null;
   } catch (error) {
-    logError('inventory', 'Ingredient stock deduction failed', {
-      ingredientId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Ingredient stock deduction failed', errorMeta(error, { ingredientId }));
     throw new Error('Inventory stock deduction failed');
   }
 }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { db } from '@/db/drizzle';
 import { products } from '@/db/schema';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 function healthBase(status: 'healthy' | 'unhealthy') {
   return {
@@ -25,7 +25,7 @@ export async function GET() {
       },
     });
   } catch (dbError) {
-    logError('health', 'Database health check failed', { cause: errorMessage(dbError) });
+    logError('health', 'Database health check failed', errorMeta(dbError));
     return NextResponse.json(
       {
         ...healthBase('unhealthy'),

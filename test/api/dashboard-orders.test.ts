@@ -308,8 +308,9 @@ describe('POST /api/dashboard/orders', () => {
     expect(response.status).toBe(201);
     expect(errorSpy).toHaveBeenCalledWith(
       '[orders] Inventory deduction failed for transcribed order',
-      expect.objectContaining({ orderId: createdResult.id })
+      expect.objectContaining({ orderId: createdResult.id, errorName: 'Error' })
     );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('inventory down');
     errorSpy.mockRestore();
   });
 
@@ -369,8 +370,9 @@ describe('POST /api/dashboard/orders', () => {
     expect(JSON.stringify(body)).not.toContain('Invalid product IDs');
     expect(errorSpy).toHaveBeenCalledWith(
       '[orders] Order intake failed',
-      expect.objectContaining({ cause: 'Invalid product IDs: 9' })
+      expect.objectContaining({ errorName: 'Error' })
     );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('Invalid product IDs');
     errorSpy.mockRestore();
   });
 });

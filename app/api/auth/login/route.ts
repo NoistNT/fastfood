@@ -11,7 +11,7 @@ import { db } from '@/db/drizzle';
 import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getNow } from '@/lib/clock';
 
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
     }
-    logError('auth', 'Login failed', { cause: errorMessage(error) });
+    logError('auth', 'Login failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
   }
 }

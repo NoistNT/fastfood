@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireOperationalRole } from '@/lib/auth/guards';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 import { searchCustomers } from '@/modules/customers/customers';
 
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    logError('customers', 'Customer search failed', { cause: errorMessage(error) });
+    logError('customers', 'Customer search failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to search customers', { status: 500 });
   }
 }

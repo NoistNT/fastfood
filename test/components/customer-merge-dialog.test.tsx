@@ -152,4 +152,31 @@ describe('CustomerMergeDialog', () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
   });
+
+  it('aborts an in-flight search request on unmount', async () => {
+    const user = userEvent.setup();
+    let signal: AbortSignal | undefined;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith('/api/customers/search')) {
+        signal = init?.signal ?? undefined;
+        return new Promise(() => {});
+      }
+      return jsonResponse({ success: true, data: {} });
+    }) as never;
+
+    const { unmount } = render(
+      <CustomerMergeDialog
+        open
+        onOpenChange={vi.fn()}
+        loser={loser}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    await user.type(await screen.findByPlaceholderText('searchPlaceholder'), 'Ana');
+    await waitFor(() => expect(signal).toBeDefined(), { timeout: 1500 });
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
 });

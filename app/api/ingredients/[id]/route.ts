@@ -8,7 +8,7 @@ import { ingredients, inventory, productIngredients } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { isValidMoney, MAX_INT4, parseJsonBody, parsePositiveIntId } from '@/lib/validation';
@@ -94,10 +94,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (isUniqueViolation(error)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
     }
-    logError('inventory', 'Ingredient update failed', {
-      ingredientId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Ingredient update failed', errorMeta(error, { ingredientId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to update ingredient', { status: 500 });
   }
 }
@@ -161,10 +158,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     }
     return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
   } catch (error) {
-    logError('inventory', 'Ingredient deletion failed', {
-      ingredientId,
-      cause: errorMessage(error),
-    });
+    logError('inventory', 'Ingredient deletion failed', errorMeta(error, { ingredientId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to delete ingredient', { status: 500 });
   }
 }

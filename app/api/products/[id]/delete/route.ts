@@ -10,7 +10,7 @@ import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parsePositiveIntId } from '@/lib/validation';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 
 export async function DELETE(
   request: NextRequest,
@@ -56,10 +56,7 @@ export async function DELETE(
 
     return apiSuccess({});
   } catch (error) {
-    logError('products', 'Product archive failed', {
-      productId,
-      cause: errorMessage(error),
-    });
+    logError('products', 'Product archive failed', errorMeta(error, { productId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, t('deleteFailed'), { status: 500 });
   }
 }

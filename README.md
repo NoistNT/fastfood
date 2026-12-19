@@ -223,7 +223,7 @@ visual-regression fixture.
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)
 - No logger/Sentry by design — `logError()` allowlist (`lib/log-error.ts`);
-  correlation IDs required, never PII
+  allowlisted correlation IDs and error class/code only, never raw messages or PII
 
 ---
 

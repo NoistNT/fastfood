@@ -13,7 +13,7 @@ import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { isForeignKeyViolation } from '@/lib/db-errors';
-import { errorMessage, logError } from '@/lib/log-error';
+import { errorMeta, logError } from '@/lib/log-error';
 import { parseJsonBody, parsePositiveIntId } from '@/lib/validation';
 
 /** GET /api/products/[id] — operational product read (staff/admin). */
@@ -70,10 +70,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       ingredients: ingredientData,
     });
   } catch (error) {
-    logError('products', 'Product fetch failed', {
-      productId,
-      cause: errorMessage(error),
-    });
+    logError('products', 'Product fetch failed', errorMeta(error, { productId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve product', { status: 500 });
   }
 }
@@ -211,10 +208,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
-    logError('products', 'Product update failed', {
-      productId,
-      cause: errorMessage(error),
-    });
+    logError('products', 'Product update failed', errorMeta(error, { productId }));
     return apiError(ERROR_CODES.INTERNAL_ERROR, t('updateFailed'), { status: 500 });
   }
 }

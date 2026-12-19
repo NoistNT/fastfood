@@ -6,6 +6,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
+import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -32,16 +33,6 @@ export interface UseCustomerSearchResult {
   selectCustomer: (customer: CustomerRecord) => void;
   resetQuery: () => void;
   clearResults: () => void;
-}
-
-// Kept in one place so the endpoint contract can change without touching UI state.
-function requestCustomerSearch(query: string, signal: AbortSignal): Promise<Response> {
-  return fetch('/api/customers/search', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query }),
-    signal,
-  });
 }
 
 export function useCustomerSearch({

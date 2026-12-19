@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { countMock } = vi.hoisted(() => ({ countMock: vi.fn() }));
 
@@ -18,6 +18,10 @@ describe('/api/health', () => {
 
   afterEach(() => {
     errorSpy.mockClear();
+  });
+
+  afterAll(() => {
+    errorSpy.mockRestore();
   });
 
   it('returns healthy status and the live database check', async () => {
@@ -75,7 +79,8 @@ describe('/api/health', () => {
     expect(raw).not.toContain('productCount');
     expect(errorSpy).toHaveBeenCalledWith(
       '[health] Database health check failed',
-      expect.objectContaining({ cause: expect.any(String) })
+      expect.objectContaining({ errorName: 'Error' })
     );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('secret-host');
   });
 });

@@ -435,7 +435,11 @@ describe('/api/dashboard/charts', () => {
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
             groupBy: vi.fn().mockReturnValue({
-              orderBy: vi.fn().mockRejectedValue(new Error('ECONNREFUSED postgres://secret')),
+              orderBy: vi.fn().mockRejectedValue(
+                Object.assign(new Error('ECONNREFUSED postgres://secret'), {
+                  code: 'ECONNREFUSED',
+                })
+              ),
             }),
           }),
         }),
@@ -470,8 +474,9 @@ describe('/api/dashboard/charts', () => {
     expect(JSON.stringify(result)).not.toContain('ECONNREFUSED');
     expect(errorSpy).toHaveBeenCalledWith(
       '[dashboard] Chart data query failed',
-      expect.objectContaining({ cause: 'ECONNREFUSED postgres://secret' })
+      expect.objectContaining({ errorName: 'Error', errorCode: 'ECONNREFUSED' })
     );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('postgres://secret');
     errorSpy.mockRestore();
   });
 });
