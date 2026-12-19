@@ -11,94 +11,152 @@ import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
 import { getOrderAttention } from '@/modules/orders/requirements';
 
+interface OrderDetailsFeeControl {
+  input: string;
+  error?: string;
+  dirty: boolean;
+  saved: boolean;
+  saving: boolean;
+  onChange: (value: string) => void;
+  onSave: () => void;
+}
+
+interface OrderDetailsDriverControl {
+  value: string;
+  dirty: boolean;
+  saved: boolean;
+  saving: boolean;
+  onChange: (driverId: string) => void;
+  onSave: () => void;
+}
+
 interface OrderDetailsDeliveryControlsProps {
   order: OrderDetailsData;
   drivers: DeliveryDriverOption[];
-  feeInput: string;
-  onFeeInputChange: (value: string) => void;
-  onSaveFee: () => void;
-  onDriverChange: (driverId: string) => void;
-  isFeeSaving: boolean;
-  isDriverSaving: boolean;
+  fee: OrderDetailsFeeControl;
+  driver: OrderDetailsDriverControl;
+  showAttentionHints: boolean;
 }
 
 export function OrderDetailsDeliveryControls({
   order,
   drivers,
-  feeInput,
-  onFeeInputChange,
-  onSaveFee,
-  onDriverChange,
-  isFeeSaving,
-  isDriverSaving,
+  fee,
+  driver,
+  showAttentionHints,
 }: OrderDetailsDeliveryControlsProps) {
   const t = useTranslations('Features.dashboard.details');
   // Hints are early attention cues, not transition blockers (see GLOSSARY).
   const attention = getOrderAttention(order);
 
   return (
-    <div className="space-y-3 rounded-xl border p-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
+    <div className="min-w-0 space-y-3 rounded-xl border p-3">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="detail-delivery-fee"
             className="text-xs font-medium"
           >
             {t('deliveryFee')}
           </label>
-          <div className="flex gap-2">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <Input
               id="detail-delivery-fee"
               inputMode="decimal"
-              value={feeInput}
-              onChange={(event) => onFeeInputChange(event.target.value)}
+              value={fee.input}
+              onChange={(event) => fee.onChange(event.target.value)}
               placeholder={t('feePlaceholder')}
-              disabled={isFeeSaving}
+              disabled={fee.saving}
+              aria-invalid={Boolean(fee.error)}
+              aria-describedby={fee.error ? 'detail-delivery-fee-error' : undefined}
+              className="min-w-0 scroll-mb-36"
             />
             <Button
               type="button"
               size="sm"
               variant="outline"
-              onClick={onSaveFee}
-              disabled={isFeeSaving}
+              onClick={fee.onSave}
+              disabled={!fee.dirty || Boolean(fee.error) || fee.saving}
             >
-              {isFeeSaving && (
+              {fee.saving && (
                 <Loader2
                   className="size-3.5 animate-spin"
                   aria-hidden="true"
                 />
               )}
-              {isFeeSaving ? t('savingFee') : t('saveFee')}
+              {fee.saving ? t('savingFee') : t('saveFee')}
             </Button>
           </div>
+          {fee.error && (
+            <p
+              id="detail-delivery-fee-error"
+              role="alert"
+              className="text-xs text-destructive"
+            >
+              {fee.error}
+            </p>
+          )}
+          {fee.saved && !fee.dirty && (
+            <p
+              role="status"
+              className="text-xs text-success"
+            >
+              {t('saved')}
+            </p>
+          )}
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <label
             htmlFor="detail-delivery-driver"
             className="text-xs font-medium"
           >
             {t('deliveryDriver')}
           </label>
-          <Select
-            id="detail-delivery-driver"
-            value={order.deliveredBy?.id ?? ''}
-            onChange={(event) => onDriverChange(event.target.value)}
-            disabled={isDriverSaving}
-            className="w-full"
-          >
-            <option value="">{t('unassignedDriver')}</option>
-            {drivers.map((driver) => (
-              <option
-                key={driver.id}
-                value={driver.id}
-              >
-                {driver.name}
-              </option>
-            ))}
-          </Select>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <Select
+              id="detail-delivery-driver"
+              value={driver.value}
+              onChange={(event) => driver.onChange(event.target.value)}
+              disabled={driver.saving}
+              className="w-full min-w-0"
+            >
+              <option value="">{t('unassignedDriver')}</option>
+              {drivers.map((option) => (
+                <option
+                  key={option.id}
+                  value={option.id}
+                >
+                  {option.name}
+                </option>
+              ))}
+            </Select>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={driver.onSave}
+              disabled={!driver.dirty || driver.saving}
+            >
+              {driver.saving && (
+                <Loader2
+                  className="size-3.5 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              {driver.saving ? t('savingDriver') : t('saveDriver')}
+            </Button>
+          </div>
+          {driver.saved && !driver.dirty && (
+            <p
+              role="status"
+              className="text-xs text-success"
+            >
+              {t('saved')}
+            </p>
+          )}
         </div>
       </div>
-      {attention.missingFee && (
+      {showAttentionHints && attention.missingFee && (
         <p
           role="status"
           className="text-xs text-warning"
@@ -106,7 +164,7 @@ export function OrderDetailsDeliveryControls({
           {t('deliveryFeeHint')}
         </p>
       )}
-      {!attention.missingFee && attention.missingDriver && (
+      {showAttentionHints && !attention.missingFee && attention.missingDriver && (
         <p
           role="status"
           className="text-xs text-warning"

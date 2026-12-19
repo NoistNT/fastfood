@@ -12,9 +12,10 @@ interface OrderDetailsContactProps {
 
 export function OrderDetailsContact({ order, isDelivery }: OrderDetailsContactProps) {
   const t = useTranslations('Features.dashboard.details');
+  const phoneHref = order.contactPhone.replace(/[^\d+]/g, '');
 
   return (
-    <section className="space-y-2.5 rounded-xl border p-3">
+    <section className="min-w-0 space-y-2.5 rounded-xl border p-3">
       <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <User
           className="size-3.5"
@@ -25,12 +26,25 @@ export function OrderDetailsContact({ order, isDelivery }: OrderDetailsContactPr
       <dl className="space-y-2 text-sm">
         <div className="flex items-start gap-2">
           <Phone
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+            className="mt-3 size-3.5 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
           <div className="min-w-0">
             <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
-            <dd className="break-all font-mono text-xs">{order.contactPhone || '—'}</dd>
+            <dd>
+              {order.contactPhone ? (
+                <a
+                  href={`tel:${phoneHref}`}
+                  className="inline-flex min-h-11 items-center break-all font-mono text-xs text-primary underline-offset-4 hover:underline"
+                >
+                  {order.contactPhone}
+                </a>
+              ) : (
+                <span className="inline-flex min-h-11 items-center font-mono text-xs text-muted-foreground">
+                  —
+                </span>
+              )}
+            </dd>
           </div>
         </div>
         {isDelivery && (
@@ -41,7 +55,7 @@ export function OrderDetailsContact({ order, isDelivery }: OrderDetailsContactPr
             />
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
-              <dd>{order.deliveryAddress || '—'}</dd>
+              <dd className="break-words">{order.deliveryAddress || '—'}</dd>
             </div>
           </div>
         )}
@@ -53,7 +67,7 @@ export function OrderDetailsContact({ order, isDelivery }: OrderDetailsContactPr
             />
             <div className="min-w-0">
               <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-              <dd>{order.notes}</dd>
+              <dd className="break-words">{order.notes}</dd>
             </div>
           </div>
         )}

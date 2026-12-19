@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createCustomerDraft,
+  createCustomerDraftFromSelected,
   deliveryAddressPrefill,
   findExactPhoneMatch,
   isSelectedCustomerPhoneMissing,
@@ -57,6 +58,14 @@ describe('intake-customer helpers', () => {
     });
     expect(createCustomerDraft('Carla 12')).toEqual({ personName: 'Carla 12' });
     expect(createCustomerDraft('   ')).toEqual({});
+  });
+
+  it('builds a new-customer draft from a selected phone-less contact', () => {
+    expect(createCustomerDraftFromSelected(customers[0])).toEqual({
+      personName: 'Ana',
+      personAddress: 'Calle 1',
+    });
+    expect(createCustomerDraftFromSelected(customers[1])).toEqual({ personName: 'Beto' });
   });
 
   it('centralizes delivery-address prefill policy', () => {
@@ -182,8 +191,11 @@ describe('useIntakeCustomer', () => {
     expect(result.current.activeResultIndex).toBe(-1);
   });
 
-  it('keeps lookup failures silent and clears the searching state', async () => {
-    const fetchMock = vi.fn().mockRejectedValue(new Error('network'));
+  it('surfaces lookup failures and retries the same query', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(searchResponse());
     vi.stubGlobal('fetch', fetchMock);
 
     const { result } = renderHook(() => useIntakeCustomer());
@@ -194,6 +206,14 @@ describe('useIntakeCustomer', () => {
     expect(result.current.isSearching).toBe(true);
     await waitFor(() => expect(result.current.isSearching).toBe(false), { timeout: 1500 });
     expect(result.current.visibleResults).toEqual([]);
+    expect(result.current.searchError).toBe(true);
+
+    act(() => result.current.retrySearch());
+    expect(result.current.searchError).toBe(false);
+    await waitFor(() => expect(result.current.visibleResults).toEqual(customers), {
+      timeout: 1500,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('owns the active keyboard result index and selection', async () => {
@@ -227,6 +247,24 @@ describe('useIntakeCustomer', () => {
     expect(enter.preventDefault).toHaveBeenCalled();
     expect(result.current.selectedCustomer).toEqual(customers[1]);
     expect(result.current.activeResultIndex).toBe(-1);
+  });
+
+  it('selects the first result on Enter even before arrowing into the list', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(searchResponse());
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useIntakeCustomer());
+    act(() => {
+      result.current.handleQueryChange('an');
+    });
+    await waitFor(() => expect(result.current.visibleResults).toHaveLength(2), {
+      timeout: 1500,
+    });
+
+    const enter = keydown('Enter');
+    act(() => result.current.handleSearchKeyDown(enter));
+    expect(enter.preventDefault).toHaveBeenCalled();
+    expect(result.current.selectedCustomer).toEqual(customers[0]);
   });
 
   it('resets the query on Escape and resets active index on query change', async () => {
