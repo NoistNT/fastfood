@@ -154,6 +154,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
+  // Preview policy: draft rows with a missing product, malformed price, or
+  // non-positive/invalid quantity contribute 0.00; server pricing is strict.
   const estimatedSubtotal = useMemo(() => {
     return sumMoney(
       items.map((item) => {

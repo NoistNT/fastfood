@@ -195,9 +195,9 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module read helpers — `queries.ts`, or a feature catalog module
   such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
-- Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns validation and
-  integer-cent arithmetic (`lineSubtotal`, `sumMoney`, `orderTotal`,
-  `normalizeMoney`; strict throw on malformed amounts) plus display
+- Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns money
+  validation and integer-cent order arithmetic (`lineSubtotal`, `sumMoney`,
+  `orderTotal`, `normalizeMoney`; strict throw on malformed amounts) plus display
   `formatMoney`; `lib/validation.ts` and `modules/orders/delivery-fee.ts`
   re-export the money rules. `order_item.unit_price` snapshots the catalog price
   at intake (migration backfill approximates pre-existing rows) and read paths

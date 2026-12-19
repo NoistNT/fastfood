@@ -67,10 +67,10 @@ real shipped-or-caught bug; check the file, not the intent.
   `orders.subtotal` untouched), read paths select it (never live
   `products.price`) and compute line subtotals in integer cents; for
   snapshot-era orders/seed data, `sum(items) == orders.subtotal` is asserted by
-  mapper tests and the seed invariant guard. All order money arithmetic goes
-  through `lib/money.ts` (`lineSubtotal`/`sumMoney`/`orderTotal`/
-  `normalizeMoney`; strict throw on malformed amounts, no `parseFloat`
-  fallbacks); `formatMoney` is display-only
+  mapper tests and the seed invariant guard. Intake/pricing/fee/line-total and
+  driver-earnings arithmetic goes through `lib/money.ts` (`lineSubtotal`/
+  `sumMoney`/`orderTotal`/`normalizeMoney`; strict throw on malformed amounts,
+  no `parseFloat` fallbacks on these paths); `formatMoney` is display-only
 - Malformed JSON bodies answer 400, never 500? (#81) — includes login and
   password-reset routes.
 - Password reset tokens are consumed atomically in one data-modifying CTE

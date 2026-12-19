@@ -225,10 +225,11 @@ styling stays uniform.
   share one `listProducts` projection (including `createdAt`/`updatedAt` and
   ingredient links), read outages propagate to the error boundary/500 envelope
   instead of an empty catalog, and write domain results map to the existing
-  route statuses/envelopes. Order money inputs and arithmetic share
-  `lib/money.ts` (bounded to `numeric(10,2)` and computed in integer cents
-  without float fallbacks), and manual stock adjustments accept non-zero whole
-  numbers within ±1,000,000, written atomically with the stock ledger.
+  route statuses/envelopes. Order intake, pricing, preview, and earnings
+  arithmetic share `lib/money.ts` (bounded to `numeric(10,2)` and computed in
+  integer cents without float fallbacks), and manual stock adjustments accept
+  non-zero whole numbers within ±1,000,000, written atomically with the stock
+  ledger.
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header)
