@@ -83,7 +83,7 @@ export interface FocusRestoration {
   captureOpener: () => void;
   /** Restores focus to the element that opened the surface; preventDefault when handled. */
   handleCloseAutoFocus: (event: Event) => void;
-  /** Keeps focus inside the surface when a focused control becomes disabled mid-flight. */
+  /** Keeps focus inside the surface when a focused control becomes disabled or is removed. */
   handleFocusLoss: (event: ReactFocusEvent<HTMLElement>) => void;
 }
 

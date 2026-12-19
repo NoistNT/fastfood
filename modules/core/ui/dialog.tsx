@@ -64,8 +64,10 @@ export function DialogOverlay({
 export interface DialogContentProps extends React.ComponentProps<typeof DialogPrimitive.Content> {
   /**
    * Busy/pending dialog state: disables the close control, blocks Escape and
-   * outside-pointer dismissal at the primitive, announces aria-busy, and keeps
-   * focus inside the dialog while a focused control becomes disabled.
+   * outside-pointer dismissal at the primitive, and announces aria-busy.
+   * Focus containment/focus-loss recovery applies to every open dialog; busy
+   * callers (ConfirmationDialog today, form dialogs via `isSaving`) also lock
+   * dismissal paths and disable the close control.
    */
   busy?: boolean;
 }
@@ -132,7 +134,7 @@ export const DialogContent = React.forwardRef<
           }}
           onBlur={(event) => {
             onBlur?.(event);
-            if (busy) handleFocusLoss(event);
+            handleFocusLoss(event);
           }}
           onEscapeKeyDown={(event) => {
             onEscapeKeyDown?.(event);

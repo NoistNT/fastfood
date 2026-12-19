@@ -71,12 +71,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               attribute="class"
               defaultTheme="system"
             >
-              <Toaster />
               <DemoBanner />
               <div className="relative min-h-0 flex-1 overflow-y-auto">
                 <SkipToContent />
                 <div className="h-full">{children}</div>
               </div>
+              <Toaster />
             </ThemeProvider>
           </AuthProvider>
         </NextIntlClientProvider>

@@ -16,6 +16,7 @@ describe('landmark and accessibility CSS structure', () => {
     expect(rootLayout).not.toMatch(/<main[\s>]/);
     expect(rootLayout).toContain('<SkipToContent />');
     expect(rootLayout).toContain('<DemoBanner />');
+    expect(rootLayout.indexOf('<SkipToContent />')).toBeLessThan(rootLayout.indexOf('<Toaster />'));
     expect(dashboardLayout).toMatch(/<main[\s\S]*?id="main-content"[\s\S]*?tabIndex=\{-1\}/);
     expect(dashboardLayout).toContain('data-dashboard-scroll');
   });
