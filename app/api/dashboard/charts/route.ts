@@ -1,3 +1,5 @@
+import type { DashboardChartsPayload } from '@/modules/dashboard/chart-types';
+
 import { and, gte, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
@@ -181,13 +183,14 @@ export async function GET(request: Request) {
         : null;
     const summary = { totalRevenue, orderCount, previousRevenue, revenueChange };
 
-    return apiSuccess({
+    const payload: DashboardChartsPayload = {
       revenueData: chartData,
       statusData: statusChartData,
       forecast,
       summary,
       period,
-    });
+    };
+    return apiSuccess(payload);
   } catch (error) {
     return handleDatabaseError(error, 'Failed to fetch chart data');
   }

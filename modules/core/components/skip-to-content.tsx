@@ -1,3 +1,5 @@
+// Kept as a client island for the Escape-blur handler; a server anchor would
+// drop that keyboard behavior.
 'use client';
 
 import { useTranslations } from 'next-intl';

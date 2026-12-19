@@ -6,6 +6,7 @@ import DashboardSidebar from '@/modules/dashboard/components/sidebar';
 import DashboardHeader from '@/modules/dashboard/components/header';
 import { DeliveryHeader } from '@/modules/dashboard/components/delivery-header';
 import { ErrorBoundary } from '@/modules/core/components/error-boundary';
+import { KeyboardShortcuts } from '@/modules/core/components/keyboard-shortcuts';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getSession();
@@ -38,6 +39,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="h-full bg-background p-3 md:p-4">
+      {/* Shortcuts target operational dashboard navigation/search only. */}
+      <KeyboardShortcuts />
       <div className="relative mx-auto flex h-full max-w-[1600px] overflow-hidden rounded-2xl border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
         <DashboardSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

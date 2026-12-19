@@ -23,7 +23,9 @@ system rules. Run it against every UI diff before merging a PR.
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
 - Loading states are real: each route's loading boundary uses a skeleton in
-  `skeleton-components.tsx` covered by `/components-test?fixture=skeletons`
+  `skeleton-components/` (barrel for server components/loading routes/fixture;
+  client islands import their domain module; #224) covered by
+  `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
   layout; otherwise add a sibling `loading.tsx` (customer detail has its own
@@ -38,7 +40,11 @@ system rules. Run it against every UI diff before merging a PR.
 ### 3. Accessibility — usable by everyone
 
 - Keyboard path reaches and operates every control; focus visible
-  (`skip-to-content`, visible rings).
+  (`skip-to-content`, visible rings). Keyboard shortcuts mount only in the
+  operational dashboard shell (not auth/delivery/forbidden); Alt shortcuts
+  ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
+  focus, and Escape/Tab focus handling stays with Radix primitives — never add
+  global document Escape/Tab handlers (#224).
 - Dynamic changes announce (`aria-live` on visible feedback — never a visible ghost div).
 - WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
 
@@ -76,7 +82,10 @@ system rules. Run it against every UI diff before merging a PR.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
    as approval; the baselines + your eyes are the gate.
 6. Visual CI stays manual dispatch (flakes and data-dependence don't belong
-   in the merge gate); running it is required-by-process on UI PRs.
+   in the merge gate); running it is required-by-process on UI PRs. The
+   workflow seeds the `ci-e2e` database with `scripts/visual-reset.ts` at the
+   fixed visual clock and requires `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET`
+   (the run is skipped honestly when they are absent).
 
 ## Coverage map (living list — extend as routes land)
 

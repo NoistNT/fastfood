@@ -206,6 +206,28 @@ test.describe('Staff operations journey', () => {
     await page.goto('/dashboard/orders');
     await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
 
+    const orderSearch = page.getByRole('searchbox', {
+      name: /Search name, phone, order ID, or notes/,
+    });
+    // Client shortcuts mount after hydration; retry until the listener responds.
+    await expect
+      .poll(
+        async () => {
+          await page.keyboard.press('Control+k');
+          return orderSearch.evaluate((element) => element === document.activeElement);
+        },
+        { timeout: 10000 }
+      )
+      .toBe(true);
+    await expect(orderSearch).toBeFocused();
+    await page.keyboard.press('Alt+d');
+    await expect(page).toHaveURL(/\/dashboard\/orders$/);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Alt+d');
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await page.keyboard.press('Alt+o');
+    await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
+
     const previousDay = page.getByRole('button', { name: 'Previous day' });
     await previousDay.focus();
     await expect(previousDay).toBeFocused();
@@ -276,6 +298,10 @@ test.describe('Staff operations journey', () => {
     await submit.press('Enter');
 
     // Invalid credentials keep us on the login page
+    await expect(page).toHaveURL(/\/login/);
+
+    // Dashboard shortcuts stay scoped to the operational shell.
+    await page.keyboard.press('Alt+d');
     await expect(page).toHaveURL(/\/login/);
   });
 });
