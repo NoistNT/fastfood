@@ -2,8 +2,9 @@ import type { NextRequest } from 'next/server';
 import type { UserWithRoles } from '@/types/auth';
 
 import { SignJWT, jwtVerify } from 'jose';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { cache } from 'react';
 
 import { findActiveUserWithRoles } from '@/lib/auth/liveness';
 
@@ -64,18 +65,53 @@ export async function logout() {
   (await cookies()).set(SESSION_COOKIE_NAME, '', sessionCookieOptions(new Date(0)));
 }
 
+type RequestHeaders = Awaited<ReturnType<typeof headers>>;
+
 /**
- * Returns the signed-in user only when the token still maps to an active
- * account with fresh roles from the database. Deactivated accounts and stale
- * JWT roles never authorize a request.
+ * Uncached session loader: verifies the JWT and runs one DB liveness query
+ * for fresh roles. `getSession()` memoizes this per request.
  */
-export async function getSession(): Promise<UserWithRoles | null> {
-  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
-  if (!session) return null;
-  const decrypted = await decrypt(session);
+async function loadSession(token: string | null): Promise<UserWithRoles | null> {
+  if (!token) return null;
+  const decrypted = await decrypt(token);
   if (!decrypted?.user) return null;
   return await findActiveUserWithRoles(decrypted.user.id);
 }
+
+// React.cache() deduplicates within a React render pass (layouts/pages), but
+// Server Actions and Route Handlers are not render passes, so it is a no-op
+// there. Keying a WeakMap by Next's per-request headers() store extends the
+// same memoization to guards and CSRF verification in those contexts, and
+// survives the Server Action -> render phase handoff where cookies() swaps to a
+// new store object (`synchronizeMutableCookies`). The cached cookie value also
+// invalidates when login()/logout() changes it mid-request. Keys are request
+// objects (never tokens/user ids), so entries die with the request and
+// deactivated accounts/stale roles cannot leak across requests.
+const sessionByRequest = new WeakMap<
+  RequestHeaders,
+  { token: string | null; pending: Promise<UserWithRoles | null> }
+>();
+
+async function resolveRequestSession(): Promise<UserWithRoles | null> {
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value ?? null;
+  const cached = sessionByRequest.get(headerStore);
+  if (cached?.token === token) return await cached.pending;
+
+  const pending = loadSession(token);
+  sessionByRequest.set(headerStore, { token, pending });
+  return await pending;
+}
+
+/**
+ * Returns the signed-in user only when the token still maps to an active
+ * account with fresh roles from the database. Deactivated accounts and stale
+ * JWT roles never authorize a request. The interface stays unchanged; the
+ * resolution is memoized once per request behind it.
+ */
+export const getSession = cache(async (): Promise<UserWithRoles | null> => {
+  return await resolveRequestSession();
+});
 
 export async function updateSession(request: NextRequest, freshUser?: UserWithRoles) {
   const session = request.cookies.get(SESSION_COOKIE_NAME)?.value;

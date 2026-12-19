@@ -169,7 +169,9 @@ styling stays uniform.
 - JWT session cookie (`jose`, HS256, 1-day expiry) via `lib/auth/session.ts` —
   httpOnly/strict/path-scoped and `secure` in production; `getSession()`
   re-verifies the active account and current roles from the database so
-  deactivated or demoted accounts lose access immediately
+  deactivated or demoted accounts lose access immediately, memoizing that
+  resolution once per request so layouts, pages, guards, and CSRF checks share
+  one liveness query
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
