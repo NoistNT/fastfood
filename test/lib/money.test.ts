@@ -34,8 +34,10 @@ describe('formatMoney', () => {
     expect(formatMoney(1234.5, { locale: 'es-AR', fractionDigits: 0 })).toBe('US$\u00a01.235');
   });
 
-  it('falls back to en-US on an invalid locale', () => {
+  it('falls back to en-US on an invalid locale and keeps the configured currency', () => {
     expect(formatMoney('10', { locale: 'invalid_locale' })).toBe('$10.00');
+    vi.stubEnv('NEXT_PUBLIC_CURRENCY', 'EUR');
+    expect(formatMoney('10', { locale: 'invalid_locale' })).toBe('€10.00');
   });
 
   it('uses the configured fork currency', () => {

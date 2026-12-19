@@ -472,10 +472,10 @@
         "addProductDescription": "Completá los detalles para agregar un producto nuevo a tu menú.",
         "editProductDescription": "Actualizá la información del producto.",
         "archiving": "Archivando…",
-        "createFailed": "No se pudo crear el producto",
-        "updateFailed": "No se pudo actualizar el producto",
-        "deleteFailed": "No se pudo eliminar el producto",
-        "invalidIngredients": "Uno o más insumos no son válidos",
+        "createFailed": "No se pudo crear el producto.",
+        "updateFailed": "No se pudo actualizar el producto.",
+        "deleteFailed": "No se pudo eliminar el producto.",
+        "invalidIngredients": "Uno o más insumos no son válidos.",
         "form": {
           "addProductTitle": "Agregar producto",
           "editProductTitle": "Editar producto",
@@ -506,7 +506,7 @@
           "confirm": "Archivar",
           "cancel": "Cancelar",
           "success": "Producto archivado",
-          "failed": "No se pudo archivar el producto"
+          "failed": "No se pudo archivar el producto."
         },
         "viewDescription": "Ver descripción completa",
         "ingredientsOverflow": "Ver todos los insumos (+{count} más)",
@@ -656,7 +656,7 @@
         "noMatches": "Ningún pedido coincide con estos filtros.",
         "details": "Detalles",
         "unnamedCustomer": "Cliente sin nombre",
-        "updateFailed": "No se pudo actualizar el pedido",
+        "updateFailed": "No se pudo actualizar el pedido.",
         "orderActions": "Acciones del pedido",
         "historyLink": "Historial de pedidos",
         "previousDay": "Día anterior",
