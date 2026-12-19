@@ -246,8 +246,9 @@ replace older pending ones. E2E server steps raise auth limits via
 `E2E_LOGIN_USER_RATE_LIMIT_MAX` so Playwright retries and login-heavy specs
 do not hit the login lockout; production defaults stay unchanged and Vercel
 production ignores the overrides. E2E specs derive translated UI labels from
-`messages/en.json` via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`), guarded by
-`test/lib/e2e-i18n-guard.test.ts`.
+`messages/en.json` via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`) and shared
+login through `e2e/helpers/auth.ts`, guarded by
+`test/lib/e2e-i18n-guard.test.ts` against hard-coded exact catalog copies.
 
 ### Workflows
 

@@ -43,6 +43,9 @@ function lookupMessage(locale: MessageLocale, key: MessageKey): string {
   if (typeof current !== 'string') {
     throw new Error(`i18n message key is not a string (${locale}): ${key}`);
   }
+  if (/\{[^}]*,\s*(?:plural|select|selectordinal)\b/i.test(current)) {
+    throw new Error(`Complex ICU message not supported by e2e helper (${locale}): ${key}`);
+  }
   return current;
 }
 
@@ -75,12 +78,8 @@ function escapeRegExp(value: string): string {
  * text (e.g. "Order actions for Jane Smith" or "Filters (1)"). Simple
  * `{placeholder}` segments become `.+`; literal copy comes from messages.
  */
-export function msgRegex(
-  key: MessageKey,
-  values?: Record<string, string | number>,
-  locale: MessageLocale = 'en'
-): RegExp {
-  const template = interpolate(lookupMessage(locale, key), values);
+export function msgRegex(key: MessageKey, locale: MessageLocale = 'en'): RegExp {
+  const template = lookupMessage(locale, key);
   const pattern = template
     .split(/\{[^}]+\}/)
     .map(escapeRegExp)

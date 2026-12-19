@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { signIn } from '@/e2e/helpers/auth';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Staff operations journey', () => {
@@ -20,16 +21,7 @@ test.describe('Staff operations journey', () => {
         .filter({ hasText: customerName });
 
     await test.step('Sign in as staff', async () => {
-      await page.goto('/login');
-      await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('bob.brown@example.com');
-      await page
-        .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-        .fill('StaffDemo2026');
-      await page
-        .locator('form')
-        .getByRole('button', { name: msg('Features.auth.login.submit') })
-        .click();
-      await page.waitForURL('**/dashboard', { timeout: 10000 });
+      await signIn(page, 'bob.brown@example.com', 'StaffDemo2026');
     });
 
     await test.step('Take a phone order', async () => {
@@ -156,16 +148,7 @@ test.describe('Staff operations journey', () => {
   });
 
   test('dashboard shell stays mounted across navigation', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('john.doe@example.com');
-    await page
-      .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-      .fill('AdminDemo2026');
-    await page
-      .locator('form')
-      .getByRole('button', { name: msg('Features.auth.login.submit') })
-      .click();
-    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
     await page.waitForSelector('#dashboard-sidebar');
 
     await page.evaluate(() => {
@@ -246,16 +229,7 @@ test.describe('Staff operations journey', () => {
   });
 
   test('orders controls work from the keyboard', async ({ page }) => {
-    await page.goto('/login');
-    await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('john.doe@example.com');
-    await page
-      .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-      .fill('AdminDemo2026');
-    await page
-      .locator('form')
-      .getByRole('button', { name: msg('Features.auth.login.submit') })
-      .click();
-    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
     await page.goto('/dashboard/orders');
     await expect(
       page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })

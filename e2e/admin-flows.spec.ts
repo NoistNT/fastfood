@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { signIn } from '@/e2e/helpers/auth';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Admin operations flows', () => {
@@ -14,16 +15,7 @@ test.describe('Admin operations flows', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/login');
-    await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('john.doe@example.com');
-    await page
-      .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-      .fill('AdminDemo2026');
-    await page
-      .locator('form')
-      .getByRole('button', { name: msg('Features.auth.login.submit') })
-      .click();
-    await page.waitForURL('**/dashboard', { timeout: 10000 });
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
 
     await page.goto('/dashboard/orders/history');
     await expect(
@@ -98,16 +90,7 @@ test.describe('Admin operations flows', () => {
     });
     const page = await context.newPage();
     try {
-      await page.goto('/login');
-      await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('john.doe@example.com');
-      await page
-        .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-        .fill('AdminDemo2026');
-      await page
-        .locator('form')
-        .getByRole('button', { name: msg('Features.auth.login.submit') })
-        .click();
-      await page.waitForURL('**/dashboard', { timeout: 10000 });
+      await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
 
       await page.goto('/dashboard/orders');
       await expect(
@@ -163,16 +146,7 @@ test.describe('Admin operations flows', () => {
     const staffEmail = `e2e.staff.${suffix}@example.com`;
 
     await test.step('Sign in as admin', async () => {
-      await page.goto('/login');
-      await page.getByLabel(msg('Features.auth.login.emailLabel')).fill('john.doe@example.com');
-      await page
-        .getByLabel(msg('Features.auth.login.passwordLabel'), { exact: true })
-        .fill('AdminDemo2026');
-      await page
-        .locator('form')
-        .getByRole('button', { name: msg('Features.auth.login.submit') })
-        .click();
-      await page.waitForURL('**/dashboard', { timeout: 10000 });
+      await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
     });
 
     await test.step('Create a customer and reject duplicate phone with existing details', async () => {

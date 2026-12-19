@@ -37,24 +37,31 @@ function extractStringLiterals(source: string): string[] {
 
 describe('e2e i18n helper', () => {
   it('resolves English and Spanish messages by key with interpolation', () => {
-    expect(msg('Features.auth.login.submit')).toBe('Sign In');
+    expect(msg('Features.auth.login.submit')).toBe(en.Features.auth.login.submit);
     expect(msg('Features.dashboard.customers.actionsMenu', { name: 'Jane Smith' })).toBe(
-      'Actions for Jane Smith'
+      en.Features.dashboard.customers.actionsMenu.replace('{name}', 'Jane Smith')
     );
     expect(msg('Features.dashboard.reports.forecast.title', undefined, 'es')).toBe(
-      'Pronóstico de ingresos'
+      es.Features.dashboard.reports.forecast.title
+    );
+    expect(es.Features.dashboard.reports.forecast.title).not.toBe(
+      en.Features.dashboard.reports.forecast.title
     );
   });
 
   it('builds regexes from message fragments with interpolation', () => {
-    expect(
-      msgRegex('Features.dashboard.orders.orderActionsFor').test('Order actions for Jane')
-    ).toBe(true);
-    expect(msgRegex('Features.dashboard.orders.filters').test('Filters (2)')).toBe(true);
+    const actionsSample = en.Features.dashboard.orders.orderActionsFor.replace(
+      '{name}',
+      'Jane Smith'
+    );
+    const filtersSample = `${en.Features.dashboard.orders.filters} (2)`;
+    expect(msgRegex('Features.dashboard.orders.orderActionsFor').test(actionsSample)).toBe(true);
+    expect(msgRegex('Features.dashboard.orders.filters').test(filtersSample)).toBe(true);
   });
 
-  it('throws for unknown keys instead of returning undefined', () => {
+  it('throws for unknown keys and complex ICU templates', () => {
     expect(() => msg('Features.does.notExist' as never)).toThrow(/Unknown i18n message key/);
+    expect(() => msg('Features.dashboard.orders.subtitle')).toThrow(/Complex ICU message/);
   });
 
   it('keeps translated UI strings out of hard-coded e2e literals', () => {

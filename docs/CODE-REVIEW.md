@@ -178,10 +178,11 @@ real shipped-or-caught bug; check the file, not the intent.
   class grammar (`modules/core/ui/select`) — never duplicate select Tailwind
   class strings across pages/dialogs — #229
 - E2E specs derive translated accessible names/labels from `messages/en.json`
-  (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`);
-  keep seed data names, credentials, and option values as literals — the Vitest
-  guard rejects hard-coded translated UI copies that drift when copy changes
-  — #224
+  (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`)
+  and share `signIn` via `e2e/helpers/auth.ts`; keep seed data names,
+  credentials, and option values as literals — the Vitest guard rejects
+  hard-coded exact catalog copies that drift when copy changes (use
+  `msgRegex` for interpolated/regex labels) — #224
 - Shared-DB CI jobs queue instead of cancelling (`cancel-in-progress: false` on
   `ci-shared-db`): never let a new run cancel an in-flight reset/seed or a
   required PR check; one running + one pending, newer pending replaces older
