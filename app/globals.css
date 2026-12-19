@@ -4,13 +4,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
+/*
+  Font stacks reference next/font CSS variables applied on <body>; inline them
+  so .font-sans/.font-mono resolve those variables on <body> instead of reading
+  undefined --font-sans/--font-mono from :root.
+*/
+@theme inline {
   --font-sans:
     var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     sans-serif;
   --font-mono:
     var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
 
+@theme {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
