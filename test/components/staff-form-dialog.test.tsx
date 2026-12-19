@@ -6,10 +6,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 import { StaffFormDialog } from '@/modules/dashboard/components/staff-form-dialog';
 
 vi.stubGlobal(
@@ -35,11 +31,14 @@ describe('StaffFormDialog', () => {
 
   it('renders the role select with shared primitive styling and submits the chosen role', async () => {
     const user = userEvent.setup();
-    global.fetch = vi.fn(() =>
-      jsonResponse({
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({
         data: { staff: { name: 'Ana' }, setupUrl: 'http://localhost:3000/setup', emailSent: false },
-      })
-    ) as never;
+      });
+    }) as never;
     const onOpenChange = vi.fn();
     const onCreated = vi.fn();
 
@@ -65,9 +64,11 @@ describe('StaffFormDialog', () => {
     await user.click(screen.getByRole('button', { name: 'form.save' }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
-    const body = JSON.parse(
-      String((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
-    );
+    const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/staff'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(mutationCall[1].body));
     expect(body).toMatchObject({ name: 'Ana', email: 'ana@example.com', roleName: 'admin' });
+    expect(mutationCall[1].headers).toMatchObject({ 'x-csrf-token': 'token' });
   });
 });

@@ -126,10 +126,22 @@ real shipped-or-caught bug; check the file, not the intent.
 - Auth context seeded from the server session's safe projection in the root
   layout; the client `/api/auth/session` fetch is only the unseeded fallback
   and aborts on unmount (no login overlay race or duplicate request) — #224
-- Client API reads use the shared type-only contract module (e.g.
-  `modules/dashboard/chart-types.ts`) with domain guards (`isValidStatus`)
-  instead of `as`/`as never` casts, and React Query queryFns pass the
-  cancellation `signal` to `fetch` — #224
+- Client API reads use the shared contract modules — type-only DTOs (e.g.
+  `modules/dashboard/chart-types.ts`) and runtime parsers
+  (`modules/dashboard/client-contracts.ts`) instead of `as`/`as never` casts;
+  typed transport calls pass a `parse` contract (unparsed calls return
+  `unknown`), and React Query queryFns pass the cancellation `signal` to
+  `fetch` — #224
+- Client API requests go through the shared transport
+  (`modules/core/lib/api-client.ts`): `requestJson` for safe reads and
+  unauthenticated/CSRF-exempt auth POSTs (login/logout/password reset),
+  `mutateJson` for CSRF-protected writes (single-flight `x-csrf-token`, JSON
+  content type, envelope + `ApiError` code/message/details extraction), runtime
+  contract parsers instead of raw `response.json`/casts, localized fallback
+  messages for errors surfaced to users, and CSRF cache clear on
+  login/logout/session change/cross-tab invalidation — direct `fetch`/
+  `response.json`/`useCSRFToken` in client components and hooks is migration
+  debt (client API transport seam; no originating issue)
 - Persisted state has one authoritative source? (current order state reads
   `orders.status`, never re-derived from history rows that can share a
   timestamp; server actions re-check the operational role)

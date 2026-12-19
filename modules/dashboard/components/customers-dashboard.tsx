@@ -1,7 +1,6 @@
 'use client';
 
-import type { CustomerRow } from '@/modules/dashboard/components/customers-columns';
-import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
+import type { CustomerRecord, CustomerRow } from '@/modules/customers/types';
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -28,7 +27,7 @@ interface CustomersDashboardProps {
   initialCustomers: CustomerRow[];
 }
 
-function toDirectoryCustomer(customer: CustomerRow): DirectoryCustomer {
+function toCustomerRecord(customer: CustomerRow): CustomerRecord {
   return {
     id: customer.id,
     name: customer.name,
@@ -44,9 +43,9 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<DirectoryCustomer | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
-  const [mergingCustomer, setMergingCustomer] = useState<DirectoryCustomer | null>(null);
+  const [mergingCustomer, setMergingCustomer] = useState<CustomerRecord | null>(null);
 
   const filteredCustomers = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -80,12 +79,12 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
   };
 
   const handleEditCustomer = useCallback((customer: CustomerRow) => {
-    setEditingCustomer(toDirectoryCustomer(customer));
+    setEditingCustomer(toCustomerRecord(customer));
     setDialogOpen(true);
   }, []);
 
   const handleMergeCustomer = useCallback((customer: CustomerRow) => {
-    setMergingCustomer(toDirectoryCustomer(customer));
+    setMergingCustomer(toCustomerRecord(customer));
     setMergeOpen(true);
   }, []);
 

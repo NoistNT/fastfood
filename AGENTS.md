@@ -198,6 +198,13 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   islands via module read helpers — `queries.ts`, or a feature catalog module
   such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
+- **Client API transport:** client reads/writes go through
+  `modules/core/lib/api-client.ts` (`requestJson` for safe reads and
+  unauthenticated auth POSTs, `mutateJson` for CSRF-protected writes) with
+  runtime contracts in `modules/dashboard/client-contracts.ts` — no direct
+  `fetch`/`response.json`/`useCSRFToken` in client components or hooks; CSRF
+  token fetch is single-flight and cleared on login/logout/session change/
+  cross-tab
 - Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns money
   validation and integer-cent order arithmetic (`lineSubtotal`, `sumMoney`,
   `orderTotal`, `normalizeMoney`; strict throw on malformed amounts) plus display

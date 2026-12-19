@@ -14,10 +14,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -51,12 +47,18 @@ describe('AdjustStockDialog', () => {
 
   it('renders the adjustment type select with shared styling and submits the selected type', async () => {
     const user = userEvent.setup();
-    global.fetch = vi.fn(() =>
-      Promise.resolve({
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { csrf_token: 'token' } }),
+        });
+      }
+      return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ success: true }),
-      })
-    ) as never;
+        json: () => Promise.resolve({ success: true, data: {} }),
+      });
+    }) as never;
     const onOpenChange = vi.fn();
 
     render(
@@ -75,9 +77,10 @@ describe('AdjustStockDialog', () => {
     await user.click(screen.getByRole('button', { name: 'save' }));
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-    const body = JSON.parse(
-      String((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
-    );
+    const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/inventory'
+    ) as [string, RequestInit];
+    const body = JSON.parse(String(mutationCall[1].body));
     expect(body).toMatchObject({ inventoryId: 'inv-1', quantity: -2, type: 'out' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(refreshMock).toHaveBeenCalled();

@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -11,7 +11,7 @@ import { Button } from '@/modules/core/ui/button';
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
 
 interface CustomerEditButtonProps {
-  customer: DirectoryCustomer;
+  customer: CustomerRecord;
 }
 
 export function CustomerEditButton({ customer }: CustomerEditButtonProps) {

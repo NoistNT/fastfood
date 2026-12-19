@@ -12,6 +12,7 @@ import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
+import { requestJson } from '@/modules/core/lib/api-client';
 
 type ResetPasswordForm = {
   password: string;
@@ -98,37 +99,24 @@ export default function ResetPasswordPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/password-reset/reset', {
+      await requestJson('/api/auth/password-reset/reset', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+        json: {
           token,
           password: data.password,
           confirmPassword: data.confirmPassword,
-        }),
+        },
+        fallbackErrorMessage: t('toast.error.description'),
       });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        toast({
-          title: t('toast.success.title'),
-          description: t('toast.success.description'),
-        });
-        router.push('/login');
-      } else {
-        toast({
-          title: t('toast.error.title'),
-          description: result.error?.message ?? t('toast.error.description'),
-          variant: 'destructive',
-        });
-      }
-    } catch {
+      toast({
+        title: t('toast.success.title'),
+        description: t('toast.success.description'),
+      });
+      router.push('/login');
+    } catch (error) {
       toast({
         title: t('toast.error.title'),
-        description: t('toast.error.description'),
+        description: error instanceof Error ? error.message : t('toast.error.description'),
         variant: 'destructive',
       });
     } finally {

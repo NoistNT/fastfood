@@ -1,3 +1,5 @@
+import type { CustomerRecord } from '@/modules/customers/types';
+
 import { db } from '@/db/drizzle';
 import { orderItem, orderPaymentHistory, orderStatusHistory, orders } from '@/db/schema';
 import { normalizeMoney, orderTotal } from '@/lib/money';
@@ -6,7 +8,6 @@ import {
   createCustomer,
   findCustomerById,
   type CustomerInput,
-  type CustomerRecord,
 } from '@/modules/customers/customers';
 import { priceOrderItems } from '@/modules/orders/pricing';
 import {
