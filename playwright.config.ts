@@ -55,6 +55,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/admin.json',
+        timezoneId: 'UTC',
       },
     },
   ],
@@ -69,6 +70,7 @@ export default defineConfig({
       // than a shared Upstash instance across server restarts.
       UPSTASH_REDIS_REST_URL: '',
       UPSTASH_REDIS_REST_TOKEN: '',
+      ...(process.env.VISUAL_FIXED_NOW ? { VISUAL_FIXED_NOW: process.env.VISUAL_FIXED_NOW } : {}),
     },
   },
 });

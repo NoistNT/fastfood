@@ -39,16 +39,17 @@ cp .env.development.example .env.development
 cp .env.production.example .env.production
 ```
 
-| Variable                        | Dev example (value type)                    | Notes                                                                                                    |
-| ------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `DB_URL`                        | Neon `development` branch connection string | `postgresql://user:pass@host:5432/db`                                                                    |
-| `NEXT_PUBLIC_BASE_URL`          | `http://localhost:3000`                     | Must include scheme                                                                                      |
-| `SESSION_SECRET`                | `openssl rand -base64 32`                   | Unique per environment; same value is required inside a given env (local, Vercel, CI must each pick one) |
-| `RESEND_API_KEY`                | `re_...`                                    | Optional; email notifications                                                                            |
-| `UPSTASH_REDIS_REST_URL`        | `https://...upstash.io`                     | Optional; separate instance per env                                                                      |
-| `UPSTASH_REDIS_REST_TOKEN`      | token string                                | Optional; see §6 known gotchas (permissions)                                                             |
-| `NEXT_PUBLIC_CURRENCY`          | `USD`                                       | Optional; ISO 4217 money display                                                                         |
-| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                                       | Optional; IANA business clock for day buckets + date display (forks override per shop, trunk stays UTC)  |
+| Variable                        | Dev example (value type)                    | Notes                                                                                                              |
+| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `DB_URL`                        | Neon `development` branch connection string | `postgresql://user:pass@host:5432/db`                                                                              |
+| `NEXT_PUBLIC_BASE_URL`          | `http://localhost:3000`                     | Must include scheme                                                                                                |
+| `SESSION_SECRET`                | `openssl rand -base64 32`                   | Unique per environment; same value is required inside a given env (local, Vercel, CI must each pick one)           |
+| `RESEND_API_KEY`                | `re_...`                                    | Optional; email notifications                                                                                      |
+| `UPSTASH_REDIS_REST_URL`        | `https://...upstash.io`                     | Optional; separate instance per env                                                                                |
+| `UPSTASH_REDIS_REST_TOKEN`      | token string                                | Optional; see §6 known gotchas (permissions)                                                                       |
+| `NEXT_PUBLIC_CURRENCY`          | `USD`                                       | Optional; ISO 4217 money display                                                                                   |
+| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                                       | Optional; IANA business clock for day buckets + date display (forks override per shop, trunk stays UTC)            |
+| `VISUAL_FIXED_NOW`              | `2026-01-15T15:00:00.000Z`                  | Visual-test only; pins server/browser clock via `db:reset:visual` + `test:visual` scripts; never set in production |
 
 `.env.test` is referenced by `pnpm test` (watcher) but not required — Vitest
 runs fine without it.
@@ -122,10 +123,10 @@ its own hostname) and are managed in the **Neon dashboard**.
    runner is preferred because it checks invariants before commit.
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
-   | Role                                                                      | Email                   |
-   | ------------------------------------------------------------------------- | ----------------------- |
-   | admin                                                                     | `john.doe@example.com`  |
-   | staff                                                                     | `bob.brown@example.com` |
+   | Role                                                                      | Email                                                           |
+   | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+   | admin                                                                     | `john.doe@example.com`                                          |
+   | staff                                                                     | `bob.brown@example.com`                                         |
    | delivery (showcase seed)                                                  | `dana.driver@example.com` (also `leo.driver@` / `maya.driver@`) |
    | Seeded customer contacts (Jane Smith, Alice Johnson) have no credentials. |
 6. **CI:** no action needed — workflows run on push/PR. If `e2e-journey` shows

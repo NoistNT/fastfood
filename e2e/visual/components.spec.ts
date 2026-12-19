@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
+});
+
 test.describe('Login Visual Regression', () => {
   // The visual project ships an admin storage state; the login page baseline
   // must render logged out.

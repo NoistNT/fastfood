@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
+import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
       .parse(searchParams.get('period'));
 
     // Calculate date range based on period
-    const now = new Date();
+    const now = getNow();
     let startDate: Date;
 
     switch (period) {
@@ -118,7 +119,7 @@ export async function GET(request: Request) {
       .groupBy(orders.status);
 
     // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const forecastNow = new Date();
+    const forecastNow = getNow();
     const windowMs = 30 * 24 * 60 * 60 * 1000;
     const currentStart = new Date(forecastNow.getTime() - windowMs);
     const previousStart = new Date(currentStart.getTime() - windowMs);

@@ -12,6 +12,7 @@ import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
   email: z.email('Invalid email address'),
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
     const rolesData = userRoleResults.map((r) => r.roles);
 
     // Update lastLoginAt
-    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await db.update(users).set({ lastLoginAt: getNow() }).where(eq(users.id, user.id));
 
     // Prepare client/session-safe user data (never expose the password hash)
     const { passwordHash: _passwordHash, ...safeUser } = user;

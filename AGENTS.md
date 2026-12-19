@@ -24,6 +24,7 @@ Dev runs Turbopack by default (clear `.next` if it misbehaves); production build
 | `pnpm db:generate`       | Generate Drizzle migrations                      |
 | `pnpm db:reset`          | Reset + minimal seed dev DB (`.env.development`) |
 | `pnpm db:reset:showcase` | Reset + showcase seed (drivers, menu, history)   |
+| `pnpm db:reset:visual`   | Reset minimal seed shifted to fixed visual clock |
 | `pnpm i18n:check`        | Verify en/es locale keys are in sync             |
 | `pnpm format`            | ESLint --fix + Prettier --write                  |
 
@@ -258,7 +259,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - Seed/reset scripts go through `scripts/seed-runner.ts` (shared file lists + transactional invariant guard); CI's DB reset uses it too — don't bypass with raw `psql` in CI or local reset commands
 - Playwright visual suite authenticates once via `e2e/auth.setup.ts` (`e2e/.auth/` gitignored, requires `E2E_DB_URL`); managed `webServer` and CI server steps force in-memory rate limiting with blank Upstash vars
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
-- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` after `pnpm db:reset` and clearing `.next/cache` (dev overlay and `unstable_cache` drift the pixels)
+- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); visual tests are Chromium-only, manual `workflow_dispatch` (threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` with the fixed visual clock: `pnpm db:reset:visual`, clear `.next/cache`, stop any running server, then `pnpm test:visual` (dev overlay and `unstable_cache` drift the pixels; dark-theme + Spanish baselines live in `e2e/visual/theme-locale.spec.ts`)
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**` and `lib/**`); Prettier 100-width single quotes; `pnpm format` autofixes
 - CI order mirrors gates then E2E: lint → i18n:check → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
