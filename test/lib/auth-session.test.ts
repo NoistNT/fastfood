@@ -12,11 +12,32 @@ const harness = vi.hoisted(() => {
     get: vi.fn(),
     set: vi.fn(),
   };
-  return { cookieStore };
+  // Each simulated HTTP request gets its own request-store object identities,
+  // mirroring Next's request-scoped cookies()/headers() stores. A Server Action
+  // -> render handoff swaps only the cookies() store.
+  let requestCookieStore = { get: cookieStore.get, set: cookieStore.set };
+  let requestHeaders = {};
+  return {
+    cookieStore,
+    get requestCookieStore() {
+      return requestCookieStore;
+    },
+    get requestHeaders() {
+      return requestHeaders;
+    },
+    newRequest() {
+      requestCookieStore = { get: cookieStore.get, set: cookieStore.set };
+      requestHeaders = {};
+    },
+    rotateCookieStore() {
+      requestCookieStore = { get: cookieStore.get, set: cookieStore.set };
+    },
+  };
 });
 
 vi.mock('next/headers', () => ({
-  cookies: vi.fn(async () => harness.cookieStore),
+  cookies: vi.fn(async () => harness.requestCookieStore),
+  headers: vi.fn(async () => harness.requestHeaders),
 }));
 
 vi.mock('@/lib/auth/liveness', () => ({
@@ -48,6 +69,7 @@ const freshStaffUser: UserWithRoles = {
 describe('lib/auth/session', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    harness.newRequest();
     cookieStore.get.mockReturnValue(undefined);
     cookieStore.set.mockReset();
   });
@@ -180,6 +202,83 @@ describe('lib/auth/session', () => {
       findActiveMock.mockResolvedValue(null);
 
       await expect(getSession()).resolves.toBeNull();
+    });
+
+    it('resolves the session once across repeated calls in the same request', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValue(freshStaffUser);
+
+      const concurrent = await Promise.all([getSession(), getSession(), getSession()]);
+      const sequential = await getSession();
+
+      expect(concurrent).toEqual([freshStaffUser, freshStaffUser, freshStaffUser]);
+      expect(sequential).toEqual(freshStaffUser);
+      expect(findActiveMock).toHaveBeenCalledTimes(1);
+      expect(findActiveMock).toHaveBeenCalledWith(user.id);
+    });
+
+    it('re-resolves liveness for each request and fails deactivated accounts', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValueOnce(freshStaffUser);
+
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+      expect(findActiveMock).toHaveBeenCalledTimes(1);
+
+      // Next request with the same cookie after the account was deactivated.
+      harness.newRequest();
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValueOnce(null);
+
+      await expect(getSession()).resolves.toBeNull();
+      expect(findActiveMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not cache an anonymous resolution across requests', async () => {
+      await expect(getSession()).resolves.toBeNull();
+
+      harness.newRequest();
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValue(freshStaffUser);
+
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+      expect(findActiveMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('shares one resolution across a Server Action to render phase cookie-store swap', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValue(freshStaffUser);
+
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+      // Next swaps cookies() to the immutable store when the action renders.
+      harness.rotateCookieStore();
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+
+      expect(findActiveMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-resolves when login/logout changes the session cookie mid-request', async () => {
+      const firstToken = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: firstToken });
+      findActiveMock.mockResolvedValueOnce(freshStaffUser);
+
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+
+      cookieStore.get.mockReturnValue(undefined);
+      await expect(getSession()).resolves.toBeNull();
+
+      const nextToken = await encrypt({
+        user: freshStaffUser,
+        expires: new Date(Date.now() + 60_000),
+      });
+      cookieStore.get.mockReturnValue({ value: nextToken });
+      findActiveMock.mockResolvedValueOnce(user);
+      await expect(getSession()).resolves.toEqual(user);
+
+      expect(findActiveMock).toHaveBeenCalledTimes(2);
     });
   });
 
