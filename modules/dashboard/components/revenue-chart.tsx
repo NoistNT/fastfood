@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import type { ReportPeriod } from '@/modules/dashboard/reports-period';
+
 import { useLocale, useTranslations } from 'next-intl';
 import {
   LineChart,
@@ -16,12 +17,6 @@ import { Button } from '@/modules/core/ui/button';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/modules/core/ui/dropdown-menu';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
 interface ChartData {
@@ -29,8 +24,6 @@ interface ChartData {
   revenue: number;
   orders: number;
 }
-
-const PERIODS = ['1w', '2w', '30d', '6m', '1y', 'all'] as const;
 
 const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const AXIS_LINE = { stroke: 'hsl(var(--border))' };
@@ -44,10 +37,13 @@ const TOOLTIP_CONTENT_STYLE = {
 const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
 const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
 
-export function RevenueChart() {
+interface RevenueChartProps {
+  period: ReportPeriod;
+}
+
+export function RevenueChart({ period }: RevenueChartProps) {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
   const tReports = useTranslations('Features.dashboard.reports');
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30d');
   const locale = useLocale();
   const { data, isPending, isError, refetch } = useDashboardCharts(period);
   const chartData = (data?.data as { revenueData?: ChartData[] } | undefined)?.revenueData ?? [];
@@ -72,33 +68,28 @@ export function RevenueChart() {
     );
   }
 
+  const formatDay = (value: string) => formatDate(new Date(value), { locale, timeZone: 'UTC' });
+
   return (
     <figure
       aria-label={t('title')}
       className="space-y-4"
     >
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">{t(`periods.${period}`)}</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {PERIODS.map((value) => (
-              <DropdownMenuItem
-                key={value}
-                onClick={() => setPeriod(value)}
-                className={period === value ? 'bg-accent' : ''}
-              >
-                {t(`periods.${value}`)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
       {chartData.length === 0 ? (
         <div className="flex h-[350px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
           {t('empty')}
+        </div>
+      ) : chartData.length === 1 ? (
+        <div className="flex h-[350px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('singleDayTitle')}
+          </p>
+          <p className="font-mono text-2xl font-semibold">{formatMoney(chartData[0].revenue)}</p>
+          <p className="text-sm text-muted-foreground">{formatDay(chartData[0].date)}</p>
+          <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            {t('singleDayDetail', { orders: chartData[0].orders })}
+          </p>
         </div>
       ) : (
         <ResponsiveContainer
@@ -121,7 +112,7 @@ export function RevenueChart() {
               tick={AXIS_TICK}
               tickLine={AXIS_LINE}
               axisLine={AXIS_LINE}
-              tickFormatter={(value) => formatDate(new Date(value), { locale, timeZone: 'UTC' })}
+              tickFormatter={formatDay}
             />
             <YAxis
               stroke="hsl(var(--muted-foreground))"
@@ -136,7 +127,7 @@ export function RevenueChart() {
               itemStyle={TOOLTIP_ITEM_STYLE}
               labelFormatter={(value) =>
                 typeof value === 'string' || typeof value === 'number'
-                  ? formatDate(new Date(value), { locale, timeZone: 'UTC' })
+                  ? formatDay(String(value))
                   : ''
               }
               formatter={(value) =>
@@ -156,23 +147,25 @@ export function RevenueChart() {
           </LineChart>
         </ResponsiveContainer>
       )}
-      <table className="sr-only">
-        <caption>{t('title')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('date')}</th>
-            <th scope="col">{t('revenue')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {chartData.map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{formatDate(new Date(point.date), { locale, timeZone: 'UTC' })}</th>
-              <td>{formatMoney(point.revenue)}</td>
+      {chartData.length > 0 && (
+        <table className="sr-only">
+          <caption>{t('title')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('date')}</th>
+              <th scope="col">{t('revenue')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {chartData.map((point) => (
+              <tr key={point.date}>
+                <th scope="row">{formatDay(point.date)}</th>
+                <td>{formatMoney(point.revenue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </figure>
   );
 }

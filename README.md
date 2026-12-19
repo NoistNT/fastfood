@@ -197,7 +197,9 @@ visual-regression fixture.
   hard deletes are blocked)
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
-  guarded by `requireAdmin`) holds revenue/status charts and a forecast
+  guarded by `requireAdmin`) holds revenue/status charts sharing a URL-backed
+  period selector, a period summary header (total revenue, orders, and change
+  vs the prior period), a single-day sparse-series callout, and a forecast
   computed from the last two real 30-day periods. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
   search/date/status/channel/payment/driver filters (collapsed into a Filters

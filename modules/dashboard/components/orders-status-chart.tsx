@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReportPeriod } from '@/modules/dashboard/reports-period';
+
 import { useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
@@ -30,11 +32,15 @@ const TOOLTIP_CONTENT_STYLE = {
 const TOOLTIP_LABEL_STYLE = { color: 'hsl(var(--card-foreground))' };
 const TOOLTIP_ITEM_STYLE = { color: 'hsl(var(--card-foreground))' };
 
-export function OrdersStatusChart() {
+interface OrdersStatusChartProps {
+  period: ReportPeriod;
+}
+
+export function OrdersStatusChart({ period }: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
-  const { data, isPending, isError, refetch } = useDashboardCharts('30d');
+  const { data, isPending, isError, refetch } = useDashboardCharts(period);
   const statusData = (data?.data as { statusData?: StatusData[] } | undefined)?.statusData ?? [];
   const chartData = statusData.map((item) => {
     const label = tStatus.has(item.status as never) ? tStatus(item.status as never) : item.status;

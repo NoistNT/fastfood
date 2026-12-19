@@ -119,11 +119,14 @@
           "perOrder": "Pedidos",
           "unavailable": "Sin datos",
           "date": "Fecha",
-          "share": "Porcentaje"
+          "share": "Porcentaje",
+          "singleDayTitle": "Solo un día con ingresos",
+          "singleDayHint": "Solo un día de este período tiene ingresos, así que aún no hay línea de tendencia.",
+          "singleDayDetail": "{orders, plural, one {# pedido en este día} other {# pedidos en este día}}"
         },
         "statusChart": {
           "title": "Pedidos por Estado",
-          "description": "Distribución de pedidos de los últimos 30 días.",
+          "description": "Distribución de pedidos del período seleccionado.",
           "loadFailed": "No se pudo cargar la distribución de estados.",
           "empty": "No hay pedidos en este período.",
           "status": "Estado"
@@ -143,7 +146,19 @@
           "noBaseline": "No hay período anterior para comparar",
           "noBaselineHint": "El pronóstico necesita ingresos de los 30 días anteriores al período actual."
         },
-        "retry": "Intentar de nuevo"
+        "retry": "Intentar de nuevo",
+        "periodLabel": "Período",
+        "summary": {
+          "title": "Resumen del período",
+          "description": "Ingresos, pedidos y variación del período seleccionado.",
+          "revenue": "Ingresos totales",
+          "orders": "Pedidos",
+          "change": "Variación de ingresos",
+          "vsPrevious": "vs. período anterior",
+          "noPriorPeriod": "No hay período anterior para comparar",
+          "noPriorRevenue": "No hay ingresos anteriores para comparar",
+          "unavailable": "—"
+        }
       },
       "totalSales": "Ventas Totales",
       "newOrder": "Nuevo pedido",

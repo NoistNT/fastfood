@@ -88,15 +88,16 @@ system rules. Run it against every UI diff before merging a PR.
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
 - Management pages: inventory, products, customers (including filtered empty
-  state), staff desktop + mobile; reports desktop (`dashboard.spec`,
+  state), staff desktop + mobile; reports desktop + mobile (`dashboard.spec`,
   authenticated subset with `E2E_DB_URL`);
   customer detail (contact edit + recent-orders alignment) desktop baseline;
   admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`, mobile Filters sheet covered by `admin-flows.spec.ts`)
 - Theme/locale parity: representative dark-theme + Spanish baselines for login, overview, orders, intake, reports, and inventory (`theme-locale.spec.ts`), run under the fixed visual clock.
 - Flows: new-order intake and order-details dialog desktop + mobile full-screen
-  (`dashboard.spec`); admin order-history filters/details covered by
-  `admin-flows.spec.ts`;
+  (`dashboard.spec`); admin order-history filters/details and shared reports
+  period URL state covered by `admin-flows.spec.ts`; reports summary and
+  sparse-series state covered by `reports-analytics.test.tsx`;
   delivery board flow covered by component/action tests + manual demo-mode
   check (driver baseline needs a delivery account, which the minimal CI seed
   intentionally omits — showcase seed carries `dana.driver@example.com`)

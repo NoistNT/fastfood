@@ -1,14 +1,18 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
-import { ChartSkeleton, ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components';
-import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
-import { OrdersStatusChart } from '@/modules/dashboard/components/orders-status-chart';
+import { ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ReportsAnalytics } from '@/modules/dashboard/components/reports-analytics';
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
+import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 
-export default async function ReportsPage() {
+interface Props {
+  searchParams: Promise<{ period?: string }>;
+}
+
+export default async function ReportsPage({ searchParams }: Props) {
   const t = await getTranslations('Features.dashboard.reports');
+  const { period } = await searchParams;
 
   return (
     <div className="space-y-6">
@@ -17,31 +21,7 @@ export default async function ReportsPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
-          <CardHeader>
-            <CardTitle>{t('revenueChart.title')}</CardTitle>
-            <CardDescription>{t('revenueChart.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="pl-2">
-            <Suspense fallback={<ChartSkeleton />}>
-              <RevenueChart />
-            </Suspense>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>{t('statusChart.title')}</CardTitle>
-            <CardDescription>{t('statusChart.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Suspense fallback={<ChartSkeleton />}>
-              <OrdersStatusChart />
-            </Suspense>
-          </CardContent>
-        </Card>
-      </div>
+      <ReportsAnalytics initialPeriod={parseReportPeriod(period)} />
 
       <Suspense fallback={<ForecastCardSkeleton />}>
         <RevenueForecast />
