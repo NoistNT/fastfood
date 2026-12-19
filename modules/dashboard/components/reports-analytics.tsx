@@ -18,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { Skeleton } from '@/modules/core/ui/skeleton';
-import { ChartSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
 
@@ -35,13 +35,6 @@ const OrdersStatusChart = dynamic(
   { ssr: false, loading: () => <ChartSkeleton /> }
 );
 
-interface ReportsSummary {
-  totalRevenue: number;
-  orderCount: number;
-  previousRevenue: number | null;
-  revenueChange: number | null;
-}
-
 interface ReportsAnalyticsProps {
   initialPeriod: ReportPeriod;
 }
@@ -54,7 +47,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
   const periodValueId = useId();
   const [period, setPeriod] = useState<ReportPeriod>(initialPeriod);
   const { data, isPending } = useDashboardCharts(period);
-  const summary = (data?.data as { summary?: ReportsSummary } | undefined)?.summary;
+  const summary = data?.data.summary;
 
   const changePeriod = (nextPeriod: ReportPeriod) => {
     setPeriod(nextPeriod);

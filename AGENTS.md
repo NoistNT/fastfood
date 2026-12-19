@@ -177,7 +177,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   row locks and write-time guards (staff admin/self guards, customer merge) —
   never read → check → `db.batch` an unguarded transition
 - Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
-- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry)
+- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry); `getSession()` re-verifies active user (`deleted_at IS NULL`) and fresh roles from the DB via `lib/auth/liveness.ts`; `proxy.ts` (Next 16 Node runtime) shares this check, and all session cookies use the shared secure/strict/httpOnly/path options
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
 - **`types/`** shared types · **`messages/`** en.json + es.json

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -175,6 +175,24 @@ describe('OrderIntakeForm', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('clears a cached search selection before offering the create action again', async () => {
+    await renderReadyForm();
+    searchCustomers = customers;
+    const searchInput = screen.getByPlaceholderText('searchPlaceholder');
+
+    fireEvent.change(searchInput, { target: { value: 'ana' } });
+    await screen.findByRole('option', { name: /Ana/ });
+
+    fireEvent.change(searchInput, { target: { value: 'an' } });
+    fireEvent.change(searchInput, { target: { value: 'ana' } });
+    expect(screen.getByRole('option', { name: /Ana/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: /Ana/ }));
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'change' }));
+    expect(await screen.findByRole('button', { name: 'createCustomerAction' })).toBeInTheDocument();
   });
 
   it('offers create customer alongside matching results', async () => {

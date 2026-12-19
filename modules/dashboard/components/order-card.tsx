@@ -2,7 +2,7 @@
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Eye, Loader2, MessageSquareText, MoreHorizontal, Phone, Store, X } from 'lucide-react';
@@ -46,7 +46,12 @@ interface Props {
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
 }
 
-export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Props) {
+export const OrderCard = memo(function OrderCard({
+  view,
+  drivers = [],
+  layout = 'grid',
+  onUpdated,
+}: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -319,4 +324,5 @@ export function OrderCard({ view, drivers = [], layout = 'grid', onUpdated }: Pr
       {cancelDialog}
     </article>
   );
-}
+});
+OrderCard.displayName = 'OrderCard';

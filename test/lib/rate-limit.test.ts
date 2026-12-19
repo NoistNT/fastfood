@@ -28,4 +28,20 @@ describe('rate-limit in-memory fallback', () => {
     expect((await limiter.limit('ip-a')).success).toBe(false);
     expect((await limiter.limit('ip-b')).success).toBe(true);
   });
+
+  it('shares state when a per-user limiter is requested repeatedly (memory fallback)', async () => {
+    const { createUserRateLimiter } = await import('@/lib/rate-limit');
+
+    expect((await createUserRateLimiter('user-3', 2, '15 m').limit('user-3')).success).toBe(true);
+    expect((await createUserRateLimiter('user-3', 2, '15 m').limit('user-3')).success).toBe(true);
+    expect((await createUserRateLimiter('user-3', 2, '15 m').limit('user-3')).success).toBe(false);
+  });
+
+  it('returns the cached limiter instance for the same user/configuration', async () => {
+    const { createUserRateLimiter } = await import('@/lib/rate-limit');
+
+    expect(createUserRateLimiter('user-4', 2, '15 m')).toBe(
+      createUserRateLimiter('user-4', 2, '15 m')
+    );
+  });
 });

@@ -3,18 +3,18 @@
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { OrderDetailsPatch } from '@/modules/orders/components/order-details-dialog';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
 import { Input } from '@/modules/core/ui/input';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { normalizePhoneNumber } from '@/lib/phone';
+import { MobileFilterSheet } from '@/modules/dashboard/components/mobile-filter-sheet';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
@@ -99,24 +99,32 @@ export default function OrdersDashboard({
   );
   const [viewMode, setViewMode] = usePersistedValue<ViewMode>(ORDERS_VIEW_KEY, 'grid', isViewMode);
 
-  const handleUpdated = (id: string, patch: OrderDetailsPatch) => {
-    setOverridesState((previous) => {
-      const base = previous.source === orders ? previous.map : {};
-      return {
-        source: orders,
-        map: { ...base, [id]: { ...base[id], ...patch } },
-      };
-    });
-  };
+  const handleUpdated = useCallback(
+    (id: string, patch: OrderDetailsPatch) => {
+      setOverridesState((previous) => {
+        const base = previous.source === orders ? previous.map : {};
+        return {
+          source: orders,
+          map: { ...base, [id]: { ...base[id], ...patch } },
+        };
+      });
+    },
+    [orders]
+  );
+
+  const normalizedOrders = useMemo(
+    () =>
+      orders.map((view) => {
+        const patch = overrides[view.order.id];
+        return patch ? { ...view, order: { ...view.order, ...patch } } : view;
+      }),
+    [orders, overrides]
+  );
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     const phoneQuery = normalizePhoneNumber(search);
-    return orders
-      .map((view) => ({
-        ...view,
-        order: { ...view.order, ...(overrides[view.order.id] ?? {}) },
-      }))
+    return normalizedOrders
       .filter(({ order }) => {
         const terminal = isTerminalStatus(order.status);
         if (statusFilter !== 'all' && order.status !== statusFilter) return false;
@@ -152,7 +160,7 @@ export default function OrdersDashboard({
         const bTime = new Date(b.order.createdAt).getTime();
         return isTerminalStatus(a.order.status) ? bTime - aTime : aTime - bTime;
       });
-  }, [orders, overrides, search, statusFilter, sourceFilter, attentionFilter]);
+  }, [normalizedOrders, search, statusFilter, sourceFilter, attentionFilter]);
 
   const hasFilters =
     search.trim() !== '' ||
@@ -540,20 +548,13 @@ export default function OrdersDashboard({
         </div>
       )}
 
-      <Sheet
+      <MobileFilterSheet
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
+        title={t('filters')}
       >
-        <SheetContent
-          side="bottom"
-          className="max-h-[85dvh] space-y-4 overflow-y-auto"
-        >
-          <SheetHeader className="text-left">
-            <SheetTitle>{t('filters')}</SheetTitle>
-          </SheetHeader>
-          <div className="space-y-3">{filterControls}</div>
-        </SheetContent>
-      </Sheet>
+        <div className="space-y-3">{filterControls}</div>
+      </MobileFilterSheet>
     </div>
   );
 }

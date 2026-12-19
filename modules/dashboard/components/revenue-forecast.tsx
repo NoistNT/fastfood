@@ -1,10 +1,12 @@
 'use client';
 
+import type { ForecastData } from '@/modules/dashboard/chart-types';
+
 import { useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
-import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
@@ -13,19 +15,11 @@ import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 // independent of the chart period selector.
 const FORECAST_PERIOD = '30d';
 
-interface ForecastData {
-  currentRevenue: number;
-  previousRevenue: number;
-  projectedRevenue: number | null;
-  growthRate: number | null;
-  trend: 'up' | 'down' | 'stable' | null;
-}
-
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
   const { data, isPending, isError, refetch } = useDashboardCharts(FORECAST_PERIOD);
-  const forecast = (data?.data as { forecast?: ForecastData } | undefined)?.forecast;
+  const forecast: ForecastData | undefined = data?.data.forecast;
 
   if (isPending) {
     return (

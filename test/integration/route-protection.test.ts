@@ -68,6 +68,16 @@ describe('route protection matrix', () => {
     await expectPassThrough('/reset-password', null);
   });
 
+  it('does not query session liveness for public auth routes', async () => {
+    getSessionMock.mockResolvedValue(null);
+    updateSessionMock.mockResolvedValue({ sentinel: true } as never);
+
+    await proxy(makeRequest('/login'));
+
+    expect(getSessionMock).not.toHaveBeenCalled();
+    expect(updateSessionMock).toHaveBeenCalledTimes(1);
+  });
+
   it('fences civilians out of the dashboard', async () => {
     const session = sessionWith('customer');
     await expectRedirect('/dashboard', session, '/forbidden');
@@ -110,5 +120,22 @@ describe('route protection matrix', () => {
     await expectRedirect('/dashboard/customers', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/customers/abc', sessionWith('staff'), '/forbidden');
     await expectRedirect('/dashboard/staff', sessionWith('staff'), '/forbidden');
+  });
+
+  it('refreshes the cookie from the verified fresh session projection', async () => {
+    const session = sessionWith('staff');
+    getSessionMock.mockResolvedValue(session);
+    const marker = { sentinel: true };
+    updateSessionMock.mockResolvedValue(marker as never);
+
+    const request = makeRequest('/dashboard/orders');
+    await expect(proxy(request)).resolves.toBe(marker);
+    expect(updateSessionMock).toHaveBeenCalledWith(request, session);
+  });
+
+  it('redirects deactivated/stale sessions that resolve to null to login', async () => {
+    getSessionMock.mockResolvedValue(null);
+    await expectRedirect('/dashboard', null, '/login');
+    expect(updateSessionMock).not.toHaveBeenCalled();
   });
 });

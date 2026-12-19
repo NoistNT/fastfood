@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 import { z } from 'zod';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, isNull, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { users, passwordResetTokens } from '@/db/schema';
@@ -28,11 +28,21 @@ export async function POST(req: Request) {
   }
 
   try {
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
+    }
 
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
+    }
+
+    const record = body as Record<string, unknown>;
     // Sanitize email before validation
     const sanitizedBody = {
-      email: sanitizeInput(body.email, 'email'),
+      email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
     };
 
     const { email } = requestPasswordResetSchema.parse(sanitizedBody);
@@ -43,9 +53,12 @@ export async function POST(req: Request) {
       });
     }
 
-    const user = await db.query.users.findFirst({
-      where: and(eq(users.email, email.toLowerCase()), isNull(users.deletedAt)),
-    });
+    const normalizedEmail = email.trim().toLowerCase();
+    const [user] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(sql`lower(${users.email}) = ${normalizedEmail}`, isNull(users.deletedAt)))
+      .limit(1);
 
     if (user) {
       const token = crypto.randomBytes(32).toString('hex');
@@ -57,7 +70,7 @@ export async function POST(req: Request) {
         expiresAt,
       });
 
-      await sendPasswordResetEmail(email, token);
+      await sendPasswordResetEmail(normalizedEmail, token);
     }
 
     return apiSuccess({
