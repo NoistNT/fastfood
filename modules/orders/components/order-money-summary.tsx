@@ -11,6 +11,8 @@ interface OrderMoneySummaryProps {
   deliveryFee: string | null;
   total: string;
   actions?: ReactNode;
+  /** Delivery-fee breakdown row; pickup and terminal fee-less orders omit it. */
+  showDeliveryFee?: boolean;
 }
 
 /** Shared total + Food/Delivery breakdown with matching scale across board and details. */
@@ -19,6 +21,7 @@ export function OrderMoneySummary({
   deliveryFee,
   total,
   actions,
+  showDeliveryFee = true,
 }: OrderMoneySummaryProps) {
   const t = useTranslations('Features.dashboard.table.row');
 
@@ -35,14 +38,16 @@ export function OrderMoneySummary({
             <span>
               {t('foodTotal')} <span className="font-mono">{formatMoney(subtotal)}</span>
             </span>
-            <span>
-              {t('deliveryFee')}{' '}
-              {deliveryFee !== null ? (
-                <span className="font-mono">{formatMoney(deliveryFee)}</span>
-              ) : (
-                t('deliveryFeePending')
-              )}
-            </span>
+            {showDeliveryFee && (
+              <span>
+                {t('deliveryFee')}{' '}
+                {deliveryFee !== null ? (
+                  <span className="font-mono">{formatMoney(deliveryFee)}</span>
+                ) : (
+                  t('deliveryFeePending')
+                )}
+              </span>
+            )}
           </p>
         </div>
         {actions}

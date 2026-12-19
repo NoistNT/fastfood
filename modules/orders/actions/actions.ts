@@ -17,6 +17,7 @@ import { businessDayWindow } from '@/lib/dates';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
+import { isDemoMode } from '@/lib/demo';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
 import {
   TERMINAL_ORDER_STATUSES,
@@ -75,31 +76,35 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
   )`;
 }
 
+async function loadOrders(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
+  // Business-day window as UTC instants (exclusive end); server-local
+  // setHours would bucket late-evening orders into the next day.
+  const dayWindow = date ? businessDayWindow(date) : undefined;
+  const where = dayWindow
+    ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
+    : undefined;
+
+  const allOrders = await queryOrders({ where, limit });
+  return allOrders.map(mapOrder);
+}
+
+const cachedFindAll = cache(loadOrders, ['orders-findAll'], {
+  tags: ['orders'],
+  revalidate: 30,
+});
+
 export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
   await assertOperational();
   const t = await getTranslations('Features.orders.errors');
   try {
+    // External demo reseeds write to the DB directly and cannot invalidate
+    // this process's cache tag, so the public showcase always reads live.
+    if (isDemoMode()) return await loadOrders(date, limit);
     return await cachedFindAll(date, limit);
   } catch (_error) {
     throw new Error(t('noOrders'));
   }
 }
-
-const cachedFindAll = cache(
-  async (date?: Date, limit?: number): Promise<DashboardOrderView[]> => {
-    // Business-day window as UTC instants (exclusive end); server-local
-    // setHours would bucket late-evening orders into the next day.
-    const dayWindow = date ? businessDayWindow(date) : undefined;
-    const where = dayWindow
-      ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
-      : undefined;
-
-    const allOrders = await queryOrders({ where, limit });
-    return allOrders.map(mapOrder);
-  },
-  ['orders-findAll'],
-  { tags: ['orders'] }
-);
 
 export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   const user = await assertOperational();
