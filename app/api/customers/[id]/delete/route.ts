@@ -1,15 +1,13 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { and, eq, isNull } from 'drizzle-orm';
 
-import { db } from '@/db/drizzle';
-import { customers } from '@/db/schema';
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { errorMeta, logError } from '@/lib/log-error';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { errorMeta, logError } from '@/lib/log-error';
+import { archiveCustomer } from '@/modules/customers/customers';
 
 /** POST /api/customers/[id]/delete — soft-deletes a customer contact. ADMIN only. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,13 +31,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     const customerId = z.uuid('Invalid customer ID').parse(id);
 
-    const deleted = await db
-      .update(customers)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(customers.id, customerId), isNull(customers.deletedAt)))
-      .returning({ id: customers.id });
-
-    if (deleted.length === 0) {
+    const archived = await archiveCustomer(customerId);
+    if (!archived) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
 
