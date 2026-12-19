@@ -28,7 +28,14 @@ real shipped-or-caught bug; check the file, not the intent.
   (`deleted_at IS NULL`) and fresh roles from the database before any guard,
   page, or proxy decision — stale JWT roles and deactivated accounts never
   authorize (Next 16 `proxy` runs on the Node runtime so it shares this check;
-  audit C1).
+  audit C1). `getSession()` memoizes its resolution per app request behind the
+  unchanged interface (`React.cache` for render passes + a WeakMap keyed by the
+  request-scoped `headers()` store with cookie-value invalidation for route
+  handlers/server actions, including the Server Action → render handoff) so
+  layouts, pages, guards, and CSRF verification share one liveness query — never
+  key a module-level cache by token/user id (would leak deactivated accounts
+  across requests), and keep `proxy.ts` as its own single check per protected
+  request.
 - Session cookies use one options helper everywhere (login, refresh, logout):
   `httpOnly`, `secure` in production, `sameSite: 'strict'`, `path: '/'`, with
   logout clearing using the same attributes.

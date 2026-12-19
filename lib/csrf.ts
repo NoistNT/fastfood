@@ -18,6 +18,8 @@ export async function generateCSRFToken(): Promise<string> {
 
 export async function verifyCSRFToken(token: string): Promise<boolean> {
   try {
+    // getSession() is request-scoped memoized, so this reuses the guard's
+    // already-resolved user id instead of querying liveness again.
     const session = await getSession();
 
     if (!session?.id) {
