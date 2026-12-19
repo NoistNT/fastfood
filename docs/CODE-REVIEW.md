@@ -274,5 +274,20 @@ real shipped-or-caught bug; check the file, not the intent.
   consume it — never duplicate the timestamp literal, rate-limit env blocks,
   or DB skip predicates in package scripts/workflows; CI starts the server via
   `pnpm exec tsx scripts/start-e2e-server.ts` (`--visual` for visuals).
+- Order requirements keep attention and next-step blockers distinct in one
+  module (`modules/orders/requirements.ts`): `getOrderAttention` flags
+  non-terminal delivery orders missing fee/driver early (dashboard counts,
+  filters, hints), while `getNextStepBlockers` encodes the transitions that are
+  actually blocked (fee before ready/completed, driver before completed). SQL
+  mirrors in `modules/orders/requirements-sql.ts` and atomic write guards in
+  `actions.ts` derive from the same named status/type constants — never
+  re-encode the predicates per screen or query; parity tests cover both.
+- Order details and board mutations share one seam: `OrderDetailsDialog` takes
+  the board `DashboardOrderView` plus `mode` (`manage`/`readOnly`) and derives
+  projection/items/activity/fee state internally (read-only needs no drivers or
+  callback), while client order mutations (server action, optimistic patch,
+  `router.refresh`, busy state, error toast) live in `useOrderMutations` —
+  never duplicate action/patch/refresh/toast lifecycles in order UI
+  (order-details-delivery seam; no originating issue).
 - Procedure: fix valid-only findings; record skipped findings with one-line
   reasons (review gate in `AGENTS.md`).

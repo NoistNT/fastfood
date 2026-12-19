@@ -1,7 +1,7 @@
 'use client';
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
-import type { OrderDetailsPatch } from '@/modules/orders/components/order-details-dialog';
+import type { OrderDetailsPatch } from '@/modules/orders/types';
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import { OrderCard } from '@/modules/dashboard/components/order-card';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
 import { isTerminalStatus } from '@/modules/orders/helpers';
+import { getOrderAttention } from '@/modules/orders/requirements';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -127,21 +128,11 @@ export default function OrdersDashboard({
     const phoneQuery = normalizePhoneNumber(search);
     return normalizedOrders
       .filter(({ order }) => {
-        const terminal = isTerminalStatus(order.status);
         if (statusFilter !== 'all' && order.status !== statusFilter) return false;
         if (sourceFilter !== 'all' && order.source !== sourceFilter) return false;
-        if (
-          attentionFilter === 'missing_fee' &&
-          !(order.orderType === 'delivery' && order.deliveryFee === null && !terminal)
-        ) {
-          return false;
-        }
-        if (
-          attentionFilter === 'unassigned_driver' &&
-          !(order.orderType === 'delivery' && !order.deliveredBy && !terminal)
-        ) {
-          return false;
-        }
+        const attention = getOrderAttention(order);
+        if (attentionFilter === 'missing_fee' && !attention.missingFee) return false;
+        if (attentionFilter === 'unassigned_driver' && !attention.missingDriver) return false;
         if (!query) return true;
         const matchesPhone =
           phoneQuery.length >= 2 && order.contactPhone.replace(/\D/g, '').includes(phoneQuery);

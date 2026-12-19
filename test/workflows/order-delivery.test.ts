@@ -36,6 +36,10 @@ import {
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
+import {
+  DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+  DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+} from '@/modules/orders/requirements';
 
 const dbMock = vi.mocked(db);
 const findFirstMock = db.query.orders.findFirst as unknown as Mock;
@@ -189,6 +193,12 @@ describe('delivery order actions', () => {
     expect(completionSql).toContain('EXISTS');
     expect(completionSql).toContain('deleted_at');
     expect(completionSql).toContain('roles');
+    for (const status of DELIVERY_FEE_REQUIRED_NEXT_STATUSES) {
+      expect(completionSql).toContain(status);
+    }
+    for (const status of DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES) {
+      expect(completionSql).toContain(status);
+    }
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 

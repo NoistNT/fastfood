@@ -72,4 +72,59 @@ describe('OrderDetailsDeliveryControls', () => {
 
     expect(screen.getByLabelText('deliveryDriver')).toBeDisabled();
   });
+
+  it('uses attention for hints: fee first, then driver only after the fee is set', () => {
+    const { rerender } = render(
+      <OrderDetailsDeliveryControls
+        order={{ ...order, status: 'pending', deliveryFee: null }}
+        drivers={[]}
+        feeInput=""
+        onFeeInputChange={vi.fn()}
+        onSaveFee={vi.fn()}
+        onDriverChange={vi.fn()}
+        isFeeSaving={false}
+        isDriverSaving={false}
+      />
+    );
+
+    expect(screen.getByText('deliveryFeeHint')).toBeInTheDocument();
+    expect(screen.queryByText('deliveryDriverHint')).not.toBeInTheDocument();
+
+    rerender(
+      <OrderDetailsDeliveryControls
+        order={{ ...order, status: 'pending', deliveryFee: '0.00' }}
+        drivers={[]}
+        feeInput="0.00"
+        onFeeInputChange={vi.fn()}
+        onSaveFee={vi.fn()}
+        onDriverChange={vi.fn()}
+        isFeeSaving={false}
+        isDriverSaving={false}
+      />
+    );
+
+    expect(screen.queryByText('deliveryFeeHint')).not.toBeInTheDocument();
+    expect(screen.getByText('deliveryDriverHint')).toBeInTheDocument();
+
+    rerender(
+      <OrderDetailsDeliveryControls
+        order={{
+          ...order,
+          status: 'pending',
+          deliveryFee: '0.00',
+          deliveredBy: { id: 'driver-1', name: 'Dana Driver' },
+        }}
+        drivers={[]}
+        feeInput="0.00"
+        onFeeInputChange={vi.fn()}
+        onSaveFee={vi.fn()}
+        onDriverChange={vi.fn()}
+        isFeeSaving={false}
+        isDriverSaving={false}
+      />
+    );
+
+    expect(screen.queryByText('deliveryFeeHint')).not.toBeInTheDocument();
+    expect(screen.queryByText('deliveryDriverHint')).not.toBeInTheDocument();
+  });
 });
