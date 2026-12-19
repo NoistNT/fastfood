@@ -1,9 +1,10 @@
+import type { ColumnDef, RowData } from '@tanstack/react-table';
+
 import {
   columnVisibilityFeature,
   createPaginatedRowModel,
   createSortedRowModel,
   rowPaginationFeature,
-  rowSelectionFeature,
   rowSortingFeature,
   tableFeatures,
 } from '@tanstack/react-table';
@@ -17,9 +18,12 @@ export const dataTableFeatures = tableFeatures({
   columnMeta: {} as DataTableColumnMeta,
   paginatedRowModel: createPaginatedRowModel(),
   rowPaginationFeature,
-  rowSelectionFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
 });
 
 export type DataTableFeatures = typeof dataTableFeatures;
+
+export type DataTableColumnDef<TData extends RowData> = ColumnDef<DataTableFeatures, TData> & {
+  meta: DataTableColumnMeta;
+};

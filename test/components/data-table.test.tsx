@@ -1,5 +1,5 @@
-import type { ColumnDef, RowData } from '@tanstack/react-table';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { RowData } from '@tanstack/react-table';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 
 import { useMemo, useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -46,7 +46,7 @@ function tableTranslator(source: Messages) {
 function ToolbarHarness<TData extends RowData>({
   columns,
 }: {
-  columns: ColumnDef<DataTableFeatures, TData>[];
+  columns: DataTableColumnDef<TData>[];
 }) {
   const table = useDirectoryTable({ columns, data: [] });
   return <DirectoryTableToolbar table={table} />;
@@ -62,7 +62,7 @@ const sampleRows: SampleRow[] = Array.from({ length: 12 }, (_, index) => ({
 
 function SharedTableHarness() {
   const [query, setQuery] = useState('');
-  const columns = useMemo<ColumnDef<DataTableFeatures, SampleRow>[]>(
+  const columns = useMemo<DataTableColumnDef<SampleRow>[]>(
     () => [
       {
         accessorKey: 'name',

@@ -1,7 +1,6 @@
 'use client';
 
-import type { ColumnDef } from '@tanstack/react-table';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 import type { CustomerRow } from '@/modules/customers/types';
 
 import Link from 'next/link';
@@ -16,7 +15,7 @@ export const createColumns = (
   tTable: (key: string) => string,
   onEdit?: (customer: CustomerRow) => void,
   onMerge?: (customer: CustomerRow) => void
-): ColumnDef<DataTableFeatures, CustomerRow>[] => {
+): DataTableColumnDef<CustomerRow>[] => {
   const labels = {
     name: t('customers.table.columns.name'),
     phoneNumber: t('customers.table.columns.phone'),

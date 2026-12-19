@@ -173,8 +173,9 @@ real shipped-or-caught bug; check the file, not the intent.
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
 - Directory tables share one localized table module
-  (`modules/core/components/data-table.tsx`): column defs carry translated
-  `meta.label` values so visibility menus never show raw column IDs, and
+  (`modules/core/components/data-table.tsx`): column defs use
+  `DataTableColumnDef` with required translated `meta.label` values so
+  visibility menus only list labeled columns (never raw column IDs), and
   TanStack wiring, toolbar/search/export, pagination, and empty states live in
   the shared hook/chrome — Products and Customers consume it instead of
   re-implementing table state per screen.

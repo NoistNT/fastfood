@@ -1,13 +1,12 @@
 'use client';
 
 import type {
-  ColumnDef,
   ColumnVisibilityState,
   PaginationState,
   RowData,
   SortingState,
 } from '@tanstack/react-table';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 import type { ReactNode } from 'react';
 
 import { useState } from 'react';
@@ -32,8 +31,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/modules/core/ui/table';
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export interface DirectoryTableHeader {
   id: string;
@@ -75,21 +72,19 @@ export interface DirectoryTableModel<TData extends RowData> {
 }
 
 interface UseDirectoryTableOptions<TData extends RowData> {
-  columns: ColumnDef<DataTableFeatures, TData>[];
+  columns: DataTableColumnDef<TData>[];
   data: TData[];
-  pageSize?: number;
 }
 
 export function useDirectoryTable<TData extends RowData>({
   columns,
   data,
-  pageSize = DEFAULT_PAGE_SIZE,
 }: UseDirectoryTableOptions<TData>): DirectoryTableModel<TData> {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
-    pageSize,
+    pageSize: 10,
   });
 
   const table = useTable({
@@ -128,13 +123,18 @@ export function useDirectoryTable<TData extends RowData>({
 
   const hideableColumns: DirectoryTableColumnToggle[] = table
     .getAllColumns()
-    .filter((column) => column.getCanHide())
-    .map((column) => ({
-      id: column.id,
-      label: column.columnDef.meta?.label ?? column.id,
-      isVisible: column.getIsVisible(),
-      setVisible: (visible) => column.toggleVisibility(visible),
-    }));
+    .flatMap((column): DirectoryTableColumnToggle[] => {
+      const label = column.columnDef.meta?.label;
+      if (!column.getCanHide() || !label) return [];
+      return [
+        {
+          id: column.id,
+          label,
+          isVisible: column.getIsVisible(),
+          setVisible: (visible) => column.toggleVisibility(visible),
+        },
+      ];
+    });
 
   return {
     headerGroups,

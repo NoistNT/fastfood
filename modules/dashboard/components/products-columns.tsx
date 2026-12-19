@@ -1,8 +1,7 @@
 'use client';
 
-import type { ColumnDef } from '@tanstack/react-table';
 import type { ProductWithIngredients } from '@/modules/products/types';
-import type { DataTableFeatures } from '@/modules/core/components/data-table-features';
+import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { formatMoney } from '@/lib/money';
@@ -14,7 +13,7 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 export const createColumns = (
   onEdit: (product: ProductWithIngredients) => void,
   tTable: (key: string) => string
-): ColumnDef<DataTableFeatures, ProductWithIngredients>[] => {
+): DataTableColumnDef<ProductWithIngredients>[] => {
   const labels = {
     name: tTable('columns.name'),
     description: tTable('columns.description'),
