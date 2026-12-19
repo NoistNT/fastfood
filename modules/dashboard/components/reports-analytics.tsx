@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReportPeriod } from '@/modules/dashboard/reports-period';
+import type { ReportPeriod } from '@/modules/dashboard/reports-data';
 
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
@@ -19,8 +19,11 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
-import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
+import {
+  DEFAULT_REPORT_PERIOD,
+  REPORT_PERIODS,
+  useReportsData,
+} from '@/modules/dashboard/reports-data';
 
 const RevenueChart = dynamic(
   () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),
@@ -46,8 +49,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
   const periodLabelId = useId();
   const periodValueId = useId();
   const [period, setPeriod] = useState<ReportPeriod>(initialPeriod);
-  const { data, isPending } = useDashboardCharts(period);
-  const summary = data?.data.summary;
+  const { summary, revenueData, statusData, isPending, error, retry } = useReportsData(period);
 
   const changePeriod = (nextPeriod: ReportPeriod) => {
     setPeriod(nextPeriod);
@@ -202,7 +204,12 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
             <CardDescription>{t('revenueChart.description')}</CardDescription>
           </CardHeader>
           <CardContent className="px-4 sm:pl-2 sm:pr-6">
-            <RevenueChart period={period} />
+            <RevenueChart
+              revenueData={revenueData}
+              isPending={isPending}
+              error={error}
+              onRetry={retry}
+            />
           </CardContent>
         </Card>
 
@@ -212,7 +219,12 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
             <CardDescription>{t('statusChart.description')}</CardDescription>
           </CardHeader>
           <CardContent className="px-4 sm:px-6">
-            <OrdersStatusChart period={period} />
+            <OrdersStatusChart
+              statusData={statusData}
+              isPending={isPending}
+              error={error}
+              onRetry={retry}
+            />
           </CardContent>
         </Card>
       </div>

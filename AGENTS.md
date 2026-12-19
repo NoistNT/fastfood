@@ -196,8 +196,11 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads (pass initial data to client
   islands via module read helpers — `queries.ts`, or a feature catalog module
-  such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
-  only for charts/mutations
+  such as `modules/products/catalog.ts`); TanStack queries for charts/mutations,
+  with reports data owned by `modules/dashboard/reports-data.ts` (period slices
+  `useReportsData`/`useReportsForecast`; `RevenueChart`/`OrdersStatusChart` are
+  presentation-only props) — rules in
+  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
 - **Client API transport:** client reads/writes go through
   `modules/core/lib/api-client.ts` (`requestJson` for safe reads and
   unauthenticated auth POSTs, `mutateJson` for CSRF-protected writes) with

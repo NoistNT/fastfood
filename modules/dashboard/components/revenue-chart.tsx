@@ -1,7 +1,6 @@
 'use client';
 
-import type { RevenuePoint } from '@/modules/dashboard/chart-types';
-import type { ReportPeriod } from '@/modules/dashboard/reports-period';
+import type { RevenuePoint } from '@/modules/dashboard/reports-data';
 
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -17,7 +16,6 @@ import {
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { formatDate } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
-import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 import {
   CHART_PLOT_HEIGHT,
   CHART_PLOT_HEIGHT_CLASS,
@@ -32,24 +30,25 @@ const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
 const AXIS_LINE = { stroke: 'hsl(var(--border))' };
 
 interface RevenueChartProps {
-  period: ReportPeriod;
+  revenueData: RevenuePoint[];
+  isPending: boolean;
+  error: Error | null;
+  onRetry: () => void;
 }
 
-export function RevenueChart({ period }: RevenueChartProps) {
+export function RevenueChart({ revenueData, isPending, error, onRetry }: RevenueChartProps) {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
-  const { data, isPending, isError, refetch } = useDashboardCharts(period);
-  const chartData: RevenuePoint[] = data?.data.revenueData ?? [];
 
   if (isPending) return <ChartSkeleton />;
 
-  if (isError) {
+  if (error) {
     return (
       <ChartError
         message={t('loadFailed')}
         retryLabel={tReports('retry')}
-        onRetry={() => void refetch()}
+        onRetry={onRetry}
       />
     );
   }
@@ -61,20 +60,20 @@ export function RevenueChart({ period }: RevenueChartProps) {
       aria-label={t('title')}
       className="space-y-4"
     >
-      {chartData.length === 0 ? (
+      {revenueData.length === 0 ? (
         <ChartEmpty message={t('empty')} />
-      ) : chartData.length === 1 ? (
+      ) : revenueData.length === 1 ? (
         <div
           className={`flex ${CHART_PLOT_HEIGHT_CLASS} flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-6 text-center`}
         >
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('singleDayTitle')}
           </p>
-          <p className="font-mono text-2xl font-semibold">{formatMoney(chartData[0].revenue)}</p>
-          <p className="text-sm text-muted-foreground">{formatDay(chartData[0].date)}</p>
+          <p className="font-mono text-2xl font-semibold">{formatMoney(revenueData[0].revenue)}</p>
+          <p className="text-sm text-muted-foreground">{formatDay(revenueData[0].date)}</p>
           <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
           <p className="font-mono text-xs text-muted-foreground">
-            {t('singleDayDetail', { orders: chartData[0].orders })}
+            {t('singleDayDetail', { orders: revenueData[0].orders })}
           </p>
         </div>
       ) : (
@@ -83,7 +82,7 @@ export function RevenueChart({ period }: RevenueChartProps) {
           height={CHART_PLOT_HEIGHT}
         >
           <LineChart
-            data={chartData}
+            data={revenueData}
             accessibilityLayer
           >
             <CartesianGrid
@@ -133,7 +132,7 @@ export function RevenueChart({ period }: RevenueChartProps) {
           </LineChart>
         </ResponsiveContainer>
       )}
-      {chartData.length > 0 && (
+      {revenueData.length > 0 && (
         <table className="sr-only">
           <caption>{t('title')}</caption>
           <thead>
@@ -143,7 +142,7 @@ export function RevenueChart({ period }: RevenueChartProps) {
             </tr>
           </thead>
           <tbody>
-            {chartData.map((point) => (
+            {revenueData.map((point) => (
               <tr key={point.date}>
                 <th scope="row">{formatDay(point.date)}</th>
                 <td>{formatMoney(point.revenue)}</td>
