@@ -164,16 +164,16 @@ its own hostname) and are managed in the **Neon dashboard**.
 
 ## 5. Workflows reference
 
-| Workflow file           | Triggers                              | Needs secrets                                                                                           |
-| ----------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `ci.yml`                | push `main`/`dev`, PR to `main`/`dev` | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (for e2e-journey only)                                         |
-| `vercel-preview.yml`    | push `dev`, PR to `main`/`dev`        | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                    |
-| `vercel-production.yml` | push `main`, `workflow_dispatch`      | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL` |
-| `demo-reseed.yml`       | cron every 6h, `workflow_dispatch`    | `SHOWCASE_DB_URL` (showcase Neon branch only)                                                           |
-| `labeler.yml`           | `pull_request_target`                 | none (path-based PR area labels)                                                                        |
-| `monitoring.yml`        | cron `*/30`, `workflow_dispatch`      | `VERCEL_URL`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL`                                         |
-| `security.yml`          | push/PR `main`/`dev`, weekly cron     | none (runs `pnpm audit`)                                                                                |
-| `visual-regression.yml` | `workflow_dispatch` (manual)          | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (gated; seeds `ci-e2e` with `scripts/visual-reset.ts`)         |
+| Workflow file           | Triggers                                                   | Needs secrets                                                                                           |
+| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `ci.yml`                | push `main`/`dev`, PR to `main`/`dev`                      | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (for e2e-journey only)                                         |
+| `vercel-preview.yml`    | push `dev`, PR to `main`/`dev`                             | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                    |
+| `vercel-production.yml` | push `main`, `workflow_dispatch`                           | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL` |
+| `demo-reseed.yml`       | cron every 6h, `workflow_dispatch`                         | `SHOWCASE_DB_URL` (showcase Neon branch only)                                                           |
+| `labeler.yml`           | `pull_request_target` (opened/edited/reopened/synchronize) | none (area + type labels; Dependabot → `dependencies`)                                                  |
+| `monitoring.yml`        | cron `*/30`, `workflow_dispatch`                           | `VERCEL_URL`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL`                                         |
+| `security.yml`          | push/PR `main`/`dev`, weekly cron                          | none (runs `pnpm audit`)                                                                                |
+| `visual-regression.yml` | `workflow_dispatch` (manual)                               | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (gated; seeds `ci-e2e` with `scripts/visual-reset.ts`)         |
 
 `vercel-production.yml` quality-gates runs a blocking Lighthouse performance
 audit (`pnpm test:performance`, `lighthouserc.json`) against a production
@@ -183,6 +183,26 @@ share the `ci-shared-db` concurrency group with `cancel-in-progress: false`
 (queue, never cancel: one running + at most one pending; newer queued runs
 replace older pending ones). Their server steps set the `E2E_*_RATE_LIMIT_MAX`
 overrides to `1000` for login-heavy Playwright specs + retries.
+
+`labeler.yml` runs on `pull_request_target` (opened/edited/reopened/synchronize)
+without checking out PR code: `actions/labeler@v7` applies area labels from
+`.github/labeler.yml` paths, and `actions/github-script@v9` derives type labels
+from the Conventional Commit title prefix (`feat`, `fix`, `refactor`, `chore`,
+`build`, `test`, `perf`, `docs` → `documentation`) plus `breaking` for `!:`
+before the colon or `BREAKING CHANGE:`/`BREAKING-CHANGE:` in the body, removing
+stale managed type labels (feat/fix/refactor/chore/build/test/perf/breaking);
+`test` is preserved when changed files match `test/**` or `e2e/**`, and
+`documentation` is never removed by the type script, while other
+manual/area labels are untouched (managed type labels are workflow-owned).
+Dependabot PRs (`app/dependabot`, `dependabot[bot]`, or legacy `dependabot`)
+skip type/area derivation and ensure `dependencies` is present, preserving
+existing ecosystem labels. Public repositories block `pull_request_target` by
+default: keep the repository Actions policy `Allow pull_request_target for PR
+labeler` active (workflow path `.github/workflows/labeler.yml`, allowed event
+`pull_request_target`; Settings → Actions → Policies, REST
+`/repos/{owner}/{repo}/actions/policies`). A one-time backfill applied these
+rules to existing merged PRs (skipping closed-unmerged PRs; release PRs got
+type/breaking labels only).
 
 ### Visual verification (UI PRs)
 
