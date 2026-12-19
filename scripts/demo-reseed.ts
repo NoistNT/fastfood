@@ -1,6 +1,6 @@
 /**
  * Demo reseed: resets the SHOWCASE database to pristine demo content.
- * Runs from .github/workflows/demo-reseed.yml (daily + manual dispatch).
+ * Runs from .github/workflows/demo-reseed.yml (every 6 hours + manual dispatch).
  *
  * SAFETY: SHOWCASE_DB_URL must point ONLY at the showcase Neon branch.
  * Never dev/CI branches (E2E depends on them), never client branches.

@@ -2,8 +2,8 @@
 -- showcase-seed · FastFood public showcase history, menu & delivery
 -- Requires schemas + data from scripts/sql/dev-reset.sql and
 -- scripts/sql/dev-seed-minimal.sql. Applied only by the showcase
--- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset:showcase`;
--- CI/E2E keeps the minimal seed.
+-- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset` / `db:reset:showcase`;
+-- CI/E2E/visual keeps the minimal seed (`pnpm db:reset:minimal`).
 --
 -- Adds ~60 days of deterministic order history (Reports/forecast),
 -- an expanded menu + inventory with low/out-of-stock alerts, three

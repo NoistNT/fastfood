@@ -49,5 +49,6 @@ e2e/.auth/
 .openchamber/
 .opencode/plans/
 
-# lighthouse local report
+# lighthouse local reports
 performance-report.json
+.lighthouseci/
