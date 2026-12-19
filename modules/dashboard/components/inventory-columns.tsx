@@ -3,20 +3,19 @@
 import type { ReactNode } from 'react';
 import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
 import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+import type { StockStatus } from '@/lib/inventory-status';
 
 import { formatDate } from '@/lib/dates';
 import { Badge } from '@/modules/core/ui/badge';
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 
-export type InventoryStatus = 'normal' | 'low' | 'out';
+export type InventoryTableItem = InventoryItem & { status: StockStatus };
 
-export type InventoryTableItem = InventoryItem & { status: InventoryStatus };
-
-export function inventoryStatusVariant(status: InventoryStatus) {
+export function inventoryStatusVariant(status: StockStatus) {
   return status === 'out' ? 'destructive' : status === 'low' ? 'warning' : 'success';
 }
 
-export function inventoryStatusLabel(t: (key: string) => string, status: InventoryStatus) {
+export function inventoryStatusLabel(t: (key: string) => string, status: StockStatus) {
   return status === 'out'
     ? t('inventoryTable.status.outOfStock')
     : status === 'low'

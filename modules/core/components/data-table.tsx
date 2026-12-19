@@ -312,7 +312,7 @@ function ColumnVisibilityMenu({ columns }: { columns: DirectoryTableColumnToggle
 
 interface DirectoryTablePaginationProps<TData extends RowData> {
   table: DirectoryTableModel<TData>;
-  pageInfo?: ReactNode;
+  pageInfo: ReactNode;
 }
 
 export function DirectoryTablePagination<TData extends RowData>({
@@ -344,10 +344,6 @@ export function DirectoryTablePagination<TData extends RowData>({
     </>
   );
 
-  if (!pageInfo) {
-    return <div className="flex items-center justify-end space-x-2 py-4">{buttons}</div>;
-  }
-
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p
@@ -366,23 +362,11 @@ interface DirectoryTableEmptyStateProps {
   message: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
-  variant?: 'plain' | 'dashed';
 }
 
-export function DirectoryTableEmptyState({
-  message,
-  action,
-  icon,
-  variant = 'plain',
-}: DirectoryTableEmptyStateProps) {
+export function DirectoryTableEmptyState({ message, action, icon }: DirectoryTableEmptyStateProps) {
   return (
-    <div
-      className={
-        variant === 'dashed'
-          ? 'flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center'
-          : 'flex flex-col items-center gap-3 px-6 py-16 text-center'
-      }
-    >
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
       {icon}
       <p
         role="status"
@@ -413,6 +397,51 @@ export function DirectoryPageHeader({
 
 export function DirectoryTableCard({ children }: { children: ReactNode }) {
   return <div className="overflow-hidden rounded-xl border bg-card">{children}</div>;
+}
+
+interface DirectoryTableSurfaceProps<TData extends RowData> {
+  table: DirectoryTableModel<TData>;
+  label: string;
+  pageInfo: ReactNode;
+  emptyState: ReactNode;
+  renderMobileRow: (row: TData) => ReactNode;
+}
+
+export function DirectoryTableSurface<TData extends RowData>({
+  table,
+  label,
+  pageInfo,
+  emptyState,
+  renderMobileRow,
+}: DirectoryTableSurfaceProps<TData>) {
+  if (table.totalRows === 0) return emptyState;
+
+  return (
+    <>
+      <DirectoryTableCard>
+        <div className="hidden xl:block">
+          <DirectoryTableGrid
+            table={table}
+            label={label}
+          />
+        </div>
+        <ul className="divide-y xl:hidden">
+          {table.rows.map((row) => (
+            <li
+              key={row.id}
+              className="space-y-3 p-4"
+            >
+              {renderMobileRow(row.original)}
+            </li>
+          ))}
+        </ul>
+      </DirectoryTableCard>
+      <DirectoryTablePagination
+        table={table}
+        pageInfo={pageInfo}
+      />
+    </>
+  );
 }
 
 export interface DirectoryCSVColumn<T> {

@@ -8,10 +8,8 @@ import { Lock, PackageOpen, Plus, SearchX } from 'lucide-react';
 
 import {
   DirectoryPageHeader,
-  DirectoryTableCard,
   DirectoryTableEmptyState,
-  DirectoryTableGrid,
-  DirectoryTablePagination,
+  DirectoryTableSurface,
   DirectoryTableToolbar,
   exportDirectoryCSV,
   useDirectoryTable,
@@ -227,103 +225,79 @@ export function ProductsDashboard({
         }
       />
 
-      {filteredProducts.length === 0 ? (
-        products.length === 0 ? (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <PackageOpen
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('empty')}
-            action={canManage ? addProductButton : undefined}
-          />
-        ) : (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <SearchX
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('noResults')}
-            action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearSearch}
-                >
-                  {t('search.clear')}
-                </Button>
-                {canManage && addProductButton}
-              </div>
-            }
-          />
-        )
-      ) : (
-        <>
-          <DirectoryTableCard>
-            <div className="hidden xl:block">
-              <DirectoryTableGrid
-                table={table}
-                label={t('title')}
-              />
-            </div>
-
-            <ul className="divide-y xl:hidden">
-              {table.rows.map((row) => {
-                const product = row.original;
-                return (
-                  <li
-                    key={product.id}
-                    className="space-y-3 p-4"
+      <DirectoryTableSurface
+        table={table}
+        label={t('title')}
+        pageInfo={t('pageInfo', {
+          page: table.page,
+          totalPages: table.totalPages,
+          total: table.totalRows,
+        })}
+        emptyState={
+          products.length === 0 ? (
+            <DirectoryTableEmptyState
+              icon={
+                <PackageOpen
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('empty')}
+              action={canManage ? addProductButton : undefined}
+            />
+          ) : (
+            <DirectoryTableEmptyState
+              icon={
+                <SearchX
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('noResults')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSearch}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 space-y-1">
-                        <h2 className="font-medium">{product.name}</h2>
-                        <ProductDescription
-                          description={product.description}
-                          multiline
-                        />
-                      </div>
-                      <ProductAvailabilityBadge available={product.available} />
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold">
-                        {formatMoney(product.price)}
-                      </span>
-                      <ProductIngredients ingredients={product.ingredients} />
-                    </div>
-                    {canManage && (
-                      <div className="flex justify-end border-t pt-3">
-                        <ProductActionsCell
-                          product={product}
-                          onEdit={handleEditProduct}
-                          onArchived={handleArchived}
-                        />
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </DirectoryTableCard>
-
-          <DirectoryTablePagination
-            table={table}
-            pageInfo={t('pageInfo', {
-              page: table.page,
-              totalPages: table.totalPages,
-              total: table.totalRows,
-            })}
-          />
-        </>
-      )}
+                    {t('search.clear')}
+                  </Button>
+                  {canManage && addProductButton}
+                </div>
+              }
+            />
+          )
+        }
+        renderMobileRow={(product) => (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <h2 className="font-medium">{product.name}</h2>
+                <ProductDescription
+                  description={product.description}
+                  multiline
+                />
+              </div>
+              <ProductAvailabilityBadge available={product.available} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-sm font-semibold">{formatMoney(product.price)}</span>
+              <ProductIngredients ingredients={product.ingredients} />
+            </div>
+            {canManage && (
+              <div className="flex justify-end border-t pt-3">
+                <ProductActionsCell
+                  product={product}
+                  onEdit={handleEditProduct}
+                  onArchived={handleArchived}
+                />
+              </div>
+            )}
+          </>
+        )}
+      />
 
       {canManage && (
         <>

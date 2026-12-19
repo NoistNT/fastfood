@@ -127,6 +127,16 @@ describe('CustomersDashboard', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the truly-empty state when a search is typed into an empty directory', () => {
+    render(<CustomersDashboard initialCustomers={[]} />);
+    const search = screen.getByRole('searchbox', {
+      name: 'Features.dashboard.customers.search.placeholder',
+    });
+    fireEvent.change(search, { target: { value: 'anything' } });
+    expect(screen.getByText('Features.dashboard.customers.empty')).toBeInTheDocument();
+    expect(screen.queryByText('Features.dashboard.customers.noResults')).not.toBeInTheDocument();
+  });
+
   it('shows the empty directory CTA and opens the new customer form from the toolbar', async () => {
     const user = userEvent.setup();
     render(<CustomersDashboard initialCustomers={[]} />);

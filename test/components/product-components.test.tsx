@@ -4,11 +4,18 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
   useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) => {
-    if (key === 'ingredientsOverflow') return `Show all ingredients (+${values?.count} more)`;
-    return `${namespace}.${key}`;
+    const resolve = (source: unknown, path: string[]) =>
+      path.reduce<unknown>((current, part) => (current as Record<string, unknown>)[part], source);
+    const value = resolve(en, [...namespace.split('.'), ...key.split('.')]);
+    let message = typeof value === 'string' ? value : `${namespace}.${key}`;
+    for (const [name, replacement] of Object.entries(values ?? {})) {
+      message = message.replaceAll(`{${name}}`, String(replacement));
+    }
+    return message;
   },
 }));
 
+import en from '@/messages/en.json';
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
@@ -26,9 +33,9 @@ describe('ProductDescription', () => {
     render(<ProductDescription description={longDescription} />);
 
     const trigger = screen.getByRole('button', {
-      name: new RegExp(`${longDescription}`),
+      name: `${longDescription} — ${en.Features.dashboard.products.viewDescription}`,
     });
-    expect(trigger).toHaveAccessibleName(new RegExp('Features.dashboard.products.viewDescription'));
+    expect(trigger).toHaveAccessibleName(expect.stringContaining(longDescription));
     await user.click(trigger);
 
     const dialog = await screen.findByRole('dialog');
@@ -42,11 +49,11 @@ describe('ProductIngredients', () => {
     render(<ProductIngredients ingredients={['Meat', 'Cheese', 'Bread', 'Lettuce']} />);
 
     expect(screen.queryByText('Lettuce')).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Show all ingredients (+2 more)',
-      })
+    const overflowLabel = en.Features.dashboard.products.ingredientsOverflow.replace(
+      '{count}',
+      '2'
     );
+    await user.click(screen.getByRole('button', { name: overflowLabel }));
 
     expect(await screen.findByText('Lettuce')).toBeInTheDocument();
     expect(screen.getByText('Bread')).toBeInTheDocument();

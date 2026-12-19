@@ -10,10 +10,8 @@ import { Plus, SearchX, Users } from 'lucide-react';
 
 import {
   DirectoryPageHeader,
-  DirectoryTableCard,
   DirectoryTableEmptyState,
-  DirectoryTableGrid,
-  DirectoryTablePagination,
+  DirectoryTableSurface,
   DirectoryTableToolbar,
   exportDirectoryCSV,
   useDirectoryTable,
@@ -66,10 +64,6 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
       return Boolean(phoneQuery && normalizePhoneNumber(customer.phoneNumber).includes(digits));
     });
   }, [initialCustomers, search]);
-
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-  };
 
   const handleExportCSV = () => {
     exportDirectoryCSV({
@@ -142,7 +136,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
         table={table}
         search={{
           value: search,
-          onChange: handleSearchChange,
+          onChange: setSearch,
           placeholder: t('customers.search.placeholder'),
         }}
         onExportCSV={handleExportCSV}
@@ -161,119 +155,99 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
         }
       />
 
-      {filteredCustomers.length === 0 ? (
-        search.trim() ? (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <SearchX
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('customers.noResults')}
-            action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearSearch}
-                >
-                  {t('customers.search.clear')}
-                </Button>
-                {newCustomerButton}
-              </div>
-            }
-          />
-        ) : (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <Users
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('customers.empty')}
-            action={newCustomerButton}
-          />
-        )
-      ) : (
-        <>
-          <DirectoryTableCard>
-            <div className="hidden xl:block">
-              <DirectoryTableGrid
-                table={table}
-                label={t('customers.title')}
-              />
-            </div>
-
-            <ul className="divide-y xl:hidden">
-              {table.rows.map((row) => {
-                const customer = row.original;
-                const hasDetails = [customer.address, customer.notes].some((value) =>
-                  Boolean(value?.trim())
-                );
-                return (
-                  <li
-                    key={customer.id}
-                    className="space-y-3 p-4"
+      <DirectoryTableSurface
+        table={table}
+        label={t('customers.title')}
+        pageInfo={t('customers.pageInfo', {
+          page: table.page,
+          totalPages: table.totalPages,
+          total: table.totalRows,
+        })}
+        emptyState={
+          initialCustomers.length === 0 ? (
+            <DirectoryTableEmptyState
+              icon={
+                <Users
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('customers.empty')}
+              action={newCustomerButton}
+            />
+          ) : (
+            <DirectoryTableEmptyState
+              icon={
+                <SearchX
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('customers.noResults')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSearch}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/dashboard/customers/${customer.id}`}
-                          className="block truncate font-medium text-foreground underline-offset-4 hover:underline"
-                        >
-                          {customer.name}
-                        </Link>
-                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                          {customer.phoneNumber ?? '—'}
-                        </p>
-                      </div>
-                      <CustomerActionsCell
-                        customer={customer}
-                        onEdit={handleEditCustomer}
-                        onMerge={handleMergeCustomer}
-                      />
+                    {t('customers.search.clear')}
+                  </Button>
+                  {newCustomerButton}
+                </div>
+              }
+            />
+          )
+        }
+        renderMobileRow={(customer) => {
+          const hasDetails = [customer.address, customer.notes].some((value) =>
+            Boolean(value?.trim())
+          );
+          return (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/dashboard/customers/${customer.id}`}
+                    className="block truncate font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    {customer.name}
+                  </Link>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    {customer.phoneNumber ?? '—'}
+                  </p>
+                </div>
+                <CustomerActionsCell
+                  customer={customer}
+                  onEdit={handleEditCustomer}
+                  onMerge={handleMergeCustomer}
+                />
+              </div>
+              {hasDetails && (
+                <dl className="space-y-1 text-xs text-muted-foreground">
+                  {customer.address && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 font-medium text-foreground/70">
+                        {t('customers.table.columns.address')}:
+                      </dt>
+                      <dd className="min-w-0 break-words">{customer.address}</dd>
                     </div>
-                    {hasDetails && (
-                      <dl className="space-y-1 text-xs text-muted-foreground">
-                        {customer.address && (
-                          <div className="flex gap-1.5">
-                            <dt className="shrink-0 font-medium text-foreground/70">
-                              {t('customers.table.columns.address')}:
-                            </dt>
-                            <dd className="min-w-0 break-words">{customer.address}</dd>
-                          </div>
-                        )}
-                        {customer.notes && (
-                          <div className="flex gap-1.5">
-                            <dt className="shrink-0 font-medium text-foreground/70">
-                              {t('customers.table.columns.notes')}:
-                            </dt>
-                            <dd className="min-w-0 break-words">{customer.notes}</dd>
-                          </div>
-                        )}
-                      </dl>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </DirectoryTableCard>
-
-          <DirectoryTablePagination
-            table={table}
-            pageInfo={t('customers.pageInfo', {
-              page: table.page,
-              totalPages: table.totalPages,
-              total: table.totalRows,
-            })}
-          />
-        </>
-      )}
+                  )}
+                  {customer.notes && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 font-medium text-foreground/70">
+                        {t('customers.table.columns.notes')}:
+                      </dt>
+                      <dd className="min-w-0 break-words">{customer.notes}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </>
+          );
+        }}
+      />
 
       <CustomerFormDialog
         key={editingCustomer?.id ?? 'create'}

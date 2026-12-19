@@ -14,10 +14,8 @@ import { Badge } from '@/modules/core/ui/badge';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { DirectoryRowActions } from '@/modules/core/components/data-table-row-actions';
 import {
-  DirectoryTableCard,
   DirectoryTableEmptyState,
-  DirectoryTableGrid,
-  DirectoryTablePagination,
+  DirectoryTableSurface,
   DirectoryTableToolbar,
   exportDirectoryCSV,
   useDirectoryTable,
@@ -25,6 +23,7 @@ import {
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { formatDate } from '@/lib/dates';
+import { getStockStatus } from '@/lib/inventory-status';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
 import { IngredientFormDialog } from '@/modules/dashboard/components/ingredient-form-dialog';
@@ -53,15 +52,10 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
 
   const items: InventoryTableItem[] = useMemo(
     () =>
-      initialItems.map((item) => {
-        let status: 'normal' | 'low' | 'out' = 'normal';
-        if (item.quantity === 0) {
-          status = 'out';
-        } else if (item.quantity <= item.minThreshold) {
-          status = 'low';
-        }
-        return { ...item, status };
-      }),
+      initialItems.map((item) => ({
+        ...item,
+        status: getStockStatus(item.quantity, item.minThreshold),
+      })),
     [initialItems]
   );
 
@@ -249,117 +243,93 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         }
       />
 
-      {filteredItems.length === 0 ? (
-        items.length === 0 ? (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <PackageOpen
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('inventoryTable.noItems')}
-            action={isAdmin ? addIngredientButton : undefined}
-          />
-        ) : (
-          <DirectoryTableEmptyState
-            variant="dashed"
-            icon={
-              <SearchX
-                className="size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-            }
-            message={t('inventoryTable.noResults')}
-            action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearSearch}
-                >
-                  {t('inventoryTable.clearSearch')}
-                </Button>
-                {isAdmin && addIngredientButton}
-              </div>
-            }
-          />
-        )
-      ) : (
-        <>
-          <DirectoryTableCard>
-            <div className="hidden xl:block">
-              <DirectoryTableGrid
-                table={table}
-                label={t('title')}
-              />
-            </div>
-
-            <ul className="divide-y xl:hidden">
-              {table.rows.map((row) => {
-                const item = row.original;
-                return (
-                  <li
-                    key={item.id}
-                    className="space-y-3 p-4"
+      <DirectoryTableSurface
+        table={table}
+        label={t('title')}
+        pageInfo={t('inventoryTable.pageInfo', {
+          page: table.page,
+          totalPages: table.totalPages,
+          total: table.totalRows,
+        })}
+        emptyState={
+          items.length === 0 ? (
+            <DirectoryTableEmptyState
+              icon={
+                <PackageOpen
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('inventoryTable.noItems')}
+              action={isAdmin ? addIngredientButton : undefined}
+            />
+          ) : (
+            <DirectoryTableEmptyState
+              icon={
+                <SearchX
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('inventoryTable.noResults')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSearch}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-medium">{item.ingredientName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {t('inventoryTable.columns.lastUpdated')}:{' '}
-                          {formatDate(new Date(item.lastUpdated), { locale })}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Badge variant={inventoryStatusVariant(item.status)}>
-                          {inventoryStatusLabel(t, item.status)}
-                        </Badge>
-                        {renderActions(item)}
-                      </div>
-                    </div>
-                    <dl className="grid grid-cols-3 gap-2 text-xs">
-                      <div>
-                        <dt className="text-muted-foreground">
-                          {t('inventoryTable.columns.currentStock')}
-                        </dt>
-                        <dd className="font-mono font-medium">
-                          {item.quantity} {item.unit}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">
-                          {t('inventoryTable.columns.minThreshold')}
-                        </dt>
-                        <dd className="font-mono font-medium">
-                          {item.minThreshold} {item.unit}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-muted-foreground">
-                          {t('inventoryTable.columns.unit')}
-                        </dt>
-                        <dd className="font-medium">{item.unit}</dd>
-                      </div>
-                    </dl>
-                  </li>
-                );
-              })}
-            </ul>
-          </DirectoryTableCard>
-
-          <DirectoryTablePagination
-            table={table}
-            pageInfo={t('inventoryTable.pageInfo', {
-              page: table.page,
-              totalPages: table.totalPages,
-              total: table.totalRows,
-            })}
-          />
-        </>
-      )}
+                    {t('inventoryTable.clearSearch')}
+                  </Button>
+                  {isAdmin && addIngredientButton}
+                </div>
+              }
+            />
+          )
+        }
+        renderMobileRow={(item) => (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium">{item.ingredientName}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('inventoryTable.columns.lastUpdated')}:{' '}
+                  {formatDate(new Date(item.lastUpdated), { locale })}
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                <Badge variant={inventoryStatusVariant(item.status)}>
+                  {inventoryStatusLabel(t, item.status)}
+                </Badge>
+                {renderActions(item)}
+              </div>
+            </div>
+            <dl className="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <dt className="text-muted-foreground">
+                  {t('inventoryTable.columns.currentStock')}
+                </dt>
+                <dd className="font-mono font-medium">
+                  {item.quantity} {item.unit}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">
+                  {t('inventoryTable.columns.minThreshold')}
+                </dt>
+                <dd className="font-mono font-medium">
+                  {item.minThreshold} {item.unit}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('inventoryTable.columns.unit')}</dt>
+                <dd className="font-medium">{item.unit}</dd>
+              </div>
+            </dl>
+          </>
+        )}
+      />
 
       <IngredientFormDialog
         key={editingItem?.ingredientId ?? 'create'}

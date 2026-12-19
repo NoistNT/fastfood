@@ -17,6 +17,7 @@ import {
 } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
+import { getStaffRoleLabel } from '@/modules/dashboard/components/staff-role';
 
 interface StaffRowActionsProps {
   staff: StaffRow;
@@ -68,12 +69,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const isStaff = staff.role === 'staff';
   const isDelivery = staff.role === 'delivery';
   const cannotChangeOwnAdminRole = isSelf && isAdmin;
-  const roleLabel = (roleName: 'admin' | 'staff' | 'delivery') =>
-    roleName === 'admin'
-      ? t('form.roleAdmin')
-      : roleName === 'staff'
-        ? t('form.roleStaff')
-        : t('form.roleDelivery');
+  const roleLabel = (roleName: 'admin' | 'staff' | 'delivery') => getStaffRoleLabel(t, roleName);
 
   const confirmRoleChange = async (): Promise<boolean> => {
     if (!pendingRole) return false;

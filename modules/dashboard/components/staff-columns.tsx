@@ -16,8 +16,8 @@ interface StaffColumnsOptions {
   currentUserId: string;
 }
 
-function RoleCell({ role, fallback }: { role: string | null; fallback: string }) {
-  if (!role) return <span className="text-sm text-muted-foreground">{fallback}</span>;
+export function StaffRoleBadge({ role }: { role: string | null }) {
+  if (!role) return <span className="text-sm text-muted-foreground">—</span>;
   return <UserRoleBadge role={role} />;
 }
 
@@ -70,12 +70,7 @@ export const createColumns = ({
           title={labels.role}
         />
       ),
-      cell: ({ row }) => (
-        <RoleCell
-          role={row.original.role}
-          fallback="—"
-        />
-      ),
+      cell: ({ row }) => <StaffRoleBadge role={row.original.role} />,
     },
     {
       accessorKey: 'active',
