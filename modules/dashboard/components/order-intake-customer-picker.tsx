@@ -1,8 +1,7 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/types';
-import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
-import type { UseCustomerSearchResult } from '@/modules/dashboard/use-customer-search';
+import type { IntakeCustomerPickerModel } from '@/modules/dashboard/intake-customer';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { RefObject } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -15,28 +14,17 @@ import { Input } from '@/modules/core/ui/input';
 
 interface OrderIntakeCustomerPickerProps {
   form: UseFormReturn<OrderIntakeFormValues>;
-  customerMode: CustomerMode;
-  selectedCustomer: CustomerRecord | null;
-  selectedPhoneMissing: boolean;
   searchInputRef: RefObject<HTMLInputElement | null>;
-  search: UseCustomerSearchResult;
-  onStartCreateCustomer: () => void;
-  onBackToSearch: () => void;
-  onChangeCustomer: () => void;
+  customer: IntakeCustomerPickerModel;
 }
 
 export function OrderIntakeCustomerPicker({
   form,
-  customerMode,
-  selectedCustomer,
-  selectedPhoneMissing,
   searchInputRef,
-  search,
-  onStartCreateCustomer,
-  onBackToSearch,
-  onChangeCustomer,
+  customer,
 }: OrderIntakeCustomerPickerProps) {
   const t = useTranslations('Features.dashboard.intake');
+  const { mode, selectedCustomer, selectedPhoneMissing } = customer;
   const {
     query,
     visibleResults,
@@ -44,15 +32,18 @@ export function OrderIntakeCustomerPicker({
     searchActive,
     isSearching,
     activeResultIndex,
-    setActiveResultIndex,
     handleQueryChange,
-    resetQuery,
+    handleSearchKeyDown,
+    activateResult,
     selectCustomer,
-  } = search;
+    startCreateCustomer,
+    backToSearch,
+    changeCustomer,
+  } = customer;
 
   return (
     <>
-      {customerMode === 'search' && !selectedCustomer && (
+      {mode === 'search' && !selectedCustomer && (
         <div className="space-y-2">
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -60,28 +51,7 @@ export function OrderIntakeCustomerPicker({
               ref={searchInputRef}
               value={query}
               onChange={(event) => handleQueryChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' && visibleResults.length > 0) {
-                  event.preventDefault();
-                  setActiveResultIndex((index) =>
-                    index < visibleResults.length - 1 ? index + 1 : 0
-                  );
-                } else if (event.key === 'ArrowUp' && visibleResults.length > 0) {
-                  event.preventDefault();
-                  setActiveResultIndex((index) =>
-                    index <= 0 ? visibleResults.length - 1 : index - 1
-                  );
-                } else if (event.key === 'Enter' && activeResultIndex >= 0) {
-                  const active = visibleResults[activeResultIndex];
-                  if (active) {
-                    event.preventDefault();
-                    selectCustomer(active);
-                  }
-                } else if (event.key === 'Escape' && query.length > 0) {
-                  event.preventDefault();
-                  resetQuery();
-                }
-              }}
+              onKeyDown={(event) => handleSearchKeyDown(event)}
               placeholder={t('searchPlaceholder')}
               className="pl-8"
               aria-label={t('searchPlaceholder')}
@@ -114,7 +84,7 @@ export function OrderIntakeCustomerPicker({
               <Button
                 type="button"
                 size="sm"
-                onClick={onStartCreateCustomer}
+                onClick={startCreateCustomer}
               >
                 {t('createCustomerAction')}
               </Button>
@@ -138,7 +108,7 @@ export function OrderIntakeCustomerPicker({
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={onStartCreateCustomer}
+                onClick={startCreateCustomer}
               >
                 {t('createCustomerAction')}
               </Button>
@@ -151,30 +121,30 @@ export function OrderIntakeCustomerPicker({
               aria-label={t('customer')}
               className="divide-y rounded-md border"
             >
-              {visibleResults.map((customer, index) => (
+              {visibleResults.map((result, index) => (
                 <li
-                  key={customer.id}
-                  id={`customer-option-${customer.id}`}
+                  key={result.id}
+                  id={`customer-option-${result.id}`}
                   role="option"
                   aria-selected={index === activeResultIndex}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectCustomer(customer)}
-                  onMouseEnter={() => setActiveResultIndex(index)}
+                  onClick={() => selectCustomer(result)}
+                  onMouseEnter={() => activateResult(index)}
                   className={`flex cursor-pointer flex-col gap-1 px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${
                     index === activeResultIndex ? 'bg-accent' : ''
                   }`}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
-                    <span className="font-medium">{customer.name}</span>
+                    <span className="font-medium">{result.name}</span>
                     <span className="font-mono text-muted-foreground">
-                      {customer.phoneNumber ?? '—'}
+                      {result.phoneNumber ?? '—'}
                     </span>
                   </span>
-                  {customer.address && (
-                    <span className="text-xs text-muted-foreground">{customer.address}</span>
+                  {result.address && (
+                    <span className="text-xs text-muted-foreground">{result.address}</span>
                   )}
-                  {customer.notes && (
-                    <span className="text-xs italic text-muted-foreground">“{customer.notes}”</span>
+                  {result.notes && (
+                    <span className="text-xs italic text-muted-foreground">“{result.notes}”</span>
                   )}
                 </li>
               ))}
@@ -183,7 +153,7 @@ export function OrderIntakeCustomerPicker({
         </div>
       )}
 
-      {customerMode === 'create' && !selectedCustomer && (
+      {mode === 'create' && !selectedCustomer && (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField
@@ -260,7 +230,7 @@ export function OrderIntakeCustomerPicker({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={onBackToSearch}
+            onClick={backToSearch}
           >
             {t('backToSearch')}
           </Button>
@@ -289,7 +259,7 @@ export function OrderIntakeCustomerPicker({
               type="button"
               variant="outline"
               size="sm"
-              onClick={onChangeCustomer}
+              onClick={changeCustomer}
             >
               {t('change')}
             </Button>
