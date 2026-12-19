@@ -18,9 +18,9 @@ test.describe('Dark theme + Spanish locale visual regression', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('[data-app-scroll]')).toBeVisible();
 
-    await expect(page.locator('main')).toHaveScreenshot('login-page-dark-es.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('login-page-dark-es.png');
   });
 });
 
@@ -39,7 +39,7 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
         await expect(page.getByText(ready).first()).toBeVisible({ timeout: 10000 });
       }
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('main')).toHaveScreenshot(name);
+      await expect(page.locator('[data-app-scroll]')).toHaveScreenshot(name);
     };
 
     await capture('/dashboard', 'dark-es-dashboard-overview.png');

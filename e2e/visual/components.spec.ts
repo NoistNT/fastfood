@@ -17,7 +17,7 @@ test.describe('Login Visual Regression', () => {
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main')).toHaveScreenshot('login-page.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('login-page.png');
   });
 });
 
@@ -39,7 +39,7 @@ test.describe('Component Visual Regression', () => {
     await page.goto('/components-test?fixture=skeletons');
     await page.waitForLoadState('domcontentloaded');
     await expect(page.getByRole('heading', { name: 'Loading skeletons fixture' })).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('components-skeletons.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('components-skeletons.png');
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers.png'
@@ -53,7 +53,9 @@ test.describe('Component Visual Regression', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-skeletons-mobile.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot(
+      'components-skeletons-mobile.png'
+    );
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers-mobile.png'
@@ -72,11 +74,11 @@ test.describe('Component Visual Regression', () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/components-test');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-tablet.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('components-tablet.png');
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-mobile.png');
+    await expect(page.locator('[data-app-scroll]')).toHaveScreenshot('components-mobile.png');
   });
 });
