@@ -12,6 +12,7 @@ import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT, parseJsonBody } from '@/lib/validation';
+import { errorMessage, logError } from '@/lib/log-error';
 
 const adjustInventorySchema = z.object({
   inventoryId: z.uuid('Invalid inventory ID'),
@@ -39,12 +40,13 @@ export async function GET() {
     const inventoryItems = await getInventoryItems();
     return apiSuccess(inventoryItems);
   } catch (error) {
-    console.error('Failed to retrieve inventory:', error);
+    logError('inventory', 'Inventory retrieval failed', { cause: errorMessage(error) });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve inventory', { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
+  let inventoryId: string | undefined;
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -66,6 +68,7 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
     const input = adjustInventorySchema.parse(body);
+    inventoryId = input.inventoryId;
     const reason = input.reason && input.reason.length > 0 ? input.reason : `Manual ${input.type}`;
 
     // Single data-modifying CTE: lock the row, clamp stock atomically, and
@@ -132,7 +135,10 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    console.error('Failed to adjust inventory:', error);
+    logError('inventory', 'Inventory adjustment failed', {
+      inventoryId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to adjust inventory', { status: 500 });
   }
 }

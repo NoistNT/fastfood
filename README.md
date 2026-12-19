@@ -217,6 +217,8 @@ visual-regression fixture.
   an operational role; product mutations remain ADMIN-only. Money inputs are
   bounded to `numeric(10,2)` and manual stock adjustments accept non-zero whole
   numbers within ±1,000,000, written atomically with the stock ledger.
+- Customer lookup (`POST /api/customers/search`) sends free-text search terms
+  in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)
@@ -264,10 +266,12 @@ and environment configuration reference.
 
 ## Monitoring & logging
 
-- Health check endpoint `/api/health` (checks DB connectivity)
+- Health check endpoint `/api/health` (checks DB connectivity; returns `503`
+  with a generic `database.connected: false` body on failure)
 - GitHub Actions `monitoring.yml` pings production health every 30 minutes and
   emails on failure
-- **No Sentry/structured logging** — privacy-bounded `logError()` instead;
+- **No Sentry/structured logging** — privacy-bounded `logError()` throughout
+  `app/api/**` and `lib/**` (ESLint-enforced `no-console`);
   see [`AGENTS.md`](AGENTS.md) logging rule
 
 ---

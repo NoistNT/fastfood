@@ -116,9 +116,11 @@ async function deductStock(
         .where(eq(inventory.ingredientId, ingredientId))
         .limit(1);
       const available = current[0]?.quantity ?? 0;
-      console.warn(
-        `Insufficient stock for ingredient ${ingredientId}: requested ${quantity}, available ${available}`
-      );
+      logError('inventory', 'Insufficient stock for order ingredient', {
+        ingredientId,
+        requested: quantity,
+        available,
+      });
       return { ingredientId, requested: quantity, available };
     }
 

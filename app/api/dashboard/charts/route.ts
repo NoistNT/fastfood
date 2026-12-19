@@ -7,35 +7,11 @@ import { orders } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
+import { errorMessage, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { ORDER_STATUS } from '@/modules/orders/types';
-
-// Helper to handle database errors gracefully
-const handleDatabaseError = (error: unknown, defaultMessage: string) => {
-  console.error('Database error:', error);
-  const errorMessage = error instanceof Error ? error.message : String(error);
-  if (errorMessage.includes('fetch failed') || errorMessage.includes('ECONNREFUSED')) {
-    // Return mock data for CI/build environment
-    return apiSuccess({
-      revenueData: [
-        { date: '2024-01-01', revenue: 2500 },
-        { date: '2024-01-02', revenue: 3200 },
-        { date: '2024-01-03', revenue: 2800 },
-      ],
-      statusData: [
-        { status: 'pending', count: 12 },
-        { status: 'preparing', count: 8 },
-        { status: 'ready', count: 5 },
-        { status: 'completed', count: 45 },
-        { status: 'cancelled', count: 3 },
-      ],
-      forecast: buildRevenueForecast(0, 0),
-    });
-  }
-  return apiError(ERROR_CODES.INTERNAL_ERROR, defaultMessage);
-};
 
 export async function GET(request: Request) {
   try {
@@ -192,6 +168,7 @@ export async function GET(request: Request) {
     };
     return apiSuccess(payload);
   } catch (error) {
-    return handleDatabaseError(error, 'Failed to fetch chart data');
+    logError('dashboard', 'Chart data query failed', { cause: errorMessage(error) });
+    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch chart data', { status: 503 });
   }
 }

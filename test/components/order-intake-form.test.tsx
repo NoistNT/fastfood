@@ -135,6 +135,13 @@ describe('OrderIntakeForm', () => {
     await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
 
     expect(await screen.findByText('Calle 1')).toBeInTheDocument();
+    const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
+      String(url).startsWith('/api/customers/search')
+    );
+    expect(searchCall?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ query: 'ana' }),
+    });
     expect(screen.getByText(/Portón verde/)).toBeInTheDocument();
     expect(screen.getByText('5491123456789')).toBeInTheDocument();
   });

@@ -71,6 +71,14 @@ describe('CustomerMergeDialog', () => {
     );
 
     await user.type(await screen.findByPlaceholderText('searchPlaceholder'), 'Ana');
+    expect(await screen.findByText('Ana Real')).toBeInTheDocument();
+    const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
+      String(url).startsWith('/api/customers/search')
+    );
+    expect(searchCall?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ query: 'Ana' }),
+    });
     await user.click(await screen.findByRole('button', { name: 'select' }));
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/api/customers/merge?'))

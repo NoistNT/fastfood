@@ -36,7 +36,12 @@ export interface UseCustomerSearchResult {
 
 // Kept in one place so the endpoint contract can change without touching UI state.
 function requestCustomerSearch(query: string, signal: AbortSignal): Promise<Response> {
-  return fetch(`/api/customers/search?q=${encodeURIComponent(query)}`, { signal });
+  return fetch('/api/customers/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+    signal,
+  });
 }
 
 export function useCustomerSearch({

@@ -9,6 +9,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { errorMessage, logError } from '@/lib/log-error';
 import { parseJsonBody } from '@/lib/validation';
 
 const resolveAlertSchema = z.object({ alertId: z.uuid('Invalid alert ID') });
@@ -44,12 +45,13 @@ export async function GET() {
 
     return apiSuccess(alerts);
   } catch (error) {
-    console.error('Failed to retrieve alerts:', error);
+    logError('inventory', 'Alerts retrieval failed', { cause: errorMessage(error) });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve alerts', { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
+  let alertId: string | undefined;
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -70,7 +72,8 @@ export async function POST(request: NextRequest) {
     if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
-    const { alertId } = resolveAlertSchema.parse(body);
+    const parsed = resolveAlertSchema.parse(body);
+    alertId = parsed.alertId;
 
     const result = await db
       .update(inventoryAlerts)
@@ -89,7 +92,10 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
     }
-    console.error('Failed to resolve alert:', error);
+    logError('inventory', 'Alert resolution failed', {
+      alertId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to resolve alert', { status: 500 });
   }
 }

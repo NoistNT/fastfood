@@ -26,6 +26,10 @@ describe('sanitizeLogMeta', () => {
         authorization: 'x',
         cookie: 'x',
         userAgent: 'x',
+        query: 'ana',
+        searchQuery: 'ana',
+        ip: '1.2.3.4',
+        clientIp: '1.2.3.4',
         orderId: 'o1',
       })
     ).toEqual({ orderId: 'o1' });

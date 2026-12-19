@@ -31,6 +31,10 @@ const BLOCKED_KEYS = new Set([
   'cookies',
   'userAgent',
   'user-agent',
+  'query',
+  'searchQuery',
+  'ip',
+  'clientIp',
 ]);
 
 export type LogMeta = Record<string, string | number | boolean | null | undefined>;

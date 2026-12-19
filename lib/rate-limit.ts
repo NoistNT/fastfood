@@ -1,6 +1,8 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 
+import { errorMessage, logError } from '@/lib/log-error';
+
 type Duration =
   `${number} ${'ms' | 's' | 'm' | 'h' | 'd'}` | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`;
 
@@ -36,7 +38,9 @@ if (redisUrl && redisToken) {
   try {
     redis = new Redis({ url: redisUrl, token: redisToken });
   } catch (error) {
-    console.error('Failed to initialize Upstash Redis, using in-memory rate limiting:', error);
+    logError('rate-limit', 'Redis initialization failed; using in-memory rate limiting', {
+      cause: errorMessage(error),
+    });
     redis = null;
   }
 }
@@ -74,10 +78,10 @@ class RateLimiter {
       try {
         return await this.limiter.limit(identifier);
       } catch (error) {
-        console.error(
-          `Redis rate limiter failed for "${this.prefix}", falling back to in-memory:`,
-          error
-        );
+        logError('rate-limit', 'Redis rate limiter unavailable; using in-memory fallback', {
+          limiter: this.prefix,
+          cause: errorMessage(error),
+        });
       }
     }
     return this.memoryLimit(identifier);

@@ -35,7 +35,7 @@ export async function GET(_request: NextRequest) {
 
     return apiSuccess(allIngredients);
   } catch (error) {
-    console.error('Failed to retrieve ingredients:', error);
+    logError('inventory', 'Ingredient list failed', { cause: errorMessage(error) });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve ingredients', { status: 500 });
   }
 }

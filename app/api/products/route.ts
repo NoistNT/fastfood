@@ -15,6 +15,7 @@ import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parseJsonBody } from '@/lib/validation';
 import { isForeignKeyViolation } from '@/lib/db-errors';
+import { errorMessage, logError } from '@/lib/log-error';
 
 /** GET /api/products — operational product catalog read (staff/admin). */
 export async function GET() {
@@ -70,7 +71,7 @@ export async function GET() {
     const productsWithIngredients = Array.from(productMap.values());
     return apiSuccess(productsWithIngredients);
   } catch (error) {
-    console.error('Failed to fetch products:', error);
+    logError('products', 'Product catalog fetch failed', { cause: errorMessage(error) });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch products', { status: 500 });
   }
 }
@@ -153,7 +154,7 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
-    console.error('Create product error:', error);
+    logError('products', 'Product creation failed', { cause: errorMessage(error) });
     return apiError(ERROR_CODES.INTERNAL_ERROR, t('createFailed'), { status: 500 });
   }
 }

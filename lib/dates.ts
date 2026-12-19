@@ -8,6 +8,8 @@
  * library. Trunk default is UTC (neutral: zero behavior change).
  */
 
+import { logError } from '@/lib/log-error';
+
 const DEFAULT_TIME_ZONE = 'UTC';
 const TIME_ZONE_ENV_KEY = 'NEXT_PUBLIC_BUSINESS_TIMEZONE';
 
@@ -63,7 +65,7 @@ export function getBusinessTimeZone(): string {
     return configured;
   } catch {
     if (process.env.NODE_ENV === 'development') {
-      console.warn(`[dates] invalid ${TIME_ZONE_ENV_KEY}="${configured}", falling back to UTC`);
+      logError('dates', 'Invalid business timezone configured; falling back to UTC');
     }
     if (timeZoneCache.size >= FORMATTER_CACHE_LIMIT) timeZoneCache.clear();
     timeZoneCache.set(configured, DEFAULT_TIME_ZONE);

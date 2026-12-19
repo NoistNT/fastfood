@@ -297,7 +297,8 @@ describe('POST /api/dashboard/orders', () => {
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('still answers 201 when inventory bookkeeping explodes', async () => {
+  it('still answers 201 when inventory bookkeeping explodes and logs the order id', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     getSessionMock.mockResolvedValue(sessionWith('admin'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
     deductInventoryMock.mockRejectedValue(new Error('inventory down'));
@@ -305,9 +306,15 @@ describe('POST /api/dashboard/orders', () => {
     const response = await POST(requestWith(validBody()));
 
     expect(response.status).toBe(201);
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[orders] Inventory deduction failed for transcribed order',
+      expect.objectContaining({ orderId: createdResult.id })
+    );
+    errorSpy.mockRestore();
   });
 
-  it('still answers 201 when the atomic deduction reports shortfalls', async () => {
+  it('still answers 201 and logs a shortfall event when deduction reports shortfalls', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
     deductInventoryMock.mockResolvedValue({
@@ -318,6 +325,11 @@ describe('POST /api/dashboard/orders', () => {
 
     expect(response.status).toBe(201);
     expect(deductInventoryMock).toHaveBeenCalledWith(createdResult.id);
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[orders] Order transcribed with insufficient inventory',
+      expect.objectContaining({ orderId: createdResult.id, shortfallCount: 1 })
+    );
+    errorSpy.mockRestore();
   });
 
   it('rejects malformed JSON bodies as validation errors', async () => {
@@ -344,13 +356,21 @@ describe('POST /api/dashboard/orders', () => {
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('maps intake failures to an internal error envelope', async () => {
+  it('maps intake failures to an internal error envelope without exposing the cause', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     getSessionMock.mockResolvedValue(sessionWith('admin'));
     createIntakeOrderMock.mockRejectedValue(new Error('Invalid product IDs: 9'));
 
     const response = await POST(requestWith(validBody()));
+    const body = await response.json();
 
     expect(response.status).toBe(500);
-    expect((await response.json()).error.code).toBe('INTERNAL_ERROR');
+    expect(body.error.code).toBe('INTERNAL_ERROR');
+    expect(JSON.stringify(body)).not.toContain('Invalid product IDs');
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[orders] Order intake failed',
+      expect.objectContaining({ cause: 'Invalid product IDs: 9' })
+    );
+    errorSpy.mockRestore();
   });
 });

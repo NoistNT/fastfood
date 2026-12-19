@@ -68,7 +68,11 @@ export function CustomerMergeDialog({
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch(`/api/customers/search?q=${encodeURIComponent(query)}`);
+        const response = await fetch('/api/customers/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query }),
+        });
         if (!response.ok) throw new Error('search failed');
         const result = await response.json();
         if (!cancelled) {

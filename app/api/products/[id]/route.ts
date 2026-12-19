@@ -13,11 +13,13 @@ import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { isForeignKeyViolation } from '@/lib/db-errors';
+import { errorMessage, logError } from '@/lib/log-error';
 import { parseJsonBody, parsePositiveIntId } from '@/lib/validation';
 
 /** GET /api/products/[id] — operational product read (staff/admin). */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  let productId: number | undefined;
 
   try {
     const guard = await requireOperationalRole();
@@ -29,10 +31,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       );
     }
 
-    const productId = parsePositiveIntId(id);
-    if (!productId) {
+    const parsedId = parsePositiveIntId(id);
+    if (!parsedId) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
     }
+    productId = parsedId;
 
     const productData = await db
       .select({
@@ -67,7 +70,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       ingredients: ingredientData,
     });
   } catch (error) {
-    console.error('Get product error:', error);
+    logError('products', 'Product fetch failed', {
+      productId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve product', { status: 500 });
   }
 }
@@ -75,6 +81,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations('Features.dashboard.products');
+  let productId: number | undefined;
 
   try {
     const demoLimited = await checkDemoMutationLimit(request);
@@ -94,10 +101,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    const productId = parsePositiveIntId(id);
-    if (!productId) {
+    const parsedId = parsePositiveIntId(id);
+    if (!parsedId) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
     }
+    productId = parsedId;
 
     const body = await parseJsonBody(request);
     if (body === null) {
@@ -203,7 +211,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
-    console.error('Update product error:', error);
+    logError('products', 'Product update failed', {
+      productId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, t('updateFailed'), { status: 500 });
   }
 }

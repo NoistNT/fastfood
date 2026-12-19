@@ -8,6 +8,7 @@ import { ingredients, inventory, productIngredients } from '@/db/schema';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
+import { errorMessage, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { isValidMoney, MAX_INT4, parseJsonBody, parsePositiveIntId } from '@/lib/validation';
@@ -39,6 +40,7 @@ async function guardRequest(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  let ingredientId: number | undefined;
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -48,6 +50,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     const id = parsePositiveIntId((await context.params).id);
     if (!id)
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid ingredient id', { status: 400 });
+    ingredientId = id;
 
     const body = await parseJsonBody(request);
     if (body === null) {
@@ -91,12 +94,16 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (isUniqueViolation(error)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
     }
-    console.error('Failed to update ingredient:', error);
+    logError('inventory', 'Ingredient update failed', {
+      ingredientId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to update ingredient', { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  let ingredientId: number | undefined;
   try {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
@@ -106,6 +113,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     const id = parsePositiveIntId((await context.params).id);
     if (!id)
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid ingredient id', { status: 400 });
+    ingredientId = id;
 
     // Lock the ingredient row first so a concurrent product-link insert (FK
     // KEY SHARE lock on the parent row) cannot slip between the NOT EXISTS
@@ -153,7 +161,10 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     }
     return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
   } catch (error) {
-    console.error('Failed to delete ingredient:', error);
+    logError('inventory', 'Ingredient deletion failed', {
+      ingredientId,
+      cause: errorMessage(error),
+    });
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to delete ingredient', { status: 500 });
   }
 }

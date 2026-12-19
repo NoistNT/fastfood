@@ -274,8 +274,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**`, `lib/**`, `scripts/**`, and tests/specs); Prettier 100-width single quotes; `pnpm format` autofixes
 - CI order mirrors gates then E2E: lint → i18n:check → test:run → build → start → wait-on → chromium (Run Unit Tests/Build/E2E in `ci.yml`; `security.yml` runs `pnpm audit --audit-level moderate` on push/PR + weekly); Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
-  correlation IDs (order/ingredient) and curated messages required;
-  never log PII, bodies, tokens, or user agents
+  all `app/api/**` and `lib/**` logging goes through `logError()` (ESLint
+  `no-console` error; `lib/log-error.ts` is the only exception), with
+  correlation IDs (order/ingredient) and curated messages required; never log
+  PII, bodies, tokens, search queries, IPs, or user agents
 - Env: production requires `DB_URL` `NEXT_PUBLIC_BASE_URL` `SESSION_SECRET`; optional Redis/Resend keys. All locations & rotation: [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) — read before any env work
 - Deploy: preview on PR, production on push to `main` (install: `pnpm install --frozen-lockfile`); production quality gates include the blocking Lighthouse performance audit; API routes cap at 30s
 
