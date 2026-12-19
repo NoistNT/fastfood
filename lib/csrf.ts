@@ -50,26 +50,3 @@ export async function getCSRFTokenFromRequest(request: Request): Promise<string 
 
   return null;
 }
-
-export function createCSRFMiddleware() {
-  return async (request: Request): Promise<Response | null> => {
-    // Skip CSRF for GET, HEAD, OPTIONS
-    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-      return null;
-    }
-
-    const token = await getCSRFTokenFromRequest(request);
-
-    if (!token) {
-      return new Response('CSRF token missing', { status: 403 });
-    }
-
-    const isValid = await verifyCSRFToken(token);
-
-    if (!isValid) {
-      return new Response('CSRF token invalid', { status: 403 });
-    }
-
-    return null; // Continue to next handler
-  };
-}

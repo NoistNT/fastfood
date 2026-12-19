@@ -1,6 +1,6 @@
 'use server';
 
-import { and, count, desc, eq, gte, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
 import { updateTag, unstable_cache as cache } from 'next/cache';
 
@@ -49,6 +49,19 @@ async function queryOrders(options: { where?: SQL; limit?: number; offset?: numb
     limit: options.limit,
     offset: options.offset,
   });
+}
+
+/** Write-time liveness predicate: active (not deactivated) delivery-role account. */
+function activeDeliveryDriverExists(driverId: SQL): SQL {
+  return sql`EXISTS (
+    SELECT 1
+    FROM ${users}
+    INNER JOIN ${userRoles} ON ${userRoles.userId} = ${users.id}
+    INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+    WHERE ${users.id} = ${driverId}
+      AND ${users.deletedAt} IS NULL
+      AND ${roles.name} = ${USER_ROLES.DELIVERY}
+  )`;
 }
 
 export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
@@ -124,7 +137,10 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
           AND (
             CAST(${newStatus} AS order_status) <> 'completed'
             OR ${orders.orderType} <> CAST(${ORDER_TYPE.DELIVERY} AS order_type)
-            OR ${orders.deliveredById} IS NOT NULL
+            OR (
+              ${orders.deliveredById} IS NOT NULL
+              AND ${activeDeliveryDriverExists(sql`${orders.deliveredById}`)}
+            )
           )
         RETURNING id
       )
@@ -173,15 +189,7 @@ export const assignDeliveryDriver = async (orderId: string, driverId: string | n
         )
         AND (
           ${driverId}::uuid IS NULL
-          OR EXISTS (
-            SELECT 1
-            FROM ${users}
-            INNER JOIN ${userRoles} ON ${userRoles.userId} = ${users.id}
-            INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
-            WHERE ${users.id} = ${driverId}
-              AND ${users.deletedAt} IS NULL
-              AND ${roles.name} = ${USER_ROLES.DELIVERY}
-          )
+          OR ${activeDeliveryDriverExists(sql`${driverId}`)}
         )
       RETURNING id
     `);
@@ -220,6 +228,7 @@ export const markOrderDelivered = async (orderId: string) => {
           AND ${orders.orderType} = CAST(${ORDER_TYPE.DELIVERY} AS order_type)
           AND ${orders.status} = CAST(${ORDER_STATUS.READY} AS order_status)
           AND ${orders.deliveryFee} IS NOT NULL
+          AND ${activeDeliveryDriverExists(sql`${guard.user.id}`)}
         RETURNING id
       )
       INSERT INTO ${orderStatusHistory} (order_id, status, changed_by_id)
@@ -313,37 +322,3 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   updateTag('orders');
   return { success: true, deliveryFee: fee, total };
 };
-
-export async function findAllWithPages(
-  date?: Date,
-  limit: number = 10,
-  offset: number = 0
-): Promise<{ orders: DashboardOrderView[]; total: number }> {
-  await assertOperational();
-  const t = await getTranslations('Features.orders.errors');
-  try {
-    return await cachedFindAllWithPages(date, limit, offset);
-  } catch (_error) {
-    throw new Error(t('noOrders'));
-  }
-}
-
-const cachedFindAllWithPages = cache(
-  async (date?: Date, limit: number = 10, offset: number = 0) => {
-    const dayWindow = date ? businessDayWindow(date) : undefined;
-    const where = dayWindow
-      ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
-      : undefined;
-
-    const [allOrders, totalCount] = await Promise.all([
-      queryOrders({ where, limit, offset }),
-      db.select({ count: count() }).from(orders).where(where),
-    ]);
-
-    return { orders: allOrders.map(mapOrder), total: totalCount[0].count };
-  },
-  ['orders-findAllWithPages'],
-  { tags: ['orders'] }
-);
-
-export const revalidateOrders = async () => updateTag('orders');

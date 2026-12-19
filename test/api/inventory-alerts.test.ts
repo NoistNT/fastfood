@@ -22,6 +22,8 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
+const ALERT_ID = '550e8400-e29b-41d4-a716-446655440020';
+
 const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
@@ -154,7 +156,7 @@ describe('/api/inventory/alerts', () => {
 
       const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
         method: 'POST',
-        body: JSON.stringify({ alertId: 'alert-1' }),
+        body: JSON.stringify({ alertId: ALERT_ID }),
       });
 
       const response = await resolveAlert(request);
@@ -163,6 +165,31 @@ describe('/api/inventory/alerts', () => {
       expect(response.status).toBe(401);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('UNAUTHORIZED');
+    });
+
+    it('should return 400 for malformed JSON bodies', async () => {
+      const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
+        method: 'POST',
+        body: 'not-json',
+      });
+
+      const response = await resolveAlert(request);
+      const result = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for non-UUID alert ids', async () => {
+      const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
+        method: 'POST',
+        body: JSON.stringify({ alertId: 'alert-1' }),
+      });
+
+      const response = await resolveAlert(request);
+      expect(response.status).toBe(400);
+      expect(mockDb.update).not.toHaveBeenCalled();
     });
 
     it('should validate required fields', async () => {
@@ -188,7 +215,7 @@ describe('/api/inventory/alerts', () => {
 
       const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
         method: 'POST',
-        body: JSON.stringify({ alertId: 'alert-999' }),
+        body: JSON.stringify({ alertId: '550e8400-e29b-41d4-a716-446655440021' }),
       });
 
       const response = await resolveAlert(request);
@@ -202,7 +229,7 @@ describe('/api/inventory/alerts', () => {
     it('should resolve alert successfully', async () => {
       const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
         method: 'POST',
-        body: JSON.stringify({ alertId: 'alert-1' }),
+        body: JSON.stringify({ alertId: ALERT_ID }),
       });
 
       const response = await resolveAlert(request);
@@ -211,7 +238,7 @@ describe('/api/inventory/alerts', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data).toEqual({
-        alertId: 'alert-1',
+        alertId: ALERT_ID,
         resolved: true,
       });
     });

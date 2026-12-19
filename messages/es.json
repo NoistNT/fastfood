@@ -527,7 +527,7 @@
             "typeOut": "Quitar (− cantidad)",
             "typeAdjustment": "Corrección (cantidad con signo)",
             "quantity": "Cantidad",
-            "quantityInvalid": "La cantidad debe ser un número distinto de cero",
+            "quantityInvalid": "La cantidad debe ser un número entero distinto de cero",
             "reason": "Motivo",
             "reasonPlaceholder": "Entrega, desperdicio, conteo…",
             "save": "Guardar movimiento",

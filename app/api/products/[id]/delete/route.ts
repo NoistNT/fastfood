@@ -9,6 +9,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { parsePositiveIntId } from '@/lib/validation';
 
 export async function DELETE(
   request: NextRequest,
@@ -35,11 +36,20 @@ export async function DELETE(
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
+    const productId = parsePositiveIntId(id);
+    if (!productId) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid product ID', { status: 400 });
+    }
+
     // Soft delete by setting unavailable
-    await db
+    const updated = await db
       .update(products)
       .set({ available: false })
-      .where(eq(products.id, parseInt(id)));
+      .where(eq(products.id, productId))
+      .returning({ id: products.id });
+    if (updated.length === 0) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
+    }
 
     return apiSuccess({});
   } catch (error) {

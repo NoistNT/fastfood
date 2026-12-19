@@ -4,13 +4,21 @@ vi.mock('@/lib/auth/guards');
 vi.mock('@/lib/csrf');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
-vi.mock('@/app/api/products/_lib/validate');
+vi.mock('@/modules/products/validation', async (importOriginal) => {
+  const actual = await importOriginal<typeof ProductsValidation>();
+  return {
+    ...actual,
+    validateIngredientIds: vi.fn(),
+  };
+});
 vi.mock('next-intl/server', () => ({
   getTranslations: vi.fn(() => Promise.resolve(vi.fn((key: string) => key))),
 }));
 
 import type { UserWithRoles } from '@/types/auth';
+import type * as ProductsValidation from '@/modules/products/validation';
 
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -19,14 +27,16 @@ import { GET as getProducts, POST as createProduct } from '@/app/api/products/ro
 import { GET as getProduct, PATCH as updateProduct } from '@/app/api/products/[id]/route';
 import { DELETE as deleteProduct } from '@/app/api/products/[id]/delete/route';
 import { getSession } from '@/lib/auth/session';
-import { requireAdmin } from '@/lib/auth/guards';
+import { requireAdmin, requireOperationalRole } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { validateIngredientIds } from '@/app/api/products/_lib/validate';
+import { validateIngredientIds } from '@/modules/products/validation';
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockRequireAdmin = vi.mocked(requireAdmin);
+const mockRequireOperationalRole = vi.mocked(requireOperationalRole);
 const mockVerifyCSRFToken = vi.mocked(verifyCSRFToken);
 const mockGetCSRFTokenFromRequest = vi.mocked(getCSRFTokenFromRequest);
 const mockApiSuccess = vi.mocked(apiSuccess);
@@ -93,10 +103,16 @@ function mockDbChain() {
   } as any);
 
   mockDb.update.mockReturnValue({
-    set: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+    set: vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 1 }]),
+      }),
+    }),
   } as any);
 
   mockDb.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) } as any);
+  mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
+  mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [{ id: 1 }] }] as any);
 }
 
 describe('/api/products', () => {
@@ -108,12 +124,23 @@ describe('/api/products', () => {
     // Default: authenticated admin with a valid CSRF token
     mockGetSession.mockResolvedValue(adminUser);
     mockRequireAdmin.mockResolvedValue({ ok: true, user: adminUser });
+    mockRequireOperationalRole.mockResolvedValue({ ok: true, user: adminUser });
     mockVerifyCSRFToken.mockResolvedValue(true);
     mockGetCSRFTokenFromRequest.mockResolvedValue('test-token');
     mockValidateIngredientIds.mockResolvedValue([1, 2]);
   });
 
   describe('GET /api/products', () => {
+    it('requires an operational role', async () => {
+      mockRequireOperationalRole.mockResolvedValue({ ok: false, reason: 'unauthorized' });
+      const unauthorized = await getProducts();
+      expect(unauthorized.status).toBe(401);
+
+      mockRequireOperationalRole.mockResolvedValue({ ok: false, reason: 'forbidden' });
+      const forbidden = await getProducts();
+      expect(forbidden.status).toBe(403);
+    });
+
     it('should return products list successfully', async () => {
       const mockProductsData = [
         { ...baseProductRecord(), ingredients: 'Ingredient 1', ingredientId: 1 },
@@ -194,6 +221,17 @@ describe('/api/products', () => {
       expect(result.error.code).toBe('CSRF_INVALID');
     });
 
+    it('returns 400 for malformed JSON bodies', async () => {
+      const request = new NextRequest('http://localhost:3000/api/products', {
+        method: 'POST',
+        body: 'not-json',
+      });
+
+      const response = await createProduct(request);
+      expect(response.status).toBe(400);
+      expect(mockDb.execute).not.toHaveBeenCalled();
+    });
+
     it('should validate required fields', async () => {
       const request = new NextRequest('http://localhost:3000/api/products', {
         method: 'POST',
@@ -206,6 +244,28 @@ describe('/api/products', () => {
       expect(response.status).toBe(400);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rejects weak or out-of-range product prices', async () => {
+      for (const price of ['12abc', 'Infinity', '999999999.99', '0.00', '-1.00']) {
+        const request = new NextRequest('http://localhost:3000/api/products', {
+          method: 'POST',
+          body: JSON.stringify({ name: 'New Product', price }),
+        });
+        const response = await createProduct(request);
+        expect(response.status).toBe(400);
+      }
+      expect(mockDb.execute).not.toHaveBeenCalled();
+    });
+
+    it('maps ingredient foreign-key races to invalidIngredients', async () => {
+      mockDb.execute.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
+      const request = new NextRequest('http://localhost:3000/api/products', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'New Product', price: '15.99', ingredientIds: [1] }),
+      });
+      const response = await createProduct(request);
+      expect(response.status).toBe(400);
     });
 
     it('should reject ingredient ids that do not exist', async () => {
@@ -222,7 +282,7 @@ describe('/api/products', () => {
       expect(result.error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('should create product successfully', async () => {
+    it('creates the product and ingredient links in one atomic statement', async () => {
       const request = new NextRequest('http://localhost:3000/api/products', {
         method: 'POST',
         body: JSON.stringify({
@@ -240,10 +300,29 @@ describe('/api/products', () => {
       expect(response.status).toBe(201);
       expect(result.success).toBe(true);
       expect(result.data.product.id).toBe(1);
+      expect(mockDb.insert).not.toHaveBeenCalled();
+      expect(mockDb.execute).toHaveBeenCalledTimes(1);
+      const statement = sqlWalk(mockDb.execute.mock.calls[0][0]);
+      expect(statement.text).toContain('new_product');
+      expect(statement.text).toContain('new_links');
+      expect(statement.text).toContain('product_ingredients');
+      expect(statement.values).toEqual(expect.arrayContaining([1, 2]));
     });
   });
 
   describe('GET /api/products/[id]', () => {
+    it('requires an operational role and validates the id', async () => {
+      mockRequireOperationalRole.mockResolvedValue({ ok: false, reason: 'forbidden' });
+      const denied = await getProduct({} as NextRequest, { params: Promise.resolve({ id: '1' }) });
+      expect(denied.status).toBe(403);
+
+      mockRequireOperationalRole.mockResolvedValue({ ok: true, user: adminUser });
+      const badId = await getProduct({} as NextRequest, {
+        params: Promise.resolve({ id: '1abc' }),
+      });
+      expect(badId.status).toBe(400);
+    });
+
     it('should return 404 for non-existent product', async () => {
       const params = Promise.resolve({ id: '999' });
 
@@ -301,8 +380,41 @@ describe('/api/products', () => {
       expect(result.error.code).toBe('CSRF_INVALID');
     });
 
-    it('should update product successfully', async () => {
+    it('rejects non-integer ids and malformed JSON as validation errors', async () => {
+      const badId = await updateProduct(
+        new NextRequest('http://localhost:3000/api/products/1abc', {
+          method: 'PATCH',
+          body: JSON.stringify({ name: 'Updated' }),
+        }),
+        { params: Promise.resolve({ id: '1abc' }) }
+      );
+      expect(badId.status).toBe(400);
+
+      const malformed = await updateProduct(
+        new NextRequest('http://localhost:3000/api/products/1', {
+          method: 'PATCH',
+          body: 'not-json',
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(malformed.status).toBe(400);
+    });
+
+    it('returns 404 when the product does not exist', async () => {
+      mockDb.execute.mockResolvedValue({ rows: [] } as any);
+      const response = await updateProduct(
+        new NextRequest('http://localhost:3000/api/products/1', {
+          method: 'PATCH',
+          body: JSON.stringify({ name: 'Updated' }),
+        }),
+        { params: Promise.resolve({ id: '1' }) }
+      );
+      expect(response.status).toBe(404);
+    });
+
+    it('replaces product fields and ingredient links atomically', async () => {
       const params = Promise.resolve({ id: '1' });
+      mockValidateIngredientIds.mockResolvedValue([3]);
 
       const request = new NextRequest('http://localhost:3000/api/products/1', {
         method: 'PATCH',
@@ -314,6 +426,20 @@ describe('/api/products', () => {
 
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
+      expect(mockDb.update).not.toHaveBeenCalled();
+      expect(mockDb.delete).not.toHaveBeenCalled();
+      expect(mockDb.insert).not.toHaveBeenCalled();
+      expect(mockDb.batch).toHaveBeenCalledTimes(1);
+      expect(mockDb.execute).toHaveBeenCalledTimes(2);
+      expect(sqlWalk(mockDb.execute.mock.calls[0][0]).text).toContain('FOR UPDATE');
+      const statement = sqlWalk(mockDb.execute.mock.calls[1][0]);
+      expect(statement.text).toContain('deleted_links');
+      expect(statement.text).toContain('inserted_links');
+      expect(statement.text).toMatch(/name =/);
+      const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[1][0] as never);
+      expect(compiled.sql).toMatch(/SET\s+"?name"?\s*=/);
+      expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
+      expect(statement.values).toEqual(expect.arrayContaining(['Updated', 1, 3]));
     });
   });
 
@@ -338,6 +464,25 @@ describe('/api/products', () => {
 
       expect(response.status).toBe(403);
       expect(result.error.code).toBe('CSRF_INVALID');
+    });
+
+    it('rejects invalid ids and missing rows', async () => {
+      const invalid = await deleteProduct({} as NextRequest, {
+        params: Promise.resolve({ id: 'abc' }),
+      });
+      expect(invalid.status).toBe(400);
+
+      mockDb.update.mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      } as any);
+      const missing = await deleteProduct({} as NextRequest, {
+        params: Promise.resolve({ id: '1' }),
+      });
+      expect(missing.status).toBe(404);
     });
 
     it('should soft delete product successfully', async () => {

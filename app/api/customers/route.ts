@@ -5,20 +5,9 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { errorMessage, logError } from '@/lib/log-error';
+import { parseJsonBody } from '@/lib/validation';
 import { createCustomer, DuplicateCustomerPhoneError } from '@/modules/customers/customers';
-import {
-  duplicateCustomerError,
-  optionalCustomerPhone,
-  optionalCustomerText,
-  parseJsonBody,
-} from '@/modules/customers/validation';
-
-const createCustomerSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  phoneNumber: optionalCustomerPhone,
-  address: optionalCustomerText,
-  notes: optionalCustomerText,
-});
+import { duplicateCustomerError, newCustomerSchema } from '@/modules/customers/validation';
 
 /**
  * POST /api/customers — adds a customer contact to the directory. A phone
@@ -48,7 +37,7 @@ export async function POST(request: Request) {
     if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
-    const input = createCustomerSchema.parse(body);
+    const input = newCustomerSchema.parse(body);
     const customer = await createCustomer(input);
 
     return apiSuccess({ customer }, { status: 201 });

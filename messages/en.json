@@ -527,7 +527,7 @@
             "typeOut": "Remove (− quantity)",
             "typeAdjustment": "Correction (signed quantity)",
             "quantity": "Quantity",
-            "quantityInvalid": "Quantity must be a non-zero number",
+            "quantityInvalid": "Quantity must be a non-zero whole number",
             "reason": "Reason",
             "reasonPlaceholder": "Delivery, waste, stock count…",
             "save": "Save movement",

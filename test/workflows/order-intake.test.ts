@@ -66,7 +66,7 @@ function intakeInput(overrides: Partial<IntakeOrderInput> = {}): IntakeOrderInpu
   };
 }
 
-function mockCatalog(rows: { id: number; price: string }[]) {
+function mockCatalog(rows: { id: number; price: string; available?: boolean }[]) {
   dbMock.select.mockImplementation(
     () =>
       ({
@@ -108,8 +108,8 @@ describe('createIntakeOrder', () => {
     findCustomerByIdMock.mockResolvedValue(customer);
     createCustomerMock.mockResolvedValue(customer);
     mockCatalog([
-      { id: 1, price: '10.00' },
-      { id: 2, price: '5.50' },
+      { id: 1, price: '10.00', available: true },
+      { id: 2, price: '5.50', available: true },
     ]);
   });
 
@@ -233,7 +233,7 @@ describe('createIntakeOrder', () => {
 
   it('keeps the order address separate from the customer saved address', async () => {
     const { ordersValues } = mockAtomicWrites();
-    mockCatalog([{ id: 1, price: '10.00' }]);
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
 
     await createIntakeOrder(
       intakeInput({
@@ -291,9 +291,34 @@ describe('createIntakeOrder', () => {
   });
 
   it('rejects unknown products instead of guessing a total', async () => {
-    mockCatalog([{ id: 1, price: '10.00' }]);
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
     mockAtomicWrites();
 
     await expect(createIntakeOrder(intakeInput())).rejects.toThrow(/Invalid product IDs: 2/);
+  });
+
+  it('rejects unavailable products', async () => {
+    mockCatalog([
+      { id: 1, price: '10.00', available: true },
+      { id: 2, price: '5.50', available: false },
+    ]);
+    mockAtomicWrites();
+
+    await expect(createIntakeOrder(intakeInput())).rejects.toThrow(/Invalid product IDs: 2/);
+  });
+
+  it('validates products before creating an inline customer', async () => {
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+    mockAtomicWrites();
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+        })
+      )
+    ).rejects.toThrow(/Invalid product IDs: 2/);
+    expect(createCustomerMock).not.toHaveBeenCalled();
   });
 });

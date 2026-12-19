@@ -43,6 +43,7 @@ import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
+import { InvalidOrderProductError } from '@/modules/orders/pricing';
 import { createIntakeOrder, CustomerPhoneRequiredError } from '@/modules/orders/actions/intake';
 import { POST } from '@/app/api/dashboard/orders/route';
 
@@ -328,6 +329,16 @@ describe('POST /api/dashboard/orders', () => {
         body: 'not-json',
       })
     );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('maps invalid/unavailable products to a validation error', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockRejectedValue(new InvalidOrderProductError([9]));
+
+    const response = await POST(requestWith(validBody()));
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');

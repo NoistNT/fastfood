@@ -27,6 +27,7 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 import { getSession } from '@/lib/auth/session';
 import {
   assignDeliveryDriver,
@@ -92,7 +93,7 @@ function mockActiveDriver(rows: unknown[]) {
 function sqlValues(query: unknown): unknown[] {
   const values: unknown[] = [];
   const walk = (node: unknown) => {
-    if (!node) return;
+    if (node === undefined || node === null) return;
     if (typeof node === 'string' || typeof node === 'number') {
       values.push(node);
       return;
@@ -182,8 +183,12 @@ describe('delivery order actions', () => {
 
     await expect(updateStatus('o1', 'completed')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
+    const completionSql = sqlWalk(executeMock.mock.calls[0][0]).text;
+    expect(completionSql).toContain('EXISTS');
+    expect(completionSql).toContain('deleted_at');
+    expect(completionSql).toContain('roles');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 
@@ -278,8 +283,12 @@ describe('delivery order actions', () => {
 
     await expect(markOrderDelivered('o1')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
+    const deliverySql = sqlWalk(executeMock.mock.calls[0][0]).text;
+    expect(deliverySql).toContain('EXISTS');
+    expect(deliverySql).toContain('deleted_at');
+    expect(deliverySql).toContain('roles');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 

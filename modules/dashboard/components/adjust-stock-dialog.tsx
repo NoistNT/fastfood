@@ -29,6 +29,8 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
+import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
+import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -45,13 +47,19 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   const [isSaving, setIsSaving] = useState(false);
 
   const schema = z.object({
-    type: z.enum(['in', 'out', 'adjustment']),
+    type: z.enum(MANUAL_INVENTORY_MOVEMENT_TYPES),
     quantity: z
       .string()
       .trim()
-      .refine((value) => Number(value) !== 0 && Number.isFinite(Number(value)), {
-        message: t('quantityInvalid'),
-      }),
+      .refine(
+        (value) => {
+          const amount = Number(value);
+          return (
+            Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= MAX_INVENTORY_ADJUSTMENT
+          );
+        },
+        { message: t('quantityInvalid') }
+      ),
     reason: z.string().trim().max(200).optional(),
   });
   type FormValues = z.infer<typeof schema>;
@@ -157,7 +165,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     <Input
                       id="adjust-quantity"
                       type="number"
-                      step="any"
+                      step="1"
                       {...field}
                     />
                   </FormControl>

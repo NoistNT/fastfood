@@ -120,20 +120,3 @@ export function mergeOrderActivity(
 export const isValidStatus = (status: string): status is OrderStatus => {
   return Object.values(ORDER_STATUS).includes(status as OrderStatus);
 };
-
-export const validateData = <T>(
-  schema: {
-    safeParse: (data: unknown) => {
-      data?: T;
-      error?: { issues: { message: string }[] };
-      success: boolean;
-    };
-  },
-  data: unknown
-): T => {
-  const { data: validatedData, error, success } = schema.safeParse(data);
-
-  if (!success) throw new Error(error?.issues[0].message ?? 'Invalid data', { cause: error });
-
-  return validatedData as T;
-};
