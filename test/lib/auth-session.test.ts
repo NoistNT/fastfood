@@ -1,0 +1,239 @@
+// @vitest-environment node
+
+import type { UserWithRoles } from '@/types/auth';
+
+import { SignJWT } from 'jose';
+import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const harness = vi.hoisted(() => {
+  process.env.SESSION_SECRET = 'test-session-secret-that-is-long-enough-32';
+  const cookieStore = {
+    get: vi.fn(),
+    set: vi.fn(),
+  };
+  return { cookieStore };
+});
+
+vi.mock('next/headers', () => ({
+  cookies: vi.fn(async () => harness.cookieStore),
+}));
+
+vi.mock('@/lib/auth/liveness', () => ({
+  findActiveUserWithRoles: vi.fn(),
+}));
+
+import { decrypt, encrypt, getSession, login, logout, updateSession } from '@/lib/auth/session';
+import { findActiveUserWithRoles } from '@/lib/auth/liveness';
+
+const findActiveMock = vi.mocked(findActiveUserWithRoles);
+const cookieStore = harness.cookieStore;
+
+const user: UserWithRoles = {
+  id: 'u1',
+  name: 'Sam',
+  email: 'sam@example.com',
+  lastLoginAt: null,
+  deletedAt: null,
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+};
+
+const freshStaffUser: UserWithRoles = {
+  ...user,
+  roles: [{ id: 2, name: 'staff', description: 'Staff' }],
+};
+
+describe('lib/auth/session', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    cookieStore.get.mockReturnValue(undefined);
+    cookieStore.set.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  describe('encrypt/decrypt', () => {
+    it('round-trips the session user', async () => {
+      const expires = new Date(Date.now() + 60_000);
+      const token = await encrypt({ user, expires });
+      const parsed = await decrypt(token);
+
+      expect(parsed).not.toBeNull();
+      // JWT payloads serialize dates to ISO strings.
+      expect(parsed?.user).toEqual(JSON.parse(JSON.stringify(user)));
+      expect(new Date(parsed?.expires as unknown as string).getTime()).toBe(expires.getTime());
+    });
+
+    it('returns null for tampered or malformed tokens', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+
+      await expect(decrypt(`${token}tampered`)).resolves.toBeNull();
+      await expect(decrypt('not-a-jwt')).resolves.toBeNull();
+    });
+
+    it('returns null for tokens signed with another secret or expired', async () => {
+      const wrongKey = new TextEncoder().encode('another-secret-that-is-long-enough-32');
+      const foreignToken = await new SignJWT({ user, expires: new Date() })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setIssuedAt()
+        .setExpirationTime('1d')
+        .sign(wrongKey);
+      await expect(decrypt(foreignToken)).resolves.toBeNull();
+
+      const expiredToken = await new SignJWT({ user, expires: new Date() })
+        .setProtectedHeader({ alg: 'HS256' })
+        .setExpirationTime('-1s')
+        .sign(new TextEncoder().encode(process.env.SESSION_SECRET));
+      await expect(decrypt(expiredToken)).resolves.toBeNull();
+    });
+
+    it('strips legacy passwordHash from cookies on read', async () => {
+      const legacyUser = { ...user, passwordHash: 'legacy-secret-hash' } as UserWithRoles;
+      const token = await encrypt({ user: legacyUser, expires: new Date(Date.now() + 60_000) });
+      const parsed = await decrypt(token);
+
+      expect(parsed).not.toBeNull();
+      expect(parsed?.user).not.toHaveProperty('passwordHash');
+      expect(parsed?.user.roles).toEqual(user.roles);
+    });
+  });
+
+  describe('login/logout cookie flags', () => {
+    it('sets the login cookie with secure attributes and a 24h expiry', async () => {
+      const before = Date.now();
+      await login(user);
+      const after = Date.now();
+
+      expect(cookieStore.set).toHaveBeenCalledTimes(1);
+      const [name, token, options] = cookieStore.set.mock.calls[0];
+      expect(name).toBe('session');
+      expect(typeof token).toBe('string');
+
+      const parsed = await decrypt(token);
+      expect(parsed?.user).toEqual(JSON.parse(JSON.stringify(user)));
+
+      expect(options).toMatchObject({
+        httpOnly: true,
+        secure: false,
+        sameSite: 'strict',
+        path: '/',
+      });
+      const expiresAt = options.expires.getTime();
+      expect(expiresAt).toBeGreaterThanOrEqual(before + 24 * 60 * 60 * 1000);
+      expect(expiresAt).toBeLessThanOrEqual(after + 24 * 60 * 60 * 1000);
+    });
+
+    it('marks the cookie secure in production', async () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      await login(user);
+
+      const [, , options] = cookieStore.set.mock.calls[0];
+      expect(options.secure).toBe(true);
+    });
+
+    it('clears the cookie on logout with the same attributes and epoch expiry', async () => {
+      await logout();
+
+      expect(cookieStore.set).toHaveBeenCalledWith(
+        'session',
+        '',
+        expect.objectContaining({
+          httpOnly: true,
+          secure: false,
+          sameSite: 'strict',
+          path: '/',
+        })
+      );
+      const [, , options] = cookieStore.set.mock.calls[0];
+      expect(options.expires.getTime()).toBe(0);
+    });
+  });
+
+  describe('getSession', () => {
+    it('returns null without a cookie and skips the DB lookup', async () => {
+      await expect(getSession()).resolves.toBeNull();
+      expect(findActiveMock).not.toHaveBeenCalled();
+    });
+
+    it('returns null for an unreadable token', async () => {
+      cookieStore.get.mockReturnValue({ value: 'garbage' });
+      await expect(getSession()).resolves.toBeNull();
+      expect(findActiveMock).not.toHaveBeenCalled();
+    });
+
+    it('returns the fresh DB projection rather than stale JWT roles', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValue(freshStaffUser);
+
+      await expect(getSession()).resolves.toEqual(freshStaffUser);
+      expect(findActiveMock).toHaveBeenCalledWith(user.id);
+    });
+
+    it('returns null when the account is deactivated or missing in the DB', async () => {
+      const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      cookieStore.get.mockReturnValue({ value: token });
+      findActiveMock.mockResolvedValue(null);
+
+      await expect(getSession()).resolves.toBeNull();
+    });
+  });
+
+  describe('updateSession', () => {
+    function requestWithCookie(value?: string) {
+      return new NextRequest('http://localhost/dashboard', {
+        headers: value ? { cookie: `session=${value}` } : undefined,
+      });
+    }
+
+    it('reissues the session cookie with full attributes and a fresh expiry', async () => {
+      const staleToken = await encrypt({
+        user,
+        expires: new Date('2020-01-01T00:00:00.000Z'),
+      });
+      const before = Date.now();
+      const response = await updateSession(requestWithCookie(staleToken));
+      const after = Date.now();
+
+      const cookie = response.cookies.get('session');
+      if (!cookie) throw new Error('expected session cookie');
+      expect(cookie.value).toBeTruthy();
+      expect(cookie.value).not.toBe(staleToken);
+      expect(cookie.httpOnly).toBe(true);
+      expect(cookie.secure).toBe(false);
+      expect(cookie.sameSite).toBe('strict');
+      expect(cookie.path).toBe('/');
+
+      const parsed = await decrypt(cookie.value);
+      if (!parsed) throw new Error('expected decryptable refreshed cookie');
+      expect(parsed.user).toEqual(JSON.parse(JSON.stringify(user)));
+      const refreshedExpiry = new Date(parsed.expires).getTime();
+      expect(refreshedExpiry).toBeGreaterThanOrEqual(before + 24 * 60 * 60 * 1000);
+      expect(refreshedExpiry).toBeLessThanOrEqual(after + 24 * 60 * 60 * 1000);
+    });
+
+    it('reissues with the supplied fresh user projection when provided', async () => {
+      const staleToken = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
+      const response = await updateSession(requestWithCookie(staleToken), freshStaffUser);
+      const cookie = response.cookies.get('session');
+      if (!cookie) throw new Error('expected session cookie');
+
+      const parsed = await decrypt(cookie.value);
+      if (!parsed) throw new Error('expected decryptable refreshed cookie');
+      expect(parsed.user).toEqual(JSON.parse(JSON.stringify(freshStaffUser)));
+      expect(parsed.user.roles.map((role) => role.name)).toEqual(['staff']);
+    });
+
+    it('leaves the response untouched when there is no/invalid cookie', async () => {
+      const noCookie = await updateSession(requestWithCookie());
+      expect(noCookie.cookies.get('session')).toBeUndefined();
+
+      const invalid = await updateSession(requestWithCookie('garbage'));
+      expect(invalid.cookies.get('session')).toBeUndefined();
+    });
+  });
+});

@@ -20,6 +20,20 @@ real shipped-or-caught bug; check the file, not the intent.
 - Delivery-role actions re-check active delivery-role liveness
   (assignment write predicate; completion/delivery checks — #198); apply the
   same liveness rule when touching operational/admin guards?
+- Auth/session liveness is DB-backed: `getSession()` resolves the active user
+  (`deleted_at IS NULL`) and fresh roles from the database before any guard,
+  page, or proxy decision — stale JWT roles and deactivated accounts never
+  authorize (Next 16 `proxy` runs on the Node runtime so it shares this check;
+  audit C1).
+- Session cookies use one options helper everywhere (login, refresh, logout):
+  `httpOnly`, `secure` in production, `sameSite: 'strict'`, `path: '/'`, with
+  logout clearing using the same attributes.
+- Passwords are opaque credentials: validate presence/complexity only and never
+  sanitize, trim, or collapse whitespace (login and reset must store/compare
+  verbatim); sanitize emails only.
+- Per-user rate limiters are shared from a module-level bounded cache, never
+  recreated per request (the in-memory fallback's hit map lives on the
+  limiter instance, so a new instance silently resets the lockout).
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server, including legacy cookies read back
   through `decrypt` (ops revamp)?
@@ -36,7 +50,13 @@ real shipped-or-caught bug; check the file, not the intent.
 - Numeric validators reused across API/form/action share one helper bounded
   to the DB column precision (e.g. `modules/orders/delivery-fee.ts` for
   `numeric(10,2)` — #198)
-- Malformed JSON bodies answer 400, never 500? (#81)
+- Malformed JSON bodies answer 400, never 500? (#81) — includes login and
+  password-reset routes.
+- Password reset tokens are consumed atomically in one data-modifying CTE
+  (delete valid unexpired token `RETURNING user_id`, update password from that
+  set, hash before the statement) so concurrent reuse fails with 400; account
+  email lookups use `lower(email)` consistently between login and reset request
+  (audit C5).
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
@@ -54,6 +74,13 @@ real shipped-or-caught bug; check the file, not the intent.
   order state or clear the intake form — #60)
 - Auth-derived UI derived from server session, not client race state?
   (dashboard shell redirects on server session; #72)
+- Auth context seeded from the server session's safe projection in the root
+  layout; the client `/api/auth/session` fetch is only the unseeded fallback
+  and aborts on unmount (no login overlay race or duplicate request) — #224
+- Client API reads use the shared type-only contract module (e.g.
+  `modules/dashboard/chart-types.ts`) with domain guards (`isValidStatus`)
+  instead of `as`/`as never` casts, and React Query queryFns pass the
+  cancellation `signal` to `fetch` — #224
 - Persisted state has one authoritative source? (current order state reads
   `orders.status`, never re-derived from history rows that can share a
   timestamp; server actions re-check the operational role)
@@ -88,6 +115,11 @@ real shipped-or-caught bug; check the file, not the intent.
 - Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
   (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants are
   asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
+- Seed reset defaults stay explicit: local `pnpm db:reset` is showcase
+  (minimal + showcase, `scripts/dev-reset.ts`); tests/CI/E2E/visual use the
+  minimal reset (`scripts/dev-reset-minimal.ts` / `db:reset:minimal`) and
+  `db:reset:visual` for fixed-clock baselines; CI DB resets still go through
+  `seed-runner`
 
 ## Privacy
 
@@ -112,5 +144,18 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Module-level Intl formatter/timezone caches key every output-affecting
+  option and env value (locale, timeZone, formatted fields, currency,
+  fraction digits) so env stubs and option variants never read stale output
+  — #224
+- Client islands import skeleton blocks from their domain module
+  (`skeleton-components/charts`, `/table`), never the all-routes barrel;
+  server components, loading routes and the fixture page may use the barrel
+  — #224
+- CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
+  (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
+  shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
+  on its own port (no `continue-on-error` hiding failures), and copy verified
+  senders/secret names into workflows — never invent them.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   five lenses above; fix valid-only; one-line skip reasons.

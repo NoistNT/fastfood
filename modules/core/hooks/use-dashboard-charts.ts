@@ -1,12 +1,14 @@
+import type { DashboardChartsResponse } from '@/modules/dashboard/chart-types';
+
 import { useQuery } from '@tanstack/react-query';
 
 export const dashboardChartKey = (period: string) => ['dashboard', 'charts', period] as const;
 
 export function useDashboardCharts(period: string = '30d') {
-  return useQuery({
+  return useQuery<DashboardChartsResponse>({
     queryKey: dashboardChartKey(period),
-    queryFn: async () => {
-      const response = await fetch(`/api/dashboard/charts?period=${period}`);
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/dashboard/charts?period=${period}`, { signal });
       if (!response.ok) {
         throw new Error('Failed to fetch dashboard charts');
       }

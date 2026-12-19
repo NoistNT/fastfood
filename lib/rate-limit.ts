@@ -120,6 +120,28 @@ export const authIpRateLimit = new RateLimiter(10, '10 m', 'ratelimit:auth-ip');
 export const passwordResetRateLimit = new RateLimiter(3, '60 m', 'ratelimit:password-reset');
 export const demoMutationRateLimit = new RateLimiter(60, '10 m', 'ratelimit:demo-mutation');
 
+// Per-user limiters must be shared across requests: in the in-memory fallback
+// each RateLimiter owns its hit map, so constructing a new instance per request
+// would reset the lockout counter on every login attempt. Cache them in a
+// bounded module-level map instead.
+const MAX_CACHED_USER_LIMITERS = 5_000;
+const userRateLimiters = new Map<string, RateLimiter>();
+
 export function createUserRateLimiter(userId: string, requests = 10, window: Duration) {
-  return new RateLimiter(requests, window, `ratelimit:user:${userId}`);
+  const key = `${userId}:${requests}:${window}`;
+  const cached = userRateLimiters.get(key);
+  if (cached) {
+    // Refresh recency so the bounded eviction behaves LRU.
+    userRateLimiters.delete(key);
+    userRateLimiters.set(key, cached);
+    return cached;
+  }
+
+  const limiter = new RateLimiter(requests, window, `ratelimit:user:${key}`);
+  if (userRateLimiters.size >= MAX_CACHED_USER_LIMITERS) {
+    const oldestKey = userRateLimiters.keys().next().value;
+    if (oldestKey !== undefined) userRateLimiters.delete(oldestKey);
+  }
+  userRateLimiters.set(key, limiter);
+  return limiter;
 }
