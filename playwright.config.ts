@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { createE2EServerEnv, shouldUseVisualFixedClock } from '@/e2e/environment';
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -65,18 +67,9 @@ export default defineConfig({
     command: '[ -f .env.development ] && dotenv -e .env.development -- next start || next start',
     port: 3000,
     reuseExistingServer: true,
-    env: {
-      // Keep local/CI E2E deterministic: use the in-memory rate limiter rather
-      // than a shared Upstash instance across server restarts.
-      UPSTASH_REDIS_REST_URL: '',
-      UPSTASH_REDIS_REST_TOKEN: '',
-      // E2E servers run multiple login-heavy specs + retries; these explicit
-      // test-scoped overrides keep login tests from hitting the auth lockout.
-      // Production defaults stay unchanged (and Vercel production ignores them).
-      E2E_AUTH_RATE_LIMIT_MAX: process.env.E2E_AUTH_RATE_LIMIT_MAX ?? '1000',
-      E2E_AUTH_IP_RATE_LIMIT_MAX: process.env.E2E_AUTH_IP_RATE_LIMIT_MAX ?? '1000',
-      E2E_LOGIN_USER_RATE_LIMIT_MAX: process.env.E2E_LOGIN_USER_RATE_LIMIT_MAX ?? '1000',
-      ...(process.env.VISUAL_FIXED_NOW ? { VISUAL_FIXED_NOW: process.env.VISUAL_FIXED_NOW } : {}),
-    },
+    // Test-only server env comes from e2e/environment.ts: blank Upstash keeps
+    // the in-memory limiter deterministic, and explicit auth overrides keep
+    // login-heavy specs/retries under the lockout (production guard preserved).
+    env: createE2EServerEnv({ visual: shouldUseVisualFixedClock() }),
   },
 });

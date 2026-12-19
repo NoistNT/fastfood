@@ -260,5 +260,14 @@ real shipped-or-caught bug; check the file, not the intent.
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
   on its own port (no `continue-on-error` hiding failures), and copy verified
   senders/secret names into workflows — never invent them.
+- E2E environment contract lives in one dependency-free, test-only module
+  (`e2e/environment.ts`): fixed visual clock (`VISUAL_FIXED_NOW`), test-server
+  env (`createE2EServerEnv`: blank Upstash + `E2E_*` auth limit overrides with
+  the `VERCEL_ENV=production` guard preserved), and the seeded-DB gate
+  (`isE2EDatabaseEnabled`). `playwright.config.ts` `webServer.env`, E2E
+  specs/auth setup, `scripts/visual-reset.ts`, and CI's `scripts/start-e2e-server.ts`
+  consume it — never duplicate the timestamp literal, rate-limit env blocks,
+  or DB skip predicates in package scripts/workflows; CI starts the server via
+  `pnpm exec tsx scripts/start-e2e-server.ts` (`--visual` for visuals).
 - Procedure: fix valid-only findings; record skipped findings with one-line
   reasons (review gate in `AGENTS.md`).
