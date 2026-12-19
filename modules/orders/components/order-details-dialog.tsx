@@ -40,47 +40,26 @@ import { OrderMoneySummary } from '@/modules/orders/components/order-money-summa
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
-import { NEXT_STATUS, canCancel } from '@/modules/orders/helpers';
+import {
+  canCancel,
+  getNextStatusRequirements,
+  isTerminalStatus,
+  mergeOrderActivity,
+} from '@/modules/orders/helpers';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
   PAYMENT_STATUS,
-  type OrderActor,
+  type OrderDetailsData,
+  type OrderDetailsPatch,
   type OrderPaymentHistoryView,
   type OrderProductView,
-  type OrderSource,
   type OrderStatus,
   type OrderStatusHistoryView,
-  type OrderType,
-  type PaymentMethod,
   type PaymentStatus,
 } from '@/modules/orders/types';
 
-export interface OrderDetailsData {
-  id: string;
-  subtotal: string;
-  deliveryFee: string | null;
-  total: string;
-  status: OrderStatus;
-  source: OrderSource;
-  orderType: OrderType;
-  paymentMethod: PaymentMethod;
-  paymentStatus: PaymentStatus;
-  contactName: string;
-  contactPhone: string;
-  deliveryAddress: string;
-  notes: string;
-  createdAt: Date;
-  takenBy: OrderActor | null;
-  deliveredBy: OrderActor | null;
-}
-
-export type OrderDetailsPatch = Partial<
-  Pick<
-    OrderDetailsData,
-    'status' | 'paymentStatus' | 'deliveryFee' | 'deliveredBy' | 'subtotal' | 'total'
-  >
->;
+export type { OrderDetailsData, OrderDetailsPatch } from '@/modules/orders/types';
 
 interface Props {
   order: OrderDetailsData;
@@ -94,22 +73,6 @@ interface Props {
   onOpenChange?: (open: boolean) => void;
   readOnly?: boolean;
 }
-
-type ActivityEvent =
-  | {
-      kind: 'status';
-      id: string;
-      createdAt: Date;
-      actor: OrderActor | null;
-      status: OrderStatus;
-    }
-  | {
-      kind: 'payment';
-      id: string;
-      createdAt: Date;
-      actor: OrderActor | null;
-      paymentStatus: PaymentStatus;
-    };
 
 export function OrderDetailsDialog({
   order,
@@ -131,20 +94,15 @@ export function OrderDetailsDialog({
   const status: OrderStatus = order.status;
   const paymentStatus: PaymentStatus = order.paymentStatus;
   const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
-  const isTerminal = status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
+  const isTerminal = isTerminalStatus(status);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isFeeSaving, setIsFeeSaving] = useState(false);
   const [isDriverSaving, setIsDriverSaving] = useState(false);
   const [feeInput, setFeeInput] = useState(order.deliveryFee ?? '');
   const [cancelOpen, setCancelOpen] = useState(false);
 
-  const nextStatus = NEXT_STATUS[status];
+  const { nextStatus, needsFee, needsDriver } = getNextStatusRequirements(order);
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
-  const needsFee =
-    isDelivery &&
-    order.deliveryFee === null &&
-    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
-  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
   const nextStatusBlocked = needsFee || needsDriver;
   const nextStatusBlockedReason = needsFee
     ? t('deliveryFeeHint')
@@ -152,22 +110,7 @@ export function OrderDetailsDialog({
       ? t('deliveryDriverHint')
       : undefined;
 
-  const activity: ActivityEvent[] = [
-    ...statusHistory.map((entry) => ({
-      kind: 'status' as const,
-      id: entry.id || `${entry.status}-${new Date(entry.createdAt).getTime()}`,
-      createdAt: new Date(entry.createdAt),
-      actor: entry.changedBy,
-      status: entry.status,
-    })),
-    ...paymentHistory.map((entry) => ({
-      kind: 'payment' as const,
-      id: entry.id,
-      createdAt: new Date(entry.createdAt),
-      actor: entry.changedBy,
-      paymentStatus: entry.paymentStatus,
-    })),
-  ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  const activity = mergeOrderActivity(statusHistory, paymentHistory);
   const busy = isUpdating || isFeeSaving || isDriverSaving;
 
   const handleOpenChange = (nextOpen: boolean) => {

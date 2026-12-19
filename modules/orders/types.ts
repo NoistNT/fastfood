@@ -83,6 +83,33 @@ export type OrderNextStatus = OrderStatus | undefined;
 // Type for the dashboard, which might have some extra properties
 export type DashboardOrderView = OrderWithProductsView;
 
+// Projection consumed by the order details dialog
+export interface OrderDetailsData {
+  id: string;
+  subtotal: string;
+  deliveryFee: string | null;
+  total: string;
+  status: OrderStatus;
+  source: OrderSource;
+  orderType: OrderType;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  contactName: string;
+  contactPhone: string;
+  deliveryAddress: string;
+  notes: string;
+  createdAt: Date;
+  takenBy: OrderActor | null;
+  deliveredBy: OrderActor | null;
+}
+
+export type OrderDetailsPatch = Partial<
+  Pick<
+    OrderDetailsData,
+    'status' | 'paymentStatus' | 'deliveryFee' | 'deliveredBy' | 'subtotal' | 'total'
+  >
+>;
+
 // Types for creating new orders
 export interface NewOrderRequestItem {
   productId: NewOrderItem['productId'];

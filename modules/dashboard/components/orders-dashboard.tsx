@@ -18,6 +18,7 @@ import { normalizePhoneNumber } from '@/lib/phone';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
+import { isTerminalStatus } from '@/modules/orders/helpers';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -117,8 +118,7 @@ export default function OrdersDashboard({
         order: { ...view.order, ...(overrides[view.order.id] ?? {}) },
       }))
       .filter(({ order }) => {
-        const terminal =
-          order.status === ORDER_STATUS.COMPLETED || order.status === ORDER_STATUS.CANCELLED;
+        const terminal = isTerminalStatus(order.status);
         if (statusFilter !== 'all' && order.status !== statusFilter) return false;
         if (sourceFilter !== 'all' && order.source !== sourceFilter) return false;
         if (
@@ -145,13 +145,12 @@ export default function OrdersDashboard({
         );
       })
       .sort((a, b) => {
-        const terminal = (status: OrderStatus) =>
-          status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
-        const activeDiff = Number(terminal(a.order.status)) - Number(terminal(b.order.status));
+        const activeDiff =
+          Number(isTerminalStatus(a.order.status)) - Number(isTerminalStatus(b.order.status));
         if (activeDiff !== 0) return activeDiff;
         const aTime = new Date(a.order.createdAt).getTime();
         const bTime = new Date(b.order.createdAt).getTime();
-        return terminal(a.order.status) ? bTime - aTime : aTime - bTime;
+        return isTerminalStatus(a.order.status) ? bTime - aTime : aTime - bTime;
       });
   }, [orders, overrides, search, statusFilter, sourceFilter, attentionFilter]);
 
@@ -284,12 +283,9 @@ export default function OrdersDashboard({
     </>
   );
 
-  const isTerminalStatus = (status: OrderStatus) =>
-    status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
   const activeOrders = filtered.filter(({ order }) => !isTerminalStatus(order.status));
   const finishedOrders = filtered.filter(({ order }) => isTerminalStatus(order.status));
-  const isTerminalFilter =
-    statusFilter === ORDER_STATUS.COMPLETED || statusFilter === ORDER_STATUS.CANCELLED;
+  const isTerminalFilter = statusFilter !== 'all' && isTerminalStatus(statusFilter);
   const nowMs = new Date(now).getTime();
   const formatAge = (createdAt: Date) => {
     const minutes = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 60_000));

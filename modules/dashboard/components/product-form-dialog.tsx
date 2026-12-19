@@ -80,6 +80,13 @@ export function ProductFormDialog({
     },
   });
 
+  const handleOpenChange = (next: boolean) => {
+    // A pending save owns this session: ignore dismissals until it
+    // settles, otherwise a late resolve would close a reopened form.
+    if (!next && isSaving) return;
+    onOpenChange(next);
+  };
+
   const toggleIngredient = (id: number, checked: boolean) => {
     const current = form.getValues('ingredientIds');
     form.setValue(
@@ -134,7 +141,7 @@ export function ProductFormDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
     >
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -214,10 +221,11 @@ export function ProductFormDialog({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
                   <div className="space-y-0.5">
-                    <FormLabel>{t('available')}</FormLabel>
+                    <FormLabel htmlFor="product-available">{t('available')}</FormLabel>
                   </div>
                   <FormControl>
                     <Switch
+                      id="product-available"
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />
@@ -303,7 +311,7 @@ export function ProductFormDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleOpenChange(false)}
                 disabled={isSaving}
               >
                 {t('cancel')}
