@@ -28,6 +28,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { Select } from '@/modules/core/ui/select';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
@@ -139,16 +140,16 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                 <FormItem>
                   <FormLabel htmlFor="adjust-type">{t('type')}</FormLabel>
                   <FormControl>
-                    <select
+                    <Select
                       id="adjust-type"
                       value={field.value}
                       onChange={(event) => field.onChange(event.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="w-full"
                     >
                       <option value="in">{t('typeIn')}</option>
                       <option value="out">{t('typeOut')}</option>
                       <option value="adjustment">{t('typeAdjustment')}</option>
-                    </select>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

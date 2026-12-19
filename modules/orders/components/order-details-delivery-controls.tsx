@@ -8,9 +8,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
-
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50';
+import { Select } from '@/modules/core/ui/select';
 
 interface OrderDetailsDeliveryControlsProps {
   order: OrderDetailsData;
@@ -78,12 +76,12 @@ export function OrderDetailsDeliveryControls({
           >
             {t('deliveryDriver')}
           </label>
-          <select
+          <Select
             id="detail-delivery-driver"
             value={order.deliveredBy?.id ?? ''}
             onChange={(event) => onDriverChange(event.target.value)}
             disabled={isDriverSaving}
-            className={selectClass}
+            className="w-full"
           >
             <option value="">{t('unassignedDriver')}</option>
             {drivers.map((driver) => (
@@ -94,7 +92,7 @@ export function OrderDetailsDeliveryControls({
                 {driver.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
       {order.deliveryFee === null && (

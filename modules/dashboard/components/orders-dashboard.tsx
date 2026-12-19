@@ -11,6 +11,7 @@ import { ChevronRight, LayoutGrid, List, Plus, Search, SlidersHorizontal, X } fr
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { Select } from '@/modules/core/ui/select';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { normalizePhoneNumber } from '@/lib/phone';
@@ -201,18 +202,15 @@ export default function OrdersDashboard({
     syncUrl({ status: 'all', source: 'all', attention: 'all' });
   };
 
-  const selectClass =
-    'h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
-
   const activeFilterCount = [statusFilter, sourceFilter, attentionFilter].filter(
     (value) => value !== 'all'
   ).length;
 
-  const selectWidth = isDesktop ? '' : ' w-full';
+  const selectWidth = isDesktop ? undefined : 'w-full';
 
   const filterControls = (
     <>
-      <select
+      <Select
         value={statusFilter}
         onChange={(event) => {
           const value = event.target.value as StatusFilter;
@@ -220,7 +218,7 @@ export default function OrdersDashboard({
           syncUrl({ status: value });
         }}
         aria-label={t('statusFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectWidth}
       >
         <option value="all">{t('allStatuses')}</option>
         {Object.values(ORDER_STATUS).map((status) => (
@@ -231,8 +229,8 @@ export default function OrdersDashboard({
             {tStatus(status)}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         value={sourceFilter}
         onChange={(event) => {
           const value = event.target.value as SourceFilter;
@@ -240,7 +238,7 @@ export default function OrdersDashboard({
           syncUrl({ source: value });
         }}
         aria-label={t('sourceFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectWidth}
       >
         <option value="all">{t('allSources')}</option>
         {Object.values(ORDER_SOURCE).map((source) => (
@@ -251,7 +249,7 @@ export default function OrdersDashboard({
             {tSource(source)}
           </option>
         ))}
-      </select>
+      </Select>
       {attentionFilter !== 'all' && (
         <div className={isDesktop ? '' : 'grid w-full'}>
           <Button

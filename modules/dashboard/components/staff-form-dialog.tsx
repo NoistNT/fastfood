@@ -27,6 +27,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { Select } from '@/modules/core/ui/select';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 
 type StaffFormValues = {
@@ -170,11 +171,11 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
                 <FormItem>
                   <FormLabel htmlFor="staff-role">{t('form.role')}</FormLabel>
                   <FormControl>
-                    <select
+                    <Select
                       id="staff-role"
                       value={field.value}
                       onChange={(event) => field.onChange(event.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      className="w-full"
                     >
                       {roleOptions.map((option) => (
                         <option
@@ -184,7 +185,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
                           {option.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
