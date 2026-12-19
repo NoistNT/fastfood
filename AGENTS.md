@@ -81,6 +81,11 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   for release PRs (`dev`→`main`); delete feature branches after merge — only
   `dev` and `main` persist. `dev` integrates; pushing to `main` is a production
   release
+- PR labels are automated: area labels from changed paths
+  (`.github/labeler.yml`) and type/`breaking` labels from Conventional Commit
+  titles/bodies (`docs` → `documentation`; Dependabot → `dependencies` only);
+  the repository Actions policy must keep `pull_request_target` allowed for
+  `.github/workflows/labeler.yml` — see [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) §5
 - Stacked PRs: base follow-up PRs on `dev` after the parent merges (or be ready
   to recreate the PR) — deleting a base feature branch auto-closes child PRs
 - Scan diffs for credentials; never commit `.env*`, tokens, or real connection strings;
