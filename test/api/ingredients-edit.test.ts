@@ -15,6 +15,7 @@ vi.mock('@/db/drizzle', () => ({
     update: vi.fn(),
     delete: vi.fn(),
     execute: vi.fn(),
+    batch: vi.fn(),
   },
 }));
 
@@ -23,6 +24,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/test-helpers';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetCSRFToken = vi.mocked(getCSRFTokenFromRequest);
@@ -41,47 +43,6 @@ function request(method: 'PATCH' | 'DELETE', body?: unknown) {
   });
 }
 
-function sqlWalk(query: unknown): { text: string; values: unknown[] } {
-  const parts: string[] = [];
-  const values: unknown[] = [];
-  const walk = (node: unknown) => {
-    if (node === undefined || node === null) return;
-    if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
-      values.push(node);
-      return;
-    }
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (typeof node === 'object') {
-      const record = node as Record<string, unknown>;
-      if ('queryChunks' in record) {
-        walk(record.queryChunks);
-        return;
-      }
-      const nameSymbol = Symbol.for('drizzle:Name');
-      if (nameSymbol in record && typeof record[nameSymbol] === 'string') {
-        parts.push(record[nameSymbol]);
-      }
-      if (typeof record.name === 'string') parts.push(record.name);
-      if ('encoder' in record && 'value' in record) {
-        values.push(record.value);
-        return;
-      }
-      if (Array.isArray(record.value)) {
-        record.value.forEach((entry) => {
-          if (typeof entry === 'string') parts.push(entry);
-        });
-      } else if ('value' in record) {
-        values.push(record.value);
-      }
-    }
-  };
-  walk(query);
-  return { text: parts.join(' '), values };
-}
-
 describe('/api/ingredients/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -98,7 +59,13 @@ describe('/api/ingredients/[id]', () => {
     mockGetCSRFToken.mockResolvedValue('token');
     mockVerifyCSRFToken.mockResolvedValue(true);
     mockDb.execute.mockResolvedValue({ rows: [{ id: 1, inventory_updated: true }] } as never);
+    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [] }] as never);
   });
+
+  function mockDeleteBatch(row: { deleted_id: number | null; ingredient_exists: boolean }) {
+    mockDb.execute.mockImplementation(((query: unknown) => ({ query })) as never);
+    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [row] }] as never);
+  }
 
   it('updates ingredient and inventory atomically for an admin', async () => {
     const response = await PATCH(
@@ -162,33 +129,30 @@ describe('/api/ingredients/[id]', () => {
   });
 
   it('blocks deleting an ingredient linked to a product', async () => {
-    mockDb.execute.mockResolvedValue({
-      rows: [{ deleted_id: null, ingredient_exists: true }],
-    } as never);
+    mockDeleteBatch({ deleted_id: null, ingredient_exists: true });
 
     const response = await DELETE(request('DELETE'), params);
     expect(response.status).toBe(400);
     expect(mockDb.delete).not.toHaveBeenCalled();
-    const sql = sqlWalk(mockDb.execute.mock.calls[0][0]);
-    expect(sql.text).toContain('NOT EXISTS');
-    expect(sql.text).toContain('deleted');
+    const lockSql = sqlWalk(mockDb.execute.mock.calls[0][0]);
+    expect(lockSql.text).toContain('FOR UPDATE');
+    const deleteSql = sqlWalk(mockDb.execute.mock.calls[1][0]);
+    expect(deleteSql.text).toContain('NOT EXISTS');
+    expect(deleteSql.text).toContain('deleted');
   });
 
   it('deletes an unlinked ingredient atomically', async () => {
-    mockDb.execute.mockResolvedValue({
-      rows: [{ deleted_id: 1, ingredient_exists: true }],
-    } as never);
+    mockDeleteBatch({ deleted_id: 1, ingredient_exists: true });
 
     const response = await DELETE(request('DELETE'), params);
     expect(response.status).toBe(200);
     expect(mockDb.delete).not.toHaveBeenCalled();
-    expect(mockDb.execute).toHaveBeenCalledTimes(1);
+    expect(mockDb.execute).toHaveBeenCalledTimes(2);
+    expect(mockDb.batch).toHaveBeenCalledTimes(1);
   });
 
   it('returns 404 when deleting a missing ingredient', async () => {
-    mockDb.execute.mockResolvedValue({
-      rows: [{ deleted_id: null, ingredient_exists: false }],
-    } as never);
+    mockDeleteBatch({ deleted_id: null, ingredient_exists: false });
 
     const response = await DELETE(request('DELETE'), params);
     expect(response.status).toBe(404);

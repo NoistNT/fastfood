@@ -10,7 +10,7 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { normalizePhoneNumber } from '@/lib/phone';
-import { parseJsonBody } from '@/lib/validation';
+import { MAX_INT4, parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { newCustomerSchema } from '@/modules/customers/validation';
 import {
@@ -19,6 +19,7 @@ import {
   CustomerPhoneRequiredError,
 } from '@/modules/orders/actions/intake';
 import { DELIVERY_FEE_PATTERN } from '@/modules/orders/delivery-fee';
+import { InvalidOrderProductError } from '@/modules/orders/pricing';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
 import { requiresPhone } from '@/modules/orders/validation';
 
@@ -29,7 +30,7 @@ export const intakeOrderSchema = z
     items: z
       .array(
         z.object({
-          productId: z.number().int().positive(),
+          productId: z.number().int().positive().max(MAX_INT4),
           quantity: z.number().int().min(1).max(99),
         })
       )
@@ -151,6 +152,9 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
     if (error instanceof CustomerNotFoundError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
+    }
+    if (error instanceof InvalidOrderProductError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
     }
     console.error('Order intake failed with a validation or database error');

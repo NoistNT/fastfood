@@ -28,7 +28,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { isValidMoney } from '@/lib/validation';
+import { isValidMoney, MAX_INT4 } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -52,7 +52,10 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
     price: z.string().refine((value) => isValidMoney(value), t('priceInvalid')),
     minThreshold: z
       .string()
-      .refine((value) => value.trim() === '' || /^\d+$/.test(value.trim()), t('thresholdInvalid'))
+      .refine(
+        (value) => value.trim() === '' || (/^\d+$/.test(value.trim()) && Number(value) <= MAX_INT4),
+        t('thresholdInvalid')
+      )
       .optional(),
   });
 

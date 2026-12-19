@@ -28,7 +28,12 @@ function makeSelectBuilder(rows: unknown[]) {
 
 let loserIdForBatch = '';
 const batchReturning = vi.fn(async (statements: unknown[]) =>
-  statements.map((_, index) => (index === statements.length - 1 ? [{ id: loserIdForBatch }] : []))
+  statements.map((_, index) => {
+    if (index === 0) return { rows: [] };
+    if (index === 1) return [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
+    if (index === 2) return [{ id: loserIdForBatch }];
+    return [];
+  })
 );
 
 vi.mock('@/db/drizzle', () => ({
@@ -51,6 +56,7 @@ vi.mock('@/db/drizzle', () => ({
         }),
       }),
     }),
+    execute: (query: unknown) => ({ query }),
     batch: async (statements: unknown[]) => {
       batchedStatements.push(statements);
       return batchReturning(statements);
@@ -63,6 +69,7 @@ import { GET as previewMerge, POST as executeMerge } from '@/app/api/customers/m
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
+import { sqlWalk } from '@/test/utils/test-helpers';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetCSRFToken = vi.mocked(getCSRFTokenFromRequest);
@@ -94,47 +101,6 @@ function previewRequest(winnerId: string, loserId: string) {
   );
 }
 
-function sqlWalk(query: unknown): { text: string; values: unknown[] } {
-  const parts: string[] = [];
-  const values: unknown[] = [];
-  const walk = (node: unknown) => {
-    if (node === undefined || node === null) return;
-    if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
-      values.push(node);
-      return;
-    }
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (typeof node === 'object') {
-      const record = node as Record<string, unknown>;
-      if ('queryChunks' in record) {
-        walk(record.queryChunks);
-        return;
-      }
-      const nameSymbol = Symbol.for('drizzle:Name');
-      if (nameSymbol in record && typeof record[nameSymbol] === 'string') {
-        parts.push(record[nameSymbol]);
-      }
-      if (typeof record.name === 'string') parts.push(record.name);
-      if ('encoder' in record && 'value' in record) {
-        values.push(record.value);
-        return;
-      }
-      if (Array.isArray(record.value)) {
-        record.value.forEach((entry) => {
-          if (typeof entry === 'string') parts.push(entry);
-        });
-      } else if ('value' in record) {
-        values.push(record.value);
-      }
-    }
-  };
-  walk(query);
-  return { text: parts.join(' '), values };
-}
-
 function mergeRequest(body: unknown) {
   return new NextRequest('http://localhost:3000/api/customers/merge', {
     method: 'POST',
@@ -149,9 +115,12 @@ describe('/api/customers/merge', () => {
     batchedStatements.length = 0;
     loserIdForBatch = LOSER_ID;
     batchReturning.mockImplementation(async (statements: unknown[]) =>
-      statements.map((_, index) =>
-        index === statements.length - 1 ? [{ id: loserIdForBatch }] : []
-      )
+      statements.map((_, index) => {
+        if (index === 0) return { rows: [] };
+        if (index === 1) return [{ id: 'o1' }, { id: 'o2' }, { id: 'o3' }];
+        if (index === 2) return [{ id: loserIdForBatch }];
+        return [];
+      })
     );
 
     mockApiSuccess.mockImplementation((data, options) =>
@@ -234,25 +203,33 @@ describe('/api/customers/merge', () => {
         ordersMoved: 3,
         fieldsFilled: ['phoneNumber', 'address', 'notes'],
       });
-      expect(batchedStatements[0]).toHaveLength(3);
+      expect(batchedStatements[0]).toHaveLength(4);
       const statements = batchedStatements[0] as {
-        table: unknown;
-        op: string;
-        where: unknown[];
+        table?: unknown;
+        op?: string;
+        where?: unknown[];
+        query?: unknown;
       }[];
-      expect(statements[0]).toMatchObject({ table: orders, op: 'update' });
-      expect(statements[1]).toMatchObject({ table: customers, op: 'update' });
+      const lockSql = sqlWalk(statements[0].query);
+      expect(lockSql.text).toContain('FOR UPDATE');
+      expect(lockSql.text).toContain('ORDER BY');
+      expect(statements[1]).toMatchObject({ table: orders, op: 'update' });
       expect(statements[2]).toMatchObject({ table: customers, op: 'update' });
-      for (const statement of statements) {
-        const whereSql = sqlWalk(statement.where[0]);
+      expect(statements[3]).toMatchObject({ table: customers, op: 'update' });
+      for (const statement of statements.slice(1)) {
+        const whereSql = sqlWalk(statement.where?.[0]);
         expect(whereSql.text).toContain('deleted_at');
         expect(whereSql.values).toEqual(expect.arrayContaining([WINNER_ID, LOSER_ID]));
       }
+      const fillSql = sqlWalk(statements[3].where?.[0]);
+      expect(fillSql.text).toContain('loser');
     });
 
     it('returns 404 when a concurrent merge retires the loser before the batch', async () => {
       selectQueues.push([winnerRow], [loserRow], [{ value: 3 }]);
-      batchReturning.mockImplementation(async (statements: unknown[]) => statements.map(() => []));
+      batchReturning.mockImplementation(async (statements: unknown[]) =>
+        statements.map((_, index) => (index === 0 ? { rows: [] } : []))
+      );
       const response = await executeMerge(mergeRequest({ winnerId: WINNER_ID, loserId: LOSER_ID }));
       expect(response.status).toBe(404);
     });

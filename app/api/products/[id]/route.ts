@@ -12,6 +12,7 @@ import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { isForeignKeyViolation } from '@/lib/db-errors';
 import { parseJsonBody, parsePositiveIntId } from '@/lib/validation';
 
 /** GET /api/products/[id] — operational product read (staff/admin). */
@@ -118,18 +119,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const setFragments: SQL[] = [];
     if (parsed.name !== undefined) {
-      setFragments.push(sql`${products.name} = ${sanitizeText(parsed.name)}`);
+      setFragments.push(sql`name = ${sanitizeText(parsed.name)}`);
     }
     if (parsed.description !== undefined) {
       setFragments.push(
-        sql`${products.description} = ${parsed.description ? sanitizeText(parsed.description) : null}`
+        sql`description = ${parsed.description ? sanitizeText(parsed.description) : null}`
       );
     }
     if (parsed.price !== undefined) {
-      setFragments.push(sql`${products.price} = ${parsed.price}`);
+      setFragments.push(sql`price = ${parsed.price}`);
     }
     if (parsed.available !== undefined) {
-      setFragments.push(sql`${products.available} = ${parsed.available}`);
+      setFragments.push(sql`available = ${parsed.available}`);
     }
 
     const updateCte =
@@ -178,6 +179,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (error instanceof z.ZodError) {
       const firstError = error.issues[0];
       return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
+    }
+    if (isForeignKeyViolation(error)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
     console.error('Update product error:', error);

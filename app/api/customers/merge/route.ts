@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { and, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, eq, isNull, sql, type SQL } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
@@ -150,24 +150,29 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
 
-    const orderRows = await db
-      .select({ value: count() })
-      .from(orders)
-      .where(eq(orders.customerId, loserId));
-
     const fieldsFilling = fillableFields(winner, loser);
-    const fillPatch: {
-      phoneNumber?: string | null;
-      address?: string | null;
-      notes?: string | null;
+    const fillSet: {
+      phoneNumber?: SQL;
+      address?: SQL;
+      notes?: SQL;
     } = {};
-    if (fieldsFilling.includes('phoneNumber')) fillPatch.phoneNumber = loser.phoneNumber;
-    if (fieldsFilling.includes('address')) fillPatch.address = loser.address;
-    if (fieldsFilling.includes('notes')) fillPatch.notes = loser.notes;
+    if (fieldsFilling.includes('phoneNumber')) {
+      fillSet.phoneNumber = sql`COALESCE(phone_number, (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+    }
+    if (fieldsFilling.includes('address')) {
+      fillSet.address = sql`COALESCE(address, (SELECT loser.address FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+    }
+    if (fieldsFilling.includes('notes')) {
+      fillSet.notes = sql`COALESCE(notes, (SELECT loser.notes FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+    }
 
-    // Every statement re-checks both contacts are still live inside the
-    // atomic batch, so a concurrent merge/delete cannot move orders or fill
-    // fields from an already-retired contact.
+    // Serialize the whole merge against concurrent edits/merges touching
+    // either contact (row locks held to transaction end), check liveness at
+    // write time, retire the loser before filling the winner (so its partial
+    // unique phone index entry is freed), and COALESCE winner fields so a
+    // concurrent edit is never overwritten. All statements run in one
+    // neon-http batch transaction. `deleted_at = now()` marks the retirement
+    // performed by this same transaction (now() is constant within it).
     const winnerLive = sql`EXISTS (
       SELECT 1 FROM ${customers} AS winner
       WHERE winner.id = ${winnerId} AND winner.deleted_at IS NULL
@@ -176,26 +181,43 @@ export async function POST(request: NextRequest) {
       SELECT 1 FROM ${customers} AS loser
       WHERE loser.id = ${loserId} AND loser.deleted_at IS NULL
     )`;
-    const batchResults = await db.batch([
-      db
-        .update(orders)
-        .set({ customerId: winnerId })
-        .where(and(eq(orders.customerId, loserId), winnerLive, loserLive)),
-      ...(fieldsFilling.length > 0
-        ? [
-            db
-              .update(customers)
-              .set({ ...fillPatch, updatedAt: new Date() })
-              .where(and(eq(customers.id, winnerId), isNull(customers.deletedAt), loserLive)),
-          ]
-        : []),
-      db
-        .update(customers)
-        .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(and(eq(customers.id, loserId), isNull(customers.deletedAt), winnerLive))
-        .returning({ id: customers.id }),
-    ]);
-    const retiredLoser = batchResults[batchResults.length - 1] as { id: string }[];
+    const lockStatement = db.execute(sql`
+      SELECT ${customers.id} FROM ${customers}
+      WHERE ${customers.id} IN (${winnerId}, ${loserId})
+      ORDER BY ${customers.id}
+      FOR UPDATE
+    `);
+    const moveOrders = db
+      .update(orders)
+      .set({ customerId: winnerId })
+      .where(and(eq(orders.customerId, loserId), winnerLive, loserLive))
+      .returning({ id: orders.id });
+    const retireLoser = db
+      .update(customers)
+      .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(and(eq(customers.id, loserId), isNull(customers.deletedAt), winnerLive))
+      .returning({ id: customers.id });
+    const fillWinner =
+      fieldsFilling.length > 0
+        ? db
+            .update(customers)
+            .set({ ...fillSet, updatedAt: sql`now()` })
+            .where(
+              and(
+                eq(customers.id, winnerId),
+                isNull(customers.deletedAt),
+                sql`EXISTS (
+                  SELECT 1 FROM ${customers} AS loser
+                  WHERE loser.id = ${loserId} AND loser.deleted_at = now()
+                )`
+              )
+            )
+        : null;
+    const batchResults = fillWinner
+      ? await db.batch([lockStatement, moveOrders, retireLoser, fillWinner])
+      : await db.batch([lockStatement, moveOrders, retireLoser]);
+    const movedOrders = batchResults[1] as { id: string }[];
+    const retiredLoser = batchResults[2] as { id: string }[];
     if (!retiredLoser || retiredLoser.length === 0) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
     }
@@ -204,7 +226,7 @@ export async function POST(request: NextRequest) {
       merged: {
         winnerId,
         loserId,
-        ordersMoved: Number(orderRows[0]?.value ?? 0),
+        ordersMoved: movedOrders?.length ?? 0,
         fieldsFilled: fieldsFilling,
       },
     });

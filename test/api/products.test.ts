@@ -18,6 +18,7 @@ vi.mock('next-intl/server', () => ({
 import type { UserWithRoles } from '@/types/auth';
 import type * as ProductsValidation from '@/modules/products/validation';
 
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -31,6 +32,7 @@ import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { validateIngredientIds } from '@/modules/products/validation';
 import { db } from '@/db/drizzle';
+import { sqlWalk } from '@/test/utils/test-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockRequireAdmin = vi.mocked(requireAdmin);
@@ -110,47 +112,6 @@ function mockDbChain() {
 
   mockDb.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) } as any);
   mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
-}
-
-function sqlWalk(query: unknown): { text: string; values: unknown[] } {
-  const parts: string[] = [];
-  const values: unknown[] = [];
-  const walk = (node: unknown) => {
-    if (node === undefined || node === null) return;
-    if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
-      values.push(node);
-      return;
-    }
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    if (typeof node === 'object') {
-      const record = node as Record<string, unknown>;
-      if ('queryChunks' in record) {
-        walk(record.queryChunks);
-        return;
-      }
-      const nameSymbol = Symbol.for('drizzle:Name');
-      if (nameSymbol in record && typeof record[nameSymbol] === 'string') {
-        parts.push(record[nameSymbol]);
-      }
-      if (typeof record.name === 'string') parts.push(record.name);
-      if ('encoder' in record && 'value' in record) {
-        values.push(record.value);
-        return;
-      }
-      if (Array.isArray(record.value)) {
-        record.value.forEach((entry) => {
-          if (typeof entry === 'string') parts.push(entry);
-        });
-      } else if ('value' in record) {
-        values.push(record.value);
-      }
-    }
-  };
-  walk(query);
-  return { text: parts.join(' '), values };
 }
 
 describe('/api/products', () => {
@@ -294,6 +255,16 @@ describe('/api/products', () => {
         expect(response.status).toBe(400);
       }
       expect(mockDb.execute).not.toHaveBeenCalled();
+    });
+
+    it('maps ingredient foreign-key races to invalidIngredients', async () => {
+      mockDb.execute.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
+      const request = new NextRequest('http://localhost:3000/api/products', {
+        method: 'POST',
+        body: JSON.stringify({ name: 'New Product', price: '15.99', ingredientIds: [1] }),
+      });
+      const response = await createProduct(request);
+      expect(response.status).toBe(400);
     });
 
     it('should reject ingredient ids that do not exist', async () => {
@@ -461,6 +432,10 @@ describe('/api/products', () => {
       const statement = sqlWalk(mockDb.execute.mock.calls[0][0]);
       expect(statement.text).toContain('deleted_links');
       expect(statement.text).toContain('inserted_links');
+      expect(statement.text).toMatch(/name =/);
+      const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[0][0] as never);
+      expect(compiled.sql).toMatch(/SET\s+"?name"?\s*=/);
+      expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
       expect(statement.values).toEqual(expect.arrayContaining(['Updated', 1, 3]));
     });
   });

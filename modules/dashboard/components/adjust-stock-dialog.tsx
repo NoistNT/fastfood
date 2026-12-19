@@ -28,6 +28,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -51,7 +52,9 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
       .refine(
         (value) => {
           const amount = Number(value);
-          return Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= 1_000_000;
+          return (
+            Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= MAX_INVENTORY_ADJUSTMENT
+          );
         },
         { message: t('quantityInvalid') }
       ),
@@ -161,7 +164,6 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                       id="adjust-quantity"
                       type="number"
                       step="1"
-                      inputMode="numeric"
                       {...field}
                     />
                   </FormControl>

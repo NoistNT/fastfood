@@ -6,6 +6,16 @@ import { db } from '@/db/drizzle';
 import { products } from '@/db/schema';
 import { moneyToCents } from '@/lib/validation';
 
+export class InvalidOrderProductError extends Error {
+  readonly productIds: number[];
+
+  constructor(productIds: number[]) {
+    super(`Invalid product IDs: ${productIds.join(', ')}`);
+    this.name = 'InvalidOrderProductError';
+    this.productIds = productIds;
+  }
+}
+
 // Single source of truth for order totals across staff intake:
 // amounts derive from catalog prices only, never from client input.
 export function calculateOrderTotal(subtotal: string, deliveryFee: string | null): string {
@@ -30,7 +40,7 @@ export async function computeOrderTotal(items: NewOrderRequestItem[]): Promise<s
   }
   const invalidProductIds = [...new Set(productIds)].filter((id) => !priceCentsById.has(id));
   if (invalidProductIds.length > 0) {
-    throw new Error(`Invalid product IDs: ${invalidProductIds.join(', ')}`);
+    throw new InvalidOrderProductError(invalidProductIds);
   }
 
   let subtotalCents = 0;

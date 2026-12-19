@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import type { ProductWithIngredients } from '@/modules/products/types';
 
 import { z } from 'zod';
 import { getTranslations } from 'next-intl/server';
@@ -13,6 +14,7 @@ import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parseJsonBody } from '@/lib/validation';
+import { isForeignKeyViolation } from '@/lib/db-errors';
 
 /** GET /api/products — operational product catalog read (staff/admin). */
 export async function GET() {
@@ -42,18 +44,7 @@ export async function GET() {
       .orderBy(products.name);
 
     // Group by product
-    const productMap = new Map<
-      number,
-      {
-        id: number;
-        name: string;
-        description: string | null;
-        price: string;
-        available: boolean;
-        ingredients: string[];
-        ingredientIds: number[];
-      }
-    >();
+    const productMap = new Map<number, Omit<ProductWithIngredients, 'createdAt' | 'updatedAt'>>();
     productsData.forEach((item) => {
       if (!productMap.has(item.id)) {
         productMap.set(item.id, {
@@ -157,6 +148,9 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       const firstError = error.issues[0];
       return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
+    }
+    if (isForeignKeyViolation(error)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
     console.error('Create product error:', error);

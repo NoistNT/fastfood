@@ -1,8 +1,9 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, sql, type SQL } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { roles, userRoles, users } from '@/db/schema';
 import { isUniqueViolation } from '@/lib/db-errors';
+import { USER_ROLES } from '@/types/auth';
 
 export interface StaffRow {
   id: string;
@@ -180,9 +181,40 @@ interface BatchExecuteResult {
   rows: StaffGuardResultRow[];
 }
 
-function guardStatus(result: unknown): string {
+function guardStatus<Failure extends string>(
+  result: unknown,
+  failures: readonly Failure[]
+): Failure | 'ok' | 'not_found' {
   const rows = (result as BatchExecuteResult | undefined)?.rows;
-  return rows?.[0]?.status ?? 'not_found';
+  const status = rows?.[0]?.status ?? 'not_found';
+  if (status === 'ok' || status === 'not_found') return status;
+  return (failures as readonly string[]).includes(status) ? (status as Failure) : 'not_found';
+}
+
+function staffTargetCte(staffId: string): SQL {
+  return sql`
+    SELECT ${users.id} AS id,
+           (${users.deletedAt} IS NULL) AS active,
+           EXISTS (
+             SELECT 1
+             FROM ${userRoles}
+             INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+             WHERE ${userRoles.userId} = ${users.id}
+               AND ${roles.name} = ${USER_ROLES.ADMIN}
+           ) AS is_admin
+    FROM ${users}
+    WHERE ${users.id} = ${staffId}
+  `;
+}
+
+function activeAdminCountSql(): SQL {
+  return sql`(
+    SELECT count(*)
+    FROM ${users} u2
+    INNER JOIN ${userRoles} ur2 ON ur2.user_id = u2.id
+    INNER JOIN ${roles} r2 ON r2.id = ur2.role_id
+    WHERE r2.name = ${USER_ROLES.ADMIN} AND u2.deleted_at IS NULL
+  )`;
 }
 
 /**
@@ -201,32 +233,14 @@ export async function replaceStaffRole(input: {
       sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
     ),
     db.execute(sql`
-      WITH target AS (
-        SELECT ${users.id} AS id,
-               (${users.deletedAt} IS NULL) AS active,
-               EXISTS (
-                 SELECT 1
-                 FROM ${userRoles}
-                 INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
-                 WHERE ${userRoles.userId} = ${users.id}
-                   AND ${roles.name} = 'admin'
-               ) AS is_admin
-        FROM ${users}
-        WHERE ${users.id} = ${input.staffId}
-      ),
+      WITH target AS (${staffTargetCte(input.staffId)}),
       guard AS (
         SELECT t.id,
           CASE
-            WHEN t.is_admin AND ${input.roleName} <> 'admin' AND t.id = ${input.actorId}
+            WHEN t.is_admin AND ${input.roleName} <> ${USER_ROLES.ADMIN} AND t.id = ${input.actorId}
               THEN 'self_demotion'
-            WHEN t.is_admin AND ${input.roleName} <> 'admin' AND t.active
-              AND (
-                SELECT count(*)
-                FROM ${users} u2
-                INNER JOIN ${userRoles} ur2 ON ur2.user_id = u2.id
-                INNER JOIN ${roles} r2 ON r2.id = ur2.role_id
-                WHERE r2.name = 'admin' AND u2.deleted_at IS NULL
-              ) <= 1
+            WHEN t.is_admin AND ${input.roleName} <> ${USER_ROLES.ADMIN} AND t.active
+              AND ${activeAdminCountSql()} <= 1
               THEN 'last_admin'
             ELSE 'ok'
           END AS status
@@ -248,9 +262,9 @@ export async function replaceStaffRole(input: {
     `),
   ]);
 
-  const status = guardStatus(results[1]);
+  const status = guardStatus(results[1], ['self_demotion', 'last_admin'] as const);
   if (status !== 'ok') {
-    return { ok: false, reason: status as StaffRoleChangeFailure };
+    return { ok: false, reason: status };
   }
   return { ok: true };
 }
@@ -269,32 +283,14 @@ export async function setStaffActive(input: {
       sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
     ),
     db.execute(sql`
-      WITH target AS (
-        SELECT ${users.id} AS id,
-               (${users.deletedAt} IS NULL) AS active,
-               EXISTS (
-                 SELECT 1
-                 FROM ${userRoles}
-                 INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
-                 WHERE ${userRoles.userId} = ${users.id}
-                   AND ${roles.name} = 'admin'
-               ) AS is_admin
-        FROM ${users}
-        WHERE ${users.id} = ${input.staffId}
-      ),
+      WITH target AS (${staffTargetCte(input.staffId)}),
       guard AS (
         SELECT t.id,
           CASE
             WHEN NOT ${input.active} AND t.id = ${input.actorId}
               THEN 'self_deactivation'
             WHEN NOT ${input.active} AND t.is_admin AND t.active
-              AND (
-                SELECT count(*)
-                FROM ${users} u2
-                INNER JOIN ${userRoles} ur2 ON ur2.user_id = u2.id
-                INNER JOIN ${roles} r2 ON r2.id = ur2.role_id
-                WHERE r2.name = 'admin' AND u2.deleted_at IS NULL
-              ) <= 1
+              AND ${activeAdminCountSql()} <= 1
               THEN 'last_admin'
             ELSE 'ok'
           END AS status
@@ -311,9 +307,9 @@ export async function setStaffActive(input: {
     `),
   ]);
 
-  const status = guardStatus(results[1]);
+  const status = guardStatus(results[1], ['self_deactivation', 'last_admin'] as const);
   if (status !== 'ok') {
-    return { ok: false, reason: status as StaffStatusChangeFailure };
+    return { ok: false, reason: status };
   }
   return { ok: true };
 }

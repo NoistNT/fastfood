@@ -107,26 +107,38 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     if (!id)
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid ingredient id', { status: 400 });
 
-    const result = await db.execute(sql`
-      WITH target AS (
-        SELECT ${ingredients.id} AS id
+    // Lock the ingredient row first so a concurrent product-link insert (FK
+    // KEY SHARE lock on the parent row) cannot slip between the NOT EXISTS
+    // check and the cascade delete. Both statements share one batch transaction.
+    const batchResults = await db.batch([
+      db.execute(sql`
+        SELECT ${ingredients.id}
         FROM ${ingredients}
         WHERE ${ingredients.id} = ${id}
-      ),
-      deleted AS (
-        DELETE FROM ${ingredients}
-        WHERE ${ingredients.id} IN (SELECT id FROM target)
-          AND NOT EXISTS (
-            SELECT 1
-            FROM ${productIngredients}
-            WHERE ${productIngredients.ingredientId} = ${id}
-          )
-        RETURNING ${ingredients.id} AS id
-      )
-      SELECT
-        (SELECT id FROM deleted) AS deleted_id,
-        EXISTS (SELECT 1 FROM target) AS ingredient_exists
-    `);
+        FOR UPDATE
+      `),
+      db.execute(sql`
+        WITH target AS (
+          SELECT ${ingredients.id} AS id
+          FROM ${ingredients}
+          WHERE ${ingredients.id} = ${id}
+        ),
+        deleted AS (
+          DELETE FROM ${ingredients}
+          WHERE ${ingredients.id} IN (SELECT id FROM target)
+            AND NOT EXISTS (
+              SELECT 1
+              FROM ${productIngredients}
+              WHERE ${productIngredients.ingredientId} = ${id}
+            )
+          RETURNING ${ingredients.id} AS id
+        )
+        SELECT
+          (SELECT id FROM deleted) AS deleted_id,
+          EXISTS (SELECT 1 FROM target) AS ingredient_exists
+      `),
+    ]);
+    const result = batchResults[1] as { rows: Record<string, unknown>[] };
     const row = result.rows[0] as
       { deleted_id: number | null; ingredient_exists: boolean } | undefined;
     if (row?.deleted_id !== null && row?.deleted_id !== undefined) {

@@ -9,6 +9,9 @@ export const MONEY_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
 /** Largest value PostgreSQL's serial/int4 columns can hold. */
 export const MAX_INT4 = 2_147_483_647;
 
+/** Maximum absolute manual stock adjustment per request (API + UI share this bound). */
+export const MAX_INVENTORY_ADJUSTMENT = 1_000_000;
+
 export function isValidMoney(value: string): boolean {
   return MONEY_PATTERN.test(value.trim());
 }

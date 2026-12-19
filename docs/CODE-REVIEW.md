@@ -11,9 +11,10 @@ real shipped-or-caught bug; check the file, not the intent.
   need operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
-- Route bodies parse through the shared `parseJsonBody` (malformed JSON → 400,
-  never 500) and numeric path ids use strict positive-int parsing bounded to
-  int4 (`parsePositiveIntId`; `"1abc"`/`"1.5"` → 400) — write-path integrity
+- Mutation routes parse JSON bodies via shared `parseJsonBody` (or an
+  equivalent 400-on-malformed catch; malformed JSON never 500), and numeric
+  path ids use strict positive-int parsing bounded to int4 (`parsePositiveIntId`;
+  `"1abc"`/`"1.5"` → 400) — write-path integrity
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
   so spraying many accounts and targeting one account are both limited.
@@ -75,9 +76,9 @@ real shipped-or-caught bug; check the file, not the intent.
 - Multi-table writes on neon-http are one data-modifying CTE (product +
   ingredient links, ingredient + inventory, inventory + movement) or a
   verified `db.batch()` transaction; cross-row invariants (staff last-admin/
-  self guards, customer-merge liveness) run under an advisory lock or write-time
-  live predicates plus affected-row checks, never after an unguarded pre-read —
-  write-path integrity
+  self guards, customer-merge liveness/field fills) are re-evaluated under an
+  advisory/row lock or write-time live predicates plus affected-row checks,
+  never trusting an unguarded pre-read alone — write-path integrity
 - Stock adjustments clamp atomically (`GREATEST(0, quantity + delta)`) and the
   movement/response record the actually applied delta, not the requested one —
   write-path integrity

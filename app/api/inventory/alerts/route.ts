@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { eq, desc } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { inventoryAlerts, inventory, ingredients } from '@/db/schema';
@@ -67,11 +68,7 @@ export async function POST(request: NextRequest) {
     if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
-    const { alertId } = body as { alertId?: unknown };
-
-    if (!alertId || typeof alertId !== 'string') {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Alert ID is required', { status: 400 });
-    }
+    const { alertId } = z.object({ alertId: z.uuid('Alert ID is required') }).parse(body);
 
     const result = await db
       .update(inventoryAlerts)
@@ -87,6 +84,9 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ alertId, resolved: true });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
+    }
     console.error('Failed to resolve alert:', error);
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to resolve alert', { status: 500 });
   }

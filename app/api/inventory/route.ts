@@ -10,17 +10,15 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { parseJsonBody } from '@/lib/validation';
-
-const MAX_ADJUSTMENT = 1_000_000;
+import { MAX_INVENTORY_ADJUSTMENT, parseJsonBody } from '@/lib/validation';
 
 const adjustInventorySchema = z.object({
   inventoryId: z.uuid('Invalid inventory ID'),
   quantity: z
     .number()
     .int()
-    .min(-MAX_ADJUSTMENT)
-    .max(MAX_ADJUSTMENT)
+    .min(-MAX_INVENTORY_ADJUSTMENT)
+    .max(MAX_INVENTORY_ADJUSTMENT)
     .refine((value) => value !== 0, 'Quantity must not be zero'),
   type: z.enum(['in', 'out', 'adjustment'], { error: 'Invalid movement type' }),
   reason: z.string().trim().max(200).optional(),
