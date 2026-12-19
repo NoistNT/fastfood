@@ -185,12 +185,12 @@ merging a PR.
    deterministic visual clock — not `next dev` (dev overlay changes pixels).
    Page baselines must capture the root scroll frame through `appFrame(page)`
    (`e2e/helpers/visual.ts` → `[data-app-scroll]`), never `<main>`; landmark or
-   scroll-wrapper changes require updating the visual specs and refreshing
-   baselines in the same change (`test/lib/visual-capture-guard.test.ts`). The
-   local fixed-clock reset path and manual `visual-regression.yml` dispatch
-   (when the local worktree lacks a seeded DB) are detailed in
-   [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual verification. Commit intended
-   baseline updates, revert the rest.
+   scroll-wrapper changes require updating the visual specs and refreshing the
+   committed baselines, with the spec/helper/layout contract guarded by
+   `test/lib/visual-capture-guard.test.ts`. The local fixed-clock reset path and
+   manual `visual-regression.yml` dispatch (when the local worktree lacks a
+   seeded DB) are detailed in [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual
+   verification. Commit intended baseline updates, revert the rest.
 4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body Evidence.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
