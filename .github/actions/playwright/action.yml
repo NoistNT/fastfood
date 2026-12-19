@@ -1,9 +1,15 @@
 name: 'Setup Playwright'
 description: 'Install Playwright browsers and dependencies'
 
+inputs:
+  browsers:
+    description: 'Playwright browsers to install (space-separated, e.g. "chromium")'
+    required: false
+    default: 'chromium firefox webkit'
+
 runs:
   using: 'composite'
   steps:
     - name: Install Playwright browsers
       shell: bash
-      run: pnpm exec playwright install --with-deps
+      run: pnpm exec playwright install --with-deps ${{ inputs.browsers }}

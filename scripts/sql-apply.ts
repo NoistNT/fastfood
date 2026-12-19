@@ -4,12 +4,106 @@ import { readFileSync } from 'node:fs';
 
 type SqlClient = NeonQueryFunction<false, false>;
 
-function statements(file: string): string[] {
-  return readFileSync(file, 'utf8')
-    .split(/;\n/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .map((part) => (part.endsWith(';') ? part : `${part};`));
+function dollarDelimiterAt(text: string, index: number): string | null {
+  if (text[index] !== '$') return null;
+  let end = index + 1;
+  if (end < text.length && /[A-Za-z_]/.test(text[end])) {
+    end += 1;
+    while (end < text.length && /[A-Za-z0-9_]/.test(text[end])) end += 1;
+  }
+  return text[end] === '$' ? text.slice(index, end + 1) : null;
+}
+
+/**
+ * Splits SQL text on top-level semicolons. Semicolons inside line/block
+ * comments, quoted strings/identifiers, and dollar-quoted bodies (DO blocks,
+ * functions) stay part of their statement; comments are stripped.
+ */
+export function splitSqlStatements(source: string): string[] {
+  const statements: string[] = [];
+  let current = '';
+  let index = 0;
+
+  while (index < source.length) {
+    const char = source[index];
+
+    if (char === '-' && source[index + 1] === '-') {
+      index += 2;
+      while (index < source.length && source[index] !== '\n' && source[index] !== '\r') {
+        index += 1;
+      }
+      current += ' ';
+      continue;
+    }
+
+    if (char === '/' && source[index + 1] === '*') {
+      index += 2;
+      let depth = 1;
+      while (index < source.length && depth > 0) {
+        if (source[index] === '/' && source[index + 1] === '*') {
+          depth += 1;
+          index += 2;
+        } else if (source[index] === '*' && source[index + 1] === '/') {
+          depth -= 1;
+          index += 2;
+        } else {
+          index += 1;
+        }
+      }
+      current += ' ';
+      continue;
+    }
+
+    if (char === "'" || char === '"') {
+      const quote = char;
+      current += char;
+      index += 1;
+      while (index < source.length) {
+        const quotedChar = source[index];
+        current += quotedChar;
+        index += 1;
+        if (quotedChar === quote) {
+          if (source[index] === quote) {
+            current += source[index];
+            index += 1;
+          } else {
+            break;
+          }
+        }
+      }
+      continue;
+    }
+
+    if (char === '$') {
+      const delimiter = dollarDelimiterAt(source, index);
+      if (delimiter) {
+        const closeIndex = source.indexOf(delimiter, index + delimiter.length);
+        if (closeIndex === -1) {
+          current += source.slice(index);
+          index = source.length;
+        } else {
+          current += source.slice(index, closeIndex + delimiter.length);
+          index = closeIndex + delimiter.length;
+        }
+        continue;
+      }
+    }
+
+    if (char === ';') {
+      const statement = current.trim();
+      if (statement) statements.push(statement);
+      current = '';
+      index += 1;
+      continue;
+    }
+
+    current += char;
+    index += 1;
+  }
+
+  const trailing = current.trim();
+  if (trailing) statements.push(trailing);
+  return statements;
 }
 
 export function logTargetHost(label: string, dbUrl: string) {
@@ -18,15 +112,9 @@ export function logTargetHost(label: string, dbUrl: string) {
 }
 
 function sqlCodes(file: string): string[] {
-  return statements(file)
-    .map((part) =>
-      part
-        .split('\n')
-        .filter((line) => !line.trim().startsWith('--'))
-        .join('\n')
-        .trim()
-    )
-    .filter((code) => code && !/^BEGIN;?$/i.test(code) && !/^COMMIT;?$/i.test(code));
+  return splitSqlStatements(readFileSync(file, 'utf8'))
+    .filter((code) => !/^BEGIN$/i.test(code) && !/^COMMIT$/i.test(code))
+    .map((code) => `${code};`);
 }
 
 export async function applySqlFiles(

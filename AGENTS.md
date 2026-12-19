@@ -10,23 +10,24 @@ Next 16 defaults dev and production builds to Turbopack (clear `.next` if it mis
 
 ## Commands
 
-| Command                  | What it does                                     |
-| ------------------------ | ------------------------------------------------ |
-| `pnpm dev`               | Next.js dev server (Turbopack)                   |
-| `pnpm build`             | Production build                                 |
-| `pnpm lint`              | ESLint **+ `tsc --noEmit`** (both matter)        |
-| `pnpm test:run`          | Vitest suite (`pnpm test` = watcher)             |
-| `pnpm test:coverage`     | Vitest coverage report                           |
-| `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit           |
-| `pnpm test:visual`       | Update visual snapshots                          |
-| `pnpm db:push`           | Push Drizzle schema to database                  |
-| `pnpm db:studio`         | Drizzle Studio (data browser)                    |
-| `pnpm db:generate`       | Generate Drizzle migrations                      |
-| `pnpm db:reset`          | Reset + minimal seed dev DB (`.env.development`) |
-| `pnpm db:reset:showcase` | Reset + showcase seed (drivers, menu, history)   |
-| `pnpm db:reset:visual`   | Reset minimal seed shifted to fixed visual clock |
-| `pnpm i18n:check`        | Verify en/es locale keys are in sync             |
-| `pnpm format`            | ESLint --fix + Prettier --write                  |
+| Command                  | What it does                                                                |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `pnpm dev`               | Next.js dev server (Turbopack)                                              |
+| `pnpm build`             | Production build                                                            |
+| `pnpm lint`              | ESLint **+ `tsc --noEmit`** (both matter)                                   |
+| `pnpm test:run`          | Vitest suite (`pnpm test` = watcher)                                        |
+| `pnpm test:coverage`     | Vitest coverage report                                                      |
+| `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit                                      |
+| `pnpm test:visual`       | Update visual snapshots                                                     |
+| `pnpm db:push`           | Push Drizzle schema to database                                             |
+| `pnpm db:studio`         | Drizzle Studio (data browser)                                               |
+| `pnpm db:generate`       | Generate Drizzle migrations                                                 |
+| `pnpm db:reset`          | Reset + showcase seed local dev DB (minimal + showcase; `.env.development`) |
+| `pnpm db:reset:showcase` | Alias for `pnpm db:reset` (minimal + showcase)                              |
+| `pnpm db:reset:minimal`  | Reset + minimal seed (tests/CI/E2E/visual)                                  |
+| `pnpm db:reset:visual`   | Reset minimal seed shifted to fixed visual clock                            |
+| `pnpm i18n:check`        | Verify en/es locale keys are in sync                                        |
+| `pnpm format`            | ESLint --fix + Prettier --write                                             |
 
 Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
 
@@ -190,7 +191,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   `0.00` = explicit free delivery), and `total = subtotal + delivery_fee`
   (`calculateOrderTotal`) — never trust client-submitted totals
 - Orders (auth-only ops): staff intake + kitchen flow + actor-attributed status/payment histories + delivery fee/assignment rules — full domain vocabulary and invariants live in [`GLOSSARY.md`](GLOSSARY.md) § Orders. Status is authoritative; delivery fee is required before `ready`/`completed`, an active driver is required before `completed`, and drivers are scoped to their own assigned board. No public checkout, cart, customer self-registration, or online payment flow
-- Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill (staff/admin/delivery), per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml`; `showcase-seed.sql` adds 3 delivery drivers (demo `dana.driver@example.com` / `DeliveryDemo2026`), expanded menu/inventory, live + historical assigned deliveries with fees and actor/payment histories. Local preview: `pnpm db:reset:showcase` (minimal seed stays stable for CI/E2E/visual)
+- Showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true`): banner + login quick-fill (staff/admin/delivery), per-IP mutation cap, no outbound email, 6-hourly DB reseed via `demo-reseed.yml`; `showcase-seed.sql` adds 3 delivery drivers (demo `dana.driver@example.com` / `DeliveryDemo2026`), expanded menu/inventory, live + historical assigned deliveries with fees and actor/payment histories. Local preview: `pnpm db:reset` defaults to the showcase dataset (minimal + showcase); `pnpm db:reset:minimal` keeps the minimal seed for tests/CI/E2E/visual
 - Customers are contacts in the separate `customers` table (`name`, normalized
   digits-only `phone_number` optional but unique among live customers,
   `address`, `notes`); staff accounts stay in `users` (`name`, `email`,
@@ -258,17 +259,17 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 ## Testing & tooling
 
-- Seed/reset scripts go through `scripts/seed-runner.ts` (shared file lists + transactional invariant guard); CI's DB reset uses it too — don't bypass with raw `psql` in CI or local reset commands
-- Playwright visual suite authenticates once via `e2e/auth.setup.ts` (`e2e/.auth/` gitignored, requires `E2E_DB_URL`); managed `webServer` and CI server steps force in-memory rate limiting with blank Upstash vars
+- Seed/reset scripts go through `scripts/seed-runner.ts` (shared file lists + transactional invariant guard); CI's DB reset uses `scripts/dev-reset-minimal.ts` too — don't bypass with raw `psql` in CI or local reset commands. `pnpm db:reset` is showcase (minimal + showcase, `scripts/dev-reset.ts`); minimal is `pnpm db:reset:minimal` (`scripts/dev-reset-minimal.ts`) or `pnpm db:reset:visual` with the fixed clock for tests/CI/E2E/visual
+- Playwright visual suite authenticates once via `e2e/auth.setup.ts` (`e2e/.auth/` gitignored, requires `E2E_DB_URL`); managed `webServer` and CI server steps force in-memory rate limiting with blank Upstash vars. The manual `visual-regression.yml` workflow seeds `ci-e2e` with `scripts/visual-reset.ts` at the fixed clock (gated on `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET`, `ci-shared-db` concurrency)
 - Tests live in `test/` organized by type (api/components/hooks/lib/integration/store/types/utils/workflows), not beside source; extend adjacent suites instead of new top-level folders — read a matching test first. Vitest runs jsdom with globals, setup = jest-dom only. Many API-route tests import handlers directly (DB mocked via CI env vars)
-- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); `pnpm test:e2e` runs non-visual specs on chromium/firefox/webkit, while visual tests are Chromium-only and excluded from `test:e2e` (manual `workflow_dispatch`; threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` with the fixed visual clock: `pnpm db:reset:visual`, clear `.next/cache`, stop any running server, then `pnpm test:visual` (dev overlay and `unstable_cache` drift the pixels; dark-theme + Spanish baselines live in `e2e/visual/theme-locale.spec.ts`)
-- Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**`, `lib/**`, and `scripts/**`); Prettier 100-width single quotes; `pnpm format` autofixes
-- CI order mirrors gates then E2E: lint → i18n:check → audit → test:run → build → start → wait-on → chromium; Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
+- Playwright boots its own server via `webServer` config (seeded DB if present, mock DB fallback); `pnpm test:e2e` runs non-visual specs on chromium/firefox/webkit, while visual tests are Chromium-only and excluded from `test:e2e` (manual `workflow_dispatch`; threshold 0.3 / maxDiffPixels 1000; never commit unintended `.ts-snapshots` changes). Generate/verify visual baselines against production `next start` with the fixed visual clock: `pnpm db:reset:visual`, clear `.next/cache`, stop any running server, then `pnpm test:visual` (dev overlay and `unstable_cache` drift the pixels; dark-theme + Spanish baselines live in `e2e/visual/theme-locale.spec.ts`). `pnpm test:performance` runs Lighthouse CI against `pnpm exec next start -p 3100` (real public routes `/login` + `/forgot-password`) and is a blocking step in `vercel-production.yml`; `security.yml` owns `pnpm audit` on push/PR + weekly
+- Lint/format: `pnpm lint` = ESLint + `tsc --noEmit` (strict; `consistent-type-imports`; `import/order`; scoped `no-console` — off in `app/api/**`, `lib/**`, `scripts/**`, and tests/specs); Prettier 100-width single quotes; `pnpm format` autofixes
+- CI order mirrors gates then E2E: lint → i18n:check → test:run → build → start → wait-on → chromium (Run Unit Tests/Build/E2E in `ci.yml`; `security.yml` runs `pnpm audit --audit-level moderate` on push/PR + weekly); Dependabot, CodeQL, CodeRabbit run automatically (Dependabot PRs skip preview deploys — secrets are withheld from that actor)
 - Logging: no logger/Sentry (privacy) — `logError()` allowlist in `lib/log-error.ts`;
   correlation IDs (order/ingredient) and curated messages required;
   never log PII, bodies, tokens, or user agents
 - Env: production requires `DB_URL` `NEXT_PUBLIC_BASE_URL` `SESSION_SECRET`; optional Redis/Resend keys. All locations & rotation: [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) — read before any env work
-- Deploy: preview on PR, production on push to `main` (install: `pnpm install --frozen-lockfile`); API routes cap at 30s
+- Deploy: preview on PR, production on push to `main` (install: `pnpm install --frozen-lockfile`); production quality gates include the blocking Lighthouse performance audit; API routes cap at 30s
 
 <!-- BEGIN:nextjs-agent-rules -->
 

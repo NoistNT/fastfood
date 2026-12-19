@@ -1,12 +1,14 @@
 /**
- * Dev/local reset: drops and recreates the schema from the canonical SQL pair.
- * Refuses to run without an explicit DB_URL (loaded via `.env.development`).
+ * Local dev reset (default): drops the schema and applies the minimal +
+ * showcase seeds — the same dataset as the production showcase reseed
+ * (drivers, expanded menu/inventory, order history with actor/payment timelines).
  *
- * DESTRUCTIVE: dev/CI branches only — never run against production.
+ * DESTRUCTIVE: resets the `development` branch to showcase data. Use
+ * `pnpm db:reset:minimal` for the minimal seed (tests/CI/E2E/visual).
  */
 import { neon } from '@neondatabase/serverless';
 
-import { applySeed, MINIMAL_SEED_FILES } from '@/scripts/seed-runner';
+import { applySeed, SHOWCASE_SEED_FILES } from '@/scripts/seed-runner';
 import { logTargetHost } from '@/scripts/sql-apply';
 
 const dbUrl = process.env.DB_URL;
@@ -17,10 +19,12 @@ if (!dbUrl) {
 logTargetHost('dev-reset', dbUrl);
 const sql = neon(dbUrl);
 
-await applySeed(sql, MINIMAL_SEED_FILES);
+await applySeed(sql, SHOWCASE_SEED_FILES);
 
 const rows = await sql`SELECT
   (SELECT count(*)::int FROM public.customers) AS customers,
   (SELECT count(*)::int FROM public.users) AS users,
+  (SELECT count(*)::int FROM public.ingredients) AS ingredients,
+  (SELECT count(*)::int FROM public.products) AS products,
   (SELECT count(*)::int FROM public.orders) AS orders`;
 console.log(rows);

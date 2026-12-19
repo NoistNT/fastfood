@@ -33,6 +33,8 @@ jobs:
 
       - name: Install Playwright browsers
         uses: ./.github/actions/playwright
+        with:
+          browsers: chromium
 
       - name: Lint and Type Check
         run: pnpm lint
@@ -53,16 +55,20 @@ jobs:
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
 
       - name: Wait for server to be ready
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: pnpm exec wait-on http://localhost:3000 --timeout 60000
 
       - name: E2E Tests
         run: pnpm exec playwright test --project=chromium
         env:
           CI: true
 
+      # lighthouserc.json owns its production server on port 3100 (the E2E
+      # server above stays on 3000); failures block the production deploy.
       - name: Performance Audit
         run: pnpm test:performance
-        continue-on-error: true
+        env:
+          UPSTASH_REDIS_REST_URL: ''
+          UPSTASH_REDIS_REST_TOKEN: ''
 
   deploy-production:
     needs: quality-gates

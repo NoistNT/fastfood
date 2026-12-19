@@ -61,7 +61,13 @@ const orderTimes = [
   { id: '33333333-3333-4333-8333-333333333333', created: timestamp(300) },
 ];
 for (const order of orderTimes) {
-  await sql`UPDATE public.orders SET created_at = ${order.created}, updated_at = ${order.created} WHERE id = ${order.id}`;
+  const updated =
+    await sql`UPDATE public.orders SET created_at = ${order.created}, updated_at = ${order.created} WHERE id = ${order.id} RETURNING id`;
+  if (updated.length !== 1) {
+    throw new Error(
+      `visual-reset: expected 1 anchored order row for ${order.id}, updated ${updated.length}`
+    );
+  }
 }
 
 const historyTimes = [
@@ -86,9 +92,23 @@ const historyTimes = [
   { orderId: '33333333-3333-4333-8333-333333333333', status: 'completed', created: timestamp(297) },
 ];
 for (const entry of historyTimes) {
-  await sql`UPDATE public.order_status_history SET created_at = ${entry.created} WHERE order_id = ${entry.orderId} AND status = ${entry.status}`;
+  const updated =
+    await sql`UPDATE public.order_status_history SET created_at = ${entry.created} WHERE order_id = ${entry.orderId} AND status = ${entry.status} RETURNING id`;
+  if (updated.length !== 1) {
+    throw new Error(
+      `visual-reset: expected 1 anchored status history row for ${entry.orderId}/${entry.status}, updated ${updated.length}`
+    );
+  }
 }
-await sql`UPDATE public.order_payment_history SET created_at = (SELECT created_at FROM public.orders WHERE public.orders.id = public.order_payment_history.order_id)`;
+const [orderCountRow] = await sql`SELECT count(*)::int AS count FROM public.orders`;
+const expectedPaymentUpdates = Number(orderCountRow.count);
+const updatedPayments =
+  await sql`UPDATE public.order_payment_history SET created_at = (SELECT created_at FROM public.orders WHERE public.orders.id = public.order_payment_history.order_id) RETURNING id`;
+if (updatedPayments.length !== expectedPaymentUpdates) {
+  throw new Error(
+    `visual-reset: expected ${expectedPaymentUpdates} anchored payment history rows, updated ${updatedPayments.length}`
+  );
+}
 
 const rows = await sql`SELECT
   (SELECT count(*)::int FROM public.orders) AS orders,

@@ -5,7 +5,7 @@
 -- PR run against the ci-e2e branch as a drift canary).
 --
 -- DESTRUCTIVE: dev/CI branches only — never run against prod.
--- Prefer `pnpm db:reset` / `pnpm db:reset:showcase` (runs this file + seed +
+-- Prefer `pnpm db:reset` (showcase) / `pnpm db:reset:minimal` (runs this file + seed +
 -- transactional invariant guard through scripts/seed-runner.ts).
 -- ============================================================
 

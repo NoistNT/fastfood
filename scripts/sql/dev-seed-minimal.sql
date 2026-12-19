@@ -6,7 +6,7 @@
 -- paid/unpaid · contact snapshots · status history.
 --
 -- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
--- Prefer `pnpm db:reset` / `pnpm db:reset:showcase` (scripts/seed-runner.ts
+-- Prefer `pnpm db:reset:minimal` (scripts/seed-runner.ts
 -- applies this file atomically with the reset and invariant guard).
 -- ============================================================
 
