@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +10,9 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/modules/dashboard/components/order-history-table', () => ({
-  OrderHistoryTable: () => <div data-testid="order-history-table" />,
+  OrderHistoryTable: ({ orders }: { orders: Array<{ order: { id: string } }> }) => (
+    <div data-testid="order-history-table">{orders.map((view) => view.order.id).join(',')}</div>
+  ),
 }));
 
 const initialResult = {
@@ -22,6 +24,27 @@ const initialResult = {
   drivers: [{ id: 'd1', name: 'Dana Driver' }],
   driverTotals: [],
 };
+
+interface DeferredResponse {
+  ok: boolean;
+  json: () => Promise<unknown>;
+}
+
+function deferredResponse() {
+  let resolve!: (value: DeferredResponse) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<DeferredResponse>((promiseResolve, promiseReject) => {
+    resolve = promiseResolve;
+    reject = promiseReject;
+  });
+  return { promise, resolve, reject };
+}
+
+function getForm(container: HTMLElement): HTMLFormElement {
+  const form = container.querySelector('form');
+  if (!(form instanceof HTMLFormElement)) throw new Error('Expected a form');
+  return form;
+}
 
 function mockMobileViewport() {
   Object.defineProperty(window, 'matchMedia', {
@@ -70,5 +93,116 @@ describe('OrderHistoryView', () => {
         body: JSON.stringify({ q: '', page: 1, status: 'completed' }),
       })
     );
+  });
+
+  it('ignores an older response that resolves after a newer request', async () => {
+    const requests: ReturnType<typeof deferredResponse>[] = [];
+    global.fetch = vi.fn(() => {
+      const request = deferredResponse();
+      requests.push(request);
+      return request.promise;
+    }) as unknown as typeof fetch;
+
+    const { container } = render(<OrderHistoryView initialResult={initialResult} />);
+    const form = getForm(container);
+
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(requests).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Features.dashboard.orderHistory.searchPlaceholder'), {
+        target: { value: 'new' },
+      });
+    });
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(requests).toHaveLength(2);
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      '/api/orders/history',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ q: 'new', page: 1 }),
+      })
+    );
+
+    await act(async () => {
+      requests[1].resolve({
+        ok: true,
+        json: async () => ({
+          data: {
+            ...initialResult,
+            orders: [{ order: { id: 'newer-order' } }],
+            page: 2,
+            totalPages: 2,
+            total: 21,
+          },
+        }),
+      });
+    });
+    expect(await screen.findByText('newer-order')).toBeInTheDocument();
+
+    await act(async () => {
+      requests[0].resolve({
+        ok: true,
+        json: async () => ({
+          data: {
+            ...initialResult,
+            orders: [{ order: { id: 'older-order' } }],
+            page: 3,
+            totalPages: 3,
+            total: 41,
+          },
+        }),
+      });
+    });
+
+    await waitFor(() => expect(screen.queryByText('older-order')).toBeNull());
+    expect(screen.getByText('newer-order')).toBeInTheDocument();
+  });
+
+  it('suppresses duplicate submits for the same filters while in flight', async () => {
+    const requests: ReturnType<typeof deferredResponse>[] = [];
+    global.fetch = vi.fn(() => {
+      const request = deferredResponse();
+      requests.push(request);
+      return request.promise;
+    }) as unknown as typeof fetch;
+
+    const { container } = render(<OrderHistoryView initialResult={initialResult} />);
+    const form = getForm(container);
+
+    await act(async () => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    expect(requests).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  it('aborts an in-flight request when unmounted', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    global.fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      capturedSignal = init?.signal ?? undefined;
+      return deferredResponse().promise;
+    }) as unknown as typeof fetch;
+
+    const { container, unmount } = render(<OrderHistoryView initialResult={initialResult} />);
+    const form = getForm(container);
+
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(capturedSignal).toBeDefined();
+    expect(capturedSignal?.aborted).toBe(false);
+
+    unmount();
+    expect(capturedSignal?.aborted).toBe(true);
   });
 });

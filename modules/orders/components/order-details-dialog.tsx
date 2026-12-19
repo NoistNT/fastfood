@@ -5,16 +5,7 @@ import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import {
-  History,
-  Loader2,
-  MapPin,
-  MessageSquareText,
-  Phone,
-  ShoppingBag,
-  Truck,
-  User,
-} from 'lucide-react';
+import { Loader2, ShoppingBag } from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
@@ -29,14 +20,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/modules/core/ui/dialog';
-import { Input } from '@/modules/core/ui/input';
 import {
   assignDeliveryDriver,
   updateDeliveryFee,
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
-import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
+import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
+import { OrderDetailsContact } from '@/modules/orders/components/order-details-contact';
+import { OrderDetailsDeliveryControls } from '@/modules/orders/components/order-details-delivery-controls';
+import { OrderDetailsFulfillment } from '@/modules/orders/components/order-details-fulfillment';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
@@ -197,9 +190,6 @@ export function OrderDetailsDialog({
     }
   };
 
-  const selectClass =
-    'h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50';
-
   return (
     <>
       <Dialog
@@ -234,173 +224,27 @@ export function OrderDetailsDialog({
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <section className="space-y-2.5 rounded-xl border p-3">
-                <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  <User
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  {t('contact')}
-                </h3>
-                <dl className="space-y-2 text-sm">
-                  <div className="flex items-start gap-2">
-                    <Phone
-                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{t('phone')}</dt>
-                      <dd className="break-all font-mono text-xs">{order.contactPhone || '—'}</dd>
-                    </div>
-                  </div>
-                  {isDelivery && (
-                    <div className="flex items-start gap-2">
-                      <MapPin
-                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">{t('deliveryAddress')}</dt>
-                        <dd>{order.deliveryAddress || '—'}</dd>
-                      </div>
-                    </div>
-                  )}
-                  {order.notes && (
-                    <div className="flex items-start gap-2">
-                      <MessageSquareText
-                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-                        <dd>{order.notes}</dd>
-                      </div>
-                    </div>
-                  )}
-                </dl>
-              </section>
-
-              <section className="space-y-2.5 rounded-xl border p-3">
-                <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  <Truck
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  {t('fulfillment')}
-                </h3>
-                <dl className="space-y-2 text-sm">
-                  <div className="flex items-start gap-2">
-                    <User
-                      className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{t('takenBy')}</dt>
-                      <dd>{order.takenBy?.name ?? '—'}</dd>
-                    </div>
-                  </div>
-                  {isDelivery && (
-                    <div className="flex items-start gap-2">
-                      <Truck
-                        className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <div className="min-w-0">
-                        <dt className="text-xs text-muted-foreground">{t('deliveryDriver')}</dt>
-                        <dd>{order.deliveredBy?.name ?? t('unassignedDriver')}</dd>
-                      </div>
-                    </div>
-                  )}
-                </dl>
-                <div className="border-t pt-2.5">
-                  <OrderMoneySummary
-                    subtotal={order.subtotal}
-                    deliveryFee={order.deliveryFee}
-                    total={order.total}
-                  />
-                </div>
-              </section>
+              <OrderDetailsContact
+                order={order}
+                isDelivery={isDelivery}
+              />
+              <OrderDetailsFulfillment
+                order={order}
+                isDelivery={isDelivery}
+              />
             </div>
 
             {isDelivery && !isTerminal && !readOnly && (
-              <div className="space-y-3 rounded-xl border p-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="detail-delivery-fee"
-                      className="text-xs font-medium"
-                    >
-                      {t('deliveryFee')}
-                    </label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="detail-delivery-fee"
-                        inputMode="decimal"
-                        value={feeInput}
-                        onChange={(event) => setFeeInput(event.target.value)}
-                        placeholder={t('feePlaceholder')}
-                        disabled={isFeeSaving}
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void saveDeliveryFee()}
-                        disabled={isFeeSaving}
-                      >
-                        {isFeeSaving && (
-                          <Loader2
-                            className="size-3.5 animate-spin"
-                            aria-hidden="true"
-                          />
-                        )}
-                        {isFeeSaving ? t('savingFee') : t('saveFee')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="detail-delivery-driver"
-                      className="text-xs font-medium"
-                    >
-                      {t('deliveryDriver')}
-                    </label>
-                    <select
-                      id="detail-delivery-driver"
-                      value={order.deliveredBy?.id ?? ''}
-                      onChange={(event) => void changeDriver(event.target.value)}
-                      disabled={isDriverSaving}
-                      className={selectClass}
-                    >
-                      <option value="">{t('unassignedDriver')}</option>
-                      {drivers.map((driver) => (
-                        <option
-                          key={driver.id}
-                          value={driver.id}
-                        >
-                          {driver.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                {order.deliveryFee === null && (
-                  <p
-                    role="status"
-                    className="text-xs text-warning"
-                  >
-                    {t('deliveryFeeHint')}
-                  </p>
-                )}
-                {order.deliveryFee !== null && !order.deliveredBy && (
-                  <p
-                    role="status"
-                    className="text-xs text-warning"
-                  >
-                    {t('deliveryDriverHint')}
-                  </p>
-                )}
-              </div>
+              <OrderDetailsDeliveryControls
+                order={order}
+                drivers={drivers}
+                feeInput={feeInput}
+                onFeeInputChange={setFeeInput}
+                onSaveFee={() => void saveDeliveryFee()}
+                onDriverChange={(driverId) => void changeDriver(driverId)}
+                isFeeSaving={isFeeSaving}
+                isDriverSaving={isDriverSaving}
+              />
             )}
 
             <div>
@@ -426,40 +270,10 @@ export function OrderDetailsDialog({
               </ul>
             </div>
 
-            <div>
-              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                <History
-                  className="size-4 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                {t('activity')}
-              </h3>
-              <ol className="space-y-2 border-l-2 border-border pl-4">
-                {activity.map((event) => (
-                  <li
-                    key={`${event.kind}-${event.id}`}
-                    className="flex items-center justify-between gap-2 text-xs"
-                  >
-                    <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      {event.kind === 'status' ? (
-                        <OrderStatusBadge status={event.status} />
-                      ) : (
-                        <PaymentStatusBadge
-                          status={event.paymentStatus}
-                          method={order.paymentMethod}
-                        />
-                      )}
-                      {event.actor && (
-                        <span className="truncate text-muted-foreground">{event.actor.name}</span>
-                      )}
-                    </span>
-                    <span className="shrink-0 font-mono text-muted-foreground">
-                      {formatDateTime(event.createdAt, { locale, month: 'short' })}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <OrderDetailsActivity
+              events={activity}
+              paymentMethod={order.paymentMethod}
+            />
           </div>
 
           {!readOnly && (

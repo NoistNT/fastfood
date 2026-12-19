@@ -65,7 +65,9 @@ real shipped-or-caught bug; check the file, not the intent.
 - Submit gates cover all invalid states, not just the obvious ones?
   (delivery-without-address had no `<form>`, so `required` was inert — #60)
 - Async races closed? (stale request closing a reopened dialog; submit
-  before session resolves — #60)
+  before session resolves — #60; client list/filter loaders carry a request id +
+  AbortController, ignore stale responses, suppress duplicate in-flight submits,
+  and abort on unmount — #227)
 - Effect deps complete? (config enforces error-level, but read the body:
   the `getValues` omission shipped green as a warning — #99)
 - Error paths preserve UX invariants? (invalid payloads never mutate local

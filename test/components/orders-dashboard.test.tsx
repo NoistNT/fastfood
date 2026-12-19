@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -147,6 +147,43 @@ describe('OrdersDashboard', () => {
 
     expect(screen.getByText('Alice Delivery')).toBeInTheDocument();
     expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+  });
+
+  it('filters by search and keeps an updated order patch scoped to that order', async () => {
+    const user = userEvent.setup();
+    const first = makeView('order-1');
+    first.order.contactName = 'Jane Smith';
+    const second = makeView('order-2');
+    second.order.contactName = 'Alice Delivery';
+    renderDashboard([first, second]);
+
+    const searchInput = screen.getByRole('searchbox', {
+      name: 'Features.dashboard.orders.searchPlaceholder',
+    });
+    await user.type(searchInput, 'Alice');
+    expect(screen.getByText('Alice Delivery')).toBeInTheDocument();
+    expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.click(
+      screen.getAllByRole('button', { name: /Features\.dashboard\.orders\.orderActionsFor/ })[0]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.viewDetails',
+      })
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Features.dashboard.details.markUnpaid' })
+    );
+
+    await waitFor(() => {
+      const articles = document.querySelectorAll('article');
+      expect(articles[0].textContent).toContain(
+        'Features.dashboard.table.row.paymentStatus.unpaid'
+      );
+      expect(articles[1].textContent).toContain('Features.dashboard.table.row.paymentStatus.paid');
+    });
   });
 
   it('shows the day-empty state with a New order CTA and no duplicate Today link', () => {
