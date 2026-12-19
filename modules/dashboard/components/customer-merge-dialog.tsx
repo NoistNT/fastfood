@@ -57,6 +57,7 @@ export function CustomerMergeDialog({
   const [query, setQuery] = useState('');
   const [candidates, setCandidates] = useState<MergeCandidate[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [winner, setWinner] = useState<MergeCandidate | null>(null);
   const [preview, setPreview] = useState<MergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -68,11 +69,17 @@ export function CustomerMergeDialog({
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(`/api/customers/search?q=${encodeURIComponent(query)}`);
-        if (!response.ok) return;
+        if (!response.ok) throw new Error('search failed');
         const result = await response.json();
-        if (!cancelled) setCandidates(result.data?.customers ?? []);
+        if (!cancelled) {
+          setCandidates(result.data?.customers ?? []);
+          setSearchError(false);
+        }
       } catch {
-        // keep previous results on transient failures
+        if (!cancelled) {
+          setCandidates([]);
+          setSearchError(true);
+        }
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -87,6 +94,8 @@ export function CustomerMergeDialog({
     if (next) {
       setQuery('');
       setCandidates([]);
+      setSearching(false);
+      setSearchError(false);
       setWinner(null);
       setPreview(null);
     } else if (isMerging || loadingPreview) {
@@ -97,8 +106,10 @@ export function CustomerMergeDialog({
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
+    setSearchError(false);
     if (value.trim().length < 2) {
       setCandidates([]);
+      setSearching(false);
     } else {
       setSearching(true);
     }
@@ -183,7 +194,20 @@ export function CustomerMergeDialog({
               value={query}
               onChange={(event) => handleQueryChange(event.target.value)}
             />
-            {searching && <p className="text-sm text-muted-foreground">{t('searching')}</p>}
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-sm text-muted-foreground"
+            >
+              {searching
+                ? t('searching')
+                : searchError
+                  ? t('searchFailed')
+                  : query.trim().length >= 2 &&
+                      candidates.filter((candidate) => candidate.id !== loser?.id).length === 0
+                    ? t('noMatches')
+                    : ''}
+            </p>
             <ul className="space-y-2">
               {candidates
                 .filter((candidate) => candidate.id !== loser?.id)
@@ -235,7 +259,14 @@ export function CustomerMergeDialog({
                   <dt className="text-muted-foreground">{t('fieldsFilling')}</dt>
                   <dd className="font-medium">
                     {preview.fieldsFilling.length > 0
-                      ? preview.fieldsFilling.join(', ')
+                      ? preview.fieldsFilling
+                          .map((field) => {
+                            if (field === 'phoneNumber') return t('fields.phone');
+                            if (field === 'address') return t('fields.address');
+                            if (field === 'notes') return t('fields.notes');
+                            return field;
+                          })
+                          .join(', ')
                       : t('none')}
                   </dd>
                 </div>
@@ -270,7 +301,10 @@ export function CustomerMergeDialog({
           >
             {isMerging ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {t('merging')}
               </>
             ) : (

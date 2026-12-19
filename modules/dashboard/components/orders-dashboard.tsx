@@ -11,6 +11,7 @@ import { LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
+import { normalizePhoneNumber } from '@/lib/phone';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 import { OrdersDayNav } from '@/modules/dashboard/components/orders-day-nav';
 import {
@@ -49,21 +50,32 @@ export default function OrdersDashboard({
   const t = useTranslations('Features.dashboard.orders');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
   const tSource = useTranslations('Features.dashboard.table.row.source');
-  const [overrides, setOverrides] = useState<Record<string, OrderDetailsPatch>>({});
+  const [overridesState, setOverridesState] = useState<{
+    source: DashboardOrderView[];
+    map: Record<string, OrderDetailsPatch>;
+  }>({ source: orders, map: {} });
+  const overrides = useMemo(
+    () => (overridesState.source === orders ? overridesState.map : {}),
+    [orders, overridesState]
+  );
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all');
   const [viewMode, setViewMode] = usePersistedValue<ViewMode>(ORDERS_VIEW_KEY, 'grid', isViewMode);
 
   const handleUpdated = (id: string, patch: OrderDetailsPatch) => {
-    setOverrides((previous) => ({
-      ...previous,
-      [id]: { ...previous[id], ...patch },
-    }));
+    setOverridesState((previous) => {
+      const base = previous.source === orders ? previous.map : {};
+      return {
+        source: orders,
+        map: { ...base, [id]: { ...base[id], ...patch } },
+      };
+    });
   };
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const phoneQuery = normalizePhoneNumber(search);
     return orders
       .map((view) => ({
         ...view,
@@ -73,12 +85,24 @@ export default function OrdersDashboard({
         if (statusFilter !== 'all' && order.status !== statusFilter) return false;
         if (sourceFilter !== 'all' && order.source !== sourceFilter) return false;
         if (!query) return true;
+        const matchesPhone =
+          phoneQuery.length >= 2 && order.contactPhone.replace(/\D/g, '').includes(phoneQuery);
         return (
           order.contactName.toLowerCase().includes(query) ||
           order.contactPhone.toLowerCase().includes(query) ||
+          matchesPhone ||
           order.id.toLowerCase().includes(query) ||
           order.notes.toLowerCase().includes(query)
         );
+      })
+      .sort((a, b) => {
+        const terminal = (status: OrderStatus) =>
+          status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
+        const activeDiff = Number(terminal(a.order.status)) - Number(terminal(b.order.status));
+        if (activeDiff !== 0) return activeDiff;
+        const aTime = new Date(a.order.createdAt).getTime();
+        const bTime = new Date(b.order.createdAt).getTime();
+        return terminal(a.order.status) ? bTime - aTime : aTime - bTime;
       });
   }, [orders, overrides, search, statusFilter, sourceFilter]);
 
@@ -117,7 +141,7 @@ export default function OrdersDashboard({
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
-        <div className="relative min-w-52 flex-1">
+        <div className="relative min-w-0 flex-1 basis-full sm:basis-0">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
@@ -132,7 +156,7 @@ export default function OrdersDashboard({
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
           aria-label={t('statusFilter')}
-          className={selectClass}
+          className={`${selectClass} flex-1 sm:flex-none`}
         >
           <option value="all">{t('allStatuses')}</option>
           {Object.values(ORDER_STATUS).map((status) => (
@@ -148,7 +172,7 @@ export default function OrdersDashboard({
           value={sourceFilter}
           onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}
           aria-label={t('sourceFilter')}
-          className={selectClass}
+          className={`${selectClass} flex-1 sm:flex-none`}
         >
           <option value="all">{t('allSources')}</option>
           {Object.values(ORDER_SOURCE).map((source) => (
@@ -220,26 +244,18 @@ export default function OrdersDashboard({
               {t('clearFilters')}
             </Button>
           ) : (
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {selectedDay !== todayKey && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                >
-                  <Link href="/dashboard/orders">{t('today')}</Link>
-                </Button>
-              )}
-              <Button
-                asChild
-                size="sm"
-              >
-                <Link href="/dashboard/orders/new">
-                  <Plus className="mr-1.5 h-4 w-4" />
-                  {t('newOrder')}
-                </Link>
-              </Button>
-            </div>
+            <Button
+              asChild
+              size="sm"
+            >
+              <Link href="/dashboard/orders/new">
+                <Plus
+                  className="mr-1.5 h-4 w-4"
+                  aria-hidden="true"
+                />
+                {t('newOrder')}
+              </Link>
+            </Button>
           )}
         </div>
       ) : viewMode === 'grid' ? (

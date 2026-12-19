@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components';
+import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
@@ -18,7 +19,8 @@ interface ForecastData {
 
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
-  const { data, isPending, isError } = useDashboardCharts('30d');
+  const tReports = useTranslations('Features.dashboard.reports');
+  const { data, isPending, isError, refetch } = useDashboardCharts('30d');
   const forecast = (data?.data as { forecast?: ForecastData } | undefined)?.forecast;
 
   if (isPending) {
@@ -43,7 +45,19 @@ export function RevenueForecast() {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{t('loadFailed')}</p>
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
+          >
+            <p>{t('loadFailed')}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void refetch()}
+            >
+              {tReports('retry')}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );

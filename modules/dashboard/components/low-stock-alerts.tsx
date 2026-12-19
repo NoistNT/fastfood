@@ -23,16 +23,20 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
+            <Package
+              className="h-5 w-5"
+              aria-hidden="true"
+            />
             {t('alerts.title')}
           </CardTitle>
           <CardDescription>{t('alerts.description')}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center py-8 text-center">
-            <Package className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">{t('alerts.noAlerts')}</p>
-          </div>
+        <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+          <Package
+            className="size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <p>{t('alerts.noAlerts')}</p>
         </CardContent>
       </Card>
     );
@@ -58,7 +62,11 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
           {alerts.map((alert) => (
             <div
               key={alert.id}
-              className="flex flex-col gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+              className={
+                alert.currentStock === 0
+                  ? 'flex flex-col gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4'
+                  : 'flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4'
+              }
             >
               <div className="min-w-0 space-y-1">
                 <p className="font-medium">{alert.ingredientName}</p>

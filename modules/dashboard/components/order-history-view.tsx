@@ -58,6 +58,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
       }
       setResult(payload.data as OrderHistoryResult);
       setActive(filters);
+      setDraft(filters);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : t('loadFailed'));
     } finally {
@@ -262,7 +263,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
                     {formatMoney(driver.totalEarned)}
                   </p>
                 </div>
-                <p className="mt-0.5 text-right text-[10px] uppercase tracking-wide text-muted-foreground">
+                <p className="mt-0.5 text-right text-xs uppercase tracking-wide text-muted-foreground">
                   {t('payoutEarned')}
                 </p>
               </div>

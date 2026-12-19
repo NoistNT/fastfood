@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -14,18 +14,24 @@ import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
 import { useAuth } from '@/modules/auth/context/auth-context';
 import { toast } from '@/modules/core/hooks/use-toast';
 
-const loginSchema = z.object({
-  email: z.email('Please enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
+type LoginForm = {
+  email: string;
+  password: string;
+};
 
 export default function LoginPage() {
   const { login, isAuthenticated, loading, user } = useAuth();
   const router = useRouter();
   const t = useTranslations('Features.auth.login');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        email: z.email(t('validation.emailInvalid')),
+        password: z.string().min(1, t('validation.passwordRequired')),
+      }),
+    [t]
+  );
 
   const {
     register,
@@ -78,27 +84,33 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-full items-center justify-center bg-background px-4 py-10">
-      <div
+      <section
         className="relative w-full max-w-md space-y-8 rounded-2xl border bg-card p-8 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-        role="main"
         aria-labelledby="login-heading"
       >
         {loading && (
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-2xl z-10">
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-background/80 backdrop-blur-sm"
+          >
             <div className="flex flex-col items-center space-y-2">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <Loader2
+                className="h-8 w-8 animate-spin text-primary"
+                aria-hidden="true"
+              />
               <p className="text-sm text-muted-foreground">{t('checkingSession')}</p>
             </div>
           </div>
         )}
         <header className="space-y-3 text-center">
           <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-            <UtensilsCrossed className="size-6" />
+            <UtensilsCrossed
+              className="size-6"
+              aria-hidden="true"
+            />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              {t('brand')}
-            </p>
             <h1
               id="login-heading"
               className="text-2xl font-semibold tracking-tight"
@@ -185,7 +197,7 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

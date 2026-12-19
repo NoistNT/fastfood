@@ -181,7 +181,9 @@ visual-regression fixture.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
-  delivered). Status and payment changes keep actor-attributed history.
+  delivered after a confirmation step). Status and payment changes keep
+  actor-attributed history; cancellations, staff role/status changes, and
+  delivery completion require explicit confirmation.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
   are ADMIN-only; customers are contacts/order history with a client-side
   name/phone/address/notes search, filtered CSV export, column visibility,

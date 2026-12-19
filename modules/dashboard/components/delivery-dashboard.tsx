@@ -9,6 +9,7 @@ import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
+import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { markOrderDelivered } from '@/modules/orders/actions/actions';
@@ -36,6 +37,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const locale = useLocale();
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmOrderId, setConfirmOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -61,18 +63,20 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
     [completed]
   );
 
-  const markDelivered = async (orderId: string) => {
+  const markDelivered = async (orderId: string): Promise<boolean> => {
     try {
       setBusyId(orderId);
       await markOrderDelivered(orderId);
       toast({ description: t('markDeliveredSuccess') });
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('markDeliveredFailed'),
         description: (error as Error).message,
         variant: 'destructive',
       });
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -85,23 +89,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{t('activeCount')}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold">{active.length}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{t('completedCount')}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold">{completed.length}</p>
-        </div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
-          <p className="mt-1 font-mono text-2xl font-semibold text-success">
-            {formatCents(totalEarnedCents)}
-          </p>
-        </div>
       </div>
 
       <section className="space-y-3">
@@ -135,7 +122,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       <h3 className="truncate text-base font-semibold">
                         {order.contactName || '—'}
                       </h3>
-                      <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 flex items-center gap-1 font-mono text-xs text-muted-foreground">
                         <Clock
                           className="size-3"
                           aria-hidden="true"
@@ -193,7 +180,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                     <div>
-                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
                         {t('deliveryFee')}
                       </p>
                       <p className="font-mono text-base font-semibold">
@@ -206,9 +193,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       hasFee ? (
                         <Button
                           type="button"
-                          size="sm"
+                          size="default"
                           disabled={busyId === order.id}
-                          onClick={() => void markDelivered(order.id)}
+                          onClick={() => setConfirmOrderId(order.id)}
                         >
                           {busyId === order.id && (
                             <Loader2
@@ -231,6 +218,23 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
           </div>
         )}
       </section>
+
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-xl border bg-card p-3">
+          <p className="text-xs text-muted-foreground">{t('activeCount')}</p>
+          <p className="mt-1 font-mono text-xl font-semibold">{active.length}</p>
+        </div>
+        <div className="rounded-xl border bg-card p-3">
+          <p className="text-xs text-muted-foreground">{t('completedCount')}</p>
+          <p className="mt-1 font-mono text-xl font-semibold">{completed.length}</p>
+        </div>
+        <div className="rounded-xl border bg-card p-3">
+          <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
+          <p className="mt-1 font-mono text-xl font-semibold text-success">
+            {formatCents(totalEarnedCents)}
+          </p>
+        </div>
+      </div>
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -263,7 +267,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                     />
                     <span className="truncate">{order.contactName || '—'}</span>
                   </p>
-                  <p className="font-mono text-[11px] text-muted-foreground">
+                  <p className="font-mono text-xs text-muted-foreground">
                     #{order.id.slice(0, 6).toUpperCase()} ·{' '}
                     {formatDateTime(order.createdAt, { locale, month: 'short' })}
                   </p>
@@ -285,6 +289,24 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
           </ul>
         )}
       </section>
+      <ConfirmationDialog
+        open={confirmOrderId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmOrderId(null);
+        }}
+        title={t('confirmDeliveredTitle')}
+        description={t('confirmDeliveredDescription')}
+        onConfirm={() => {
+          if (!confirmOrderId) return;
+          void markDelivered(confirmOrderId).then((ok) => {
+            if (ok) setConfirmOrderId(null);
+          });
+        }}
+        isLoading={busyId !== null}
+        cancelText={t('confirmDeliveredCancel')}
+        confirmText={t('markDelivered')}
+        confirmVariant="default"
+      />
     </div>
   );
 }

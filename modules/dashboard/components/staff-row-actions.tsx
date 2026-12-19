@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { Loader2, MoreHorizontal } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
+import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +31,8 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const { getToken } = useCSRFToken();
   const [busy, setBusy] = useState(false);
   const [setupLink, setSetupLink] = useState<StaffSetupLink | null>(null);
+  const [pendingRole, setPendingRole] = useState<'admin' | 'staff' | 'delivery' | null>(null);
+  const [pendingStatus, setPendingStatus] = useState(false);
 
   const postJson = async (url: string, body: Record<string, unknown>) => {
     const csrfToken = await getToken();
@@ -51,14 +54,16 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const runAction = async (
     action: () => Promise<unknown>,
     onSuccess?: (data: Record<string, unknown>) => void
-  ) => {
+  ): Promise<boolean> => {
     setBusy(true);
     try {
       const data = (await action()) as Record<string, unknown>;
       onSuccess?.(data);
       router.refresh();
+      return true;
     } catch (_error) {
       toast({ title: t('actionFailed'), variant: 'destructive' });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -69,8 +74,32 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
   const isStaff = staff.role === 'staff';
   const isDelivery = staff.role === 'delivery';
   const cannotChangeOwnAdminRole = isSelf && isAdmin;
-  const changeRole = (roleName: 'admin' | 'staff' | 'delivery') => {
-    void runAction(() => postJson(`/api/staff/${staff.id}/role`, { roleName }));
+  const roleLabel = (roleName: 'admin' | 'staff' | 'delivery') =>
+    roleName === 'admin'
+      ? t('form.roleAdmin')
+      : roleName === 'staff'
+        ? t('form.roleStaff')
+        : t('form.roleDelivery');
+
+  const confirmRoleChange = async () => {
+    if (!pendingRole) return;
+    const ok = await runAction(() =>
+      postJson(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
+    );
+    if (ok) {
+      setPendingRole(null);
+      toast({ description: t('actionSuccess') });
+    }
+  };
+
+  const confirmStatusChange = async () => {
+    const ok = await runAction(() =>
+      postJson(`/api/staff/${staff.id}/status`, { active: !staff.active })
+    );
+    if (ok) {
+      setPendingStatus(false);
+      toast({ description: t('actionSuccess') });
+    }
   };
 
   return (
@@ -84,7 +113,10 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
             disabled={busy}
           >
             {busy ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <MoreHorizontal
                 className="size-4"
@@ -95,14 +127,14 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {!isAdmin && (
-            <DropdownMenuItem onSelect={() => changeRole('admin')}>
+            <DropdownMenuItem onSelect={() => setPendingRole('admin')}>
               {t('makeAdmin')}
             </DropdownMenuItem>
           )}
           {!isStaff && (
             <DropdownMenuItem
               disabled={cannotChangeOwnAdminRole}
-              onSelect={() => changeRole('staff')}
+              onSelect={() => setPendingRole('staff')}
             >
               {t('makeStaff')}
             </DropdownMenuItem>
@@ -110,18 +142,14 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           {!isDelivery && (
             <DropdownMenuItem
               disabled={cannotChangeOwnAdminRole}
-              onSelect={() => changeRole('delivery')}
+              onSelect={() => setPendingRole('delivery')}
             >
               {t('makeDelivery')}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
             disabled={isSelf && staff.active}
-            onSelect={() => {
-              void runAction(() =>
-                postJson(`/api/staff/${staff.id}/status`, { active: !staff.active })
-              );
-            }}
+            onSelect={() => setPendingStatus(true)}
           >
             {staff.active ? t('deactivate') : t('reactivate')}
           </DropdownMenuItem>
@@ -148,6 +176,37 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
         onOpenChange={(open) => {
           if (!open) setSetupLink(null);
         }}
+      />
+      <ConfirmationDialog
+        open={pendingRole !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRole(null);
+        }}
+        title={t('confirmRoleTitle')}
+        description={t('confirmRoleDescription', {
+          name: staff.name,
+          role: pendingRole ? roleLabel(pendingRole) : '',
+        })}
+        onConfirm={() => void confirmRoleChange()}
+        isLoading={busy}
+        cancelText={t('form.cancel')}
+        confirmText={t('confirm')}
+        confirmVariant="default"
+      />
+      <ConfirmationDialog
+        open={pendingStatus}
+        onOpenChange={setPendingStatus}
+        title={staff.active ? t('confirmDeactivateTitle') : t('confirmReactivateTitle')}
+        description={
+          staff.active
+            ? t('confirmDeactivateDescription', { name: staff.name })
+            : t('confirmReactivateDescription', { name: staff.name })
+        }
+        onConfirm={() => void confirmStatusChange()}
+        isLoading={busy}
+        cancelText={t('form.cancel')}
+        confirmText={t('confirm')}
+        confirmVariant={staff.active ? 'destructive' : 'default'}
       />
     </>
   );

@@ -28,7 +28,7 @@ export function DeliveryHeader({ user }: DeliveryHeaderProps) {
         </span>
         <div className="flex flex-col leading-tight">
           <span className="text-sm font-semibold tracking-tight">{tNav('brand')}</span>
-          <span className="text-[11px] text-muted-foreground">{t('title')}</span>
+          <span className="text-xs text-muted-foreground">{t('title')}</span>
         </div>
       </div>
       <UserMenu user={user} />

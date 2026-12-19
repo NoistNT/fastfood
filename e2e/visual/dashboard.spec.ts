@@ -83,7 +83,10 @@ test.describe('Dashboard Visual Regression', () => {
     await page.getByRole('button', { name: 'List view' }).click();
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-list.png');
     await page.getByRole('button', { name: 'Grid view' }).click();
-    await page.getByRole('button', { name: 'Order actions' }).first().click();
+    await page
+      .getByRole('button', { name: /Order actions for/ })
+      .first()
+      .click();
     await page.getByRole('menuitem', { name: 'View Details' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();

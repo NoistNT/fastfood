@@ -3,7 +3,7 @@ import { z } from 'zod';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { formatDate } from '@/lib/dates';
+import { formatDate, toBusinessDateKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
@@ -20,10 +20,11 @@ export default async function CustomerDetailPage({ params }: Props) {
   const t = await getTranslations('CustomerDetail');
   const locale = await getLocale();
 
-  const customer = await getCustomerById(id);
+  const [customer, recentOrders] = await Promise.all([
+    getCustomerById(id),
+    getRecentCustomerOrders(id),
+  ]);
   if (!customer) notFound();
-
-  const recentOrders = await getRecentCustomerOrders(id);
 
   return (
     <div className="space-y-6">
@@ -69,7 +70,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                 >
                   <div className="min-w-0 flex-1">
                     <Link
-                      href="/dashboard/orders"
+                      href={`/dashboard/orders?date=${toBusinessDateKey(new Date(order.createdAt))}`}
                       className="font-mono text-xs font-medium hover:underline"
                     >
                       #{order.id.slice(0, 8).toUpperCase()}

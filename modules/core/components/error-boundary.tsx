@@ -33,26 +33,19 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
 
     this.setState({
       error,
       errorInfo,
     });
 
-    // Error logging for client-side errors should be handled by error reporting services
-
     // Call custom error handler if provided
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
-
-    // Log error to toast
-    toast({
-      title: 'Something went wrong',
-      description: 'An unexpected error occurred. Please try refreshing the page.',
-      variant: 'destructive',
-    });
   }
 
   resetError = () => {
@@ -96,19 +89,12 @@ function DefaultErrorFallback({ error, resetError }: DefaultErrorFallbackProps) 
       <div className="flex flex-col items-center gap-4">
         <AlertTriangle className="h-12 w-12 text-destructive" />
         <div className="space-y-2">
-          <h2 className="text-2xl font-semibold text-foreground">
-            {t('title', { defaultValue: 'Something went wrong' })}
-          </h2>
-          <p className="text-muted-foreground max-w-md">
-            {t('description', {
-              defaultValue:
-                'An unexpected error occurred. Please try again or contact support if the problem persists.',
-            })}
-          </p>
+          <h2 className="text-2xl font-semibold text-foreground">{t('title')}</h2>
+          <p className="max-w-md text-muted-foreground">{t('description')}</p>
           {process.env.NODE_ENV === 'development' && (
             <details className="mt-4 text-left">
               <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
-                Error Details (Development)
+                {t('errorDetails')}
               </summary>
               <pre className="mt-2 p-4 bg-muted rounded-md text-xs overflow-auto max-w-full">
                 {error.message}
@@ -122,14 +108,17 @@ function DefaultErrorFallback({ error, resetError }: DefaultErrorFallbackProps) 
             onClick={resetError}
             variant="outline"
           >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Try Again
+            <RefreshCw
+              className="h-4 w-4"
+              aria-hidden="true"
+            />
+            {t('tryAgain')}
           </Button>
           <Button
             onClick={() => window.location.reload()}
             variant="default"
           >
-            Reload Page
+            {t('reload')}
           </Button>
         </div>
       </div>
@@ -139,11 +128,14 @@ function DefaultErrorFallback({ error, resetError }: DefaultErrorFallbackProps) 
 
 // Hook for using error boundary in functional components
 export function useErrorHandler() {
+  const t = useTranslations('Components.errors.general');
   return (error: Error, errorInfo?: React.ErrorInfo) => {
-    console.error('Error caught by useErrorHandler:', error, errorInfo);
+    if (process.env.NODE_ENV === 'development') {
+      console.error('Error caught by useErrorHandler:', error, errorInfo);
+    }
     toast({
-      title: 'Error',
-      description: error.message,
+      title: t('title'),
+      description: t('description'),
       variant: 'destructive',
     });
   };

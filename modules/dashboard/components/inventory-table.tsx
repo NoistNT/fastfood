@@ -5,7 +5,7 @@ import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { Plus, Search, MoreHorizontal, Edit, Trash2, Download } from 'lucide-react';
+import { Plus, Search, MoreHorizontal, Edit, Trash2, Download, PackageOpen } from 'lucide-react';
 
 import { useAuth } from '@/modules/auth/context/auth-context';
 import { Button } from '@/modules/core/ui/button';
@@ -107,7 +107,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         const error = await response.json();
         throw new Error(error.error?.message ?? t('inventoryTable.deleteIngredient.failed'));
       }
-      toast({ title: t('toast.updated') });
+      toast({ title: t('toast.deleted') });
       setDeletingItem(null);
       router.refresh();
     } catch (error) {
@@ -215,9 +215,41 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
       </CardHeader>
       <CardContent>
         {filteredItems.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('inventoryTable.noResults')}
-          </p>
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-10 text-center">
+            <PackageOpen
+              className="size-8 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <p className="text-sm text-muted-foreground">
+              {items.length === 0 ? t('inventoryTable.noItems') : t('inventoryTable.noResults')}
+            </p>
+            {items.length === 0 && isAdmin ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setEditingItem(null);
+                  setDialogOpen(true);
+                }}
+              >
+                <Plus
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                {t('inventoryTable.addItem')}
+              </Button>
+            ) : (
+              search.trim() !== '' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSearch('')}
+                >
+                  {t('inventoryTable.clearSearch')}
+                </Button>
+              )
+            )}
+          </div>
         ) : (
           <>
             <div className="hidden md:block">

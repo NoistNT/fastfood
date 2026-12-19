@@ -414,6 +414,31 @@ export function CustomersPageSkeleton() {
   );
 }
 
+// Customer detail skeleton (header + contact card + recent-orders card)
+export function CustomerDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-64" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {[0, 1].map((index) => (
+          <div
+            key={index}
+            className="space-y-4 rounded-lg border bg-card p-6"
+          >
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Staff page skeleton (header + action + card table / mobile rows)
 export function StaffPageSkeleton() {
   return (

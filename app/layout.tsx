@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations } from 'next-intl/server';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
 import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
 import { cn } from '@/lib/utils';
@@ -46,13 +46,16 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const messages = await getMessages();
-  const t = await getTranslations('Components');
+  const [messages, t, locale] = await Promise.all([
+    getMessages(),
+    getTranslations('Components'),
+    getLocale(),
+  ]);
 
   return (
     <html
       suppressHydrationWarning
-      lang="en"
+      lang={locale}
     >
       <body
         className={cn(

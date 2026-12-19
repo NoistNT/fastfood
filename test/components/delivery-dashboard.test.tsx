@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -96,6 +96,12 @@ describe('DeliveryDashboard', () => {
     expect(buttons).toHaveLength(1);
 
     await user.click(buttons[0]);
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.delivery.markDelivered',
+      })
+    );
     await waitFor(() => expect(markDeliveredMock).toHaveBeenCalledWith('ready-order'));
     expect(toastMock).toHaveBeenCalled();
     expect(refreshMock).toHaveBeenCalled();
@@ -125,6 +131,12 @@ describe('DeliveryDashboard', () => {
 
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.delivery.markDelivered' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.delivery.markDelivered',
+      })
     );
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))

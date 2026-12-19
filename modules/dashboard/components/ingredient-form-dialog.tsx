@@ -108,7 +108,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
         throw new Error(error.error?.message ?? t('saveFailed'));
       }
 
-      toast({ title: tToast('updated') });
+      toast({ title: item ? tToast('updated') : tToast('created') });
       onOpenChange(false);
       form.reset();
       router.refresh();
@@ -218,6 +218,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
                 type="button"
                 variant="secondary"
                 onClick={() => handleOpenChange(false)}
+                disabled={isSaving}
               >
                 {t('cancel')}
               </Button>
@@ -227,7 +228,10 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
               >
                 {isSaving ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2
+                      className="mr-2 h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
                     {t('saving')}
                   </>
                 ) : item ? (

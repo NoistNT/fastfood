@@ -21,6 +21,7 @@ import { Button } from '@/modules/core/ui/button';
 import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Switch } from '@/modules/core/ui/switch';
 import { Input } from '@/modules/core/ui/input';
+import { Textarea } from '@/modules/core/ui/textarea';
 import {
   Form,
   FormControl,
@@ -195,8 +196,9 @@ export function ProductFormDialog({
                 <FormItem>
                   <FormLabel htmlFor="product-description">{t('description')}</FormLabel>
                   <FormControl>
-                    <Input
+                    <Textarea
                       id="product-description"
+                      rows={3}
                       placeholder={t('descriptionPlaceholder')}
                       {...field}
                     />
@@ -268,9 +270,11 @@ export function ProductFormDialog({
                             visibleIngredients.map((ingredient) => (
                               <label
                                 key={ingredient.id}
+                                htmlFor={`product-ingredient-${ingredient.id}`}
                                 className="flex items-center space-x-2 text-sm"
                               >
                                 <Checkbox
+                                  id={`product-ingredient-${ingredient.id}`}
                                   checked={field.value.includes(ingredient.id)}
                                   onCheckedChange={(checked) =>
                                     toggleIngredient(ingredient.id, checked === true)
@@ -308,7 +312,12 @@ export function ProductFormDialog({
                 type="submit"
                 disabled={isSaving}
               >
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSaving && (
+                  <Loader2
+                    className="mr-2 h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
                 {isSaving ? t('saving') : t('save')}
               </Button>
             </DialogFooter>

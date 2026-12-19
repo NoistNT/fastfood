@@ -137,18 +137,22 @@ test.describe('Admin operations flows', () => {
 
       await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
       await page.getByRole('menuitem', { name: 'Make admin' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
       await expect(row.getByText('Admin', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
       await page.getByRole('menuitem', { name: 'Make staff' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
       await expect(row.getByText('Staff', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
       await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
       await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: `Actions for ${staffName}` }).click();
       await page.getByRole('menuitem', { name: 'Reactivate' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
       await expect(row.getByText('Active', { exact: true })).toBeVisible();
     });
 
@@ -185,7 +189,7 @@ test.describe('Admin operations flows', () => {
 
     await test.step('Adjust stock from inventory actions', async () => {
       await page.goto('/dashboard/inventory');
-      await expect(page.getByRole('heading', { name: 'Inventory Management' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible();
 
       const row = page.getByRole('row').filter({ hasText: 'Meat' });
       await expect(row).toBeVisible();

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,24 +13,10 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 
-const resetPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .max(100, 'Password must be less than 100 characters')
-      .regex(
-        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        'Password must contain at least one lowercase letter, one uppercase letter, and one number'
-      ),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ['confirmPassword'],
-  });
-
-type ResetPasswordForm = z.infer<typeof resetPasswordSchema>;
+type ResetPasswordForm = {
+  password: string;
+  confirmPassword: string;
+};
 
 export default function ResetPasswordPage() {
   const { toast } = useToast();
@@ -40,6 +26,23 @@ export default function ResetPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const resetPasswordSchema = useMemo(
+    () =>
+      z
+        .object({
+          password: z
+            .string()
+            .min(8, t('passwordMin'))
+            .max(100, t('passwordMax'))
+            .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, t('passwordPattern')),
+          confirmPassword: z.string(),
+        })
+        .refine((data) => data.password === data.confirmPassword, {
+          message: t('passwordMismatch'),
+          path: ['confirmPassword'],
+        }),
+    [t]
+  );
 
   const token = searchParams.get('token');
 
@@ -135,10 +138,17 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-background py-8">
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex min-h-full items-center justify-center bg-background py-8"
+      >
         <div className="flex flex-col items-center space-y-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Redirecting...</p>
+          <Loader2
+            className="h-8 w-8 animate-spin text-primary"
+            aria-hidden="true"
+          />
+          <p className="text-muted-foreground">{t('redirecting')}</p>
         </div>
       </div>
     );
@@ -146,15 +156,17 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-full items-center justify-center bg-background py-8">
-      <div
+      <section
         className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8"
-        role="main"
         aria-labelledby="reset-password-heading"
       >
         <header className="text-center">
           <div className="flex justify-center mb-4">
             <div className="rounded-full bg-primary/10 p-3">
-              <Lock className="h-8 w-8 text-primary" />
+              <Lock
+                className="h-8 w-8 text-primary"
+                aria-hidden="true"
+              />
             </div>
           </div>
           <h1
@@ -184,24 +196,40 @@ export default function ResetPasswordPage() {
                 className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
                 aria-required="true"
                 aria-invalid={errors.password ? 'true' : 'false'}
-                aria-describedby={errors.password ? 'password-error' : undefined}
+                aria-describedby={
+                  errors.password ? 'password-requirements password-error' : 'password-requirements'
+                }
                 autoComplete="new-password"
                 disabled={isSubmitting}
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-1 top-1"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center"
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                tabIndex={-1}
+                aria-pressed={showPassword}
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  <EyeOff
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+                  <Eye
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 )}
-              </button>
+              </Button>
             </div>
+            <p
+              id="password-requirements"
+              className="text-xs text-muted-foreground"
+            >
+              {t('passwordRequirements')}
+            </p>
             {errors.password && (
               <p
                 id="password-error"
@@ -230,19 +258,29 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 disabled={isSubmitting}
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="absolute right-1 top-1"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                aria-label={showConfirmPassword ? t('hidePassword') : t('showPassword')}
-                tabIndex={-1}
+                aria-label={
+                  showConfirmPassword ? t('hideConfirmPassword') : t('showConfirmPassword')
+                }
+                aria-pressed={showConfirmPassword}
               >
                 {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  <EyeOff
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
+                  <Eye
+                    className="size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 )}
-              </button>
+              </Button>
             </div>
             {errors.confirmPassword && (
               <p
@@ -261,15 +299,17 @@ export default function ResetPasswordPage() {
             className="w-full"
             disabled={isSubmitting}
             aria-disabled={isSubmitting}
-            aria-describedby="reset-password-help"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                &quot;Resetting Password...&quot;
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+                {t('submittingButton')}
               </>
             ) : (
-              'Reset Password'
+              t('submitButton')
             )}
           </Button>
         </form>
@@ -284,15 +324,7 @@ export default function ResetPasswordPage() {
             {t('backToLogin')}
           </button>
         </div>
-
-        {/* Hidden help text for screen readers */}
-        <div
-          id="reset-password-help"
-          className="sr-only"
-        >
-          {t('description')}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

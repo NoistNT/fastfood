@@ -91,7 +91,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
         const error = await response.json();
         throw new Error(error.error?.message ?? t('failed'));
       }
-      toast({ title: tToast('updated') });
+      toast({ title: tToast('adjusted') });
       form.reset();
       onOpenChange(false);
       router.refresh();
@@ -116,6 +116,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
             {t('description', { name: item?.ingredientName ?? '' })}
+            {item ? ` ${t('currentStock', { quantity: item.quantity, unit: item.unit })}` : ''}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -134,7 +135,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                       id="adjust-type"
                       value={field.value}
                       onChange={(event) => field.onChange(event.target.value)}
-                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                       <option value="in">{t('typeIn')}</option>
                       <option value="out">{t('typeOut')}</option>
@@ -155,7 +156,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     <Input
                       id="adjust-quantity"
                       type="number"
-                      step="1"
+                      step="any"
                       {...field}
                     />
                   </FormControl>
@@ -196,7 +197,10 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
               >
                 {isSaving ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2
+                      className="mr-2 h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
                     {t('saving')}
                   </>
                 ) : (

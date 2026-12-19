@@ -56,18 +56,18 @@ VALUES
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
    (SELECT id FROM public.users WHERE email='bob.brown@example.com'), NULL,
    '21.97','0.00','21.97','pending','pickup','phone','cash','unpaid','Jane Smith','5491133333333','','Llamó para retirar a las 20:30',
-   now() - interval '3 hours'),
+   GREATEST(date_trunc('day', now()), now() - interval '3 hours') + interval '1 minute'),
   ('22222222-2222-4222-8222-222222222222',
    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
    (SELECT id FROM public.users WHERE email='john.doe@example.com'), NULL,
    '16.98',NULL,'16.98','preparing','delivery','text','transfer','paid','Alice Johnson','5491144444444',
    'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería',
-   now() - interval '2 hours'),
+   GREATEST(date_trunc('day', now()), now() - interval '2 hours') + interval '2 minutes'),
   ('33333333-3333-4333-8333-333333333333',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
    (SELECT id FROM public.users WHERE email='bob.brown@example.com'), NULL,
    '8.99','0.00','8.99','completed','pickup','walk_in','cash','paid','Jane Smith','5491133333333','','',
-   now() - interval '5 hours');
+   GREATEST(date_trunc('day', now()), now() - interval '5 hours') + interval '3 minutes');
 
 INSERT INTO public.order_item (order_id, product_id, quantity) VALUES
   ('11111111-1111-4111-8111-111111111111',1,2),
@@ -77,13 +77,13 @@ INSERT INTO public.order_item (order_id, product_id, quantity) VALUES
   ('33333333-3333-4333-8333-333333333333',1,1);
 
 INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at) VALUES
-  ('11111111-1111-4111-8111-111111111111','pending',   (SELECT taken_by_id FROM public.orders WHERE id='11111111-1111-4111-8111-111111111111'), now() - interval '3 hours'),
-  ('22222222-2222-4222-8222-222222222222','pending',   (SELECT taken_by_id FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222'), now() - interval '2 hours'),
-  ('22222222-2222-4222-8222-222222222222','preparing', (SELECT taken_by_id FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222'), now() - interval '30 minutes'),
-  ('33333333-3333-4333-8333-333333333333','pending',   (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), now() - interval '5 hours'),
-  ('33333333-3333-4333-8333-333333333333','preparing', (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), now() - interval '4 hours 30 minutes'),
-  ('33333333-3333-4333-8333-333333333333','ready',     (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), now() - interval '4 hours'),
-  ('33333333-3333-4333-8333-333333333333','completed', (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), now() - interval '3 hours 30 minutes');
+  ('11111111-1111-4111-8111-111111111111','pending',   (SELECT taken_by_id FROM public.orders WHERE id='11111111-1111-4111-8111-111111111111'), (SELECT created_at FROM public.orders WHERE id='11111111-1111-4111-8111-111111111111')),
+  ('22222222-2222-4222-8222-222222222222','pending',   (SELECT taken_by_id FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222'), (SELECT created_at FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222')),
+  ('22222222-2222-4222-8222-222222222222','preparing', (SELECT taken_by_id FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222'), (SELECT created_at + interval '1 minute' FROM public.orders WHERE id='22222222-2222-4222-8222-222222222222')),
+  ('33333333-3333-4333-8333-333333333333','pending',   (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), (SELECT created_at FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333')),
+  ('33333333-3333-4333-8333-333333333333','preparing', (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), (SELECT created_at + interval '1 minute' FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333')),
+  ('33333333-3333-4333-8333-333333333333','ready',     (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), (SELECT created_at + interval '2 minutes' FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333')),
+  ('33333333-3333-4333-8333-333333333333','completed', (SELECT taken_by_id FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'), (SELECT created_at + interval '3 minutes' FROM public.orders WHERE id='33333333-3333-4333-8333-333333333333'));
 
 INSERT INTO public.order_payment_history (order_id, payment_status, changed_by_id, created_at)
 SELECT id, payment_status, taken_by_id, created_at FROM public.orders;

@@ -69,7 +69,7 @@ export async function getInventoryStats(): Promise<InventoryStatsData> {
     };
   } catch (error) {
     logError('inventory', 'Inventory stats query failed', { cause: errorMessage(error) });
-    return { totalItems: 0, lowStockItems: 0, totalValue: 0, outOfStockItems: 0 };
+    throw error;
   }
 }
 
@@ -113,6 +113,6 @@ export async function getLowStockAlerts(): Promise<LowStockAlertItem[]> {
       .orderBy(asc(inventory.quantity));
   } catch (error) {
     logError('inventory', 'Low stock alerts query failed', { cause: errorMessage(error) });
-    return [];
+    throw error;
   }
 }
