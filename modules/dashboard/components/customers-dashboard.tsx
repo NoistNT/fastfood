@@ -6,13 +6,14 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { Plus, SearchX, Users } from 'lucide-react';
 
 import {
+  DirectoryPageHeader,
   DirectoryTableEmptyState,
-  DirectoryTableGrid,
-  DirectoryTablePagination,
+  DirectoryTableSurface,
   DirectoryTableToolbar,
+  exportDirectoryCSV,
   useDirectoryTable,
 } from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
@@ -21,7 +22,6 @@ import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
 import { createColumns } from '@/modules/dashboard/components/customers-columns';
 import { normalizePhoneNumber } from '@/lib/phone';
-import { exportToCSV } from '@/lib/utils';
 
 interface CustomersDashboardProps {
   initialCustomers: CustomerRow[];
@@ -65,12 +65,17 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     });
   }, [initialCustomers, search]);
 
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-  };
-
   const handleExportCSV = () => {
-    exportToCSV(filteredCustomers, 'customers.csv');
+    exportDirectoryCSV({
+      rows: filteredCustomers,
+      filename: 'customers.csv',
+      columns: [
+        { header: t('customers.table.columns.name'), value: (customer) => customer.name },
+        { header: t('customers.table.columns.phone'), value: (customer) => customer.phoneNumber },
+        { header: t('customers.table.columns.address'), value: (customer) => customer.address },
+        { header: t('customers.table.columns.notes'), value: (customer) => customer.notes },
+      ],
+    });
   };
 
   const handleNewCustomer = () => {
@@ -88,6 +93,12 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     setMergeOpen(true);
   }, []);
 
+  const handleMergeFromForm = useCallback((customer: CustomerRecord) => {
+    setDialogOpen(false);
+    setMergingCustomer(customer);
+    setMergeOpen(true);
+  }, []);
+
   const columns = useMemo(
     () => createColumns(t, tTable, handleEditCustomer, handleMergeCustomer),
     [t, tTable, handleEditCustomer, handleMergeCustomer]
@@ -99,140 +110,132 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     table.resetPage();
   };
 
+  const newCustomerButton = (variant: 'default' | 'outline' = 'default') => (
+    <Button
+      type="button"
+      size="sm"
+      variant={variant}
+      onClick={handleNewCustomer}
+    >
+      <Plus
+        className="size-4"
+        aria-hidden="true"
+      />
+      {t('customers.newPerson')}
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('customers.title')}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t('customers.description')}</p>
-      </div>
+      <DirectoryPageHeader
+        title={t('customers.title')}
+        description={t('customers.description')}
+      />
 
       <DirectoryTableToolbar
         table={table}
-        layout="card"
         search={{
           value: search,
-          onChange: handleSearchChange,
+          onChange: setSearch,
           placeholder: t('customers.search.placeholder'),
         }}
         onExportCSV={handleExportCSV}
-        actions={
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleNewCustomer}
-          >
-            <Plus
-              className="size-3.5"
-              aria-hidden="true"
-            />
-            {t('customers.newPerson')}
-          </Button>
-        }
+        actions={newCustomerButton()}
       />
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        {filteredCustomers.length === 0 ? (
-          <DirectoryTableEmptyState
-            message={tTable('noResults')}
-            action={
-              search.trim() ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearSearch}
-                >
-                  {t('customers.search.clear')}
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleNewCustomer}
-                >
-                  <Plus
-                    className="size-3.5"
-                    aria-hidden="true"
-                  />
-                  {t('customers.newPerson')}
-                </Button>
-              )
-            }
-          />
-        ) : (
-          <>
-            <div className="hidden md:block">
-              <DirectoryTableGrid table={table} />
-            </div>
-
-            <ul className="divide-y md:hidden">
-              {table.rows.map((row) => {
-                const customer = row.original;
-                const hasDetails = [customer.address, customer.notes].some((value) =>
-                  Boolean(value?.trim())
-                );
-                return (
-                  <li
-                    key={customer.id}
-                    className="space-y-3 p-4"
+      <DirectoryTableSurface
+        table={table}
+        label={t('customers.title')}
+        pageInfo={t('customers.pageInfo', {
+          page: table.page,
+          totalPages: table.totalPages,
+          total: table.totalRows,
+        })}
+        emptyState={
+          initialCustomers.length === 0 ? (
+            <DirectoryTableEmptyState
+              icon={
+                <Users
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('customers.empty')}
+              action={newCustomerButton('outline')}
+            />
+          ) : (
+            <DirectoryTableEmptyState
+              icon={
+                <SearchX
+                  className="size-8 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              }
+              message={t('customers.noResults')}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={clearSearch}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link
-                          href={`/dashboard/customers/${customer.id}`}
-                          className="block truncate font-medium text-primary hover:text-primary/80 hover:underline"
-                        >
-                          {customer.name}
-                        </Link>
-                        <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                          {customer.phoneNumber ?? '—'}
-                        </p>
-                      </div>
-                      <CustomerActionsCell
-                        customer={customer}
-                        onEdit={handleEditCustomer}
-                        onMerge={handleMergeCustomer}
-                      />
+                    {t('customers.search.clear')}
+                  </Button>
+                  {newCustomerButton('outline')}
+                </div>
+              }
+            />
+          )
+        }
+        renderMobileRow={(customer) => {
+          const hasDetails = [customer.address, customer.notes].some((value) =>
+            Boolean(value?.trim())
+          );
+          return (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/dashboard/customers/${customer.id}`}
+                    className="block truncate font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    {customer.name}
+                  </Link>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    {customer.phoneNumber ?? '—'}
+                  </p>
+                </div>
+                <CustomerActionsCell
+                  customer={customer}
+                  onEdit={handleEditCustomer}
+                  onMerge={handleMergeCustomer}
+                />
+              </div>
+              {hasDetails && (
+                <dl className="space-y-1 text-xs text-muted-foreground">
+                  {customer.address && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 font-medium text-foreground/70">
+                        {t('customers.table.columns.address')}:
+                      </dt>
+                      <dd className="min-w-0 break-words">{customer.address}</dd>
                     </div>
-                    {hasDetails && (
-                      <dl className="space-y-1 text-xs text-muted-foreground">
-                        {customer.address && (
-                          <div className="flex gap-1.5">
-                            <dt className="shrink-0 font-medium text-foreground/70">
-                              {t('customers.table.columns.address')}:
-                            </dt>
-                            <dd className="min-w-0 break-words">{customer.address}</dd>
-                          </div>
-                        )}
-                        {customer.notes && (
-                          <div className="flex gap-1.5">
-                            <dt className="shrink-0 font-medium text-foreground/70">
-                              {t('customers.table.columns.notes')}:
-                            </dt>
-                            <dd className="min-w-0 break-words">{customer.notes}</dd>
-                          </div>
-                        )}
-                      </dl>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-      </div>
-
-      {filteredCustomers.length > 0 && (
-        <DirectoryTablePagination
-          table={table}
-          pageInfo={t('customers.pageInfo', {
-            page: table.page,
-            totalPages: table.totalPages,
-            total: table.totalRows,
-          })}
-        />
-      )}
+                  )}
+                  {customer.notes && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 font-medium text-foreground/70">
+                        {t('customers.table.columns.notes')}:
+                      </dt>
+                      <dd className="min-w-0 break-words">{customer.notes}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </>
+          );
+        }}
+      />
 
       <CustomerFormDialog
         key={editingCustomer?.id ?? 'create'}
@@ -244,6 +247,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
           setEditingCustomer(customer);
           setDialogOpen(true);
         }}
+        onMerge={handleMergeFromForm}
       />
       <CustomerMergeDialog
         open={mergeOpen}

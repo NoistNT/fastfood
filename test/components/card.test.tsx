@@ -39,9 +39,18 @@ describe('Card', () => {
         <CardTitle>Card Title</CardTitle>
       </Card>
     );
-    const title = screen.getByRole('heading', { level: 3 });
+    const title = screen.getByRole('heading', { level: 2 });
     expect(title).toHaveTextContent('Card Title');
     expect(title).toHaveClass('text-lg', 'font-semibold', 'leading-none', 'tracking-tight');
+  });
+
+  it('supports an explicit heading level via as', () => {
+    render(
+      <Card>
+        <CardTitle as="h3">Nested Title</CardTitle>
+      </Card>
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Nested Title');
   });
 
   it('renders card description', () => {
@@ -90,7 +99,7 @@ describe('Card', () => {
       </Card>
     );
 
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Complete Card');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Complete Card');
     expect(screen.getByText('A full card example')).toBeInTheDocument();
     expect(screen.getByText('This is the main content area')).toBeInTheDocument();
     expect(screen.getByRole('button')).toHaveTextContent('Action Button');

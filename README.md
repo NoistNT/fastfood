@@ -166,7 +166,10 @@ chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
 `app/components-test` renders every primitive and doubles as the Playwright
 visual-regression fixture. Primitives deep-import from `modules/core/ui`; native
 selects use the shared `Select` primitive so focus, disabled, and touch-target
-styling stays uniform.
+styling stays uniform. Keyboard focus uses a 2px general / 3px control outline,
+semantic tokens keep WCAG AA contrast on tinted chips and soft controls, the skip
+link targets the content `main` landmark, dialogs/sheets restore focus to their
+opener, and toasts are localized live regions with accessible close controls.
 
 ---
 
@@ -178,6 +181,10 @@ styling stays uniform.
   deactivated or demoted accounts lose access immediately, memoizing that
   resolution once per request so layouts, pages, guards, and CSRF checks share
   one liveness query
+- Sign-in forms use `method="post"`, autocomplete hints, password reveal, a
+  persistent inline localized error alert mapped from API/rate-limit/network
+  failures, and a locked signing-in state; forgot/reset pages use localized
+  error toasts and link back to sign-in.
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
@@ -224,13 +231,25 @@ styling stays uniform.
   completed deliveries by day, and shows auto-refresh status with manual
   refresh.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
-  are ADMIN-only; customers are contacts/order history with a client-side
-  name/phone/address/notes search, filtered CSV export, column visibility,
-  paginated directory (`Page N of M. N customers`) and compact mobile rows;
-  staff accounts live in `users` on the same table/card surface (add, role,
-  deactivate/reactivate, setup/reset link via the existing reset flow with a
-  copyable fallback; self-demotion, self-deactivation, last-admin removal, and
-  hard deletes are blocked)
+  are ADMIN-only; customers are contacts/order history and staff accounts live
+  in `users`. Customers, Staff, Products (`/dashboard/products`), and Inventory
+  (`/dashboard/inventory`) share one directory grammar: page header + toolbar
+  card (search, CSV export, column visibility, primary CTA), table card at
+  `xl+` with compact card rows below `xl` (so 768–1024px never clip actions),
+  sortable headers with `aria-sort`, pagination at 10 rows/page with live
+  page/count info, sr-only action headers, a three-dot row-action menu with
+  icons and destructive actions last, and dashed empty/no-match states. CSV
+  exports use localized user-facing headers/values (never raw IDs or
+  timestamps); customers search name/phone/address/notes, staff search
+  name/email/role, products search name/description/ingredients, and inventory
+  searches ingredient/unit. Customer detail shows contact fields plus a recent
+  orders count, touch-sized order links, and an order-history link. Staff
+  management covers add, role changes, deactivate/reactivate, and setup/reset
+  links via the existing reset flow with a copyable fallback; self-demotion,
+  self-deactivation, last-admin removal, and hard deletes are blocked.
+  Products is read-only for staff sessions (add/edit/archive hidden, catalog
+  API still operational-read and admin-write); inventory admins add/edit/delete
+  ingredients while staff can adjust stock.
 - The dashboard home shows today's operational counters, active queue, recent
   orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts sharing a URL-backed

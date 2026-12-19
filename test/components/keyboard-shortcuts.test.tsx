@@ -38,12 +38,37 @@ describe('KeyboardShortcuts', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('opens orders on Ctrl+K when there is no search input', () => {
+  it('is a no-op on Ctrl+K when there is no visible search input', () => {
     render(<KeyboardShortcuts />);
 
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
 
-    expect(pushMock).toHaveBeenCalledWith('/dashboard/orders');
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('ignores hidden search inputs on Ctrl+K', () => {
+    render(
+      <>
+        <KeyboardShortcuts />
+        <input
+          type="search"
+          data-testid="hidden-search"
+          hidden
+        />
+        <div style={{ display: 'none' }}>
+          <input
+            type="search"
+            data-testid="collapsed-search"
+          />
+        </div>
+      </>
+    );
+
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+
+    expect(screen.getByTestId('hidden-search')).not.toHaveFocus();
+    expect(screen.getByTestId('collapsed-search')).not.toHaveFocus();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it('navigates with Alt+D and Alt+O', () => {

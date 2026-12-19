@@ -19,7 +19,11 @@ const productPriceSchema = z
   .refine(isValidPositiveMoney, { message: 'Price must be a valid positive number' });
 
 export const createProductSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name is required')
+    .max(120, 'Name must be 120 characters or less'),
   description: z.string().optional(),
   price: productPriceSchema,
   available: z.boolean().optional().default(true),
@@ -27,7 +31,12 @@ export const createProductSchema = z.object({
 });
 
 export const updateProductSchema = z.object({
-  name: z.string().min(1, 'Name is required').optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name is required')
+    .max(120, 'Name must be 120 characters or less')
+    .optional(),
   description: z.string().optional(),
   price: productPriceSchema.optional(),
   available: z.boolean().optional(),

@@ -1,12 +1,13 @@
 'use client';
 
-import type * as React from 'react';
-
+import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslations } from 'next-intl';
 import { XIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { FocusCapture, useFocusRestoration } from '@/modules/core/hooks/use-focus-restoration';
+import { focusRingClass } from '@/modules/core/ui/utils-focus';
 
 export function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return (
@@ -60,38 +61,117 @@ export function DialogOverlay({
   );
 }
 
-export function DialogContent({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
-  const t = useTranslations('Components.common');
-  return (
-    <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <DialogPrimitive.Close
-          data-slot="dialog-close"
-          className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
-        >
-          <XIcon
-            className="size-4"
-            aria-hidden="true"
-          />
-          <span className="sr-only">{t('close')}</span>
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
-    </DialogPortal>
-  );
+export interface DialogContentProps extends React.ComponentProps<typeof DialogPrimitive.Content> {
+  /**
+   * Busy/pending dialog state: disables the close control, blocks Escape and
+   * outside-pointer dismissal at the primitive, and announces aria-busy.
+   * Focus containment/focus-loss recovery applies to every open dialog; busy
+   * callers (ConfirmationDialog today, form dialogs via `isSaving`) also lock
+   * dismissal paths and disable the close control.
+   */
+  busy?: boolean;
 }
+
+export const DialogContent = React.forwardRef<
+  React.ComponentRef<typeof DialogPrimitive.Content>,
+  DialogContentProps
+>(
+  (
+    {
+      className,
+      children,
+      busy = false,
+      onCloseAutoFocus,
+      onBlur,
+      onEscapeKeyDown,
+      onPointerDownOutside,
+      onFocusOutside,
+      ...props
+    },
+    forwardedRef
+  ) => {
+    const t = useTranslations('Components.common');
+    const { captureOpener, handleCloseAutoFocus, handleFocusLoss } = useFocusRestoration();
+    const contentRef = React.useRef<HTMLDivElement | null>(null);
+
+    const setContentRef = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        contentRef.current = node;
+        if (typeof forwardedRef === 'function') forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [forwardedRef]
+    );
+
+    React.useEffect(() => {
+      if (!busy) return;
+      const content = contentRef.current;
+      if (!content) return;
+      const active = document.activeElement;
+      if (
+        !(active instanceof HTMLElement) ||
+        !content.contains(active) ||
+        active.matches(':disabled')
+      ) {
+        content.focus({ preventScroll: true });
+      }
+    }, [busy]);
+
+    return (
+      <DialogPortal data-slot="dialog-portal">
+        <DialogOverlay />
+        <DialogPrimitive.Content
+          ref={setContentRef}
+          data-slot="dialog-content"
+          aria-busy={busy || undefined}
+          className={cn(
+            'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
+            className
+          )}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            if (!event.defaultPrevented) handleCloseAutoFocus(event);
+          }}
+          onBlur={(event) => {
+            onBlur?.(event);
+            handleFocusLoss(event);
+          }}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event);
+            if (busy) event.preventDefault();
+          }}
+          onPointerDownOutside={(event) => {
+            onPointerDownOutside?.(event);
+            if (busy) event.preventDefault();
+          }}
+          onFocusOutside={(event) => {
+            onFocusOutside?.(event);
+            if (busy) event.preventDefault();
+          }}
+          {...props}
+        >
+          <FocusCapture onCapture={captureOpener} />
+          {children}
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            disabled={busy}
+            className={cn(
+              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
+              focusRingClass
+            )}
+          >
+            <XIcon
+              className="size-4"
+              aria-hidden="true"
+            />
+            <span className="sr-only">{t('close')}</span>
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    );
+  }
+);
+DialogContent.displayName = 'DialogContent';
 
 export function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (

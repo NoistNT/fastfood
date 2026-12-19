@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { getLocale, getMessages } from 'next-intl/server';
 import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
 import { toSafeUser } from '@/lib/auth/safe-user';
@@ -46,12 +46,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [messages, t, locale, session] = await Promise.all([
-    getMessages(),
-    getTranslations('Components'),
-    getLocale(),
-    getSession(),
-  ]);
+  const [messages, locale, session] = await Promise.all([getMessages(), getLocale(), getSession()]);
   // Seed the client auth context with the safe session projection only, so
   // authenticated renders don't flash a loading state or refetch /api/auth/session.
   const initialUser = session ? toSafeUser(session) : null;
@@ -76,17 +71,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               attribute="class"
               defaultTheme="system"
             >
-              <SkipToContent />
-              <Toaster />
               <DemoBanner />
-              <main
-                id="main-content"
-                className="min-h-0 flex-1 overflow-y-auto"
-                role="main"
-                aria-label={t('main.landmark')}
-              >
+              <div className="relative min-h-0 flex-1 overflow-y-auto">
+                <SkipToContent />
                 <div className="h-full">{children}</div>
-              </main>
+              </div>
+              <Toaster />
             </ThemeProvider>
           </AuthProvider>
         </NextIntlClientProvider>

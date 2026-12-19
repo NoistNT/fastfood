@@ -417,7 +417,13 @@
           "cancel": "Cancelar",
           "saveFailed": "No se pudo guardar el cliente.",
           "duplicatePhone": "El número de teléfono ya pertenece a {name}.",
-          "openExisting": "Abrir cliente existente"
+          "openExisting": "Abrir cliente existente",
+          "optional": "opcional",
+          "nameTooLong": "El nombre debe tener 120 caracteres o menos",
+          "phoneTooLong": "El teléfono debe tener 40 caracteres o menos",
+          "addressTooLong": "La dirección debe tener 500 caracteres o menos",
+          "notesTooLong": "Las notas deben tener 500 caracteres o menos",
+          "mergeFromForm": "Unificar duplicado"
         },
         "roleBadges": {
           "admin": "Admin",
@@ -430,12 +436,14 @@
           "created": "Cliente agregado",
           "updated": "Cliente actualizado",
           "merged": "Clientes fusionados"
-        }
+        },
+        "empty": "Todavía no hay clientes. Agregá el primero para empezar.",
+        "noResults": "Ningún cliente coincide con tu búsqueda."
       },
       "products": {
         "title": "Productos",
-        "addProduct": "Agregar Producto",
-        "editProduct": "Editar Producto",
+        "addProduct": "Agregar producto",
+        "editProduct": "Editar producto",
         "addProductDescription": "Completa los detalles para agregar un nuevo producto a tu menú.",
         "editProductDescription": "Actualiza la información del producto.",
         "archiving": "Archivando...",
@@ -444,8 +452,8 @@
         "deleteFailed": "Error al eliminar el producto",
         "invalidIngredients": "Uno o más ingredientes son inválidos",
         "form": {
-          "addProductTitle": "Agregar Producto",
-          "editProductTitle": "Editar Producto",
+          "addProductTitle": "Agregar producto",
+          "editProductTitle": "Editar producto",
           "name": "Nombre",
           "namePlaceholder": "Hamburguesa con queso",
           "nameRequired": "El nombre es obligatorio",
@@ -463,7 +471,9 @@
           "saving": "Guardando...",
           "ingredientsSearch": "Buscar ingredientes...",
           "ingredientsNoMatches": "Ningún ingrediente coincide con tu búsqueda.",
-          "saveFailed": "No se pudo guardar el producto."
+          "saveFailed": "No se pudo guardar el producto.",
+          "nameTooLong": "El nombre debe tener 120 caracteres o menos",
+          "ingredientsSelected": "{count, plural, one {# ingrediente seleccionado} other {# ingredientes seleccionados}}"
         },
         "archive": {
           "title": "¿Archivar producto?",
@@ -474,13 +484,23 @@
           "failed": "Error al archivar el producto"
         },
         "viewDescription": "Ver descripción completa",
-        "ingredientsOverflow": "Ver todos los ingredientes ({count} más)",
+        "ingredientsOverflow": "Ver todos los ingredientes (+{count} más)",
         "toast": {
           "created": "Producto agregado",
           "updated": "Producto actualizado"
         },
         "loadFailed": "No se pudieron cargar los productos.",
-        "empty": "Todavía no hay productos. Agregá el primero para empezar a tomar pedidos."
+        "empty": "Todavía no hay productos. Agregá el primero para empezar a tomar pedidos.",
+        "description": "Gestioná los ítems del menú, precios y disponibilidad.",
+        "search": {
+          "placeholder": "Buscá por nombre, descripción o ingredientes...",
+          "clear": "Limpiar búsqueda"
+        },
+        "noResults": "Ningún producto coincide con tu búsqueda.",
+        "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# producto} other {# productos}}",
+        "actionsMenu": "Acciones para {name}",
+        "readOnlyNotice": "Tenés acceso de solo lectura al catálogo de productos.",
+        "emptyReadOnly": "Todavía no hay productos disponibles en el catálogo."
       },
       "inventory": {
         "title": "Inventario",
@@ -494,8 +514,8 @@
           "outOfStockDesc": "Artículos completamente agotados",
           "totalValue": "Valor Total",
           "totalValueDesc": "Valor estimado del inventario",
-          "lowStockBadge": "Bajo",
-          "outOfStockBadge": "Agotado"
+          "lowStockBadge": "Stock bajo",
+          "outOfStockBadge": "Sin stock"
         },
         "alerts": {
           "title": "Alertas de Stock",
@@ -503,15 +523,13 @@
           "noAlerts": "Todos los artículos están bien abastecidos",
           "currentStock": "Actual",
           "minThreshold": "Mínimo",
-          "outOfStock": "Sin Stock",
-          "lowStock": "Stock Bajo",
+          "outOfStock": "Sin stock",
+          "lowStock": "Stock bajo",
           "restock": "Reabastecer"
         },
         "inventoryTable": {
-          "title": "Artículos de Inventario",
-          "description": "Administra los niveles de stock de tus ingredientes y umbrales",
           "search": "Buscar ingredientes...",
-          "addItem": "Agregar Artículo",
+          "addItem": "Agregar ingrediente",
           "columns": {
             "ingredient": "Ingrediente",
             "currentStock": "Stock Actual",
@@ -521,13 +539,13 @@
             "lastUpdated": "Última Actualización"
           },
           "status": {
-            "inStock": "En Stock",
-            "lowStock": "Stock Bajo",
-            "outOfStock": "Sin Stock"
+            "inStock": "En stock",
+            "lowStock": "Stock bajo",
+            "outOfStock": "Sin stock"
           },
           "actions": {
             "edit": "Editar",
-            "adjustStock": "Ajustar Stock",
+            "adjustStock": "Ajustar stock",
             "delete": "Eliminar"
           },
           "form": {
@@ -547,9 +565,12 @@
             "save": "Guardar ingrediente",
             "saving": "Guardando…",
             "cancel": "Cancelar",
-            "saveFailed": "No se pudo guardar el ingrediente."
+            "saveFailed": "No se pudo guardar el ingrediente.",
+            "nameTooLong": "El nombre debe tener 120 caracteres o menos",
+            "unitTooLong": "La unidad debe tener 20 caracteres o menos",
+            "optional": "opcional",
+            "thresholdHint": "Avisa cuando el stock llegue o caiga por debajo de este nivel."
           },
-          "exportCsv": "Exportar CSV",
           "loadFailed": "No se pudo cargar el inventario",
           "noResults": "Ningún ingrediente coincide con tu búsqueda.",
           "openMenu": "Abrir acciones para {name}",
@@ -568,7 +589,10 @@
             "saving": "Guardando…",
             "failed": "No se pudo ajustar el stock.",
             "cancel": "Cancelar",
-            "currentStock": "Stock actual: {quantity} {unit}."
+            "currentStock": "Stock actual: {quantity} {unit}.",
+            "optional": "opcional",
+            "reasonTooLong": "El motivo debe tener 200 caracteres o menos",
+            "quantityHint": "Unidad: {unit}. Reponer/quitar usan un entero positivo; las correcciones aceptan un entero con signo."
           },
           "edit": {
             "title": "Editar ingrediente",
@@ -584,7 +608,8 @@
             "failed": "No se pudo eliminar el ingrediente."
           },
           "noItems": "Todavía no hay ingredientes. Agregá el primero para empezar a controlar stock.",
-          "clearSearch": "Limpiar búsqueda"
+          "clearSearch": "Limpiar búsqueda",
+          "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# ingrediente} other {# ingredientes}}"
         },
         "toast": {
           "created": "Ingrediente agregado",
@@ -676,7 +701,7 @@
           "name": "Nombre",
           "email": "Email",
           "role": "Rol",
-          "active": "Estado",
+          "active": "Estado de la cuenta",
           "lastLogin": "Último acceso"
         },
         "form": {
@@ -695,7 +720,9 @@
           "saveFailed": "No se pudo agregar la cuenta del personal.",
           "nameRequired": "El nombre es obligatorio",
           "emailInvalid": "Ingresá un email válido",
-          "roleDelivery": "Reparto"
+          "roleDelivery": "Reparto",
+          "nameTooLong": "El nombre debe tener 120 caracteres o menos",
+          "emailTooLong": "El email debe tener 120 caracteres o menos"
         },
         "setup": {
           "title": "Enlace de configuración",
@@ -715,7 +742,13 @@
         "confirmDeactivateTitle": "¿Desactivar cuenta?",
         "confirmDeactivateDescription": "¿Desactivar a {name}? Ya no podrá iniciar sesión.",
         "confirmReactivateTitle": "¿Reactivar cuenta?",
-        "confirmReactivateDescription": "Reactivá a {name} para que vuelva a iniciar sesión."
+        "confirmReactivateDescription": "Reactivá a {name} para que vuelva a iniciar sesión.",
+        "search": {
+          "placeholder": "Buscá por nombre, email o rol...",
+          "clear": "Limpiar búsqueda"
+        },
+        "noResults": "Ningún miembro del personal coincide con tu búsqueda.",
+        "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# miembro del personal} other {# miembros del personal}}"
       },
       "delivery": {
         "title": "Mis entregas",
@@ -806,21 +839,10 @@
       "login": {
         "title": "Iniciar Sesión",
         "emailPlaceholder": "juana@example.com",
-        "passwordPlaceholder": "Mínimo 8 caracteres",
+        "passwordPlaceholder": "Ingresá tu contraseña",
         "forgotPasswordLink": "¿Olvidaste tu contraseña?",
         "tryAsStaff": "Probar como empleado",
         "tryAsAdmin": "Probar como admin",
-        "toast": {
-          "success": {
-            "title": "Bienvenido!",
-            "description": "Ahora estás logueado."
-          },
-          "error": {
-            "title": "Error en el Inicio de Sesión",
-            "description": "Hubo un error al intentar iniciar sesión."
-          },
-          "genericError": "Algo salió mal. Intentá de nuevo."
-        },
         "brand": "FastFood Operaciones",
         "checkingSession": "Verificando sesión...",
         "description": "Ingresá tus credenciales de personal para acceder al panel de operaciones",
@@ -832,6 +854,14 @@
         "validation": {
           "emailInvalid": "Ingresá un correo válido",
           "passwordRequired": "Ingresá tu contraseña"
+        },
+        "showPassword": "Mostrar contraseña",
+        "hidePassword": "Ocultar contraseña",
+        "errors": {
+          "invalidCredentials": "Correo electrónico o contraseña incorrectos. Intentá de nuevo.",
+          "rateLimited": "Demasiados intentos de inicio de sesión. Esperá unos minutos e intentá de nuevo.",
+          "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.",
+          "generic": "No pudimos iniciar sesión en este momento. Intentá de nuevo."
         }
       },
       "forgotPassword": {
@@ -850,13 +880,11 @@
           "checkSpam": "Revisa tu carpeta de spam"
         },
         "toast": {
-          "success": {
-            "title": "Correo de Restablecimiento Enviado",
-            "description": "Si tu correo electrónico está registrado, recibirás un enlace para restablecer tu contraseña."
-          },
           "error": {
             "title": "Error",
-            "description": "Ocurrió un error. Por favor, inténtalo de nuevo."
+            "description": "Ocurrió un error. Por favor, inténtalo de nuevo.",
+            "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
+            "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           }
         },
         "emailInvalid": "Ingresá un correo válido"
@@ -880,7 +908,9 @@
           },
           "error": {
             "title": "Error en el Restablecimiento",
-            "description": "No se pudo restablecer la contraseña. Por favor, inténtalo de nuevo."
+            "description": "No se pudo restablecer la contraseña. Por favor, inténtalo de nuevo.",
+            "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
+            "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           },
           "invalidLink": {
             "title": "Enlace Inválido",
@@ -963,7 +993,6 @@
       },
       "exportCsv": "Exportar CSV",
       "columnsToggle": "Columnas",
-      "noResults": "Sin resultados.",
       "previous": "Anterior",
       "next": "Siguiente"
     },
@@ -980,16 +1009,14 @@
       "title": "Entorno de demostración",
       "description": "Los datos se reinician cada 6 horas · Los cambios son compartidos — no ingreses datos reales de clientes"
     },
-    "main": {
-      "landmark": "Contenido principal"
-    },
     "header": {
       "userMenu": "Menú de usuario",
       "avatarAlt": "Avatar del usuario",
       "backTo": "Volver a {section}",
       "newOrder": "Nuevo pedido",
       "orderHistory": "Historial de pedidos",
-      "customer": "Cliente"
+      "customer": "Cliente",
+      "breadcrumb": "Ruta de navegación"
     },
     "errors": {
       "general": {
@@ -1045,14 +1072,24 @@
       "toggle": "Alternar navegación",
       "brand": "FastFood",
       "brandSubtitle": "Operaciones",
-      "home": "Panel de FastFood",
+      "home": "Panel de FastFood Operaciones",
       "navigation": "Navegación del panel",
       "collapseSidebar": "Contraer barra lateral",
       "expandSidebar": "Expandir barra lateral",
-      "staff": "Personal"
+      "staff": "Personal",
+      "mainLandmark": "Contenido principal"
     },
     "common": {
       "close": "Cerrar"
+    },
+    "toast": {
+      "provider": "Notificaciones",
+      "viewport": "Notificaciones ({hotkey})",
+      "close": "Descartar notificación"
+    },
+    "form": {
+      "required": "Obligatorio",
+      "optional": "Opcional"
     }
   },
   "Orders": {
@@ -1083,6 +1120,8 @@
     "notProvided": "No informado",
     "recentOrders": "Pedidos recientes",
     "noRecentOrders": "Este cliente aún no tiene pedidos.",
-    "edit": "Editar"
+    "edit": "Editar",
+    "viewOrderHistory": "Ver historial de pedidos",
+    "totalOrders": "Pedidos totales: {count}"
   }
 }

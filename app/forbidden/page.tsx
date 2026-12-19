@@ -83,7 +83,11 @@ export default async function Forbidden() {
   const hasReturn = canReturn || canReturnToDeliveries;
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center bg-background p-6">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-[80vh] items-center justify-center bg-background p-6"
+    >
       <div className="w-full max-w-lg space-y-6 rounded-2xl border bg-card p-8 text-center">
         <ForbiddenIllustration />
 
@@ -118,6 +122,6 @@ export default async function Forbidden() {
           <SignOutButton variant={hasReturn ? 'outline' : 'default'} />
         </div>
       </div>
-    </div>
+    </main>
   );
 }
