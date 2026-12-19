@@ -142,10 +142,11 @@ export async function POST(request: NextRequest) {
             }
           );
         }
-        if (err instanceof CustomerPhoneRequiredError || err instanceof CustomerNotFoundError) {
-          return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });
-        }
-        if (err instanceof InvalidOrderProductError) {
+        if (
+          err instanceof CustomerPhoneRequiredError ||
+          err instanceof CustomerNotFoundError ||
+          err instanceof InvalidOrderProductError
+        ) {
           return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });
         }
         if (err instanceof InvalidMoneyError) {

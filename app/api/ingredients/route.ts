@@ -6,9 +6,12 @@ import { z } from 'zod';
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
 import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
-import { isUniqueViolation } from '@/lib/db-errors';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { isValidMoney, MAX_INT4 } from '@/lib/validation';
+import {
+  ingredientExistsError,
+  mapIngredientUniqueViolation,
+} from '@/modules/products/ingredient-errors';
 
 export async function GET(_request: NextRequest) {
   try {
@@ -64,7 +67,7 @@ export async function POST(request: NextRequest) {
       .where(sql`lower(${ingredients.name}) = ${input.name.toLowerCase()}`)
       .limit(1);
     if (existing) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
+      return ingredientExistsError();
     }
 
     // Single atomic statement: the companion inventory row cannot fail
@@ -93,10 +96,7 @@ export async function POST(request: NextRequest) {
       scope: 'inventory',
       logMessage: 'Ingredient creation failed',
       fallbackMessage: 'Failed to create ingredient',
-      map: (err) =>
-        isUniqueViolation(err)
-          ? apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 })
-          : null,
+      map: mapIngredientUniqueViolation,
     });
   }
 }

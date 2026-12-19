@@ -3,6 +3,7 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { z } from 'zod';
 
 import { apiError, ERROR_CODES } from '@/lib/api-response';
+import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 
 /** Optional free-text customer field: blank input clears the column (null). */
 export const optionalCustomerText = z.preprocess(
@@ -32,4 +33,10 @@ export function duplicateCustomerError(existing: CustomerRecord) {
       details: { existingCustomerId: existing.id, customer: existing },
     }
   );
+}
+
+export function mapDuplicateCustomerPhoneError(error: unknown) {
+  return error instanceof DuplicateCustomerPhoneError
+    ? duplicateCustomerError(error.existing)
+    : null;
 }

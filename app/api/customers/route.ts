@@ -1,7 +1,7 @@
 import { apiSuccess } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
-import { createCustomer, DuplicateCustomerPhoneError } from '@/modules/customers/customers';
-import { duplicateCustomerError, newCustomerSchema } from '@/modules/customers/validation';
+import { createCustomer } from '@/modules/customers/customers';
+import { mapDuplicateCustomerPhoneError, newCustomerSchema } from '@/modules/customers/validation';
 
 /**
  * POST /api/customers — adds a customer contact to the directory. A phone
@@ -24,8 +24,7 @@ export async function POST(request: Request) {
       scope: 'customers',
       logMessage: 'Customer creation failed',
       fallbackMessage: 'Failed to create customer',
-      map: (err) =>
-        err instanceof DuplicateCustomerPhoneError ? duplicateCustomerError(err.existing) : null,
+      map: mapDuplicateCustomerPhoneError,
     });
   }
 }

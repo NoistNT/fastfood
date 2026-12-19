@@ -6,9 +6,9 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db/drizzle';
 import { ingredients, inventory, productIngredients } from '@/db/schema';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
-import { isUniqueViolation } from '@/lib/db-errors';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { isValidMoney, MAX_INT4, parsePositiveIntId } from '@/lib/validation';
+import { mapIngredientUniqueViolation } from '@/modules/products/ingredient-errors';
 
 const updateIngredientSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -73,10 +73,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       meta: { ingredientId },
       fallbackMessage: 'Failed to update ingredient',
       zodMessage: 'Invalid ingredient input',
-      map: (err) =>
-        isUniqueViolation(err)
-          ? apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 })
-          : null,
+      map: mapIngredientUniqueViolation,
     });
   }
 }

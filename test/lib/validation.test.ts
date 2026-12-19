@@ -5,7 +5,6 @@ import {
   isValidPositiveMoney,
   moneyToCents,
   tryParseJsonBody,
-  parseJsonBody,
   parsePositiveIntId,
 } from '@/lib/validation';
 
@@ -41,14 +40,9 @@ describe('shared validation helpers', () => {
     expect(parsePositiveIntId('2147483648')).toBeNull();
   });
 
-  it('returns null for malformed JSON bodies', async () => {
+  it('parses JSON while distinguishing malformed bodies from explicit null', async () => {
     const ok = new Request('http://test.com', { method: 'POST', body: JSON.stringify({ a: 1 }) });
-    await expect(parseJsonBody(ok)).resolves.toEqual({ a: 1 });
-    const bad = new Request('http://test.com', { method: 'POST', body: 'not-json' });
-    await expect(parseJsonBody(bad)).resolves.toBeNull();
-  });
-
-  it('distinguishes malformed JSON from an explicit null payload', async () => {
+    await expect(tryParseJsonBody(ok)).resolves.toEqual({ ok: true, body: { a: 1 } });
     const bad = new Request('http://test.com', { method: 'POST', body: 'not-json' });
     await expect(tryParseJsonBody(bad)).resolves.toEqual({ ok: false });
     const nullBody = new Request('http://test.com', { method: 'POST', body: 'null' });

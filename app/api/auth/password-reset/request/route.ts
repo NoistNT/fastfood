@@ -78,10 +78,7 @@ export async function POST(req: Request) {
     return apiSuccess({
       message: 'If your email is in our system, you will receive a password reset link.',
     });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
-    }
+  } catch {
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
   }
 }

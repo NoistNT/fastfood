@@ -96,9 +96,9 @@ function malformedJsonResponse(): ReturnType<typeof apiError> {
 
 /**
  * Reads a JSON body. By default a bare JSON `null` is treated like malformed
- * JSON, matching the shared `parseJsonBody` contract; callers with custom
- * non-object validation messages can pass `allowNull` to keep handing `null`
- * to their own checks.
+ * JSON (the historical route contract); callers with custom non-object
+ * validation messages can pass `allowNull` to keep handing `null` to their
+ * own checks.
  */
 export async function readJsonBody(
   request: Request,

@@ -4,9 +4,9 @@ import { z } from 'zod';
 
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, parseUuidParam, routeError } from '@/lib/api-route';
-import { DuplicateCustomerPhoneError, updateCustomer } from '@/modules/customers/customers';
+import { updateCustomer } from '@/modules/customers/customers';
 import {
-  duplicateCustomerError,
+  mapDuplicateCustomerPhoneError,
   optionalCustomerPhone,
   optionalCustomerText,
 } from '@/modules/customers/validation';
@@ -55,8 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       scope: 'customers',
       logMessage: 'Customer update failed',
       fallbackMessage: 'Failed to update customer',
-      map: (err) =>
-        err instanceof DuplicateCustomerPhoneError ? duplicateCustomerError(err.existing) : null,
+      map: mapDuplicateCustomerPhoneError,
     });
   }
 }
