@@ -16,17 +16,17 @@ export async function generateCSRFToken(): Promise<string> {
   return tokens.create(secret);
 }
 
-export async function verifyCSRFToken(token: string): Promise<boolean> {
+export async function verifyCSRFToken(token: string, resolvedUserId?: string): Promise<boolean> {
   try {
-    // getSession() is request-scoped memoized, so this reuses the guard's
-    // already-resolved user id instead of querying liveness again.
-    const session = await getSession();
+    // Route guards already resolved the active user; passing that id avoids
+    // touching the session again. Other callers fall back to getSession(),
+    // which is request-scoped memoized since #237.
+    const secret = resolvedUserId ?? (await getSession())?.id;
 
-    if (!session?.id) {
+    if (!secret) {
       return false;
     }
 
-    const secret = session.id;
     return tokens.verify(secret, token);
   } catch {
     return false;

@@ -3,12 +3,9 @@ import type { NextRequest } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 
 import { getProductById, updateProduct } from '@/modules/products/catalog';
-import { requireAdmin, requireOperationalRole } from '@/lib/auth/guards';
-import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
+import { authorizeMutation, authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMeta, logError } from '@/lib/log-error';
-import { parseJsonBody, parsePositiveIntId } from '@/lib/validation';
+import { parsePositiveIntId } from '@/lib/validation';
 
 /** GET /api/products/[id] — operational product read (staff/admin). */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -16,14 +13,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   let productId: number | undefined;
 
   try {
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
     const parsedId = parsePositiveIntId(id);
     if (!parsedId) {
@@ -38,8 +29,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
     return apiSuccess(product);
   } catch (error) {
-    logError('products', 'Product fetch failed', errorMeta(error, { productId }));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve product', { status: 500 });
+    return routeError(error, {
+      scope: 'products',
+      logMessage: 'Product fetch failed',
+      meta: { productId },
+      fallbackMessage: 'Failed to retrieve product',
+      mapZod: false,
+    });
   }
 }
 
@@ -49,22 +45,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   let productId: number | undefined;
 
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    // Admin-only mutation + CSRF
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
-
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
     const parsedId = parsePositiveIntId(id);
     if (!parsedId) {
@@ -72,12 +54,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     productId = parsedId;
 
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
+    const parsed = await readJsonBody(request);
+    if (!parsed.ok) return parsed.response;
 
-    const result = await updateProduct(productId, body);
+    const result = await updateProduct(productId, parsed.body);
     if (!result.ok) {
       if (result.error.code === 'not_found') {
         return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
@@ -90,7 +70,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     return apiSuccess({});
   } catch (error) {
-    logError('products', 'Product update failed', errorMeta(error, { productId }));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, t('updateFailed'), { status: 500 });
+    return routeError(error, {
+      scope: 'products',
+      logMessage: 'Product update failed',
+      meta: { productId },
+      fallbackMessage: t('updateFailed'),
+      mapZod: false,
+    });
   }
 }

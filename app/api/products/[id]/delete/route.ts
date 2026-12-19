@@ -3,12 +3,9 @@ import type { NextRequest } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 
 import { archiveProduct } from '@/modules/products/catalog';
-import { requireAdmin } from '@/lib/auth/guards';
-import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
+import { authorizeMutation, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { parsePositiveIntId } from '@/lib/validation';
-import { errorMeta, logError } from '@/lib/log-error';
 
 export async function DELETE(
   request: NextRequest,
@@ -19,22 +16,8 @@ export async function DELETE(
   let productId: number | undefined;
 
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    // Admin-only mutation + CSRF
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
-
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
     const parsedId = parsePositiveIntId(id);
     if (!parsedId) {
@@ -49,7 +32,12 @@ export async function DELETE(
 
     return apiSuccess({});
   } catch (error) {
-    logError('products', 'Product archive failed', errorMeta(error, { productId }));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, t('deleteFailed'), { status: 500 });
+    return routeError(error, {
+      scope: 'products',
+      logMessage: 'Product archive failed',
+      meta: { productId },
+      fallbackMessage: t('deleteFailed'),
+      mapZod: false,
+    });
   }
 }
