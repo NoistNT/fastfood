@@ -243,6 +243,19 @@ describe('requireOperationalRole', () => {
     expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
   });
 
+  it('verifies CSRF against a resolved user id without rereading the session', async () => {
+    await signInWithToken('admin');
+    mockDbUser(true, ['admin']);
+
+    const csrfToken = await generateCSRFToken();
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
+
+    mocks.newRequest();
+    mocks.cookieStore.get.mockReturnValue(undefined);
+    await expect(verifyCSRFToken(csrfToken, safeUser.id)).resolves.toBe(true);
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('shares one liveness query across an action guard and its follow-up render', async () => {
     await signInWithToken('admin');
     mockDbUser(true, ['admin']);
