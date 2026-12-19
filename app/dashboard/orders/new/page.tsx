@@ -2,11 +2,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { ErrorBoundary } from '@/modules/core/components/error-boundary';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
-import { getProducts } from '@/modules/products/queries';
+import { listProducts } from '@/modules/products/catalog';
 
 export default async function NewOrderPage() {
   const t = await getTranslations('Features.dashboard.intake');
-  const products = (await getProducts())
+  const products = (await listProducts())
     .filter((product) => product.available !== false)
     .map(({ id, name, price }) => ({ id, name, price }));
 
