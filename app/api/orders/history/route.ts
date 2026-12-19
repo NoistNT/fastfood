@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { authorizeRole, isPlainJsonObject, readJsonBody, routeError } from '@/lib/api-route';
+import { authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
+import { isRecord } from '@/lib/type-guards';
 import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/history';
 
 /**
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
     const raw = await readJsonBody(request, { allowNull: true });
     if (!raw.ok) return raw.response;
 
-    if (!isPlainJsonObject(raw.body)) {
+    if (!isRecord(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid history filters', { status: 400 });
     }
 

@@ -21,7 +21,6 @@ import { apiError, ERROR_CODES } from '@/lib/api-response';
 import {
   authorizeMutation,
   authorizeRole,
-  isPlainJsonObject,
   parseJsonRequest,
   parseSchema,
   parseUuidParam,
@@ -169,13 +168,9 @@ describe('api route guard seam', () => {
     expect(mockRequireDelivery).toHaveBeenCalledTimes(2);
   });
 
-  it('validates UUID path params and plain JSON objects', () => {
+  it('validates UUID path params', () => {
     expect(parseUuidParam(user.id, 'Invalid ID')).toBe(user.id);
     expect(() => parseUuidParam('not-a-uuid', 'Invalid ID')).toThrow();
-    expect(isPlainJsonObject({ a: 1 })).toBe(true);
-    expect(isPlainJsonObject(null)).toBe(false);
-    expect(isPlainJsonObject([])).toBe(false);
-    expect(isPlainJsonObject('x')).toBe(false);
   });
 
   it('maps malformed JSON and schema failures to 400 envelopes', async () => {

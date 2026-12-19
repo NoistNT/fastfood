@@ -17,7 +17,8 @@ import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { isPlainJsonObject, parseSchema, readJsonBody, routeError } from '@/lib/api-route';
+import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
+import { isRecord } from '@/lib/type-guards';
 import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
     const raw = await readJsonBody(request, { allowNull: true });
     if (!raw.ok) return raw.response;
 
-    if (!isPlainJsonObject(raw.body)) {
+    if (!isRecord(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
     }
 

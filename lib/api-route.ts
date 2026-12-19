@@ -90,11 +90,6 @@ export function parseUuidParam(value: string, message: string): string {
   return z.uuid(message).parse(value);
 }
 
-/** Narrows a JSON value to a plain object (not null/array/primitive). */
-export function isPlainJsonObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
 function malformedJsonResponse(): ReturnType<typeof apiError> {
   return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
 }
