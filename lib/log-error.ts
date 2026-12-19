@@ -40,11 +40,6 @@ export function sanitizeLogMeta(meta?: LogMeta): Record<string, string | number 
   return clean;
 }
 
-/** Keeps the legacy helper for callers that need a plain message string. */
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'non-error thrown';
-}
-
 /**
  * Extracts only the safe error class name and narrow code (e.g. PostgreSQL
  * error code) — never the raw message text, which can contain SQL detail or PII.

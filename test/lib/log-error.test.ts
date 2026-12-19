@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
-import { errorMessage, errorMeta, logError, sanitizeLogMeta } from '@/lib/log-error';
+import { errorMeta, logError, sanitizeLogMeta } from '@/lib/log-error';
 
 describe('sanitizeLogMeta', () => {
   it('drops PII, bodies, tokens, user agents, search queries, IPs, and arbitrary keys', () => {
@@ -72,17 +72,6 @@ describe('sanitizeLogMeta', () => {
   it('handles missing metadata', () => {
     expect(sanitizeLogMeta()).toEqual({});
     expect(sanitizeLogMeta({ cause: undefined })).toEqual({});
-  });
-});
-
-describe('errorMessage', () => {
-  it('extracts Error messages', () => {
-    expect(errorMessage(new Error('db down'))).toBe('db down');
-  });
-
-  it('falls back for non-errors', () => {
-    expect(errorMessage('string')).toBe('non-error thrown');
-    expect(errorMessage(null)).toBe('non-error thrown');
   });
 });
 

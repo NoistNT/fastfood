@@ -106,7 +106,7 @@ export default [
     },
   },
   {
-    files: ['app/api/**/*.ts', 'lib/**/*.ts'],
+    files: ['app/api/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
     rules: {
       'no-console': 'error', // Server code must log through logError() only
     },
