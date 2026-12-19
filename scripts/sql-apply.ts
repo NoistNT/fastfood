@@ -16,8 +16,9 @@ function dollarDelimiterAt(text: string, index: number): string | null {
 
 /**
  * Splits SQL text on top-level semicolons. Semicolons inside line/block
- * comments, quoted strings/identifiers, and dollar-quoted bodies (DO blocks,
- * functions) stay part of their statement; comments are stripped.
+ * comments, standard quoted strings/identifiers (`''` / `""` escapes), and
+ * dollar-quoted bodies (DO blocks, functions) stay part of their statement;
+ * comments are stripped. PostgreSQL E'' backslash escapes are not parsed.
  */
 export function splitSqlStatements(source: string): string[] {
   const statements: string[] = [];

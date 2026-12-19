@@ -136,4 +136,17 @@ describe('applySqlFiles', () => {
     expect(queries.some((code) => /^(BEGIN|COMMIT);?$/i.test(code))).toBe(false);
     expect(queries.at(-1)).toBe('SELECT 1;');
   });
+
+  it('propagates a transaction/guard failure before logging applied files', async () => {
+    const file = writeTempSql('SELECT 1;');
+    const transaction = vi.fn().mockRejectedValue(new Error('Seed invariant check failed'));
+    const fakeSql = { transaction } as unknown as Parameters<typeof applySqlFiles>[0];
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await expect(applySqlFiles(fakeSql, [file], ['SELECT 1;'])).rejects.toThrow(
+      'Seed invariant check failed'
+    );
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(log).not.toHaveBeenCalled();
+  });
 });
