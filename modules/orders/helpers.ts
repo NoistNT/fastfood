@@ -1,13 +1,11 @@
 import {
   ORDER_STATUS,
-  ORDER_TYPE,
   type DashboardOrderView,
   type OrderActor,
   type OrderDetailsData,
   type OrderPaymentHistoryView,
   type OrderStatus,
   type OrderStatusHistoryView,
-  type OrderType,
   type PaymentStatus,
 } from '@/modules/orders/types';
 
@@ -30,32 +28,10 @@ export const canTransition = (currentStatus: OrderStatus, newStatus: OrderStatus
 
 export const canCancel = (status: OrderStatus) => canTransition(status, ORDER_STATUS.CANCELLED);
 
+export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED] as const;
+
 export const isTerminalStatus = (status: OrderStatus) =>
-  status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
-
-interface NextStatusOrder {
-  status: OrderStatus;
-  orderType: OrderType;
-  deliveryFee: string | null;
-  deliveredBy: OrderActor | null | undefined;
-}
-
-export interface NextStatusRequirements {
-  nextStatus: OrderStatus | undefined;
-  needsFee: boolean;
-  needsDriver: boolean;
-}
-
-export function getNextStatusRequirements(order: NextStatusOrder): NextStatusRequirements {
-  const nextStatus = NEXT_STATUS[order.status];
-  const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
-  const needsFee =
-    isDelivery &&
-    order.deliveryFee === null &&
-    (nextStatus === ORDER_STATUS.READY || nextStatus === ORDER_STATUS.COMPLETED);
-  const needsDriver = isDelivery && nextStatus === ORDER_STATUS.COMPLETED && !order.deliveredBy;
-  return { nextStatus, needsFee, needsDriver };
-}
+  (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
 
 export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
   const { order } = view;

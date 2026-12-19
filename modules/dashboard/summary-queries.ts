@@ -5,6 +5,11 @@ import { inventory, orders } from '@/db/schema';
 import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
 import { stockNeedsAttentionSql } from '@/modules/dashboard/inventory-queries';
+import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
+import {
+  missingDeliveryDriverAttentionSql,
+  missingDeliveryFeeAttentionSql,
+} from '@/modules/orders/requirements-sql';
 import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 export interface RecentOrderSummary {
@@ -37,12 +42,6 @@ export interface DashboardSummary {
   recentOrders: RecentOrderSummary[];
 }
 
-const ACTIVE_STATUSES = [ORDER_STATUS.PENDING, ORDER_STATUS.PREPARING, ORDER_STATUS.READY] as const;
-const ACTIVE_STATUS_SQL = sql.join(
-  ACTIVE_STATUSES.map((status) => sql.raw(`'${status}'`)),
-  sql`, `
-);
-
 /**
  * Operational snapshot for the dashboard home; admin-only revenue and
  * analytics live behind /api/dashboard/charts (Reports).
@@ -74,14 +73,14 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       contactName: orders.contactName,
     })
     .from(orders)
-    .where(and(todayFilter, inArray(orders.status, [...ACTIVE_STATUSES])))
+    .where(and(todayFilter, inArray(orders.status, [...ACTIVE_ORDER_STATUSES])))
     .orderBy(asc(orders.createdAt))
     .limit(4);
 
   const attentionQuery = db
     .select({
-      missingFee: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveryFee} IS NULL)`,
-      unassignedDriver: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveredById} IS NULL)`,
+      missingFee: sql<number>`count(*) FILTER (WHERE ${missingDeliveryFeeAttentionSql()})`,
+      unassignedDriver: sql<number>`count(*) FILTER (WHERE ${missingDeliveryDriverAttentionSql()})`,
     })
     .from(orders)
     .where(todayFilter);

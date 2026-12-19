@@ -25,6 +25,7 @@ vi.mock('@/modules/orders/actions/actions', () => ({
   updatePaymentStatus: vi.fn(),
   updateDeliveryFee: vi.fn(),
   assignDeliveryDriver: vi.fn(),
+  markOrderDelivered: vi.fn(),
 }));
 
 vi.mock('@/modules/orders/components/order-details-dialog', () => ({

@@ -12,8 +12,9 @@ import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
-import { markOrderDelivered } from '@/modules/orders/actions/actions';
+import { getNextStepBlockers } from '@/modules/orders/requirements';
 import { ORDER_STATUS, type DashboardOrderView, type OrderStatus } from '@/modules/orders/types';
+import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
 interface DeliveryDashboardProps {
   orders: DashboardOrderView[];
@@ -26,7 +27,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const router = useRouter();
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const { deliveringId, markDelivered: runMarkDelivered } = useOrderMutations();
   const [confirmOrderId, setConfirmOrderId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,22 +55,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   );
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
-    try {
-      setBusyId(orderId);
-      await markOrderDelivered(orderId);
-      toast({ description: t('markDeliveredSuccess') });
-      router.refresh();
-      return true;
-    } catch (error) {
-      toast({
-        title: t('markDeliveredFailed'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      setBusyId(null);
-    }
+    const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
+    if (ok) toast({ description: t('markDeliveredSuccess') });
+    return ok;
   };
 
   const statusLabel = (status: OrderStatus) => tRow(`status.${status}`);
@@ -102,6 +90,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             {active.map(({ order, items }) => {
               const isReady = order.status === ORDER_STATUS.READY;
               const hasFee = order.deliveryFee !== null;
+              const { feeBlocksNextStep } = getNextStepBlockers(order);
               return (
                 <article
                   key={order.id}
@@ -180,14 +169,16 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       </p>
                     </div>
                     {isReady ? (
-                      hasFee ? (
+                      feeBlocksNextStep ? (
+                        <p className="text-xs text-warning">{t('waitingFee')}</p>
+                      ) : (
                         <Button
                           type="button"
                           size="default"
-                          disabled={busyId === order.id}
+                          disabled={deliveringId === order.id}
                           onClick={() => setConfirmOrderId(order.id)}
                         >
-                          {busyId === order.id && (
+                          {deliveringId === order.id && (
                             <Loader2
                               className="size-3.5 animate-spin"
                               aria-hidden="true"
@@ -195,8 +186,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                           )}
                           {t('markDelivered')}
                         </Button>
-                      ) : (
-                        <p className="text-xs text-warning">{t('waitingFee')}</p>
                       )
                     ) : (
                       <p className="text-xs text-muted-foreground">{t('waitingKitchen')}</p>
@@ -292,7 +281,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             if (ok) setConfirmOrderId(null);
           });
         }}
-        isLoading={busyId !== null}
+        isLoading={deliveringId !== null}
         cancelText={t('confirmDeliveredCancel')}
         confirmText={t('markDelivered')}
         confirmVariant="default"

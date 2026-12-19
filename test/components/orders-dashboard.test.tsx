@@ -23,6 +23,7 @@ vi.mock('@/modules/orders/actions/actions', () => ({
   updatePaymentStatus: vi.fn(),
   updateDeliveryFee: vi.fn(),
   assignDeliveryDriver: vi.fn(),
+  markOrderDelivered: vi.fn(),
 }));
 vi.mock('@/modules/dashboard/components/orders-day-nav', () => ({
   OrdersDayNav: () => <div data-testid="orders-day-nav" />,
