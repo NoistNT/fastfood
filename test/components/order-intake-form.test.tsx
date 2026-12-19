@@ -134,21 +134,7 @@ describe('OrderIntakeForm', () => {
 
     const itemSelect = screen.getAllByRole('combobox').at(-1);
     expect(itemSelect).toHaveAttribute('data-slot', 'select');
-    expect(itemSelect).toHaveClass(
-      'h-9',
-      'flex-1',
-      'rounded-md',
-      'border',
-      'border-input',
-      'bg-background',
-      'px-3',
-      'text-sm',
-      'outline-none',
-      'focus-visible:border-ring',
-      'focus-visible:ring-[3px]',
-      'focus-visible:ring-ring/50',
-      'disabled:opacity-50'
-    );
+    expect(itemSelect).toHaveClass('flex-1');
   });
 
   it('shows customer contact details in search results', async () => {

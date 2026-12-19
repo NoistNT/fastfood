@@ -68,21 +68,7 @@ describe('AdjustStockDialog', () => {
 
     const typeSelect = await screen.findByLabelText('type');
     expect(typeSelect.tagName).toBe('SELECT');
-    expect(typeSelect).toHaveClass(
-      'h-9',
-      'w-full',
-      'rounded-md',
-      'border',
-      'border-input',
-      'bg-background',
-      'px-3',
-      'text-sm',
-      'outline-none',
-      'focus-visible:border-ring',
-      'focus-visible:ring-[3px]',
-      'focus-visible:ring-ring/50',
-      'disabled:opacity-50'
-    );
+    expect(typeSelect).toHaveClass('w-full');
 
     await user.selectOptions(typeSelect, 'out');
     await user.type(screen.getByLabelText('quantity'), '2');

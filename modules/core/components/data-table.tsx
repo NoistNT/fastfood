@@ -2,7 +2,6 @@
 
 import type {
   ColumnDef,
-  ColumnFiltersState,
   ColumnVisibilityState,
   RowData,
   SortingState,
@@ -43,7 +42,6 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const t = useTranslations('Common.table');
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
 
   const table = useTable({
@@ -52,11 +50,9 @@ export function DataTable<TData extends RowData>({
     columns,
     state: {
       sorting,
-      columnFilters,
       columnVisibility,
     },
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
   });
 

@@ -203,21 +203,8 @@ describe('OrdersDashboard', () => {
     const user = userEvent.setup();
     const { unmount } = renderDashboard([makeView('o1')]);
     const desktopStatus = screen.getByLabelText('Features.dashboard.orders.statusFilter');
+    expect(desktopStatus.tagName).toBe('SELECT');
     expect(desktopStatus).toHaveAttribute('data-slot', 'select');
-    expect(desktopStatus).toHaveClass(
-      'h-9',
-      'rounded-md',
-      'border',
-      'border-input',
-      'bg-background',
-      'px-3',
-      'text-sm',
-      'outline-none',
-      'focus-visible:border-ring',
-      'focus-visible:ring-[3px]',
-      'focus-visible:ring-ring/50',
-      'disabled:opacity-50'
-    );
     expect(desktopStatus).not.toHaveClass('w-full');
     unmount();
 

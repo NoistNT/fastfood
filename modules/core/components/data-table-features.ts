@@ -1,7 +1,5 @@
 import {
-  columnFilteringFeature,
   columnVisibilityFeature,
-  createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   rowPaginationFeature,
@@ -11,9 +9,7 @@ import {
 } from '@tanstack/react-table';
 
 export const dataTableFeatures = tableFeatures({
-  columnFilteringFeature,
   columnVisibilityFeature,
-  filteredRowModel: createFilteredRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
   rowPaginationFeature,
   rowSelectionFeature,
