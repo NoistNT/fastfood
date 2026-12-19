@@ -75,13 +75,7 @@ jobs:
               perf: 'perf',
             };
             const managedTypeLabels = [
-              'feat',
-              'fix',
-              'refactor',
-              'chore',
-              'build',
-              'test',
-              'perf',
+              ...new Set(Object.values(typeLabels).filter((label) => label !== 'documentation')),
               'breaking',
             ];
             const title = pr.title ?? '';
@@ -96,7 +90,9 @@ jobs:
             if (/\bBREAKING[ -]CHANGE:/.test(body)) desired.add('breaking');
 
             // `test` is both a type label and a path-derived area label; keep
-            // the area label when the PR touches test/** or e2e/** files.
+            // the area label when the PR touches test/** or e2e/** files (keep
+            // these globs in sync with the `test` area in .github/labeler.yml).
+            // This relies on the "Label areas" step running first.
             if (current.has('test') && !desired.has('test')) {
               const files = await github.paginate(github.rest.pulls.listFiles, {
                 owner,
@@ -112,6 +108,10 @@ jobs:
             await addLabels([...desired]);
             for (const name of managedTypeLabels) {
               if (current.has(name) && !desired.has(name)) {
-                await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number, name });
+                } catch (error) {
+                  if (error?.status !== 404) throw error;
+                }
               }
             }
