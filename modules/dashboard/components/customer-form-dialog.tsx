@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -32,18 +32,16 @@ import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 
-export type { DirectoryCustomer };
-
 interface DuplicatePhoneState {
-  customer: DirectoryCustomer;
+  customer: CustomerRecord;
 }
 
 interface CustomerFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  customer?: DirectoryCustomer | null;
+  customer?: CustomerRecord | null;
   onSuccess: () => void;
-  onOpenExisting?: (customer: DirectoryCustomer) => void;
+  onOpenExisting?: (customer: CustomerRecord) => void;
 }
 
 export function CustomerFormDialog({

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
@@ -28,15 +28,6 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const [user, setUser] = useState<UserWithRoles | null>(initialUser ?? null);
   const [loading, setLoading] = useState(!hasInitialUser);
   const router = useRouter();
-  const previousUserIdRef = useRef<string | null>(initialUser?.id ?? null);
-
-  useEffect(() => {
-    const currentUserId = user?.id ?? null;
-    if (currentUserId !== previousUserIdRef.current) {
-      clearCSRFTokenCache();
-      previousUserIdRef.current = currentUserId;
-    }
-  }, [user]);
 
   useEffect(() => {
     if (hasInitialUser) return;
@@ -52,9 +43,11 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
           parse: parseSessionPayload,
         });
         if (cancelled) return;
+        clearCSRFTokenCache();
         setUser(payload.user ?? null);
       } catch {
         if (!cancelled) {
+          clearCSRFTokenCache();
           setUser(null);
         }
       } finally {
@@ -101,17 +94,12 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
         method: 'POST',
         parse: parseJsonObject,
       });
-
-      // Always clear user on logout attempt, regardless of response
-      setUser(null);
-      clearCSRFTokenCache();
-      router.push('/login');
     } catch (_error) {
-      // Still clear user even if request fails
+      // Still clear the session locally even if the request fails.
+    } finally {
       setUser(null);
       clearCSRFTokenCache();
       router.push('/login');
-    } finally {
       setLoading(false);
     }
   };

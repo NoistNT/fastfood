@@ -119,14 +119,14 @@ describe('api client transport', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const controller = new AbortController();
-    const read = await requestJson<{ value: number }>('/api/read', {
+    const read = await requestJson('/api/read', {
       signal: controller.signal,
     });
     expect(read).toEqual({ saved: true });
     expect(fetchMock).toHaveBeenCalledWith('/api/read', { signal: controller.signal });
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/csrf')).toHaveLength(0);
 
-    const mutated = await mutateJson<{ saved: boolean }>('/api/write', {
+    const mutated = await mutateJson('/api/write', {
       json: { name: 'Ana' },
     });
     expect(mutated).toEqual({ saved: true });

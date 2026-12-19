@@ -44,6 +44,13 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
       fallbackErrorMessage: t('actionFailed'),
     });
 
+  const requestSetupLink = () =>
+    mutateJson(`/api/staff/${staff.id}/reset-link`, {
+      json: {},
+      parse: parseStaffResetLinkResult,
+      fallbackErrorMessage: t('actionFailed'),
+    });
+
   const runAction = async <T,>(
     action: () => Promise<T>,
     onSuccess?: (data: T) => void
@@ -149,19 +156,12 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           <DropdownMenuItem
             disabled={!staff.active}
             onSelect={() => {
-              void runAction(
-                () =>
-                  mutateJson(`/api/staff/${staff.id}/reset-link`, {
-                    json: {},
-                    parse: parseStaffResetLinkResult,
-                    fallbackErrorMessage: t('actionFailed'),
-                  }),
-                (data) =>
-                  setSetupLink({
-                    staffName: staff.name,
-                    url: data.url,
-                    emailSent: data.emailSent,
-                  })
+              void runAction(requestSetupLink, (data) =>
+                setSetupLink({
+                  staffName: staff.name,
+                  url: data.url,
+                  emailSent: data.emailSent,
+                })
               );
             }}
           >

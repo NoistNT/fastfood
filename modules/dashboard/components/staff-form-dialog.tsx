@@ -90,7 +90,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
         fallbackErrorMessage: t('form.saveFailed'),
       });
       const state: StaffSetupLink = {
-        staffName: result.staff.name || values.name,
+        staffName: result.staff.name,
         url: result.setupUrl ?? '',
         emailSent: result.emailSent,
       };

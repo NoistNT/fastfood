@@ -1,6 +1,6 @@
 'use client';
 
-import type { DirectoryCustomer, CustomerRecord } from '@/modules/customers/types';
+import type { CustomerRecord } from '@/modules/customers/types';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -17,7 +17,7 @@ import {
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
-import { mutateJson, requestJson } from '@/modules/core/lib/api-client';
+import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
 import {
   parseCustomerMergePreview,
   type CustomerMergePreview,
@@ -27,7 +27,7 @@ import { toast } from '@/modules/core/hooks/use-toast';
 interface CustomerMergeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  loser: DirectoryCustomer | null;
+  loser: CustomerRecord | null;
   onSuccess: () => void;
 }
 
@@ -52,6 +52,14 @@ export function CustomerMergeDialog({
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
   const previewRequestIdRef = useRef(0);
+  const previewAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      previewRequestIdRef.current += 1;
+      previewAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (query.trim().length < 2) return;
@@ -83,6 +91,8 @@ export function CustomerMergeDialog({
   const handleOpenChange = (next: boolean) => {
     if (next) {
       previewRequestIdRef.current += 1;
+      previewAbortRef.current?.abort();
+      previewAbortRef.current = null;
       setQuery('');
       setCandidates([]);
       setSearching(false);
@@ -111,6 +121,9 @@ export function CustomerMergeDialog({
     if (!loser) return;
     const requestId = previewRequestIdRef.current + 1;
     previewRequestIdRef.current = requestId;
+    previewAbortRef.current?.abort();
+    const controller = new AbortController();
+    previewAbortRef.current = controller;
     setWinner(candidate);
     setPreview(null);
     setLoadingPreview(true);
@@ -118,6 +131,7 @@ export function CustomerMergeDialog({
       const result = await requestJson(
         `/api/customers/merge?winnerId=${candidate.id}&loserId=${loser.id}`,
         {
+          signal: controller.signal,
           parse: parseCustomerMergePreview,
           fallbackErrorMessage: t('previewFailed'),
         }
@@ -125,7 +139,7 @@ export function CustomerMergeDialog({
       if (previewRequestIdRef.current !== requestId) return;
       setPreview(result);
     } catch (error) {
-      if (previewRequestIdRef.current !== requestId) return;
+      if (previewRequestIdRef.current !== requestId || isAbortError(error)) return;
       toast({
         title: t('previewFailed'),
         description: error instanceof Error ? error.message : undefined,
@@ -134,6 +148,7 @@ export function CustomerMergeDialog({
       setWinner(null);
     } finally {
       if (previewRequestIdRef.current === requestId) {
+        previewAbortRef.current = null;
         setLoadingPreview(false);
       }
     }

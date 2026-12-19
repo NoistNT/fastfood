@@ -19,23 +19,30 @@ export class ApiError extends Error {
   }
 }
 
-export interface RequestJsonOptions<T = unknown> {
+interface RequestJsonBaseOptions {
   method?: string;
-  headers?: Record<string, string>;
   credentials?: RequestCredentials;
   signal?: AbortSignal;
   /** JSON request body; sets `Content-Type: application/json` when present. */
   json?: unknown;
-  /** Runtime contract parser for the envelope's `data` value. */
-  parse?: (data: unknown) => T;
   /** Localized fallback for errors surfaced to users without a server message. */
   fallbackErrorMessage?: string;
 }
 
-type FetchInitOptions = Pick<
-  RequestJsonOptions,
-  'method' | 'headers' | 'credentials' | 'signal' | 'json'
->;
+export interface RequestJsonOptions<T> extends RequestJsonBaseOptions {
+  /** Runtime contract parser for the envelope's `data` value. */
+  parse: (data: unknown) => T;
+}
+
+type UnparsedRequestJsonOptions = RequestJsonBaseOptions & { parse?: undefined };
+
+interface FetchInitOptions {
+  method?: string;
+  headers?: Record<string, string>;
+  credentials?: RequestCredentials;
+  signal?: AbortSignal;
+  json?: unknown;
+}
 
 export const CSRF_INVALIDATION_STORAGE_KEY = 'fastfood.csrf.invalidated';
 
@@ -61,10 +68,13 @@ function notifyOtherTabsOfCsrfClear() {
   }
 }
 
-let csrfStorageListenerAttached = false;
+type CsrfWindow = Window & { __fastfoodCsrfStorageListener?: boolean };
+
 function attachCsrfStorageListener() {
-  if (csrfStorageListenerAttached || typeof window === 'undefined') return;
-  csrfStorageListenerAttached = true;
+  if (typeof window === 'undefined') return;
+  const csrfWindow = window as CsrfWindow;
+  if (csrfWindow.__fastfoodCsrfStorageListener) return;
+  csrfWindow.__fastfoodCsrfStorageListener = true;
   window.addEventListener('storage', (event) => {
     if (event.key === CSRF_INVALIDATION_STORAGE_KEY) {
       resetCsrfTokenState();
@@ -144,16 +154,9 @@ export function getCSRFToken(): Promise<string> {
   return request;
 }
 
-function buildHeaders(
-  headers: Record<string, string> | undefined,
-  json: unknown,
-  csrfToken?: string
-): Record<string, string> | undefined {
-  const next: Record<string, string> = { ...headers };
-  if (
-    json !== undefined &&
-    !Object.keys(next).some((key) => key.toLowerCase() === 'content-type')
-  ) {
+function buildHeaders(json: unknown, csrfToken?: string): Record<string, string> | undefined {
+  const next: Record<string, string> = {};
+  if (json !== undefined) {
     next['Content-Type'] = 'application/json';
   }
   if (csrfToken) {
@@ -175,7 +178,7 @@ function buildInit(options: FetchInitOptions): RequestInit | null {
 function errorFromPayload(
   payload: unknown,
   status: number,
-  fallbackErrorMessage: string
+  fallbackErrorMessage: string | undefined
 ): ApiError {
   if (isRecord(payload)) {
     const errorPayload = isRecord(payload.error) ? payload.error : payload;
@@ -186,42 +189,46 @@ function errorFromPayload(
     const message =
       typeof errorPayload.message === 'string' && errorPayload.message.length > 0
         ? errorPayload.message
-        : fallbackErrorMessage;
+        : (fallbackErrorMessage ?? code);
     return new ApiError(code, message, { details: errorPayload.details, status });
   }
-  return new ApiError(`HTTP_${status}`, fallbackErrorMessage, { status });
+  const code = `HTTP_${status}`;
+  return new ApiError(code, fallbackErrorMessage ?? code, { status });
 }
 
-async function readApiError(response: Response, fallbackErrorMessage: string): Promise<ApiError> {
+async function readApiError(
+  response: Response,
+  fallbackErrorMessage: string | undefined
+): Promise<ApiError> {
   let payload: unknown;
   try {
     payload = await response.json();
   } catch (error) {
     if (isAbortError(error)) throw error;
-    return new ApiError(`HTTP_${response.status}`, fallbackErrorMessage, {
+    const code = `HTTP_${response.status}`;
+    return new ApiError(code, fallbackErrorMessage ?? code, {
       status: response.status,
     });
   }
   return errorFromPayload(payload, response.status, fallbackErrorMessage);
 }
 
-async function executeJson<T>(
+async function executeJson(
   url: string,
   init: RequestInit | null,
-  parse: ((data: unknown) => T) | undefined,
+  parse: ((data: unknown) => unknown) | undefined,
   fallbackErrorMessage: string | undefined
-): Promise<T> {
-  const fallback = fallbackErrorMessage ?? 'Request failed';
+): Promise<unknown> {
   let response: Response;
   try {
     response = init ? await fetch(url, init) : await fetch(url);
   } catch (error) {
     if (isAbortError(error)) throw error;
-    throw new ApiError('NETWORK_ERROR', fallback);
+    throw new ApiError('NETWORK_ERROR', fallbackErrorMessage ?? 'NETWORK_ERROR');
   }
 
   if (!response.ok) {
-    throw await readApiError(response, fallback);
+    throw await readApiError(response, fallbackErrorMessage);
   }
 
   let payload: unknown;
@@ -229,37 +236,48 @@ async function executeJson<T>(
     payload = await response.json();
   } catch (error) {
     if (isAbortError(error)) throw error;
-    throw new ApiError('INVALID_RESPONSE', fallback, { status: response.status });
+    throw new ApiError('INVALID_RESPONSE', fallbackErrorMessage ?? 'INVALID_RESPONSE', {
+      status: response.status,
+    });
   }
 
   if (!isRecord(payload) || !('data' in payload)) {
     if (isRecord(payload) && payload.error !== undefined) {
-      throw errorFromPayload(payload, response.status, fallback);
+      throw errorFromPayload(payload, response.status, fallbackErrorMessage);
     }
-    throw new ApiError('INVALID_RESPONSE', fallback, { status: response.status });
+    throw new ApiError('INVALID_RESPONSE', fallbackErrorMessage ?? 'INVALID_RESPONSE', {
+      status: response.status,
+    });
   }
 
   const data = payload.data;
-  if (!parse) return data as T;
+  if (!parse) return data;
 
   try {
     return parse(data);
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError('INVALID_RESPONSE', fallback, { status: response.status });
+    throw new ApiError('INVALID_RESPONSE', fallbackErrorMessage ?? 'INVALID_RESPONSE', {
+      status: response.status,
+    });
   }
 }
 
 /** Safe read request: no CSRF token, preserves fetch init shape. */
-export async function requestJson<T = unknown>(
+export function requestJson(url: string, options?: UnparsedRequestJsonOptions): Promise<unknown>;
+// TypeScript overloads require a parser before a typed result can be returned.
+// eslint-disable-next-line no-redeclare
+export function requestJson<T>(url: string, options: RequestJsonOptions<T>): Promise<T>;
+// eslint-disable-next-line no-redeclare
+export async function requestJson(
   url: string,
-  options: RequestJsonOptions<T> = {}
-): Promise<T> {
-  const { method, headers, credentials, signal, json, parse, fallbackErrorMessage } = options;
+  options: UnparsedRequestJsonOptions | RequestJsonOptions<unknown> = {}
+): Promise<unknown> {
+  const { method, credentials, signal, json, parse, fallbackErrorMessage } = options;
   if (signal?.aborted) throw createAbortError();
   const init = buildInit({
     method,
-    headers: buildHeaders(headers, json),
+    headers: buildHeaders(json),
     credentials,
     signal,
     json,
@@ -268,19 +286,15 @@ export async function requestJson<T = unknown>(
 }
 
 /** Mutation request: attaches the session CSRF token and JSON body headers. */
-export async function mutateJson<T = unknown>(
+export function mutateJson(url: string, options?: UnparsedRequestJsonOptions): Promise<unknown>;
+// eslint-disable-next-line no-redeclare
+export function mutateJson<T>(url: string, options: RequestJsonOptions<T>): Promise<T>;
+// eslint-disable-next-line no-redeclare
+export async function mutateJson(
   url: string,
-  options: RequestJsonOptions<T> = {}
-): Promise<T> {
-  const {
-    method = 'POST',
-    headers,
-    credentials,
-    signal,
-    json,
-    parse,
-    fallbackErrorMessage,
-  } = options;
+  options: UnparsedRequestJsonOptions | RequestJsonOptions<unknown> = {}
+): Promise<unknown> {
+  const { method = 'POST', credentials, signal, json, parse, fallbackErrorMessage } = options;
   if (signal?.aborted) throw createAbortError();
 
   const csrfToken = await raceWithSignal(getCSRFToken(), signal);
@@ -288,7 +302,7 @@ export async function mutateJson<T = unknown>(
 
   const init = buildInit({
     method,
-    headers: buildHeaders(headers, json, csrfToken),
+    headers: buildHeaders(json, csrfToken),
     credentials,
     signal,
     json,

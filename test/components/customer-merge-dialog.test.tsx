@@ -80,7 +80,10 @@ describe('CustomerMergeDialog', () => {
     });
     await user.click(await screen.findByRole('button', { name: 'select' }));
     await waitFor(() =>
-      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/api/customers/merge?'))
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/api/customers/merge?'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
     );
 
     expect(screen.getByRole('button', { name: 'confirm' })).toBeDisabled();
@@ -153,6 +156,41 @@ describe('CustomerMergeDialog', () => {
     resolveMerge(jsonResponse({ success: true, data: { merged: {} } }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it('aborts an in-flight preview request on unmount', async () => {
+    const user = userEvent.setup();
+    let previewSignal: AbortSignal | undefined;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      if (url.startsWith('/api/customers/search')) {
+        return jsonResponse({ data: { customers: [candidate] } });
+      }
+      if (url.startsWith('/api/customers/merge?')) {
+        previewSignal = init?.signal ?? undefined;
+        return new Promise(() => {});
+      }
+      return jsonResponse({ success: true, data: {} });
+    }) as never;
+
+    const { unmount } = render(
+      <CustomerMergeDialog
+        open
+        onOpenChange={vi.fn()}
+        loser={loser}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    await user.type(await screen.findByPlaceholderText('searchPlaceholder'), 'Ana');
+    await user.click(await screen.findByRole('button', { name: 'select' }));
+    await waitFor(() => expect(previewSignal).toBeDefined());
+    expect(previewSignal?.aborted).toBe(false);
+    unmount();
+    expect(previewSignal?.aborted).toBe(true);
   });
 
   it('aborts an in-flight search request on unmount', async () => {
