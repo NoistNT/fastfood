@@ -283,6 +283,16 @@ real shipped-or-caught bug; check the file, not the intent.
   (`skeleton-components/charts`, `/table`), never the all-routes barrel;
   server components, loading routes and the fixture page may use the barrel
   — #224
+- Reports data is owned by `modules/dashboard/reports-data.ts` (the reports
+  UI/data entry point): query keys, period slices
+  (`useReportsData`/`useReportsForecast`), the chart payload contract
+  re-exported from server-safe `chart-types.ts`/`reports-period.ts` (runtime
+  parsing in `client-contracts.ts`), and the single `FORECAST_REPORT_PERIOD`.
+  `ReportsAnalytics` reads the query once per period and passes plain
+  data/loading/error/retry props to the deferred
+  `RevenueChart`/`OrdersStatusChart` presentation components — charts never
+  fetch or own period state, `modules/core` never imports dashboard types, and
+  there is no second hard-coded forecast period (reports data ownership).
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server

@@ -42,7 +42,7 @@ merging a PR.
 
 ### Dashboard & reports
 
-- Dashboard home (`/dashboard`) shows today's operational counters, active queue, recent orders, and quick actions; admin-only Reports (`/dashboard/reports`) owns a URL-backed shared period control for revenue trend and status breakdown, a period summary header (total revenue, orders, and revenue change vs the prior equal period), a sparse single-day revenue callout, and a revenue forecast fixed to the last two real 30-day periods (no assumed growth rate; previous-period zero yields a "no baseline" state).
+- Dashboard home (`/dashboard`) shows today's operational counters, active queue, recent orders, and quick actions; admin-only Reports (`/dashboard/reports`) owns a URL-backed shared period control for revenue trend and status breakdown, a period summary header (total revenue, orders, and revenue change vs the prior equal period), a sparse single-day revenue callout, and a revenue forecast fixed to the last two real 30-day periods (no assumed growth rate; previous-period zero yields a "no baseline" state). The selected period feeds the summary and both chart cards from one report data query; the deferred charts keep their loading skeleton and shared error/retry state as plain presentation props, while the forecast stays on the fixed 30-day period.
 
 ### States & feedback
 

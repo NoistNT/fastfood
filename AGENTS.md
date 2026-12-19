@@ -196,8 +196,11 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads (pass initial data to client
   islands via module read helpers — `queries.ts`, or a feature catalog module
-  such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
-  only for charts/mutations
+  such as `modules/products/catalog.ts`); TanStack queries for charts/mutations,
+  with reports data owned by `modules/dashboard/reports-data.ts` (period slices
+  `useReportsData`/`useReportsForecast`; `RevenueChart`/`OrdersStatusChart` are
+  presentation-only props) — rules in
+  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
 - **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
   lookup/selection state (debounced/abortable POST search, exact-phone
   auto-selection, active keyboard index, search-vs-create mode, selected customer,
