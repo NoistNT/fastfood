@@ -294,7 +294,7 @@ export function CustomerMergeDialog({
         <DialogFooter>
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             onClick={() => handleOpenChange(false)}
             disabled={isMerging || loadingPreview}
           >

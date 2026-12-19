@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
+  useTranslations: (namespace: string) => (key: string, values?: Record<string, unknown>) => {
+    if (key === 'ingredientsOverflow') return `Show all ingredients (+${values?.count} more)`;
+    return `${namespace}.${key}`;
+  },
 }));
 
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
@@ -23,8 +26,9 @@ describe('ProductDescription', () => {
     render(<ProductDescription description={longDescription} />);
 
     const trigger = screen.getByRole('button', {
-      name: 'Features.dashboard.products.viewDescription',
+      name: new RegExp(`${longDescription}`),
     });
+    expect(trigger).toHaveAccessibleName(new RegExp('Features.dashboard.products.viewDescription'));
     await user.click(trigger);
 
     const dialog = await screen.findByRole('dialog');
@@ -40,7 +44,7 @@ describe('ProductIngredients', () => {
     expect(screen.queryByText('Lettuce')).not.toBeInTheDocument();
     await user.click(
       screen.getByRole('button', {
-        name: 'Features.dashboard.products.ingredientsOverflow',
+        name: 'Show all ingredients (+2 more)',
       })
     );
 

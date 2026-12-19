@@ -6,16 +6,10 @@ import type { StaffSetupLink } from '@/modules/dashboard/components/staff-setup-
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Loader2, MoreHorizontal } from 'lucide-react';
+import { Link2, ShieldCheck, Truck, UserCheck, UserCog, UserX } from 'lucide-react';
 
-import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/modules/core/ui/dropdown-menu';
+import { DirectoryRowActions } from '@/modules/core/components/data-table-row-actions';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import {
   parseStaffMutationResult,
@@ -98,73 +92,108 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
     return ok;
   };
 
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('actionsMenu', { name: staff.name })}
-            disabled={busy}
-          >
-            {busy ? (
-              <Loader2
-                className="size-4 animate-spin"
-                aria-hidden="true"
-              />
-            ) : (
-              <MoreHorizontal
+  const actions = [
+    ...(!isAdmin
+      ? [
+          {
+            id: 'make-admin',
+            label: t('makeAdmin'),
+            icon: (
+              <ShieldCheck
                 className="size-4"
                 aria-hidden="true"
               />
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {!isAdmin && (
-            <DropdownMenuItem onSelect={() => setPendingRole('admin')}>
-              {t('makeAdmin')}
-            </DropdownMenuItem>
-          )}
-          {!isStaff && (
-            <DropdownMenuItem
-              disabled={cannotChangeOwnAdminRole}
-              onSelect={() => setPendingRole('staff')}
-            >
-              {t('makeStaff')}
-            </DropdownMenuItem>
-          )}
-          {!isDelivery && (
-            <DropdownMenuItem
-              disabled={cannotChangeOwnAdminRole}
-              onSelect={() => setPendingRole('delivery')}
-            >
-              {t('makeDelivery')}
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem
-            disabled={isSelf && staff.active}
-            onSelect={() => setPendingStatus(true)}
-          >
-            {staff.active ? t('deactivate') : t('reactivate')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={!staff.active}
-            onSelect={() => {
-              void runAction(requestSetupLink, (data) =>
-                setSetupLink({
-                  staffName: staff.name,
-                  url: data.url,
-                  emailSent: data.emailSent,
-                })
-              );
-            }}
-          >
-            {t('sendSetupLink')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            ),
+            onSelect: () => setPendingRole('admin'),
+          },
+        ]
+      : []),
+    ...(!isStaff
+      ? [
+          {
+            id: 'make-staff',
+            label: t('makeStaff'),
+            icon: (
+              <UserCog
+                className="size-4"
+                aria-hidden="true"
+              />
+            ),
+            onSelect: () => setPendingRole('staff'),
+            disabled: cannotChangeOwnAdminRole,
+          },
+        ]
+      : []),
+    ...(!isDelivery
+      ? [
+          {
+            id: 'make-delivery',
+            label: t('makeDelivery'),
+            icon: (
+              <Truck
+                className="size-4"
+                aria-hidden="true"
+              />
+            ),
+            onSelect: () => setPendingRole('delivery'),
+            disabled: cannotChangeOwnAdminRole,
+          },
+        ]
+      : []),
+    {
+      id: 'send-setup-link',
+      label: t('sendSetupLink'),
+      icon: (
+        <Link2
+          className="size-4"
+          aria-hidden="true"
+        />
+      ),
+      disabled: !staff.active,
+      onSelect: () => {
+        void runAction(requestSetupLink, (data) =>
+          setSetupLink({
+            staffName: staff.name,
+            url: data.url,
+            emailSent: data.emailSent,
+          })
+        );
+      },
+    },
+    staff.active
+      ? {
+          id: 'deactivate',
+          label: t('deactivate'),
+          icon: (
+            <UserX
+              className="size-4"
+              aria-hidden="true"
+            />
+          ),
+          disabled: isSelf && staff.active,
+          destructive: true,
+          onSelect: () => setPendingStatus(true),
+        }
+      : {
+          id: 'reactivate',
+          label: t('reactivate'),
+          icon: (
+            <UserCheck
+              className="size-4"
+              aria-hidden="true"
+            />
+          ),
+          onSelect: () => setPendingStatus(true),
+        },
+  ];
+
+  return (
+    <>
+      <DirectoryRowActions
+        label={t('actionsMenu', { name: staff.name })}
+        actions={actions}
+        busy={busy}
+      />
       <StaffSetupLinkDialog
         setupLink={setupLink}
         onOpenChange={(open) => {

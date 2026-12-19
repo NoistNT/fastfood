@@ -20,6 +20,7 @@ import {
 } from '@/modules/core/ui/dialog';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { Textarea } from '@/modules/core/ui/textarea';
 import {
   Form,
   FormControl,
@@ -43,6 +44,7 @@ interface CustomerFormDialogProps {
   customer?: CustomerRecord | null;
   onSuccess: () => void;
   onOpenExisting?: (customer: CustomerRecord) => void;
+  onMerge?: (customer: CustomerRecord) => void;
 }
 
 export function CustomerFormDialog({
@@ -51,6 +53,7 @@ export function CustomerFormDialog({
   customer,
   onSuccess,
   onOpenExisting,
+  onMerge,
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
   const tToast = useTranslations('Features.dashboard.customers.toast');
@@ -62,10 +65,10 @@ export function CustomerFormDialog({
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
   const formSchema = z.object({
-    name: z.string().trim().min(1, t('nameRequired')).max(120),
-    phoneNumber: z.string().trim().max(40).optional(),
-    address: z.string().trim().max(500).optional(),
-    notes: z.string().trim().max(500).optional(),
+    name: z.string().trim().min(1, t('nameRequired')).max(120, t('nameTooLong')),
+    phoneNumber: z.string().trim().max(40, t('phoneTooLong')).optional(),
+    address: z.string().trim().max(500, t('addressTooLong')).optional(),
+    notes: z.string().trim().max(500, t('notesTooLong')).optional(),
   });
 
   type FormValues = z.infer<typeof formSchema>;
@@ -166,7 +169,10 @@ export function CustomerFormDialog({
               name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-phone">{t('phone')}</FormLabel>
+                  <FormLabel htmlFor="customer-phone">
+                    {t('phone')}{' '}
+                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
                       id="customer-phone"
@@ -185,7 +191,10 @@ export function CustomerFormDialog({
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-address">{t('address')}</FormLabel>
+                  <FormLabel htmlFor="customer-address">
+                    {t('address')}{' '}
+                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
                       id="customer-address"
@@ -203,10 +212,14 @@ export function CustomerFormDialog({
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-notes">{t('notes')}</FormLabel>
+                  <FormLabel htmlFor="customer-notes">
+                    {t('notes')}{' '}
+                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                  </FormLabel>
                   <FormControl>
-                    <Input
+                    <Textarea
                       id="customer-notes"
+                      rows={3}
                       placeholder={t('notesPlaceholder')}
                       {...field}
                     />
@@ -224,33 +237,45 @@ export function CustomerFormDialog({
                 <p className="text-destructive">
                   {t('duplicatePhone', { name: duplicate.customer.name })}
                 </p>
-                {onOpenExisting ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpenExisting(duplicate.customer)}
-                  >
-                    {t('openExisting')}
-                  </Button>
-                ) : (
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                  >
-                    <Link href={`/dashboard/customers/${duplicate.customer.id}`}>
+                <div className="flex flex-wrap gap-2">
+                  {onOpenExisting ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpenExisting(duplicate.customer)}
+                    >
                       {t('openExisting')}
-                    </Link>
-                  </Button>
-                )}
+                    </Button>
+                  ) : (
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Link href={`/dashboard/customers/${duplicate.customer.id}`}>
+                        {t('openExisting')}
+                      </Link>
+                    </Button>
+                  )}
+                  {customer && onMerge && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onMerge(customer)}
+                    >
+                      {t('mergeFromForm')}
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
 
             <DialogFooter>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSaving}
               >

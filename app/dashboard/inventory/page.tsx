@@ -20,15 +20,15 @@ export default async function InventoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-        <p className="text-muted-foreground">{t('description')}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
       </div>
 
       <InventoryStats stats={stats} />
 
-      <LowStockAlerts alerts={alerts} />
-
       <InventoryTable initialItems={items} />
+
+      <LowStockAlerts alerts={alerts} />
     </div>
   );
 }

@@ -54,13 +54,13 @@ describe('CustomerEditButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'edit' }));
     expect(await screen.findByLabelText('fullName')).toHaveValue('Ana');
-    expect(screen.getByLabelText('phone')).toHaveValue('5491111111111');
-    expect(screen.getByLabelText('address')).toHaveValue('Calle 1');
-    expect(screen.getByLabelText('notes')).toHaveValue('');
+    expect(screen.getByLabelText(/phone/)).toHaveValue('5491111111111');
+    expect(screen.getByLabelText(/address/)).toHaveValue('Calle 1');
+    expect(screen.getByLabelText(/notes/)).toHaveValue('');
 
-    await user.clear(screen.getByLabelText('address'));
-    await user.type(screen.getByLabelText('address'), 'Calle 2');
-    await user.type(screen.getByLabelText('notes'), 'New note');
+    await user.clear(screen.getByLabelText(/address/));
+    await user.type(screen.getByLabelText(/address/), 'Calle 2');
+    await user.type(screen.getByLabelText(/notes/), 'New note');
     await user.click(screen.getByRole('button', { name: 'save' }));
 
     await waitFor(() => expect(refreshMock).toHaveBeenCalled());

@@ -57,7 +57,12 @@ describe('ProductActionsCell', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Common.actions.archive' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.products.actionsMenu:{"name":"Burger"}',
+      })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.archive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(
       within(dialog).getByRole('button', { name: 'Features.dashboard.products.archive.confirm' })
@@ -86,7 +91,12 @@ describe('ProductActionsCell', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Common.actions.archive' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.products.actionsMenu:{"name":"Burger"}',
+      })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.archive' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(
       within(dialog).getByRole('button', { name: 'Features.dashboard.products.archive.confirm' })
@@ -111,5 +121,60 @@ describe('ProductActionsCell', () => {
       within(dialog).getByRole('button', { name: 'Features.dashboard.products.archive.cancel' })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+  it('invokes edit and onArchived callbacks from the row action menu', async () => {
+    const user = userEvent.setup();
+    mutateJsonMock.mockResolvedValue({});
+    const onEdit = vi.fn();
+    const onArchived = vi.fn();
+    render(
+      <ProductActionsCell
+        product={product}
+        onEdit={onEdit}
+        onArchived={onArchived}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.products.actionsMenu:{"name":"Burger"}',
+      })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.edit' }));
+    expect(onEdit).toHaveBeenCalledWith(product);
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.products.actionsMenu:{"name":"Burger"}',
+      })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Common.actions.archive' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Features.dashboard.products.archive.confirm' })
+    );
+    await waitFor(() => expect(onArchived).toHaveBeenCalledWith(1));
+  });
+
+  it('does not offer archive for an unavailable product', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductActionsCell
+        product={{ ...product, available: false }}
+        onEdit={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.products.actionsMenu:{"name":"Burger"}',
+      })
+    );
+    expect(
+      await screen.findByRole('menuitem', { name: 'Common.actions.edit' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Common.actions.archive' })
+    ).not.toBeInTheDocument();
   });
 });

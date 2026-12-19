@@ -1,7 +1,7 @@
 import type { CustomerRow } from '@/modules/customers/types';
 import type * as UtilsModule from '@/lib/utils';
 
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,7 +84,7 @@ describe('CustomersDashboard', () => {
     const search = screen.getByRole('searchbox', {
       name: 'Features.dashboard.customers.search.placeholder',
     });
-    await user.type(search, '00000002');
+    fireEvent.change(search, { target: { value: '00000002' } });
 
     expect(screen.getAllByText('Customer 02').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Customer 11')).toHaveLength(0);
@@ -93,16 +93,30 @@ describe('CustomersDashboard', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Common.table.exportCsv' }));
-    expect(exportCSVMock).toHaveBeenCalledWith([customers[1]], 'customers.csv');
+    expect(exportCSVMock).toHaveBeenCalledWith(
+      [
+        {
+          'Features.dashboard.customers.table.columns.name': 'Customer 02',
+          'Features.dashboard.customers.table.columns.phone': '+54 9 11 0000-0002',
+          'Features.dashboard.customers.table.columns.address': 'Calle Falsa 123',
+          'Features.dashboard.customers.table.columns.notes': 'Ring twice at the green gate',
+        },
+      ],
+      'customers.csv',
+      [
+        'Features.dashboard.customers.table.columns.name',
+        'Features.dashboard.customers.table.columns.phone',
+        'Features.dashboard.customers.table.columns.address',
+        'Features.dashboard.customers.table.columns.notes',
+      ]
+    );
 
-    await user.clear(search);
-    await user.type(search, 'green gate');
+    fireEvent.change(search, { target: { value: 'green gate' } });
     expect(screen.getAllByText('Customer 02').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Customer 03')).toHaveLength(0);
 
-    await user.clear(search);
-    await user.type(search, 'No match 2');
-    expect(screen.getByText('Common.table.noResults')).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'No match 2' } });
+    expect(screen.getByText('Features.dashboard.customers.noResults')).toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.customers.search.clear' })
@@ -117,7 +131,7 @@ describe('CustomersDashboard', () => {
     const user = userEvent.setup();
     render(<CustomersDashboard initialCustomers={[]} />);
 
-    expect(screen.getByText('Common.table.noResults')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.customers.empty')).toBeInTheDocument();
     const newButtons = screen.getAllByRole('button', {
       name: 'Features.dashboard.customers.newPerson',
     });

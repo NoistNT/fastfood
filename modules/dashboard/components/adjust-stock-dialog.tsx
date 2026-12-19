@@ -21,6 +21,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -63,7 +64,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
         },
         { message: t('quantityInvalid') }
       ),
-    reason: z.string().trim().max(200).optional(),
+    reason: z.string().trim().max(200, t('reasonTooLong')).optional(),
   });
   type FormValues = z.infer<typeof schema>;
 
@@ -162,6 +163,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription>{t('quantityHint', { unit: item?.unit ?? '' })}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -171,7 +173,10 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
               name="reason"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="adjust-reason">{t('reason')}</FormLabel>
+                  <FormLabel htmlFor="adjust-reason">
+                    {t('reason')}{' '}
+                    <span className="font-normal text-muted-foreground">({t('optional')})</span>
+                  </FormLabel>
                   <FormControl>
                     <Input
                       id="adjust-reason"
@@ -187,7 +192,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
             <DialogFooter>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSaving}
               >
