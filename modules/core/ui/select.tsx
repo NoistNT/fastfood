@@ -8,7 +8,7 @@ const Select = React.forwardRef<HTMLSelectElement, React.ComponentPropsWithoutRe
       ref={ref}
       data-slot="select"
       className={cn(
-        'h-9 rounded-md border border-input bg-background px-3 text-sm outline-none',
+        'h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none dark:bg-input/30',
         'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
         className
       )}

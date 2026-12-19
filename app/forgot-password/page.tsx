@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -13,6 +13,7 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { requestJson } from '@/modules/core/lib/api-client';
+import { classifyAuthError } from '@/modules/core/lib/auth-errors';
 
 type ForgotPasswordForm = {
   email: string;
@@ -20,10 +21,10 @@ type ForgotPasswordForm = {
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
-  const router = useRouter();
   const t = useTranslations('Features.auth.forgotPassword');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEmailSent, setIsEmailSent] = useState(false);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotPasswordSchema = useMemo(
     () =>
       z.object({
@@ -31,14 +32,10 @@ export default function ForgotPasswordPage() {
       }),
     [t]
   );
-  // Focus management
+
   useEffect(() => {
-    // Focus the email input when component mounts
-    if (!isEmailSent) {
-      const emailInput = document.getElementById('email') as HTMLInputElement;
-      if (emailInput) {
-        setTimeout(() => emailInput.focus(), 100); // Small delay to ensure DOM is ready
-      }
+    if (isEmailSent) {
+      successHeadingRef.current?.focus({ preventScroll: true });
     }
   }, [isEmailSent]);
 
@@ -48,7 +45,7 @@ export default function ForgotPasswordPage() {
       // Allow form submission with Ctrl/Cmd + Enter
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !isSubmitting) {
         event.preventDefault();
-        const form = document.querySelector('form') as HTMLFormElement;
+        const form = document.querySelector('form');
         if (form) {
           form.requestSubmit();
         }
@@ -77,14 +74,17 @@ export default function ForgotPasswordPage() {
         fallbackErrorMessage: t('toast.error.description'),
       });
       setIsEmailSent(true);
-      toast({
-        title: t('toast.success.title'),
-        description: t('toast.success.description'),
-      });
     } catch (error) {
+      const kind = classifyAuthError(error);
+      const descriptionKey =
+        kind === 'rateLimited'
+          ? 'toast.error.rateLimited'
+          : kind === 'network'
+            ? 'toast.error.network'
+            : 'toast.error.description';
       toast({
         title: t('toast.error.title'),
-        description: error instanceof Error ? error.message : t('toast.error.description'),
+        description: t(descriptionKey),
         variant: 'destructive',
       });
     } finally {
@@ -94,7 +94,11 @@ export default function ForgotPasswordPage() {
 
   if (isEmailSent) {
     return (
-      <div className="flex min-h-full items-center justify-center bg-background py-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex min-h-full items-center justify-center bg-background px-4 py-8"
+      >
         <div className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8 text-center">
           <div className="flex justify-center">
             <div className="rounded-full bg-success/15 p-3">
@@ -105,7 +109,13 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
           <header>
-            <h1 className="text-2xl font-bold">{t('emailSent.title')}</h1>
+            <h1
+              ref={successHeadingRef}
+              tabIndex={-1}
+              className="text-2xl font-semibold tracking-tight focus:outline-none"
+            >
+              {t('emailSent.title')}
+            </h1>
             <p className="text-muted-foreground mt-2">
               {t('emailSent.description')}{' '}
               <span className="font-medium text-foreground">{getValues('email')}</span>
@@ -115,27 +125,32 @@ export default function ForgotPasswordPage() {
             <p className="text-sm text-muted-foreground">
               {t('emailSent.notReceived')} {t('emailSent.checkSpam')}{' '}
               <button
+                type="button"
                 onClick={() => setIsEmailSent(false)}
-                className="font-medium text-primary hover:text-primary/80 transition-colors"
+                className="font-medium text-primary transition-colors hover:text-primary/80"
               >
                 {t('emailSent.tryAgain')}
               </button>
             </p>
             <Button
-              onClick={() => router.push('/login')}
+              asChild
               variant="outline"
               className="w-full"
             >
-              {t('backToLogin')}
+              <Link href="/login">{t('backToLogin')}</Link>
             </Button>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-background py-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex min-h-full items-center justify-center bg-background px-4 py-8"
+    >
       <section
         className="w-full max-w-md space-y-8 rounded-lg border bg-card p-8"
         aria-labelledby="forgot-password-heading"
@@ -143,7 +158,7 @@ export default function ForgotPasswordPage() {
         <header className="text-center">
           <h1
             id="forgot-password-heading"
-            className="text-2xl font-bold"
+            className="text-2xl font-semibold tracking-tight"
           >
             {t('title')}
           </h1>
@@ -151,6 +166,7 @@ export default function ForgotPasswordPage() {
         </header>
 
         <form
+          method="post"
           onSubmit={handleSubmit(onSubmit)}
           className="space-y-6"
           aria-labelledby="forgot-password-heading"
@@ -203,15 +219,20 @@ export default function ForgotPasswordPage() {
         </form>
 
         <div className="mt-6 text-center">
-          <button
-            onClick={() => router.push('/login')}
-            className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
-            disabled={isSubmitting}
+          <Link
+            href="/login"
+            className={
+              isSubmitting
+                ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'
+                : 'text-sm font-medium text-primary transition-colors hover:text-primary/80'
+            }
+            tabIndex={isSubmitting ? -1 : undefined}
+            aria-disabled={isSubmitting || undefined}
           >
             {t('backToLogin')}
-          </button>
+          </Link>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

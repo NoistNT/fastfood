@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 
 import { cn } from '@/lib/utils';
+import { FocusCapture, useFocusRestoration } from '@/modules/core/hooks/use-focus-restoration';
 import { SheetPortal, sheetVariants } from '@/modules/core/ui/utils-sheet';
 
 export const SheetOverlay = React.forwardRef<
@@ -30,36 +31,57 @@ SheetOverlay.displayName = 'SheetOverlay';
 interface SheetContentProps
   extends
     React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {}
+    VariantProps<typeof sheetVariants> {
+  /** Pending/busy sheet state; disables dismissal affordances and announces busy. */
+  busy?: boolean;
+}
 
 export const SheetContent = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Content>,
   SheetContentProps
->(({ side = 'right', className, children, ...props }, ref) => {
-  const t = useTranslations('Components.common');
-  return (
-    <SheetPortal>
-      <SheetOverlay />
-      <SheetPrimitive.Content
-        ref={ref}
-        className={cn(sheetVariants({ side }), className)}
-        {...props}
-      >
-        <SheetPrimitive.Close
-          data-slot="sheet-close"
-          className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none data-[state=open]:bg-secondary"
+>(
+  (
+    { side = 'right', className, children, busy = false, onCloseAutoFocus, onBlur, ...props },
+    ref
+  ) => {
+    const t = useTranslations('Components.common');
+    const { captureOpener, handleCloseAutoFocus, handleFocusLoss } = useFocusRestoration();
+    return (
+      <SheetPortal>
+        <SheetOverlay />
+        <SheetPrimitive.Content
+          ref={ref}
+          data-slot="sheet-content"
+          aria-busy={busy || undefined}
+          className={cn(sheetVariants({ side }), className)}
+          onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            if (!event.defaultPrevented) handleCloseAutoFocus(event);
+          }}
+          onBlur={(event) => {
+            onBlur?.(event);
+            handleFocusLoss(event);
+          }}
+          {...props}
         >
-          <X
-            className="h-4 w-4"
-            aria-hidden="true"
-          />
-          <span className="sr-only">{t('close')}</span>
-        </SheetPrimitive.Close>
-        {children}
-      </SheetPrimitive.Content>
-    </SheetPortal>
-  );
-});
+          <FocusCapture onCapture={captureOpener} />
+          <SheetPrimitive.Close
+            data-slot="sheet-close"
+            disabled={busy}
+            className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-secondary"
+          >
+            <X
+              className="h-4 w-4"
+              aria-hidden="true"
+            />
+            <span className="sr-only">{t('close')}</span>
+          </SheetPrimitive.Close>
+          {children}
+        </SheetPrimitive.Content>
+      </SheetPortal>
+    );
+  }
+);
 SheetContent.displayName = 'SheetContent';
 
 export const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

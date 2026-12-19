@@ -64,18 +64,24 @@ function SkeletonFixture() {
   ];
 
   return (
-    <div className="container mx-auto space-y-12 p-8">
-      <h1 className="text-2xl font-bold">Loading skeletons fixture</h1>
-      {sections.map(({ title, component }) => (
-        <section
-          key={title}
-          className="space-y-4"
-        >
-          <h2 className="text-xl font-semibold">{title}</h2>
-          {component}
-        </section>
-      ))}
-    </div>
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="min-h-full"
+    >
+      <div className="container mx-auto space-y-12 p-8">
+        <h1 className="text-2xl font-bold">Loading skeletons fixture</h1>
+        {sections.map(({ title, component }) => (
+          <section
+            key={title}
+            className="space-y-4"
+          >
+            <h2 className="text-xl font-semibold">{title}</h2>
+            {component}
+          </section>
+        ))}
+      </div>
+    </main>
   );
 }
 
@@ -86,162 +92,168 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
   }
 
   return (
-    <div className="container mx-auto space-y-10 p-8">
-      <h1 className="text-2xl font-bold">Component Visual Test Page</h1>
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="min-h-full"
+    >
+      <div className="container mx-auto space-y-10 p-8">
+        <h1 className="text-2xl font-bold">Component Visual Test Page</h1>
 
-      <section
-        data-testid="button-variants"
-        className="space-y-4"
-      >
-        <h2 className="text-xl font-semibold">Buttons</h2>
-        <div className="flex flex-wrap gap-4">
-          <Button>Default</Button>
-          <Button variant="destructive">Destructive</Button>
-          <Button variant="outline">Outline</Button>
-          <Button variant="secondary">Secondary</Button>
-          <Button variant="ghost">Ghost</Button>
-          <Button variant="link">Link</Button>
-          <Button disabled>Disabled</Button>
-        </div>
-      </section>
-
-      <section
-        data-testid="badges"
-        className="space-y-4"
-      >
-        <h2 className="text-xl font-semibold">Status badges</h2>
-        <div className="flex flex-wrap gap-3">
-          <Badge>Default</Badge>
-          <Badge variant="secondary">Secondary</Badge>
-          <Badge variant="destructive">Destructive</Badge>
-          <Badge variant="outline">Outline</Badge>
-          <Badge variant="success">Success</Badge>
-          <Badge variant="warning">Warning</Badge>
-          <Badge variant="info">Info</Badge>
-        </div>
-      </section>
-
-      <section
-        data-testid="order-badges"
-        className="space-y-4"
-      >
-        <h2 className="text-xl font-semibold">Order badges</h2>
-        <div className="flex flex-wrap gap-2">
-          {Object.values(ORDER_STATUS).map((status) => (
-            <OrderStatusBadge
-              key={status}
-              status={status}
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {Object.values(PAYMENT_STATUS).map((status) =>
-            Object.values(PAYMENT_METHOD).map((method) => (
-              <PaymentStatusBadge
-                key={`${status}-${method}`}
-                status={status}
-                method={method}
-              />
-            ))
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {Object.values(ORDER_SOURCE).map((source) => (
-            <OrderSourceBadge
-              key={source}
-              source={source}
-            />
-          ))}
-          {Object.values(ORDER_TYPE).map((orderType) => (
-            <OrderTypeBadge
-              key={orderType}
-              orderType={orderType}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section
-        data-testid="cards"
-        className="space-y-4"
-      >
-        <h2 className="text-xl font-semibold">Card</h2>
-        <div className="max-w-sm">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-4 w-4" />
-                Card title
-              </CardTitle>
-              <CardDescription>Card description supporting text.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-24 w-full rounded-lg" />
-            </CardContent>
-            <CardFooter className="justify-end gap-2">
-              <Button variant="ghost">Cancel</Button>
-              <Button>Confirm</Button>
-            </CardFooter>
-          </Card>
-        </div>
-      </section>
-
-      <section
-        data-testid="forms"
-        className="max-w-sm space-y-6"
-      >
-        <h2 className="text-xl font-semibold">Form controls</h2>
-        <div className="space-y-2">
-          <Label htmlFor="ct-email">Email</Label>
-          <Input
-            id="ct-email"
-            type="email"
-            placeholder="name@example.com"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ct-notes">Notes</Label>
-          <Textarea
-            id="ct-notes"
-            placeholder="Order notes"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ct-select">Select</Label>
-          <Select
-            id="ct-select"
-            defaultValue="option-one"
-          >
-            <option value="option-one">Option one</option>
-            <option value="option-two">Option two</option>
-          </Select>
-        </div>
-        <div className="flex items-center gap-2">
-          <Checkbox id="ct-check" />
-          <Label htmlFor="ct-check">Checkbox option</Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch id="ct-switch" />
-          <Label htmlFor="ct-switch">Switch setting</Label>
-        </div>
-      </section>
-
-      <section
-        data-testid="misc"
-        className="flex items-center gap-6"
-      >
-        <h2 className="text-xl font-semibold">Misc</h2>
-        <Avatar>
-          <AvatarFallback>FF</AvatarFallback>
-        </Avatar>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Notifications"
+        <section
+          data-testid="button-variants"
+          className="space-y-4"
         >
-          <Bell className="h-5 w-5" />
-        </Button>
-      </section>
-    </div>
+          <h2 className="text-xl font-semibold">Buttons</h2>
+          <div className="flex flex-wrap gap-4">
+            <Button>Default</Button>
+            <Button variant="destructive">Destructive</Button>
+            <Button variant="outline">Outline</Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button variant="link">Link</Button>
+            <Button disabled>Disabled</Button>
+          </div>
+        </section>
+
+        <section
+          data-testid="badges"
+          className="space-y-4"
+        >
+          <h2 className="text-xl font-semibold">Status badges</h2>
+          <div className="flex flex-wrap gap-3">
+            <Badge>Default</Badge>
+            <Badge variant="secondary">Secondary</Badge>
+            <Badge variant="destructive">Destructive</Badge>
+            <Badge variant="outline">Outline</Badge>
+            <Badge variant="success">Success</Badge>
+            <Badge variant="warning">Warning</Badge>
+            <Badge variant="info">Info</Badge>
+          </div>
+        </section>
+
+        <section
+          data-testid="order-badges"
+          className="space-y-4"
+        >
+          <h2 className="text-xl font-semibold">Order badges</h2>
+          <div className="flex flex-wrap gap-2">
+            {Object.values(ORDER_STATUS).map((status) => (
+              <OrderStatusBadge
+                key={status}
+                status={status}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {Object.values(PAYMENT_STATUS).map((status) =>
+              Object.values(PAYMENT_METHOD).map((method) => (
+                <PaymentStatusBadge
+                  key={`${status}-${method}`}
+                  status={status}
+                  method={method}
+                />
+              ))
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {Object.values(ORDER_SOURCE).map((source) => (
+              <OrderSourceBadge
+                key={source}
+                source={source}
+              />
+            ))}
+            {Object.values(ORDER_TYPE).map((orderType) => (
+              <OrderTypeBadge
+                key={orderType}
+                orderType={orderType}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section
+          data-testid="cards"
+          className="space-y-4"
+        >
+          <h2 className="text-xl font-semibold">Card</h2>
+          <div className="max-w-sm">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Package className="h-4 w-4" />
+                  Card title
+                </CardTitle>
+                <CardDescription>Card description supporting text.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-24 w-full rounded-lg" />
+              </CardContent>
+              <CardFooter className="justify-end gap-2">
+                <Button variant="ghost">Cancel</Button>
+                <Button>Confirm</Button>
+              </CardFooter>
+            </Card>
+          </div>
+        </section>
+
+        <section
+          data-testid="forms"
+          className="max-w-sm space-y-6"
+        >
+          <h2 className="text-xl font-semibold">Form controls</h2>
+          <div className="space-y-2">
+            <Label htmlFor="ct-email">Email</Label>
+            <Input
+              id="ct-email"
+              type="email"
+              placeholder="name@example.com"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ct-notes">Notes</Label>
+            <Textarea
+              id="ct-notes"
+              placeholder="Order notes"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ct-select">Select</Label>
+            <Select
+              id="ct-select"
+              defaultValue="option-one"
+            >
+              <option value="option-one">Option one</option>
+              <option value="option-two">Option two</option>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox id="ct-check" />
+            <Label htmlFor="ct-check">Checkbox option</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id="ct-switch" />
+            <Label htmlFor="ct-switch">Switch setting</Label>
+          </div>
+        </section>
+
+        <section
+          data-testid="misc"
+          className="flex items-center gap-6"
+        >
+          <h2 className="text-xl font-semibold">Misc</h2>
+          <Avatar>
+            <AvatarFallback>FF</AvatarFallback>
+          </Avatar>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Notifications"
+          >
+            <Bell className="h-5 w-5" />
+          </Button>
+        </section>
+      </div>
+    </main>
   );
 }

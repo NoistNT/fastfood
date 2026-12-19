@@ -49,7 +49,7 @@ export function ConfirmationDialog({
       open={open}
       onOpenChange={handleOpenChange}
     >
-      <DialogContent>
+      <DialogContent busy={isPending}>
         <DialogHeader>
           <DialogTitle className="mb-2">{title}</DialogTitle>
           <DialogDescription className="my-2">{description}</DialogDescription>

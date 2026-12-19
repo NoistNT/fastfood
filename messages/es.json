@@ -747,7 +747,7 @@
       "login": {
         "title": "Iniciar Sesión",
         "emailPlaceholder": "juana@example.com",
-        "passwordPlaceholder": "Mínimo 8 caracteres",
+        "passwordPlaceholder": "Ingresá tu contraseña",
         "forgotPasswordLink": "¿Olvidaste tu contraseña?",
         "tryAsStaff": "Probar como empleado",
         "tryAsAdmin": "Probar como admin",
@@ -773,6 +773,14 @@
         "validation": {
           "emailInvalid": "Ingresá un correo válido",
           "passwordRequired": "Ingresá tu contraseña"
+        },
+        "showPassword": "Mostrar contraseña",
+        "hidePassword": "Ocultar contraseña",
+        "errors": {
+          "invalidCredentials": "Correo electrónico o contraseña incorrectos. Intentá de nuevo.",
+          "rateLimited": "Demasiados intentos de inicio de sesión. Esperá unos minutos e intentá de nuevo.",
+          "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.",
+          "generic": "No pudimos iniciar sesión en este momento. Intentá de nuevo."
         }
       },
       "forgotPassword": {
@@ -797,7 +805,9 @@
           },
           "error": {
             "title": "Error",
-            "description": "Ocurrió un error. Por favor, inténtalo de nuevo."
+            "description": "Ocurrió un error. Por favor, inténtalo de nuevo.",
+            "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
+            "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           }
         },
         "emailInvalid": "Ingresá un correo válido"
@@ -821,7 +831,9 @@
           },
           "error": {
             "title": "Error en el Restablecimiento",
-            "description": "No se pudo restablecer la contraseña. Por favor, inténtalo de nuevo."
+            "description": "No se pudo restablecer la contraseña. Por favor, inténtalo de nuevo.",
+            "rateLimited": "Demasiadas solicitudes. Esperá un momento e intentá de nuevo.",
+            "network": "No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo."
           },
           "invalidLink": {
             "title": "Enlace Inválido",
@@ -930,7 +942,8 @@
       "backTo": "Volver a {section}",
       "newOrder": "Nuevo pedido",
       "orderHistory": "Historial de pedidos",
-      "customer": "Cliente"
+      "customer": "Cliente",
+      "breadcrumb": "Ruta de navegación"
     },
     "errors": {
       "general": {
@@ -986,14 +999,24 @@
       "toggle": "Alternar navegación",
       "brand": "FastFood",
       "brandSubtitle": "Operaciones",
-      "home": "Panel de FastFood",
+      "home": "Panel de FastFood Operaciones",
       "navigation": "Navegación del panel",
       "collapseSidebar": "Contraer barra lateral",
       "expandSidebar": "Expandir barra lateral",
-      "staff": "Personal"
+      "staff": "Personal",
+      "mainLandmark": "Contenido principal"
     },
     "common": {
       "close": "Cerrar"
+    },
+    "toast": {
+      "provider": "Notificaciones",
+      "viewport": "Notificaciones ({hotkey})",
+      "close": "Descartar notificación"
+    },
+    "form": {
+      "required": "Obligatorio",
+      "optional": "Opcional"
     }
   },
   "Orders": {

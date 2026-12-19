@@ -2,7 +2,7 @@
 name: FastFood Operations
 description: A calm, warm, border-first operations console with an ember orange-red accent and receipt-like mono details.
 colors:
-  ember-orange-red: 'hsl(12 82% 42%)'
+  ember-orange-red: 'hsl(12 82% 39%)'
   ember-orange-red-lifted: 'hsl(16 88% 62%)'
   ember-charcoal: 'hsl(20 10% 8%)'
   paper-cream: 'hsl(32 22% 94%)'
@@ -18,11 +18,11 @@ colors:
   warm-ink: 'hsl(24 14% 12%)'
   secondary-ink: 'hsl(24 12% 15%)'
   warm-white-ink: 'hsl(34 22% 94%)'
-  signal-red: 'hsl(0 72% 47%)'
-  kitchen-green: 'hsl(145 63% 29%)'
-  ticket-amber: 'hsl(32 92% 32%)'
-  courier-blue: 'hsl(212 85% 44%)'
-  dark-signal-red: 'hsl(0 78% 66%)'
+  signal-red: 'hsl(0 72% 43%)'
+  kitchen-green: 'hsl(145 63% 27%)'
+  ticket-amber: 'hsl(32 92% 30%)'
+  courier-blue: 'hsl(212 85% 40%)'
+  dark-signal-red: 'hsl(0 78% 72%)'
   dark-kitchen-green: 'hsl(142 58% 48%)'
   dark-ticket-amber: 'hsl(36 92% 58%)'
   dark-courier-blue: 'hsl(210 85% 62%)'
@@ -171,15 +171,15 @@ The UI leans on structure rather than ornament. Hairline borders and tonal layer
 
 ## Colors
 
-A warm, low-noise palette anchored by an ember orange-red functional primary over paper-cream and charcoal neutrals, with four semantic signal colors for status. Frontmatter records the canonical palette roles; the exhaustive semantic token table (including muted, sidebar, foreground-pair tokens, and their dark-mode values) lives in `app/globals.css`.
+A warm, low-noise palette anchored by an ember orange-red functional primary over paper-cream and charcoal neutrals, with four semantic signal colors for status. Semantic tokens are tuned so tinted chips, destructive-soft controls, and the demo banner keep WCAG AA (4.5:1) contrast on both light and dark surfaces. Frontmatter records the canonical palette roles; the exhaustive semantic token table (including muted, sidebar, foreground-pair tokens, and their dark-mode values) lives in `app/globals.css`.
 
 ### Primary
 
-- **Ember Orange-Red** (`hsl(12 82% 42%)`): the single functional accent — filled primary CTAs, active sidebar nav rows, focused rings, the login brand mark, and primary-tinted chips and icons. In dark mode it lifts to **Ember Orange-Red Lifted** (`hsl(16 88% 62%)`) with dark ink on solid fills for contrast.
-- **Signal Red** (`hsl(0 72% 47%)`; dark `hsl(0 78% 66%)`): destructive actions, error states, cancelled orders, and the `destructive` chip/button family.
-- **Kitchen Green** (`hsl(145 63% 29%)`; dark `hsl(142 58% 48%)`): completed orders, paid chips, and success feedback.
-- **Ticket Amber** (`hsl(32 92% 32%)`; dark `hsl(36 92% 58%)`): pending states, low-stock warnings, and warning chips.
-- **Courier Blue** (`hsl(212 85% 44%)`; dark `hsl(210 85% 62%)`): preparing/in-progress states, info chips, and informational cues.
+- **Ember Orange-Red** (`hsl(12 82% 39%)`): the single functional accent — filled primary CTAs, active sidebar nav rows, focused rings, the login brand mark, and primary-tinted chips and icons. In dark mode it lifts to **Ember Orange-Red Lifted** (`hsl(16 88% 62%)`) with dark ink on solid fills for contrast.
+- **Signal Red** (`hsl(0 72% 43%)`; dark `hsl(0 78% 72%)`): destructive actions, error states, cancelled orders, and the `destructive` chip/button family.
+- **Kitchen Green** (`hsl(145 63% 27%)`; dark `hsl(142 58% 48%)`): completed orders, paid chips, and success feedback.
+- **Ticket Amber** (`hsl(32 92% 30%)`; dark `hsl(36 92% 58%)`): pending states, low-stock warnings, and warning chips.
+- **Courier Blue** (`hsl(212 85% 40%)`; dark `hsl(210 85% 62%)`): preparing/in-progress states, info chips, and informational cues.
 
 ### Neutral
 

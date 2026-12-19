@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation';
 import { type UserWithRoles } from '@/types/auth';
 import { parseJsonObject, parseSessionPayload } from '@/modules/dashboard/client-contracts';
 import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
+import { type AuthErrorKind, classifyAuthError } from '@/modules/core/lib/auth-errors';
 
 interface AuthContextType {
   user: UserWithRoles | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<boolean>;
+  loginError: AuthErrorKind | null;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -27,6 +29,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const hasInitialUser = initialUser !== undefined;
   const [user, setUser] = useState<UserWithRoles | null>(initialUser ?? null);
   const [loading, setLoading] = useState(!hasInitialUser);
+  const [loginError, setLoginError] = useState<AuthErrorKind | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -67,6 +70,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
 
   const login = async (email: string, password: string) => {
     setLoading(true);
+    setLoginError(null);
     try {
       const payload = await requestJson('/api/auth/login', {
         method: 'POST',
@@ -75,12 +79,14 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       });
       clearCSRFTokenCache();
       setUser(payload.user ?? null);
+      setLoginError(null);
 
       // Auth-only operations app: every operational session lands on the dashboard.
       router.push('/dashboard');
 
       return true;
-    } catch (_error) {
+    } catch (error) {
+      setLoginError(classifyAuthError(error));
       return false;
     } finally {
       setLoading(false);
@@ -89,6 +95,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
 
   const logout = async () => {
     setLoading(true);
+    setLoginError(null);
     try {
       await requestJson('/api/auth/logout', {
         method: 'POST',
@@ -107,7 +114,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const isAuthenticated = !!user;
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, loginError, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

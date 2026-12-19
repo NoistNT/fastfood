@@ -4,6 +4,13 @@ import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
+const SEARCH_INPUT_SELECTOR = [
+  'input[type="search"]',
+  'input[role="combobox"][aria-autocomplete="list"]',
+  'input[placeholder*="search" i]',
+  'input[placeholder*="buscar" i]',
+  '[role="search"] input',
+].join(', ');
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -18,6 +25,27 @@ function isInsideDialog(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[role="dialog"]') !== null;
 }
 
+function isVisibleSearchInput(input: HTMLInputElement): boolean {
+  if (input.disabled || input.readOnly || input.hidden) return false;
+  if (input.closest('[hidden], [inert], [aria-hidden="true"], [role="dialog"]')) return false;
+  for (let node: HTMLElement | null = input; node; node = node.parentElement) {
+    const style = window.getComputedStyle(node);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+      return false;
+    }
+  }
+  return true;
+}
+
+function findVisibleSearchInput(): HTMLInputElement | null {
+  for (const input of Array.from(
+    document.querySelectorAll<HTMLInputElement>(SEARCH_INPUT_SELECTOR)
+  )) {
+    if (isVisibleSearchInput(input)) return input;
+  }
+  return null;
+}
+
 /**
  * Dashboard keyboard shortcuts. Mounted only in the operational dashboard
  * shell; Escape/Tab/focus management belongs to the Radix primitives.
@@ -30,20 +58,13 @@ export function KeyboardShortcuts() {
       if (event.defaultPrevented) return;
       if (isInsideDialog(event.target) || isInsideDialog(document.activeElement)) return;
 
-      // Ctrl+K or Cmd+K for search/command palette
-      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+      // Ctrl+K or Cmd+K focuses the visible page search input; never navigates.
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        const searchInput = findVisibleSearchInput();
+        if (!searchInput) return;
         event.preventDefault();
-
-        // Focus the current search input if present, otherwise open orders.
-        const searchInput = document.querySelector<HTMLInputElement>(
-          'input[type="search"], input[placeholder*="search" i]'
-        );
-        if (searchInput) {
-          searchInput.focus();
-          searchInput.select();
-        } else {
-          router.push('/dashboard/orders');
-        }
+        searchInput.focus();
+        searchInput.select();
         return;
       }
 
