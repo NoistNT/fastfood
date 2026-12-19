@@ -9,6 +9,10 @@ import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useDashboardCharts } from '@/modules/core/hooks/use-dashboard-charts';
 
+// Forecast stays fixed to the trailing two 30-day periods per GLOSSARY.md,
+// independent of the chart period selector.
+const FORECAST_PERIOD = '30d';
+
 interface ForecastData {
   currentRevenue: number;
   previousRevenue: number;
@@ -20,7 +24,7 @@ interface ForecastData {
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
-  const { data, isPending, isError, refetch } = useDashboardCharts('30d');
+  const { data, isPending, isError, refetch } = useDashboardCharts(FORECAST_PERIOD);
   const forecast = (data?.data as { forecast?: ForecastData } | undefined)?.forecast;
 
   if (isPending) {

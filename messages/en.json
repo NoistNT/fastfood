@@ -119,11 +119,14 @@
           "perOrder": "Orders",
           "unavailable": "No data",
           "date": "Date",
-          "share": "Share"
+          "share": "Share",
+          "singleDayTitle": "Only one day with revenue",
+          "singleDayHint": "Only one day in this period has revenue, so there is no trend line yet.",
+          "singleDayDetail": "{orders, plural, one {# order on this day} other {# orders on this day}}"
         },
         "statusChart": {
           "title": "Orders by Status",
-          "description": "Order mix over the last 30 days.",
+          "description": "Order mix for the selected period.",
           "loadFailed": "Could not load status data.",
           "empty": "No orders in this period.",
           "status": "Status"
@@ -143,7 +146,19 @@
           "noBaseline": "No prior period to compare",
           "noBaselineHint": "A forecast needs revenue from the 30 days before the current period."
         },
-        "retry": "Try again"
+        "retry": "Try again",
+        "periodLabel": "Period",
+        "summary": {
+          "title": "Period summary",
+          "description": "Revenue, orders, and change for the selected period.",
+          "revenue": "Total revenue",
+          "orders": "Orders",
+          "change": "Revenue change",
+          "vsPrevious": "vs previous period",
+          "noPriorPeriod": "No prior period to compare",
+          "noPriorRevenue": "No prior revenue to compare",
+          "unavailable": "—"
+        }
       },
       "totalSales": "Total Sales",
       "newOrder": "New order",

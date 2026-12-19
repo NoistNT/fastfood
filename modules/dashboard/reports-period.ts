@@ -1,0 +1,11 @@
+export const REPORT_PERIODS = ['1w', '2w', '30d', '6m', '1y', 'all'] as const;
+
+export type ReportPeriod = (typeof REPORT_PERIODS)[number];
+
+export const DEFAULT_REPORT_PERIOD: ReportPeriod = '30d';
+
+export function parseReportPeriod(value?: string | null): ReportPeriod {
+  return value && (REPORT_PERIODS as readonly string[]).includes(value)
+    ? (value as ReportPeriod)
+    : DEFAULT_REPORT_PERIOD;
+}

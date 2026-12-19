@@ -1,5 +1,4 @@
-import { and, gte, ne, sql } from 'drizzle-orm';
-import { z } from 'zod';
+import { and, gte, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
@@ -8,6 +7,7 @@ import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { ORDER_STATUS } from '@/modules/orders/types';
 
 // Helper to handle database errors gracefully
@@ -51,10 +51,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     // Coerce unknown values to the default so the echoed period always
     // matches the data range actually computed below.
-    const period = z
-      .enum(['1w', '2w', '30d', '6m', '1y', 'all'])
-      .catch('30d')
-      .parse(searchParams.get('period'));
+    const period = parseReportPeriod(searchParams.get('period'));
 
     // Calculate date range based on period
     const now = getNow();
@@ -147,10 +144,36 @@ export async function GET(request: Request) {
       count: Number(item.count),
     }));
 
+    const totalRevenue =
+      Math.round(chartData.reduce((sum, item) => sum + item.revenue, 0) * 100) / 100;
+    const orderCount = statusChartData.reduce((sum, item) => sum + item.count, 0);
+    let previousRevenue: number | null = null;
+    if (period !== 'all') {
+      const rangeMs = now.getTime() - startDate.getTime();
+      const previousStart = new Date(startDate.getTime() - rangeMs);
+      const [previousRow] = await db
+        .select({ total: sql<string>`COALESCE(SUM(${orders.total}), 0)` })
+        .from(orders)
+        .where(
+          and(
+            gte(orders.createdAt, previousStart),
+            lt(orders.createdAt, startDate),
+            ne(orders.status, ORDER_STATUS.CANCELLED)
+          )
+        );
+      previousRevenue = Number(previousRow?.total ?? 0);
+    }
+    const revenueChange =
+      previousRevenue !== null && previousRevenue > 0
+        ? (totalRevenue - previousRevenue) / previousRevenue
+        : null;
+    const summary = { totalRevenue, orderCount, previousRevenue, revenueChange };
+
     return apiSuccess({
       revenueData: chartData,
       statusData: statusChartData,
       forecast,
+      summary,
       period,
     });
   } catch (error) {

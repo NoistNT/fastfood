@@ -39,7 +39,9 @@ function mockChartQueries({
   revenue = [] as unknown[],
   status = [] as unknown[],
   forecast = { current: '0', previous: '0' },
+  summary = { total: '0' },
 } = {}) {
+  mockDb.select.mockReset();
   mockDb.select
     .mockReturnValueOnce({
       from: vi.fn().mockReturnValue({
@@ -60,6 +62,11 @@ function mockChartQueries({
     .mockReturnValueOnce({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue([forecast]),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue([summary]),
       }),
     } as never);
 }
@@ -186,6 +193,54 @@ describe('/api/dashboard/charts', () => {
       expect(response.status).toBe(200);
       expect(result.success).toBe(true);
       expect(result.data.period).toBe('1w');
+    });
+
+    it('should include a period summary with previous-period change', async () => {
+      mockChartQueries({
+        revenue: [
+          { date: '2024-01-01', revenue: 150, orderCount: 3 },
+          { date: '2024-01-02', revenue: 200, orderCount: 4 },
+        ],
+        status: [{ status: 'completed', count: 7 }],
+        summary: { total: '200.00' },
+      });
+
+      const request = new Request('http://localhost:3000/api/dashboard/charts?period=1w');
+      const response = await getCharts(request);
+      const result = await response.json();
+
+      expect(result.data.period).toBe('1w');
+      expect(result.data.summary).toEqual({
+        totalRevenue: 350,
+        orderCount: 7,
+        previousRevenue: 200,
+        revenueChange: 0.75,
+      });
+    });
+
+    it('should omit summary change for all time while keeping the fixed forecast', async () => {
+      mockChartQueries({
+        revenue: [{ date: '2024-01-01', revenue: 100, orderCount: 2 }],
+        status: [{ status: 'completed', count: 2 }],
+        forecast: { current: '250.00', previous: '200.00' },
+      });
+
+      const request = new Request('http://localhost:3000/api/dashboard/charts?period=all');
+      const response = await getCharts(request);
+      const result = await response.json();
+
+      expect(result.data.period).toBe('all');
+      expect(result.data.summary).toEqual({
+        totalRevenue: 100,
+        orderCount: 2,
+        previousRevenue: null,
+        revenueChange: null,
+      });
+      expect(result.data.forecast).toMatchObject({
+        currentRevenue: 250,
+        previousRevenue: 200,
+        trend: 'up',
+      });
     });
 
     it('should handle invalid period gracefully (defaults to 30d)', async () => {

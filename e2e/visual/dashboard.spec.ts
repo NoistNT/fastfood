@@ -46,6 +46,7 @@ test.describe('Dashboard Visual Regression', () => {
         await expect(page.getByRole('button', { name: '30 Days' })).toBeVisible({
           timeout: 10000,
         });
+        await expect(page.getByText('Period summary')).toBeVisible({ timeout: 10000 });
         await expect(page.getByText('Projected next 30 days')).toBeVisible({ timeout: 10000 });
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
@@ -142,6 +143,7 @@ test.describe('Dashboard Visual Regression', () => {
       ['/dashboard/products', 'products-mobile.png'],
       ['/dashboard/customers', 'customers-mobile.png'],
       ['/dashboard/staff', 'staff-mobile.png'],
+      ['/dashboard/reports', 'reports-page-mobile.png'],
     ] as const) {
       await page.goto(path);
       await page.waitForSelector('main', { timeout: 10000 });
@@ -149,6 +151,13 @@ test.describe('Dashboard Visual Regression', () => {
         await expect(page.getByRole('searchbox', { name: 'Search ingredients...' })).toBeVisible({
           timeout: 10000,
         });
+      }
+      if (path === '/dashboard/reports') {
+        await expect(page.getByRole('button', { name: '30 Days' })).toBeVisible({
+          timeout: 10000,
+        });
+        await expect(page.getByText('Period summary')).toBeVisible({ timeout: 10000 });
+        await expect(page.getByText('Projected next 30 days')).toBeVisible({ timeout: 10000 });
       }
       await expect(page.locator('main')).toHaveScreenshot(name);
     }

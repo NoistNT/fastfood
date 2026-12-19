@@ -213,9 +213,11 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   and hard deletes are blocked
 - Dashboard home (`/dashboard`) shows today's operational counters, active
   queue, recent orders, and quick actions; admin-only Reports
-  (`/dashboard/reports`) owns revenue trend, status breakdown, and a revenue
-  forecast computed from the last two real 30-day periods (no assumed growth
-  rate; previous-period zero yields a "no baseline" state)
+  (`/dashboard/reports`) owns a URL-backed shared period control for revenue
+  trend and status breakdown, a period summary header (total revenue, orders,
+  and revenue change vs the prior equal period), a sparse single-day revenue
+  callout, and a revenue forecast fixed to the last two real 30-day periods (no
+  assumed growth rate; previous-period zero yields a "no baseline" state)
 
 ## Design system & UX rules
 

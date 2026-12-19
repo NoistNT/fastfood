@@ -8,7 +8,7 @@ test.describe('Admin operations flows', () => {
     'Requires database connectivity - skipped in CI'
   );
 
-  test('admin filters order history and orders board from mobile Filters sheets', async ({
+  test('admin filters orders on mobile and switches reports period with URL state', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
@@ -42,6 +42,19 @@ test.describe('Admin operations flows', () => {
     await expect(page).toHaveURL(/status=completed/);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/dashboard/reports?period=1w');
+    await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible();
+    await expect(page.getByText('Period summary')).toBeVisible();
+    await expect(page.getByRole('button', { name: '1 Week' })).toBeVisible();
+    await expect(page.getByText('Projected next 30 days')).toBeVisible();
+
+    await page.getByRole('button', { name: '1 Week' }).click();
+    await page.getByRole('menuitem', { name: '30 Days' }).click();
+    await expect(page.getByRole('button', { name: '30 Days' })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard\/reports$/);
+    await expect(page.getByText('Only one day with revenue')).toBeVisible();
+    await expect(page.getByText('Projected next 30 days')).toBeVisible();
   });
 
   test('coarse-pointer controls meet 44px touch targets', async ({ browser }) => {
