@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
+import { appFrame } from '@/e2e/helpers/visual';
 
 test.describe('Dashboard Visual Regression', () => {
   // Authenticated dashboard screenshots need the seeded database, same as the
@@ -23,17 +24,17 @@ test.describe('Dashboard Visual Regression', () => {
 
   test('dashboard pages match baselines', async ({ page }) => {
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-overview.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-overview.png');
 
     await page.getByRole('button', { name: msg('Components.sidebar.collapseSidebar') }).click();
     await page.waitForTimeout(300);
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-overview-collapsed.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-overview-collapsed.png');
     await page.getByRole('button', { name: msg('Components.sidebar.expandSidebar') }).click();
     await page.waitForTimeout(300);
 
     await page.goto('/dashboard/orders');
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders.png');
 
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-page.png'],
@@ -68,7 +69,7 @@ test.describe('Dashboard Visual Regression', () => {
           page.getByText(msg('Features.dashboard.reports.forecast.projected'))
         ).toBeVisible({ timeout: 10000 });
       }
-      await expect(page.locator('main')).toHaveScreenshot(name);
+      await expect(appFrame(page)).toHaveScreenshot(name);
     }
 
     await page.goto('/dashboard/customers');
@@ -76,14 +77,14 @@ test.describe('Dashboard Visual Regression', () => {
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
     await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('customers-empty.png');
+    await expect(appFrame(page)).toHaveScreenshot('customers-empty.png');
     await page
       .getByRole('button', { name: msg('Features.dashboard.customers.search.clear') })
       .click();
     await page.getByRole('link', { name: 'Jane Smith', exact: true }).click();
     await page.waitForURL('**/dashboard/customers/*', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('customer-detail.png');
+    await expect(appFrame(page)).toHaveScreenshot('customer-detail.png');
 
     await page.goto('/dashboard/orders/history');
     await expect(
@@ -94,7 +95,7 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(
       page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.payoutTitle') })
     ).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('order-history-page.png');
+    await expect(appFrame(page)).toHaveScreenshot('order-history-page.png');
   });
 
   test('order intake and order details match baselines', async ({ page }) => {
@@ -106,7 +107,7 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(
       page.getByRole('button', { name: msg('Features.dashboard.intake.addItem') })
     ).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('order-intake.png');
+    await expect(appFrame(page)).toHaveScreenshot('order-intake.png');
 
     await page.goto('/dashboard/orders');
     await page.waitForSelector('main', { timeout: 10000 });
@@ -114,7 +115,7 @@ test.describe('Dashboard Visual Regression', () => {
       page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
     ).toBeVisible();
     await page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') }).click();
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-list.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-list.png');
     await page.getByRole('button', { name: msg('Features.dashboard.orders.viewGrid') }).click();
     await page
       .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
@@ -131,13 +132,13 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(page.getByText(msg('Features.dashboard.orders.noOrdersDay')).first()).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-empty.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-empty.png');
   });
 
   test('dashboard responsive design', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-tablet.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-tablet.png');
 
     await page.goto('/dashboard/orders');
     await expect(
@@ -145,12 +146,12 @@ test.describe('Dashboard Visual Regression', () => {
     ).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-tablet.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-tablet.png');
 
     await page.goto('/dashboard');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForSelector('main', { timeout: 10000 });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-mobile.png');
 
     await page.goto('/dashboard/orders');
     await expect(
@@ -158,7 +159,7 @@ test.describe('Dashboard Visual Regression', () => {
     ).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-mobile.png');
 
     await page
       .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
@@ -176,7 +177,7 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(
       page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
     ).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('order-intake-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('order-intake-mobile.png');
 
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],
@@ -211,7 +212,7 @@ test.describe('Dashboard Visual Regression', () => {
           page.getByText(msg('Features.dashboard.reports.forecast.projected'))
         ).toBeVisible({ timeout: 10000 });
       }
-      await expect(page.locator('main')).toHaveScreenshot(name);
+      await expect(appFrame(page)).toHaveScreenshot(name);
     }
 
     await page.goto('/dashboard/customers');
@@ -219,7 +220,7 @@ test.describe('Dashboard Visual Regression', () => {
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
     await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('customers-empty-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('customers-empty-mobile.png');
 
     await page.goto('/dashboard/orders/history');
     await expect(
@@ -227,6 +228,6 @@ test.describe('Dashboard Visual Regression', () => {
     ).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator('main')).toHaveScreenshot('order-history-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('order-history-mobile.png');
   });
 });

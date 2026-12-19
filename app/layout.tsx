@@ -72,7 +72,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               defaultTheme="system"
             >
               <DemoBanner />
-              <div className="relative min-h-0 flex-1 overflow-y-auto">
+              <div
+                className="relative min-h-0 flex-1 overflow-y-auto"
+                data-app-scroll
+              >
                 <SkipToContent />
                 <div className="h-full">{children}</div>
               </div>
