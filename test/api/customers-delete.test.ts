@@ -9,22 +9,22 @@ vi.mock('@/lib/csrf', () => ({
   verifyCSRFToken: vi.fn(),
 }));
 vi.mock('@/lib/api-response');
-vi.mock('@/db/drizzle', () => ({
-  db: { update: vi.fn() },
+vi.mock('@/modules/customers/customers', () => ({
+  archiveCustomer: vi.fn(),
 }));
 
 import { POST as deleteCustomer } from '@/app/api/customers/[id]/delete/route';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
-import { db } from '@/db/drizzle';
+import { archiveCustomer } from '@/modules/customers/customers';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetCSRF = vi.mocked(getCSRFTokenFromRequest);
 const mockVerifyCSRF = vi.mocked(verifyCSRFToken);
 const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
-const mockDb = vi.mocked(db);
+const mockArchiveCustomer = vi.mocked(archiveCustomer);
 
 const CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440001';
 
@@ -46,13 +46,7 @@ describe('POST /api/customers/[id]/delete', () => {
     mockRequireAdmin.mockResolvedValue({ ok: true, user: { id: 'admin-1' } } as never);
     mockGetCSRF.mockResolvedValue('token');
     mockVerifyCSRF.mockResolvedValue(true);
-    mockDb.update.mockReturnValue({
-      set: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          returning: vi.fn().mockResolvedValue([{ id: CUSTOMER_ID }]),
-        }),
-      }),
-    } as never);
+    mockArchiveCustomer.mockResolvedValue(true);
   });
 
   const request = () =>
@@ -67,7 +61,7 @@ describe('POST /api/customers/[id]/delete', () => {
 
     expect(response.status).toBe(200);
     expect((await response.json()).success).toBe(true);
-    expect(mockDb.update).toHaveBeenCalledTimes(1);
+    expect(mockArchiveCustomer).toHaveBeenCalledWith(CUSTOMER_ID);
   });
 
   it('returns 401 without a session', async () => {
@@ -78,6 +72,7 @@ describe('POST /api/customers/[id]/delete', () => {
     });
 
     expect(response.status).toBe(401);
+    expect(mockArchiveCustomer).not.toHaveBeenCalled();
   });
 
   it('returns 403 for non-admin roles', async () => {
@@ -98,6 +93,7 @@ describe('POST /api/customers/[id]/delete', () => {
     });
 
     expect(response.status).toBe(403);
+    expect(mockArchiveCustomer).not.toHaveBeenCalled();
   });
 
   it('returns 400 for a malformed customer id', async () => {
@@ -106,16 +102,11 @@ describe('POST /api/customers/[id]/delete', () => {
     });
 
     expect(response.status).toBe(400);
+    expect(mockArchiveCustomer).not.toHaveBeenCalled();
   });
 
   it('returns 404 when the customer is missing or already deleted', async () => {
-    mockDb.update.mockReturnValue({
-      set: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          returning: vi.fn().mockResolvedValue([]),
-        }),
-      }),
-    } as never);
+    mockArchiveCustomer.mockResolvedValue(false);
 
     const response = await deleteCustomer(request(), {
       params: Promise.resolve({ id: CUSTOMER_ID }),
