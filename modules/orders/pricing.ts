@@ -34,8 +34,8 @@ export interface OrderPricing {
   items: PricedOrderItem[];
 }
 
-// Single source of truth for order totals across staff intake:
-// amounts derive from catalog prices only, never from client input.
+// Catalog pricing for staff intake: subtotals and unit-price snapshots derive
+// from catalog prices only, never from client input.
 export async function priceOrderItems(items: NewOrderRequestItem[]): Promise<OrderPricing> {
   const productIds = items.map((item) => item.productId);
   const catalog = await db

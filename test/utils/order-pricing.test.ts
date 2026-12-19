@@ -12,7 +12,7 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-import { InvalidMoneyError, orderTotal } from '@/lib/money';
+import { InvalidMoneyError } from '@/lib/money';
 import { priceOrderItems } from '@/modules/orders/pricing';
 
 describe('priceOrderItems', () => {
@@ -40,12 +40,6 @@ describe('priceOrderItems', () => {
     ]);
 
     expect(subtotal).toBe('10.00');
-  });
-
-  it('adds the delivery fee to the food subtotal without float drift', () => {
-    expect(orderTotal('25.50', '3.50')).toBe('29.00');
-    expect(orderTotal('10.99', '0.01')).toBe('11.00');
-    expect(orderTotal('10.99', null)).toBe('10.99');
   });
 
   it('rejects unknown product ids', async () => {

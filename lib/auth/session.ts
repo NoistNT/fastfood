@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { cache } from 'react';
 
 import { findActiveUserWithRoles } from '@/lib/auth/liveness';
+import { toSafeUser } from '@/lib/auth/safe-user';
 
 const SESSION_COOKIE_NAME = 'session';
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -25,7 +26,7 @@ function sessionCookieOptions(expires: Date) {
 }
 
 export async function encrypt(payload: { user: UserWithRoles; expires: Date }) {
-  return await new SignJWT(payload)
+  return await new SignJWT({ ...payload, user: toSafeUser(payload.user) })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('1d')
