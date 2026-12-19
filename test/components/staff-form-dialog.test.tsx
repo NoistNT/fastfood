@@ -64,6 +64,7 @@ describe('StaffFormDialog', () => {
     await user.click(screen.getByRole('button', { name: 'form.save' }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
     const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
       ([url]) => String(url) === '/api/staff'
     ) as [string, RequestInit];

@@ -2,16 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
-
-function deferred<T = void>() {
-  let resolve!: (value: T | PromiseLike<T>) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
+import { deferred } from '@/test/utils/deferred';
 
 describe('useDialogAction', () => {
   it('runs one action at a time, blocks dismissal while pending, and closes on success', async () => {

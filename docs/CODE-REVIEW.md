@@ -120,7 +120,8 @@ real shipped-or-caught bug; check the file, not the intent.
   single-flight/double-click protection, busy controls (`aria-busy`/disabled),
   and the dismissal guard for Cancel/Escape/X/overlay; the action returns
   `false` or throws to stay open and resolves `true`/`void` to close — never
-  re-thread local `isLoading` or hand-written busy guards in callers
+  re-thread local `isLoading` or hand-written busy guards in callers (async
+  dialog lifecycle seam; no originating issue)
 - Submit gates cover all invalid states, not just the obvious ones?
   (delivery-without-address had no `<form>`, so `required` was inert — #60)
 - Async races closed? (stale request closing a reopened dialog; submit

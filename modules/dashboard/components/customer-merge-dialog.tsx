@@ -296,6 +296,7 @@ export function CustomerMergeDialog({
             type="button"
             variant="secondary"
             onClick={() => handleOpenChange(false)}
+            disabled={isMerging || loadingPreview}
           >
             {t('cancel')}
           </Button>

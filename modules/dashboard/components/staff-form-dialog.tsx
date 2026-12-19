@@ -29,6 +29,7 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
 import { mutateJson } from '@/modules/core/lib/api-client';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 import { parseStaffCreateResult } from '@/modules/dashboard/client-contracts';
 
 type StaffFormValues = {
@@ -45,7 +46,11 @@ interface StaffFormDialogProps {
 
 export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDialogProps) {
   const t = useTranslations('Features.dashboard.staff');
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange);
   const [error, setError] = useState<string | null>(null);
   const staffFormSchema = useMemo(
     () =>
@@ -72,35 +77,35 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
   );
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
+    if (!guardOpenChange(next)) return;
     if (!next) {
       setError(null);
       form.reset();
     }
-    onOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    setIsSaving(true);
     setError(null);
-    try {
-      const result = await mutateJson('/api/staff', {
-        json: values,
-        parse: parseStaffCreateResult,
-        fallbackErrorMessage: t('form.saveFailed'),
-      });
-      const state: StaffSetupLink = {
-        staffName: result.staff.name,
-        url: result.setupUrl ?? '',
-        emailSent: result.emailSent,
-      };
-      form.reset();
-      onCreated(state);
-    } catch (_error) {
-      setError(t('form.saveFailed'));
-    } finally {
-      setIsSaving(false);
-    }
+    await run(async () => {
+      try {
+        const result = await mutateJson('/api/staff', {
+          json: values,
+          parse: parseStaffCreateResult,
+          fallbackErrorMessage: t('form.saveFailed'),
+        });
+        const state: StaffSetupLink = {
+          staffName: result.staff.name,
+          url: result.setupUrl ?? '',
+          emailSent: result.emailSent,
+        };
+        form.reset();
+        onCreated(state);
+        return true;
+      } catch (_error) {
+        setError(t('form.saveFailed'));
+        return false;
+      }
+    });
   });
 
   return (

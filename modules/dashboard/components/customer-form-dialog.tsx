@@ -252,6 +252,7 @@ export function CustomerFormDialog({
                 type="button"
                 variant="secondary"
                 onClick={() => handleOpenChange(false)}
+                disabled={isSaving}
               >
                 {t('cancel')}
               </Button>

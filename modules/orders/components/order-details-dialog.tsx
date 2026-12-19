@@ -116,12 +116,7 @@ export function OrderDetailsDialog({
         open={open}
         onOpenChange={handleOpenChange}
       >
-        <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape' && busy) e.preventDefault();
-          }}
-        >
+        <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0">
           <DialogHeader className="shrink-0 px-4 pb-3 pt-4 pr-14 sm:px-6 sm:pt-6 sm:pr-12">
             <DialogTitle>{order.contactName || tOrders('unnamedCustomer')}</DialogTitle>
             <DialogDescription>

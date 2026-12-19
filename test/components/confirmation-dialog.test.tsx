@@ -6,16 +6,7 @@ vi.mock('next-intl', () => ({
 }));
 
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
-
-function deferred<T = void>() {
-  let resolve!: (value: T | PromiseLike<T>) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
+import { deferred } from '@/test/utils/deferred';
 
 function renderDialog(props: Partial<React.ComponentProps<typeof ConfirmationDialog>> = {}) {
   const onOpenChange = vi.fn();
