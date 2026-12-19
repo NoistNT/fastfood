@@ -27,11 +27,11 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
     "test:e2e:ui": "playwright test --project=chromium --project=firefox --project=webkit --ui",
-    "test:visual": "VISUAL_FIXED_NOW=2026-01-15T15:00:00.000Z playwright test --project=visual --update-snapshots",
-    "test:visual:ci": "VISUAL_FIXED_NOW=2026-01-15T15:00:00.000Z playwright test --project=visual",
+    "test:visual": "playwright test --project=visual --update-snapshots",
+    "test:visual:ci": "playwright test --project=visual",
     "test:performance": "lhci autorun",
     "test:performance:local": "lighthouse http://localhost:3000 --output=json --output-path=./performance-report.json",
-    "db:reset:visual": "VISUAL_FIXED_NOW=2026-01-15T15:00:00.000Z dotenv -e .env.development -- tsx scripts/visual-reset.ts"
+    "db:reset:visual": "dotenv -e .env.development -- tsx scripts/visual-reset.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.14",
