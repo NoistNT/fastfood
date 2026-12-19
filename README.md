@@ -188,7 +188,11 @@ styling stays uniform.
   and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals;
   each order item stores its intake-time unit price snapshot so later product
-  price edits never rewrite historical subtotals or totals.
+  price edits never rewrite historical subtotals or totals. Order intake keeps a
+  same-tab draft with an unload guard, surfaces customer-search and catalog
+  failures with retry, validates per-row quantities with accessible inline
+  errors, offers the existing customer on duplicate phones, and shows a clear
+  path when a selected customer lacks a required phone.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
@@ -199,8 +203,10 @@ styling stays uniform.
   `Assign driver` opens details when a delivery fee or driver blocks the next
   step) beside total + breakdown in the footer. Below `lg`, the board
   keeps search visible and moves filters into a mobile Filters sheet; order
-  details opens full-screen on small screens. No online payment processing is
-  integrated.
+  details opens full-screen on small screens, focuses the non-mutating title,
+  uses explicit dirty saves for fee and driver with inline fee validation and
+  removal confirmation, and keeps cancel in a mobile overflow menu. No online
+  payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders

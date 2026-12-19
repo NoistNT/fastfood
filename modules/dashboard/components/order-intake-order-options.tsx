@@ -6,11 +6,19 @@ import type { UseFormReturn } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';
 
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/modules/core/ui/form';
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { Textarea } from '@/modules/core/ui/textarea';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
 
-const radioLabelClass = 'flex items-center gap-2 text-sm';
+const radioLabelClass = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm';
 
 interface OrderIntakeOrderOptionsProps {
   form: UseFormReturn<OrderIntakeFormValues>;
@@ -27,16 +35,16 @@ export function OrderIntakeOrderOptions({
 
   return (
     <>
-      <div className="space-y-6">
-        <fieldset className="space-y-3 rounded-md border p-4">
-          <legend className="px-1 text-sm font-medium">{t('delivery')}</legend>
+      <div className="min-w-0 space-y-6">
+        <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
+          <legend className="px-1 text-sm font-medium">{t('orderType')}</legend>
           <FormField
             control={form.control}
             name="orderType"
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-x-4">
                     <label className={radioLabelClass}>
                       <input
                         type="radio"
@@ -44,7 +52,7 @@ export function OrderIntakeOrderOptions({
                         value="pickup"
                         checked={field.value === 'pickup'}
                         onChange={() => field.onChange('pickup')}
-                        className="accent-primary"
+                        className="size-4 accent-primary"
                       />
                       {t('pickup')}
                     </label>
@@ -58,7 +66,7 @@ export function OrderIntakeOrderOptions({
                           field.onChange('delivery');
                           applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
                         }}
-                        className="accent-primary"
+                        className="size-4 accent-primary"
                       />
                       {t('delivery')}
                     </label>
@@ -70,20 +78,35 @@ export function OrderIntakeOrderOptions({
           />
 
           {orderType === 'delivery' && (
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <FormField
                 control={form.control}
                 name="deliveryAddress"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel htmlFor="intake-address">{t('address')}</FormLabel>
+                  <FormItem className="min-w-0">
+                    <div className="flex items-center gap-1">
+                      <FormLabel htmlFor="intake-address">{t('address')}</FormLabel>
+                      <span
+                        className="text-xs text-destructive"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                      <span className="sr-only">({t('required')})</span>
+                    </div>
                     <FormControl>
-                      <Input
+                      <Textarea
                         id="intake-address"
                         placeholder={t('addressPlaceholder')}
+                        maxLength={500}
+                        aria-required="true"
+                        className="scroll-mb-24"
                         {...field}
                       />
                     </FormControl>
+                    <p className="text-right text-xs text-muted-foreground">
+                      {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -92,17 +115,21 @@ export function OrderIntakeOrderOptions({
                 control={form.control}
                 name="deliveryFee"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel htmlFor="intake-delivery-fee">{t('deliveryFee')}</FormLabel>
+                  <FormItem className="min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <FormLabel htmlFor="intake-delivery-fee">{t('deliveryFee')}</FormLabel>
+                      <span className="text-xs text-muted-foreground">({t('optional')})</span>
+                    </div>
                     <FormControl>
                       <Input
                         id="intake-delivery-fee"
                         inputMode="decimal"
                         placeholder={t('deliveryFeePlaceholder')}
+                        className="scroll-mb-24"
                         {...field}
                       />
                     </FormControl>
-                    <p className="text-xs text-muted-foreground">{t('deliveryFeeHint')}</p>
+                    <FormDescription>{t('deliveryFeeHint')}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -111,7 +138,7 @@ export function OrderIntakeOrderOptions({
           )}
         </fieldset>
 
-        <fieldset className="space-y-3 rounded-md border p-4">
+        <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
           <legend className="px-1 text-sm font-medium">{t('payment')}</legend>
           <FormField
             control={form.control}
@@ -119,7 +146,7 @@ export function OrderIntakeOrderOptions({
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-x-4">
                     {(['cash', 'transfer'] as const).map((method) => (
                       <label
                         key={method}
@@ -131,7 +158,7 @@ export function OrderIntakeOrderOptions({
                           value={method}
                           checked={field.value === method}
                           onChange={() => field.onChange(method)}
-                          className="accent-primary"
+                          className="size-4 accent-primary"
                         />
                         {t(method)}
                       </label>
@@ -149,7 +176,7 @@ export function OrderIntakeOrderOptions({
               <FormItem>
                 <fieldset className="space-y-2">
                   <legend className="text-sm font-medium">{t('paymentStatus')}</legend>
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-x-4">
                     {(['unpaid', 'paid'] as const).map((status) => (
                       <label
                         key={status}
@@ -161,7 +188,7 @@ export function OrderIntakeOrderOptions({
                           value={status}
                           checked={field.value === status}
                           onChange={() => field.onChange(status)}
-                          className="accent-primary"
+                          className="size-4 accent-primary"
                         />
                         {t(status)}
                       </label>
@@ -174,7 +201,7 @@ export function OrderIntakeOrderOptions({
           />
         </fieldset>
       </div>
-      <fieldset className="space-y-3 rounded-md border p-4">
+      <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
         <legend className="px-1 text-sm font-medium">{t('source')}</legend>
         <FormField
           control={form.control}
@@ -182,7 +209,7 @@ export function OrderIntakeOrderOptions({
           render={({ field }) => (
             <FormItem>
               <FormControl>
-                <div className="flex flex-wrap gap-4">
+                <div className="flex flex-wrap gap-x-4">
                   {(['phone', 'text', 'walk_in', 'other'] as const).map((sourceOption) => (
                     <label
                       key={sourceOption}
@@ -194,7 +221,7 @@ export function OrderIntakeOrderOptions({
                         value={sourceOption}
                         checked={field.value === sourceOption}
                         onChange={() => field.onChange(sourceOption)}
-                        className="accent-primary"
+                        className="size-4 accent-primary"
                       />
                       {t(
                         sourceOption === 'phone'
@@ -215,21 +242,29 @@ export function OrderIntakeOrderOptions({
         />
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-md border p-4">
-        <legend className="px-1 text-sm font-medium">{t('notes')}</legend>
+      <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
+        <legend className="px-1 text-sm font-medium">
+          {t('notes')}{' '}
+          <span className="text-xs font-normal text-muted-foreground">({t('optional')})</span>
+        </legend>
         <FormField
           control={form.control}
           name="notes"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="min-w-0">
               <FormControl>
-                <Input
+                <Textarea
                   id="intake-notes"
                   placeholder={t('notesPlaceholder')}
-                  aria-label={t('notes')}
+                  aria-label={`${t('notes')} (${t('optional')})`}
+                  maxLength={500}
+                  className="scroll-mb-24"
                   {...field}
                 />
               </FormControl>
+              <p className="text-right text-xs text-muted-foreground">
+                {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+              </p>
               <FormMessage />
             </FormItem>
           )}

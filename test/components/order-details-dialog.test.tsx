@@ -164,7 +164,7 @@ describe('OrderDetailsDialog', () => {
     ).toBeEnabled();
   });
 
-  it('blocks the next step with the matching blocker reason', () => {
+  it('blocks the next step with the matching visible blocker reason', () => {
     render(
       <OrderDetailsDialog
         open
@@ -180,9 +180,14 @@ describe('OrderDetailsDialog', () => {
     });
     expect(readyButton).toBeDisabled();
     expect(readyButton).toHaveAttribute('title', 'Features.dashboard.details.deliveryFeeHint');
+    expect(readyButton).toHaveAttribute('aria-describedby', 'order-next-blocked-reason');
+    expect(document.getElementById('order-next-blocked-reason')).toHaveTextContent(
+      'Features.dashboard.details.deliveryFeeHint'
+    );
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
   });
 
-  it('toggles payment, saves the fee, and assigns the driver with patches', async () => {
+  it('toggles payment, saves the fee, and assigns the driver with explicit saves', async () => {
     const user = userEvent.setup();
     const onUpdated = vi.fn();
     render(
@@ -200,8 +205,11 @@ describe('OrderDetailsDialog', () => {
     expect(onUpdated).toHaveBeenCalledWith('order-12345678', { paymentStatus: 'paid' });
 
     const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
+    const saveFee = screen.getByRole('button', { name: 'Features.dashboard.details.saveFee' });
+    expect(saveFee).toBeDisabled();
     await user.type(feeInput, '3.5');
-    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.saveFee' }));
+    expect(saveFee).toBeEnabled();
+    await user.click(saveFee);
     await waitFor(() =>
       expect(updateDeliveryFeeMock).toHaveBeenCalledWith('order-12345678', '3.5')
     );
@@ -210,17 +218,131 @@ describe('OrderDetailsDialog', () => {
       total: '23.50',
     });
     expect(feeInput).toHaveValue('3.50');
+    expect(saveFee).toBeDisabled();
+    expect(await screen.findByText('Features.dashboard.details.saved')).toBeInTheDocument();
 
     await user.selectOptions(
       screen.getByLabelText('Features.dashboard.details.deliveryDriver'),
       'driver-1'
     );
+    expect(assignDriverMock).not.toHaveBeenCalled();
+    const saveDriver = screen.getByRole('button', {
+      name: 'Features.dashboard.details.saveDriver',
+    });
+    expect(saveDriver).toBeEnabled();
+    await user.click(saveDriver);
     await waitFor(() =>
       expect(assignDriverMock).toHaveBeenCalledWith('order-12345678', 'driver-1')
     );
     expect(onUpdated).toHaveBeenCalledWith('order-12345678', {
       deliveredBy: { id: 'driver-1', name: 'Dana Driver' },
     });
+  });
+
+  it('shows inline fee errors, disables unchanged saves, and confirms fee removal', async () => {
+    const user = userEvent.setup();
+    updateDeliveryFeeMock.mockResolvedValueOnce({
+      success: true,
+      deliveryFee: null,
+      total: '20.00',
+    });
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing', { deliveryFee: '3.50', total: '23.50' })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
+    const saveFee = screen.getByRole('button', { name: 'Features.dashboard.details.saveFee' });
+    expect(saveFee).toBeDisabled();
+
+    await user.clear(feeInput);
+    await user.type(feeInput, 'abc');
+    expect(await screen.findByText('Features.dashboard.details.deliveryFeeInvalid')).toBeVisible();
+    expect(feeInput).toHaveAttribute('aria-invalid', 'true');
+    expect(feeInput).toHaveAttribute('aria-describedby', 'detail-delivery-fee-error');
+    expect(saveFee).toBeDisabled();
+
+    await user.clear(feeInput);
+    expect(saveFee).toBeEnabled();
+    await user.click(saveFee);
+    expect(
+      await screen.findByText('Features.dashboard.details.removeFeeTitle')
+    ).toBeInTheDocument();
+    expect(updateDeliveryFeeMock).not.toHaveBeenCalled();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.removeFeeConfirm' })
+    );
+    await waitFor(() => expect(updateDeliveryFeeMock).toHaveBeenCalledWith('order-12345678', null));
+    await waitFor(() => expect(feeInput).toHaveValue(''));
+    expect(saveFee).toBeDisabled();
+  });
+
+  it('focuses the title instead of a mutating action or input on open', async () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const title = document.getElementById('order-details-title');
+    expect(title).not.toBeNull();
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.details.markPaid' })
+    ).not.toHaveFocus();
+  });
+
+  it('renders the phone as a tel link and suppresses pickup/cancelled delivery fees', () => {
+    const { rerender } = render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending', {
+          orderType: 'pickup',
+          deliveryFee: '0.00',
+          total: '20.00',
+        })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const phoneLink = screen.getByRole('link', { name: '5491133333333' });
+    expect(phoneLink).toHaveAttribute('href', 'tel:5491133333333');
+    expect(phoneLink).toHaveClass('min-h-11');
+    expect(screen.queryByText('Features.dashboard.table.row.deliveryFee')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    ).toBeInTheDocument();
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('cancelled', {
+          orderType: 'delivery',
+          deliveryFee: null,
+          total: '20.00',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(
+      screen.queryByText('Features.dashboard.table.row.deliveryFeePending')
+    ).not.toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('Features.dashboard.table.row.deliveryFee');
+    expect(dialog.textContent).toContain('—');
   });
 
   it('toasts status failures without patching or refreshing', async () => {
@@ -342,9 +464,12 @@ describe('OrderDetailsDialog', () => {
     const activityEvents = Array.from(dialog.querySelectorAll('ol > li'));
     expect(activityEvents).toHaveLength(2);
     expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
+    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.details.activityStatusVerb');
+    expect(activityEvents[0]).toHaveClass('grid');
     expect(activityEvents[1]).toHaveTextContent(
       'Features.dashboard.table.row.paymentStatus.unpaid'
     );
+    expect(activityEvents[1]).toHaveTextContent('Features.dashboard.details.activityPaymentVerb');
     expect(updateStatusMock).not.toHaveBeenCalled();
     expect(updatePaymentMock).not.toHaveBeenCalled();
   });

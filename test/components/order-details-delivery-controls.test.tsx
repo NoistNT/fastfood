@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import type { OrderDetailsData } from '@/modules/orders/types';
 
 import { render, screen } from '@testing-library/react';
@@ -29,85 +30,134 @@ const order: OrderDetailsData = {
   deliveredBy: null,
 };
 
+type ControlsProps = ComponentProps<typeof OrderDetailsDeliveryControls>;
+
+function controlsProps(overrides: Partial<ControlsProps> = {}): ControlsProps {
+  return {
+    order,
+    drivers: [{ id: 'driver-1', name: 'Dana Driver' }],
+    showAttentionHints: true,
+    fee: {
+      input: '3.50',
+      error: undefined,
+      dirty: false,
+      saved: false,
+      saving: false,
+      onChange: vi.fn(),
+      onSave: vi.fn(),
+    },
+    driver: {
+      value: '',
+      dirty: false,
+      saved: false,
+      saving: false,
+      onChange: vi.fn(),
+      onSave: vi.fn(),
+    },
+    ...overrides,
+  };
+}
+
+function renderControls(overrides: Partial<ControlsProps> = {}) {
+  const props = controlsProps(overrides);
+  const view = render(<OrderDetailsDeliveryControls {...props} />);
+  return { props, view };
+}
+
 describe('OrderDetailsDeliveryControls', () => {
   it('renders the driver select with shared styling and forwards changes', async () => {
     const user = userEvent.setup();
-    const onDriverChange = vi.fn();
-
-    render(
-      <OrderDetailsDeliveryControls
-        order={order}
-        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
-        feeInput="3.50"
-        onFeeInputChange={vi.fn()}
-        onSaveFee={vi.fn()}
-        onDriverChange={onDriverChange}
-        isFeeSaving={false}
-        isDriverSaving={false}
-      />
-    );
+    const { props } = renderControls();
 
     const driverSelect = screen.getByLabelText('deliveryDriver');
     expect(driverSelect.tagName).toBe('SELECT');
     expect(driverSelect).toHaveAttribute('data-slot', 'select');
     expect(driverSelect).toHaveClass('w-full');
+    expect(screen.getByRole('button', { name: 'saveDriver' })).toBeDisabled();
 
     await user.selectOptions(driverSelect, 'driver-1');
-    expect(onDriverChange).toHaveBeenCalledWith('driver-1');
+    expect(props.driver.onChange).toHaveBeenCalledWith('driver-1');
+  });
+
+  it('enables explicit save actions only for dirty, valid values', async () => {
+    const user = userEvent.setup();
+    const fee = { ...controlsProps().fee, dirty: true };
+    const driver = { ...controlsProps().driver, dirty: true };
+    const { props, view } = renderControls({ fee, driver });
+
+    const saveFee = screen.getByRole('button', { name: 'saveFee' });
+    const saveDriver = screen.getByRole('button', { name: 'saveDriver' });
+    expect(saveFee).toBeEnabled();
+    expect(saveDriver).toBeEnabled();
+
+    await user.click(saveFee);
+    await user.click(saveDriver);
+    expect(props.fee.onSave).toHaveBeenCalled();
+    expect(props.driver.onSave).toHaveBeenCalled();
+
+    view.rerender(
+      <OrderDetailsDeliveryControls
+        {...props}
+        fee={{ ...props.fee, dirty: false, saved: true }}
+        driver={{ ...props.driver, dirty: false, saved: true }}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'saveFee' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'saveDriver' })).toBeDisabled();
+    expect(screen.getAllByText('saved')).toHaveLength(2);
   });
 
   it('disables the driver select while the assignment is saving', () => {
-    render(
-      <OrderDetailsDeliveryControls
-        order={order}
-        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
-        feeInput="3.50"
-        onFeeInputChange={vi.fn()}
-        onSaveFee={vi.fn()}
-        onDriverChange={vi.fn()}
-        isFeeSaving={false}
-        isDriverSaving
-      />
-    );
+    renderControls({
+      driver: { ...controlsProps().driver, saving: true },
+    });
 
     expect(screen.getByLabelText('deliveryDriver')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'savingDriver' })).toBeDisabled();
+  });
+
+  it('shows inline fee validation with aria wiring and disables saving', () => {
+    renderControls({
+      fee: {
+        ...controlsProps().fee,
+        input: 'abc',
+        dirty: true,
+        error: 'deliveryFeeInvalid',
+      },
+    });
+
+    const feeInput = screen.getByLabelText('deliveryFee');
+    expect(feeInput).toHaveAttribute('aria-invalid', 'true');
+    expect(feeInput).toHaveAttribute('aria-describedby', 'detail-delivery-fee-error');
+    expect(screen.getByRole('alert')).toHaveTextContent('deliveryFeeInvalid');
+    expect(screen.getByRole('button', { name: 'saveFee' })).toBeDisabled();
   });
 
   it('uses attention for hints: fee first, then driver only after the fee is set', () => {
-    const { rerender } = render(
-      <OrderDetailsDeliveryControls
-        order={{ ...order, status: 'pending', deliveryFee: null }}
-        drivers={[]}
-        feeInput=""
-        onFeeInputChange={vi.fn()}
-        onSaveFee={vi.fn()}
-        onDriverChange={vi.fn()}
-        isFeeSaving={false}
-        isDriverSaving={false}
-      />
-    );
+    const { props, view } = renderControls({
+      order: { ...order, status: 'pending', deliveryFee: null },
+      drivers: [],
+      fee: { ...controlsProps().fee, input: '' },
+    });
 
     expect(screen.getByText('deliveryFeeHint')).toBeInTheDocument();
     expect(screen.queryByText('deliveryDriverHint')).not.toBeInTheDocument();
 
-    rerender(
+    view.rerender(
       <OrderDetailsDeliveryControls
+        {...props}
         order={{ ...order, status: 'pending', deliveryFee: '0.00' }}
         drivers={[]}
-        feeInput="0.00"
-        onFeeInputChange={vi.fn()}
-        onSaveFee={vi.fn()}
-        onDriverChange={vi.fn()}
-        isFeeSaving={false}
-        isDriverSaving={false}
+        fee={{ ...props.fee, input: '0.00' }}
       />
     );
 
     expect(screen.queryByText('deliveryFeeHint')).not.toBeInTheDocument();
     expect(screen.getByText('deliveryDriverHint')).toBeInTheDocument();
 
-    rerender(
+    view.rerender(
       <OrderDetailsDeliveryControls
+        {...props}
         order={{
           ...order,
           status: 'pending',
@@ -115,12 +165,8 @@ describe('OrderDetailsDeliveryControls', () => {
           deliveredBy: { id: 'driver-1', name: 'Dana Driver' },
         }}
         drivers={[]}
-        feeInput="0.00"
-        onFeeInputChange={vi.fn()}
-        onSaveFee={vi.fn()}
-        onDriverChange={vi.fn()}
-        isFeeSaving={false}
-        isDriverSaving={false}
+        fee={{ ...props.fee, input: '0.00' }}
+        driver={{ ...props.driver, value: 'driver-1' }}
       />
     );
 
