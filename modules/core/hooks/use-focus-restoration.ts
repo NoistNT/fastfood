@@ -2,16 +2,16 @@
 
 import type { FocusEvent as ReactFocusEvent } from 'react';
 
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 const FOCUS_HISTORY_LIMIT = 20;
-const focusHistory: HTMLElement[] = [];
+const focusHistory: WeakRef<HTMLElement>[] = [];
 
 function isDialogSurface(element: Element): boolean {
   return element.closest('[data-slot="dialog-content"], [data-slot="sheet-content"]') !== null;
 }
 
-function isUsableFocusTarget(element: HTMLElement | null): element is HTMLElement {
+function isUsableFocusTarget(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element) return false;
   if (!element.isConnected) return false;
   if (element === document.body || element === document.documentElement) return false;
@@ -35,16 +35,15 @@ function installFocusHistory() {
     (event) => {
       const target = event.target;
       if (!(target instanceof HTMLElement)) return;
-      const existingIndex = focusHistory.indexOf(target);
-      if (existingIndex >= 0) focusHistory.splice(existingIndex, 1);
-      focusHistory.push(target);
+      for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
+        if (focusHistory[index].deref() === target) focusHistory.splice(index, 1);
+      }
+      focusHistory.push(new WeakRef(target));
       if (focusHistory.length > FOCUS_HISTORY_LIMIT) focusHistory.shift();
     },
     true
   );
 }
-
-installFocusHistory();
 
 function captureOpener(): HTMLElement | null {
   const active = document.activeElement;
@@ -52,7 +51,7 @@ function captureOpener(): HTMLElement | null {
     return active;
   }
   for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
-    const candidate = focusHistory[index];
+    const candidate = focusHistory[index].deref();
     if (isUsableFocusTarget(candidate)) return candidate;
   }
   return null;
@@ -60,7 +59,7 @@ function captureOpener(): HTMLElement | null {
 
 function findFallbackTarget(): HTMLElement | null {
   for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
-    const candidate = focusHistory[index];
+    const candidate = focusHistory[index].deref();
     if (isUsableFocusTarget(candidate) && !isDialogSurface(candidate)) return candidate;
   }
   return null;
@@ -84,6 +83,10 @@ export interface FocusRestoration {
  */
 export function useFocusRestoration(): FocusRestoration {
   const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    installFocusHistory();
+  }, []);
 
   const capture = useCallback(() => {
     openerRef.current = captureOpener();

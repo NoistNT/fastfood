@@ -238,7 +238,7 @@
 
 .skip-to-content:focus {
   top: 6px;
-  outline: 2px solid hsl(var(--ring));
+  outline: 3px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
@@ -305,71 +305,77 @@
   }
 }
 
-/* Comfortable tap targets on touch hardware without changing desktop density */
-@layer base {
-  @media (pointer: coarse) {
-    [data-slot='button'],
-    [data-slot='user-menu-trigger'],
-    [data-slot='dialog-close'],
-    [data-slot='sheet-close'],
-    [data-slot='toast-close'],
-    [data-slot='popover-trigger'],
-    input[data-slot='input'],
-    input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
-    select,
-    textarea {
-      min-height: 2.75rem;
-    }
-
-    [data-slot='button'][data-size='icon'],
-    [data-slot='button'][data-size='icon-sm'],
-    [data-slot='user-menu-trigger'],
-    [data-slot='dialog-close'],
-    [data-slot='sheet-close'],
-    [data-slot='toast-close'],
-    [data-slot='popover-trigger'] {
-      min-width: 2.75rem;
-    }
-
-    label:has(> input[type='radio']),
-    label:has(> input[type='checkbox']),
-    label:has(> [role='checkbox']),
-    label:has(> [role='switch']),
-    label:has([data-slot='checkbox']),
-    label:has([data-slot='switch']) {
-      min-height: 2.75rem;
-      min-width: 2.75rem;
-    }
-
-    nav a,
-    [role='menuitem'],
-    [role='menuitemradio'],
-    [role='menuitemcheckbox'],
-    [data-radix-collection-item] {
-      min-height: 2.75rem;
-    }
-
-    nav a {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    a[href^='tel:'],
-    a[href^='mailto:'],
-    a[href='/login'],
-    a[href='/forgot-password'] {
-      display: inline-flex;
-      align-items: center;
-      min-height: 2.75rem;
-    }
-  }
-}
-
-/* Visible toast dismiss affordance on touch/coarse pointers (unlayered so it
-   beats the opacity-0 utility while retaining hover/focus reveal on desktop). */
+/* Comfortable tap targets on touch hardware without changing desktop density.
+   Unlayered so 44px targets win over Tailwind height utilities (e.g. nav min-h-9). */
 @media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'],
+  [data-slot='toast-close'],
+  [data-slot='popover-trigger'],
+  input[data-slot='input'],
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  select {
+    min-height: 2.75rem;
+  }
+
+  textarea {
+    min-height: 4.5rem;
+  }
+
+  [data-slot='button'][data-size='icon'],
+  [data-slot='button'][data-size='icon-sm'],
+  [data-slot='user-menu-trigger'],
+  [data-slot='dialog-close'],
+  [data-slot='sheet-close'],
+  [data-slot='toast-close'],
+  [data-slot='popover-trigger'] {
+    min-width: 2.75rem;
+  }
+
   [data-slot='toast-close'] {
     opacity: 1;
+  }
+
+  label:has(> input[type='radio']),
+  label:has(> input[type='checkbox']),
+  label:has(> [role='checkbox']),
+  label:has(> [role='switch']),
+  label:has([data-slot='checkbox']),
+  label:has([data-slot='switch']) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  [data-slot='checkbox'] + label,
+  [data-slot='switch'] + label,
+  [data-slot='form-item']:has([data-slot='checkbox']) label,
+  [data-slot='form-item']:has([data-slot='switch']) label {
+    min-height: 2.75rem;
+  }
+
+  nav a,
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [data-radix-collection-item] {
+    min-height: 2.75rem;
+  }
+
+  nav a:not(.flex) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  a[href^='tel:'],
+  a[href^='mailto:'],
+  a[data-slot='auth-link'],
+  a[data-slot='inline-link'],
+  button[data-slot='inline-link'] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 }
 

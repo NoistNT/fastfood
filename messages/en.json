@@ -751,17 +751,6 @@
         "forgotPasswordLink": "Forgot your password?",
         "tryAsStaff": "Try as staff",
         "tryAsAdmin": "Try as admin",
-        "toast": {
-          "success": {
-            "title": "Welcome back!",
-            "description": "You're now logged in."
-          },
-          "error": {
-            "title": "Login Failed",
-            "description": "Invalid email or password."
-          },
-          "genericError": "Something went wrong. Please try again."
-        },
         "brand": "FastFood Operations",
         "checkingSession": "Checking session...",
         "description": "Enter your staff credentials to access the operations dashboard",
@@ -799,10 +788,6 @@
           "checkSpam": "Check your spam folder"
         },
         "toast": {
-          "success": {
-            "title": "Reset Email Sent",
-            "description": "If your email is registered, you will receive a password reset link."
-          },
           "error": {
             "title": "Error",
             "description": "An error occurred. Please try again.",
@@ -951,9 +936,6 @@
     "demoBanner": {
       "title": "Demo environment",
       "description": "Data resets every 6 hours · Changes are shared — please don't enter real customer details"
-    },
-    "main": {
-      "landmark": "Main content"
     },
     "header": {
       "userMenu": "User menu",

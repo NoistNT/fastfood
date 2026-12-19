@@ -39,7 +39,7 @@ function FieldHarness({
           render={({ field }) => (
             <FormItem>
               <FormLabel required>Name</FormLabel>
-              <FormControl>
+              <FormControl required>
                 <Input
                   placeholder="Name"
                   {...field}
@@ -63,6 +63,7 @@ describe('Form primitives', () => {
 
     expect(input).toHaveAttribute('data-slot', 'input');
     expect(input).not.toHaveAttribute('aria-describedby');
+    expect(input).toHaveAttribute('aria-required', 'true');
     expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('required')).toHaveClass('sr-only');
   });

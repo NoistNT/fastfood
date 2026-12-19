@@ -16,10 +16,9 @@ describe('App error boundary', () => {
       />
     );
 
-    expect(screen.getByRole('heading', { name: 'Components.errors.general.title' })).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Components.errors.general.tryAgain' })
-    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'title' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'tryAgain' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'goHome' })).toBeVisible();
     expect(document.getElementById('main-content')).toBeInTheDocument();
   });
 });

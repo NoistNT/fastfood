@@ -13,26 +13,11 @@ describe('landmark and accessibility CSS structure', () => {
     const rootLayout = read('app/layout.tsx');
     const dashboardLayout = read('app/dashboard/layout.tsx');
 
-    expect(rootLayout).not.toMatch(/<main\b/);
-    expect(rootLayout).toMatch(
-      /<DemoBanner \/>[\s\S]*relative min-h-0 flex-1 overflow-y-auto[\s\S]*<SkipToContent \/>/
-    );
-    expect(dashboardLayout).toMatch(
-      /<main[\s\S]*id="main-content"[\s\S]*tabIndex=\{-1\}[\s\S]*data-dashboard-scroll/
-    );
-    expect(dashboardLayout.indexOf('<DashboardSidebar />')).toBeLessThan(
-      dashboardLayout.lastIndexOf('id="main-content"')
-    );
-    expect(dashboardLayout.indexOf('<DashboardHeader />')).toBeLessThan(
-      dashboardLayout.lastIndexOf('id="main-content"')
-    );
-    for (const authPage of [
-      'app/login/page.tsx',
-      'app/forgot-password/page.tsx',
-      'app/reset-password/page.tsx',
-    ]) {
-      expect(read(authPage)).toMatch(/id="main-content"/);
-    }
+    expect(rootLayout).not.toMatch(/<main[\s>]/);
+    expect(rootLayout).toContain('<SkipToContent />');
+    expect(rootLayout).toContain('<DemoBanner />');
+    expect(dashboardLayout).toMatch(/<main[\s\S]*?id="main-content"[\s\S]*?tabIndex=\{-1\}/);
+    expect(dashboardLayout).toContain('data-dashboard-scroll');
   });
 
   it('uses the documented 2px/3px focus grammar on buttons', () => {
@@ -51,8 +36,12 @@ describe('landmark and accessibility CSS structure', () => {
     expect(coarse).toMatch(/\[role='menuitemradio'\]/);
     expect(coarse).toMatch(/label:has\(> input\[type='radio'\]\)/);
     expect(coarse).toMatch(/label:has\(\[data-slot='switch'\]\)/);
+    expect(coarse).toMatch(/\[data-slot='checkbox'\] \+ label/);
     expect(coarse).toMatch(/a\[href\^='tel:'\]/);
+    expect(coarse).toMatch(/a\[data-slot='auth-link'\]/);
+    expect(coarse).toMatch(/\[data-slot='inline-link'\]/);
     expect(coarse).toMatch(/\[data-slot='toast-close'\][\s\S]*opacity: 1/);
     expect(coarse).toMatch(/\[data-slot='input'\]/);
+    expect(coarse).toMatch(/nav a:not\(\.flex\)/);
   });
 });

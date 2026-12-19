@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { focusRingClass } from '@/modules/core/ui/utils-focus';
 import { toastVariants } from '@/modules/core/ui/utils-toast';
 
 export function ToastProvider({
@@ -68,7 +69,7 @@ export const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      'inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium transition-colors hover:bg-secondary focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 hover:group-[.destructive]:border-destructive/30 hover:group-[.destructive]:bg-destructive hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring',
+      `inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium transition-colors hover:bg-secondary ${focusRingClass} disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 hover:group-[.destructive]:border-destructive/30 hover:group-[.destructive]:bg-destructive hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
       className
     )}
     {...props}
@@ -88,7 +89,7 @@ export const ToastClose = React.forwardRef<
       toast-close=""
       aria-label={t('close')}
       className={cn(
-        'absolute right-1 top-1 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring group-hover:opacity-100 group-[.destructive]:text-destructive-foreground/90 hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring',
+        `absolute right-1 top-1 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 ${focusRingClass} group-hover:opacity-100 group-[.destructive]:text-destructive-foreground/90 hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
         className
       )}
       {...props}

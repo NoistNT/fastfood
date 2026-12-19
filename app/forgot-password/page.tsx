@@ -13,7 +13,7 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { requestJson } from '@/modules/core/lib/api-client';
-import { classifyAuthError } from '@/modules/core/lib/auth-errors';
+import { classifyAuthError, getAuthToastKeySet } from '@/modules/core/lib/auth-errors';
 
 type ForgotPasswordForm = {
   email: string;
@@ -75,15 +75,12 @@ export default function ForgotPasswordPage() {
       });
       setIsEmailSent(true);
     } catch (error) {
-      const kind = classifyAuthError(error);
-      const descriptionKey =
-        kind === 'rateLimited'
-          ? 'toast.error.rateLimited'
-          : kind === 'network'
-            ? 'toast.error.network'
-            : 'toast.error.description';
+      const { titleKey, descriptionKey } = getAuthToastKeySet(
+        'forgotPassword',
+        classifyAuthError(error)
+      );
       toast({
-        title: t('toast.error.title'),
+        title: t(titleKey),
         description: t(descriptionKey),
         variant: 'destructive',
       });
@@ -126,6 +123,7 @@ export default function ForgotPasswordPage() {
               {t('emailSent.notReceived')} {t('emailSent.checkSpam')}{' '}
               <button
                 type="button"
+                data-slot="inline-link"
                 onClick={() => setIsEmailSent(false)}
                 className="font-medium text-primary transition-colors hover:text-primary/80"
               >
@@ -221,6 +219,7 @@ export default function ForgotPasswordPage() {
         <div className="mt-6 text-center">
           <Link
             href="/login"
+            data-slot="auth-link"
             className={
               isSubmitting
                 ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'

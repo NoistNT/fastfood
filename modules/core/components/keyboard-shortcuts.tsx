@@ -7,8 +7,6 @@ const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 const SEARCH_INPUT_SELECTOR = [
   'input[type="search"]',
   'input[role="combobox"][aria-autocomplete="list"]',
-  'input[placeholder*="search" i]',
-  'input[placeholder*="buscar" i]',
   '[role="search"] input',
 ].join(', ');
 

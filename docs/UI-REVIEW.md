@@ -92,9 +92,9 @@ merging a PR.
   with the full content. On coarse pointers, buttons, popover triggers, icon
   controls, close controls, inputs (including RHF form-control inputs —
   `FormControl` preserves the child input slot), selects, textareas, wrapping
-  radio/checkbox/switch labels, nav/menu items, tel/mailto/auth links, and toast
-  close controls get 44px minimum targets (including admin mobile row action
-  buttons). The orders board
+  and associated radio/checkbox/switch labels, nav/menu items, tel/mailto/auth
+  and inline links, and toast close controls get 44px minimum targets
+  (including admin mobile row action buttons). The orders board
   compacts its mobile header into title + New order and a single search/filter
   row so totals and actions appear sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
@@ -104,9 +104,9 @@ merging a PR.
 ### 3. Accessibility — usable by everyone
 
 - Keyboard path reaches and operates every control; focus visible
-  (`skip-to-content`, 2px general / 3px controls focus grammar). The skip link is
-  the first focus stop and targets `main#main-content` inside the content region
-  with `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
+  (2px general / 3px controls: buttons, links, inputs). The skip link is the first
+  focus stop and targets `main#main-content` inside the content region with
+  `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
   focuses content programmatically so the next Tab stays in content. Keyboard
   shortcuts mount only in the operational dashboard shell (not
   auth/delivery/forbidden); Ctrl/Cmd+K only focuses a visible search input and
@@ -129,7 +129,7 @@ merging a PR.
   `aria-autocomplete="list"`, `aria-activedescendant="customer-option-<id>"`,
   option `aria-selected`); active-index keyboard handling stays in
   `modules/dashboard/intake-customer.ts` and the picker renders controls/ARIA only.
-- WCAG AA contrast (token math covers tinted semantic chips, demo banner, and destructive-soft in both modes; keep `app/globals.css`, `DESIGN.md`, and `.impeccable/design.json` in sync); new flows covered in `e2e/` keyboard journeys and labelled controls.
+- WCAG AA contrast (token math covers tinted semantic chips, demo banner, and destructive-soft in both modes; keep `app/globals.css`, `DESIGN.md`, and `.impeccable/design.json` in sync); shared FormLabel supports required/optional markers; new flows covered in `e2e/` keyboard journeys and labelled controls.
 - Auth pages post credentials (`method="post"`), set autocomplete (`email`/`current-password`/`new-password`), expose persistent inline `role="alert"` errors mapped from auth error categories (invalid credentials/rate-limit/network), lock fields/demo actions and announce signing in while pending, avoid timer autofocus, focus forgot-success headings, and use `next/link` back links; forgot/reset failures use localized fallback copy instead of raw API messages.
 
 ### 4. i18n-visual — both locales render

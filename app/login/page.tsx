@@ -12,19 +12,11 @@ import { Eye, EyeOff, Loader2, UtensilsCrossed } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
 import { useAuth } from '@/modules/auth/context/auth-context';
-import { type AuthErrorKind } from '@/modules/core/lib/auth-errors';
+import { type AuthErrorKind, getLoginErrorMessageKey } from '@/modules/core/lib/auth-errors';
 
 type LoginForm = {
   email: string;
   password: string;
-};
-
-const LOGIN_ERROR_KEYS: Record<AuthErrorKind, string> = {
-  invalidCredentials: 'errors.invalidCredentials',
-  rateLimited: 'errors.rateLimited',
-  network: 'errors.network',
-  validation: 'errors.generic',
-  generic: 'errors.generic',
 };
 
 export default function LoginPage() {
@@ -86,7 +78,7 @@ export default function LoginPage() {
 
   const isFormDisabled = loading || isSubmitting;
   const errorKind = thrownError ?? (failedLogin ? (loginError ?? 'generic') : null);
-  const errorMessage = errorKind ? t(LOGIN_ERROR_KEYS[errorKind]) : null;
+  const errorMessage = errorKind ? t(getLoginErrorMessageKey(errorKind)) : null;
 
   return (
     <main
@@ -253,6 +245,7 @@ export default function LoginPage() {
           <div>
             <Link
               href="/forgot-password"
+              data-slot="auth-link"
               className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
               tabIndex={isFormDisabled ? -1 : undefined}
               aria-disabled={isFormDisabled || undefined}

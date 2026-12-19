@@ -14,7 +14,7 @@ import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { requestJson } from '@/modules/core/lib/api-client';
-import { classifyAuthError } from '@/modules/core/lib/auth-errors';
+import { classifyAuthError, getAuthToastKeySet } from '@/modules/core/lib/auth-errors';
 
 type ResetPasswordForm = {
   password: string;
@@ -105,23 +105,12 @@ export default function ResetPasswordPage() {
       });
       router.push('/login');
     } catch (error) {
-      const kind = classifyAuthError(error);
-      if (kind === 'validation') {
-        toast({
-          title: t('toast.invalidLink.title'),
-          description: t('toast.invalidLink.description'),
-          variant: 'destructive',
-        });
-        return;
-      }
-      const descriptionKey =
-        kind === 'rateLimited'
-          ? 'toast.error.rateLimited'
-          : kind === 'network'
-            ? 'toast.error.network'
-            : 'toast.error.description';
+      const { titleKey, descriptionKey } = getAuthToastKeySet(
+        'resetPassword',
+        classifyAuthError(error)
+      );
       toast({
-        title: t('toast.error.title'),
+        title: t(titleKey),
         description: t(descriptionKey),
         variant: 'destructive',
       });
@@ -320,6 +309,7 @@ export default function ResetPasswordPage() {
         <div className="mt-6 text-center">
           <Link
             href="/login"
+            data-slot="auth-link"
             className={
               isSubmitting
                 ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'

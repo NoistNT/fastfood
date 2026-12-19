@@ -129,7 +129,7 @@ function FormLabel({
             className="text-destructive"
           >
             *
-          </span>
+          </span>{' '}
           <span className="sr-only">{t('required')}</span>
         </>
       )}
@@ -140,7 +140,10 @@ function FormLabel({
   );
 }
 
-function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
+function FormControl({
+  required = false,
+  ...props
+}: React.ComponentProps<typeof Slot> & { required?: boolean }) {
   const { error, formItemId, formDescriptionId, formMessageId, hasDescription } = useFormField();
   const describedBy = [hasDescription ? formDescriptionId : null, error ? formMessageId : null]
     .filter(Boolean)
@@ -151,6 +154,7 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
       id={formItemId}
       aria-describedby={describedBy || undefined}
       aria-invalid={!!error}
+      aria-required={required || undefined}
       {...props}
     />
   );

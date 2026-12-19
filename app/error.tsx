@@ -4,37 +4,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 
+import { normalizeThrownError } from '@/lib/thrown-error';
 import { Button } from '@/modules/core/ui/button';
-
-function normalizeError(error: unknown): {
-  name: string;
-  message: string;
-  stack?: string;
-  digest?: string;
-} {
-  if (error instanceof Error) {
-    const errorRecord = error as unknown as Record<string, unknown>;
-    return {
-      name: error.name || 'Error',
-      message: error.message || String(error),
-      stack: error.stack,
-      digest: typeof errorRecord.digest === 'string' ? errorRecord.digest : undefined,
-    };
-  }
-  const record =
-    typeof error === 'object' && error !== null ? (error as Record<string, unknown>) : null;
-  return {
-    name: typeof record?.name === 'string' ? record.name : 'Error',
-    message:
-      typeof record?.message === 'string'
-        ? record.message
-        : typeof error === 'string'
-          ? error
-          : 'Unknown error',
-    stack: typeof record?.stack === 'string' ? record.stack : undefined,
-    digest: typeof record?.digest === 'string' ? record.digest : undefined,
-  };
-}
 
 export default function ErrorPage({
   error,
@@ -44,7 +15,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   const t = useTranslations('Components.errors.general');
-  const details = normalizeError(error);
+  const details = normalizeThrownError(error);
 
   return (
     <main

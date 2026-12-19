@@ -29,9 +29,6 @@ vi.mock('next-intl', () => ({
       'submitButton': 'Send Reset Link',
       'submittingButton': 'Sending...',
       'backToLogin': 'Back to Sign In',
-      'toast.success.title': 'Reset Email Sent',
-      'toast.success.description':
-        'If your email is registered, you will receive a password reset link.',
       'toast.error.title': 'Error',
       'toast.error.description': 'An error occurred. Please try again.',
       'toast.error.rateLimited': 'Too many requests. Please wait a moment and try again.',

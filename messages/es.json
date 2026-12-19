@@ -751,17 +751,6 @@
         "forgotPasswordLink": "¿Olvidaste tu contraseña?",
         "tryAsStaff": "Probar como empleado",
         "tryAsAdmin": "Probar como admin",
-        "toast": {
-          "success": {
-            "title": "Bienvenido!",
-            "description": "Ahora estás logueado."
-          },
-          "error": {
-            "title": "Error en el Inicio de Sesión",
-            "description": "Hubo un error al intentar iniciar sesión."
-          },
-          "genericError": "Algo salió mal. Intentá de nuevo."
-        },
         "brand": "FastFood Operaciones",
         "checkingSession": "Verificando sesión...",
         "description": "Ingresá tus credenciales de personal para acceder al panel de operaciones",
@@ -799,10 +788,6 @@
           "checkSpam": "Revisa tu carpeta de spam"
         },
         "toast": {
-          "success": {
-            "title": "Correo de Restablecimiento Enviado",
-            "description": "Si tu correo electrónico está registrado, recibirás un enlace para restablecer tu contraseña."
-          },
           "error": {
             "title": "Error",
             "description": "Ocurrió un error. Por favor, inténtalo de nuevo.",
@@ -932,9 +917,6 @@
     "demoBanner": {
       "title": "Entorno de demostración",
       "description": "Los datos se reinician cada 6 horas · Los cambios son compartidos — no ingreses datos reales de clientes"
-    },
-    "main": {
-      "landmark": "Contenido principal"
     },
     "header": {
       "userMenu": "Menú de usuario",

@@ -8,20 +8,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('next-intl', async () => {
-  const en = (await import('@/messages/en.json')).default as Record<string, unknown>;
-  function resolve(namespace: string, key: string): string {
-    const full = `${namespace}.${key}`;
-    const value = full.split('.').reduce<unknown>((node, segment) => {
-      if (node && typeof node === 'object' && segment in node) {
-        return (node as Record<string, unknown>)[segment];
-      }
-      return undefined;
-    }, en);
-    return typeof value === 'string' ? value : full;
-  }
-  return {
-    useTranslations: (namespace: string) => (key: string) => resolve(namespace, key),
-  };
+  const { createTestTranslator } = await import('@/test/utils/message-resolver');
+  return { useTranslations: createTestTranslator };
 });
 
 import { AuthProvider } from '@/modules/auth/context/auth-context';

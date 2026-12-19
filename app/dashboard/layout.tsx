@@ -29,7 +29,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="h-full bg-background p-3 md:p-4">
         <div className="relative mx-auto flex h-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <DeliveryHeader user={{ id: user.id, name: user.name, email: user.email }} />
-          <DeliveryHeader user={{ id: user.id, name: user.name, email: user.email }} />
           <main
             id="main-content"
             tabIndex={-1}

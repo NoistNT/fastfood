@@ -1,14 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { AlertTriangle, Home } from 'lucide-react';
 
+import { normalizeThrownError } from '@/lib/thrown-error';
 import enMessages from '@/messages/en.json';
 import esMessages from '@/messages/es.json';
 import { Button } from '@/modules/core/ui/button';
 
 import '@/app/globals.css';
+
+function getClientLocale(): 'en' | 'es' {
+  const lang = document.documentElement.lang || navigator.language || 'en';
+  return lang.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+function subscribeLocale() {
+  return () => {};
+}
 
 function GlobalErrorContent({
   error,
@@ -18,12 +28,7 @@ function GlobalErrorContent({
   reset: () => void;
 }) {
   const t = useTranslations('Components.errors.general');
-  const message =
-    error instanceof Error
-      ? error.message || String(error)
-      : typeof error === 'string'
-        ? error
-        : 'Unknown error';
+  const message = normalizeThrownError(error).message;
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-background p-8 font-sans text-foreground">
@@ -75,11 +80,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const [locale] = useState<'en' | 'es'>(() => {
-    if (typeof document === 'undefined') return 'en';
-    const lang = document.documentElement.lang || navigator.language || 'en';
-    return lang.toLowerCase().startsWith('es') ? 'es' : 'en';
-  });
+  const locale = useSyncExternalStore(subscribeLocale, getClientLocale, () => 'en');
 
   const messages = locale === 'es' ? esMessages : enMessages;
 
