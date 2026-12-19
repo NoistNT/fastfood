@@ -8,7 +8,7 @@ import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
-import { InvalidMoneyError } from '@/lib/money';
+import { InvalidMoneyError, DELIVERY_FEE_PATTERN } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
@@ -18,7 +18,6 @@ import {
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
 } from '@/modules/orders/actions/intake';
-import { DELIVERY_FEE_PATTERN } from '@/modules/orders/delivery-fee';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
 import { requiresPhone } from '@/modules/orders/validation';

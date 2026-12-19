@@ -20,16 +20,18 @@ import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
   CustomerDetailSkeleton,
   CustomersPageSkeleton,
-  DashboardOverviewSkeleton,
-  DeliveryBoardSkeleton,
-  InventoryPageSkeleton,
+} from '@/modules/core/ui/skeleton-components/customers';
+import { DashboardOverviewSkeleton } from '@/modules/core/ui/skeleton-components/dashboard';
+import { DeliveryBoardSkeleton } from '@/modules/core/ui/skeleton-components/delivery';
+import { InventoryPageSkeleton } from '@/modules/core/ui/skeleton-components/inventory';
+import {
   OrderHistoryPageSkeleton,
   OrderIntakeSkeleton,
   OrdersBoardSkeleton,
-  ProductsPageSkeleton,
-  ReportsPageSkeleton,
-  StaffPageSkeleton,
-} from '@/modules/core/ui/skeleton-components';
+} from '@/modules/core/ui/skeleton-components/orders';
+import { ProductsPageSkeleton } from '@/modules/core/ui/skeleton-components/products';
+import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
+import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
 import { Switch } from '@/modules/core/ui/switch';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';

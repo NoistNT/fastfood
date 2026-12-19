@@ -65,14 +65,10 @@ describe('mapOrder', () => {
     expect(view.order.statusHistory.map((entry) => entry.status)).toEqual(['pending', 'preparing']);
   });
 
-  it('synthesizes a single history entry when none was recorded', () => {
+  it('keeps history empty when none was recorded', () => {
     const view = mapOrder(makeOrder('pending', []));
 
-    expect(view.order.statusHistory).toHaveLength(1);
-    expect(view.order.statusHistory[0]).toMatchObject({
-      status: 'pending',
-      createdAt,
-    });
+    expect(view.order.statusHistory).toEqual([]);
   });
 
   it('maps actor, delivery and payment timeline data', () => {

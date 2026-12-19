@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
+import { SheetContent, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
+import { Sheet } from '@/modules/core/ui/utils-sheet';
 
 interface MobileFilterSheetProps {
   open: boolean;

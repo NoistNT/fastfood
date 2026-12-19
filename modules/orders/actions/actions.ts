@@ -14,7 +14,7 @@ import {
   users,
 } from '@/db/schema';
 import { businessDayWindow } from '@/lib/dates';
-import { InvalidMoneyError, normalizeMoney } from '@/lib/money';
+import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import { requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
@@ -26,8 +26,6 @@ import {
 } from '@/modules/orders/helpers';
 import { orderWith } from '@/modules/orders/order-query';
 import { mapOrder } from '@/modules/orders/mappers';
-import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
-import { calculateOrderTotal } from '@/modules/orders/pricing';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
   DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
@@ -311,7 +309,7 @@ export const updateDeliveryFee = async (orderId: string, deliveryFee: string | n
   }
   let total: string;
   try {
-    total = calculateOrderTotal(order.subtotal, fee);
+    total = orderTotal(order.subtotal, fee);
   } catch (error) {
     if (error instanceof InvalidMoneyError) throw new Error(t('invalidDeliveryFee'));
     throw error;

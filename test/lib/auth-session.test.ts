@@ -97,6 +97,15 @@ describe('lib/auth/session', () => {
       await expect(decrypt('not-a-jwt')).resolves.toBeNull();
     });
 
+    it('writes only the SafeUser projection into tokens', async () => {
+      const unsafeUser = { ...user, passwordHash: 'secret-hash' } as UserWithRoles;
+      const token = await encrypt({ user: unsafeUser, expires: new Date(Date.now() + 60_000) });
+      const parsed = await decrypt(token);
+
+      expect(parsed?.user).toEqual(JSON.parse(JSON.stringify(user)));
+      expect(parsed?.user).not.toHaveProperty('passwordHash');
+    });
+
     it('returns null for tokens signed with another secret or expired', async () => {
       const wrongKey = new TextEncoder().encode('another-secret-that-is-long-enough-32');
       const foreignToken = await new SignJWT({ user, expires: new Date() })
@@ -111,16 +120,6 @@ describe('lib/auth/session', () => {
         .setExpirationTime('-1s')
         .sign(new TextEncoder().encode(process.env.SESSION_SECRET));
       await expect(decrypt(expiredToken)).resolves.toBeNull();
-    });
-
-    it('strips legacy passwordHash from cookies on read', async () => {
-      const legacyUser = { ...user, passwordHash: 'legacy-secret-hash' } as UserWithRoles;
-      const token = await encrypt({ user: legacyUser, expires: new Date(Date.now() + 60_000) });
-      const parsed = await decrypt(token);
-
-      expect(parsed).not.toBeNull();
-      expect(parsed?.user).not.toHaveProperty('passwordHash');
-      expect(parsed?.user.roles).toEqual(user.roles);
     });
   });
 

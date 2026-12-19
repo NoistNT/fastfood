@@ -113,7 +113,7 @@ describe('money arithmetic', () => {
     expect(() => centsToMoney(-100)).toThrow(InvalidMoneyError);
   });
 
-  it('keeps delivery-fee validation aliases aligned with money rules', () => {
+  it('keeps delivery-fee validation aligned with money rules', () => {
     expect(isValidDeliveryFee('3.50')).toBe(true);
     expect(isValidDeliveryFee('3.555')).toBe(false);
     expect(isValidDeliveryFee('999999999.99')).toBe(false);

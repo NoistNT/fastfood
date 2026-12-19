@@ -1,11 +1,7 @@
 /**
- * Shared request validation helpers: money strings bounded to PostgreSQL
- * numeric(10,2), strict positive integer ids, and safe JSON parsing.
+ * Shared request validation helpers: int4/inventory bounds, strict positive
+ * integer ids, and safe JSON parsing.
  */
-
-// Money validation/arithmetic lives in the money module; re-exported here for
-// existing API/validation callers.
-export { isValidMoney, isValidPositiveMoney, MONEY_PATTERN, moneyToCents } from '@/lib/money';
 
 /** Largest value PostgreSQL's serial/int4 columns can hold. */
 export const MAX_INT4 = 2_147_483_647;

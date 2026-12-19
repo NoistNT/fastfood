@@ -59,26 +59,13 @@ export function mapOrder(order: MappableOrder): DashboardOrderView {
     deliveredBy,
     ...orderFields
   } = order;
-  let statusHistory: OrderStatusHistoryView[] = [...rawHistory]
+  const statusHistory: OrderStatusHistoryView[] = [...rawHistory]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((row) => ({
       ...row,
       changedById: row.changedById ?? row.changedBy?.id ?? '',
       changedBy: row.changedBy ?? null,
     }));
-  if (statusHistory.length === 0) {
-    statusHistory = [
-      {
-        status: order.status,
-        createdAt: order.createdAt,
-        id: '',
-        orderId: order.id,
-        changedById: '',
-        updatedAt: order.updatedAt,
-        changedBy: null,
-      },
-    ];
-  }
   const paymentHistory: OrderPaymentHistoryView[] = [...(rawPaymentHistory ?? [])]
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
     .map((row) => ({

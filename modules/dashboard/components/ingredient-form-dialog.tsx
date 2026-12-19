@@ -28,7 +28,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { isValidMoney, MAX_INT4 } from '@/lib/validation';
+import { isValidMoney } from '@/lib/money';
+import { MAX_INT4 } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';

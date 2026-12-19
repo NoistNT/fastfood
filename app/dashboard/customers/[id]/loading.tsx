@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { CustomerDetailSkeleton } from '@/modules/core/ui/skeleton-components';
+import { CustomerDetailSkeleton } from '@/modules/core/ui/skeleton-components/customers';
 
 export default async function CustomerDetailLoading() {
   const t = await getTranslations('Features.dashboard.loading');

@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DEPENDABOT_LOGINS: '["dependabot[bot]","app/dependabot","dependabot"]'
+      DEPENDABOT_LOGINS: '["dependabot[bot]","app/dependabot"]'
     steps:
       - name: Label areas
         if: ${{ !contains(fromJSON(env.DEPENDABOT_LOGINS), github.event.pull_request.user.login) }}

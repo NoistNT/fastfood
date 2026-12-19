@@ -101,6 +101,3 @@ export const SheetDescription = React.forwardRef<
   />
 ));
 SheetDescription.displayName = 'SheetDescription';
-
-// Re-export from utils-sheet
-export { Sheet, SheetTrigger, SheetClose } from '@/modules/core/ui/utils-sheet';

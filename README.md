@@ -86,7 +86,9 @@ still-valid findings, and re-review fixes. The exact gate lives in
 [`AGENTS.md`](AGENTS.md). Agents ship complete tasks
 autonomously: open the PR through the `pr` skill, then merge feature PRs into
 `dev` once required checks are green (release PRs to `main` follow the
-true-merge flow).
+true-merge flow). Engineering conventions move forward without legacy shims:
+delete compatibility facades, aliases, fallback paths, and re-export barrels,
+and migrate every caller, test, seed, and doc in the same change.
 
 ---
 

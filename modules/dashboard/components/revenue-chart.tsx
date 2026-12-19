@@ -1,6 +1,6 @@
 'use client';
 
-import type { RevenuePoint } from '@/modules/dashboard/reports-data';
+import type { RevenuePoint } from '@/modules/dashboard/chart-types';
 
 import { useLocale, useTranslations } from 'next-intl';
 import {

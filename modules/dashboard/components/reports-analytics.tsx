@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReportPeriod } from '@/modules/dashboard/reports-data';
+import type { ReportPeriod } from '@/modules/dashboard/reports-period';
 
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
@@ -19,11 +19,8 @@ import {
 } from '@/modules/core/ui/dropdown-menu';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import {
-  DEFAULT_REPORT_PERIOD,
-  REPORT_PERIODS,
-  useReportsData,
-} from '@/modules/dashboard/reports-data';
+import { useReportsData } from '@/modules/dashboard/reports-data';
+import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
 
 const RevenueChart = dynamic(
   () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),

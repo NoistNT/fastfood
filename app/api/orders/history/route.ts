@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     const auth = await authorizeRole('admin');
     if (!auth.ok) return auth.response;
 
-    const raw = await readJsonBody(request, { allowNull: true });
+    const raw = await readJsonBody(request);
     if (!raw.ok) return raw.response;
 
     if (!isRecord(raw.body)) {

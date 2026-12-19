@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
 
 export default async function ReportsLoading() {
   const t = await getTranslations('Features.dashboard.loading');

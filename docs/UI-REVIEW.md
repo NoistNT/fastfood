@@ -56,6 +56,11 @@ merging a PR.
 
 - New/changed surfaces render in the `app/components-test/page.tsx`
   fixture (primitives) or carry their own route coverage (flows).
+- Import UI primitives and skeleton blocks directly from their owning module
+  (`@/modules/core/ui/sheet`, `@/modules/core/ui/utils-sheet`,
+  `@/modules/core/ui/skeleton-components/charts`): never keep or import through
+  re-export barrels/facades — migrate every consumer in the same change
+  (`CODE-REVIEW.md` Maintenance).
 - Route baselines exist at desktop 1280×720, tablet 768×1024, and mobile
   375×667 in `e2e/visual/` (en locale), including loading, empty, and error
   states — not just the happy path. Every new route ships its desktop +
@@ -68,8 +73,8 @@ merging a PR.
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
 - Loading states are real: each route's loading boundary uses a skeleton in
-  `skeleton-components/` (import boundaries per `CODE-REVIEW.md` Maintenance,
-  #224) covered by `/components-test?fixture=skeletons`
+  `skeleton-components/` (import the owning domain module directly — no barrel,
+  per `CODE-REVIEW.md` Maintenance, #224) covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
   layout; otherwise add a sibling `loading.tsx` (customer detail has its own

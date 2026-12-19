@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 
-import { ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components';
+import { ForecastCardSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { ReportsAnalytics } from '@/modules/dashboard/components/reports-analytics';
 import { RevenueForecast } from '@/modules/dashboard/components/revenue-forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
