@@ -29,7 +29,7 @@ test.describe('Staff operations journey', () => {
       await page.goto('/dashboard/orders/new');
       await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
 
-      await page.getByRole('textbox', { name: 'Search by name or phone…' }).fill(customerName);
+      await page.getByRole('combobox', { name: 'Search by name or phone…' }).fill(customerName);
       await page.getByRole('button', { name: 'Create customer' }).click();
       await page.getByRole('textbox', { name: 'Name', exact: true }).fill(customerName);
       await page.getByRole('textbox', { name: 'Phone number', exact: true }).fill(customerPhone);
