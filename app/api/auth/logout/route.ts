@@ -1,13 +1,16 @@
 import { logout } from '@/lib/auth/session';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { errorMeta, logError } from '@/lib/log-error';
+import { apiSuccess } from '@/lib/api-response';
+import { routeError } from '@/lib/api-route';
 
 export async function POST() {
   try {
     await logout();
     return apiSuccess({});
   } catch (error) {
-    logError('auth', 'Logout failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Logout failed',
+      fallbackMessage: 'Internal server error',
+    });
   }
 }

@@ -7,8 +7,8 @@ import { db } from '@/db/drizzle';
 import { users, passwordResetTokens } from '@/db/schema';
 import { hashPassword } from '@/lib/auth/password';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMeta, logError } from '@/lib/log-error';
 
 const resetPasswordSchema = z
   .object({
@@ -33,14 +33,11 @@ export async function POST(request: NextRequest) {
     const demoLimited = await checkDemoMutationLimit(request);
     if (demoLimited) return demoLimited;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-
-    const { token, password } = resetPasswordSchema.parse(body);
+    const raw = await readJsonBody(request, { allowNull: true });
+    if (!raw.ok) return raw.response;
+    const parsed = parseSchema(resetPasswordSchema, raw.body);
+    if (!parsed.ok) return parsed.response;
+    const { token, password } = parsed.data;
 
     // Hash before the statement so the token row lock is held only for the
     // atomic consume-and-update below.
@@ -76,12 +73,10 @@ export async function POST(request: NextRequest) {
       message: 'Password has been reset successfully.',
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.issues[0];
-      return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
-    }
-
-    logError('auth', 'Password reset failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Password reset failed',
+      fallbackMessage: 'Internal server error',
+    });
   }
 }

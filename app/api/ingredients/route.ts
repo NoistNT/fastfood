@@ -5,24 +5,15 @@ import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { isUniqueViolation } from '@/lib/db-errors';
-import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { isValidMoney, MAX_INT4, parseJsonBody } from '@/lib/validation';
+import { isValidMoney, MAX_INT4 } from '@/lib/validation';
 
 export async function GET(_request: NextRequest) {
   try {
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const allIngredients = await db
       .select({
@@ -35,8 +26,11 @@ export async function GET(_request: NextRequest) {
 
     return apiSuccess(allIngredients);
   } catch (error) {
-    logError('inventory', 'Ingredient list failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to retrieve ingredients', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Ingredient list failed',
+      fallbackMessage: 'Failed to retrieve ingredients',
+    });
   }
 }
 
@@ -56,27 +50,12 @@ const createIngredientSchema = z.object({
  */
 export async function POST(request: NextRequest) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
-
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const input = createIngredientSchema.parse(body);
+    const parsed = await parseJsonRequest(request, createIngredientSchema);
+    if (!parsed.ok) return parsed.response;
+    const input = parsed.data;
 
     const [existing] = await db
       .select({ id: ingredients.id })
@@ -109,13 +88,14 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ ingredient: created }, { status: 201 });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (isUniqueViolation(error)) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 });
-    }
-    logError('inventory', 'Ingredient creation failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create ingredient', { status: 500 });
+    return routeError(error, {
+      scope: 'inventory',
+      logMessage: 'Ingredient creation failed',
+      fallbackMessage: 'Failed to create ingredient',
+      map: (err) =>
+        isUniqueViolation(err)
+          ? apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', { status: 400 })
+          : null,
+    });
   }
 }

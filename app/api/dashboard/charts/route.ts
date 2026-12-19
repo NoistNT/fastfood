@@ -4,11 +4,10 @@ import { and, gte, lt, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
+import { authorizeRole, routeError } from '@/lib/api-route';
 import { getNow } from '@/lib/clock';
 import { getBusinessTimeZone } from '@/lib/dates';
-import { errorMeta, logError } from '@/lib/log-error';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { apiSuccess } from '@/lib/api-response';
 import { buildRevenueForecast } from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { ORDER_STATUS } from '@/modules/orders/types';
@@ -17,14 +16,8 @@ export async function GET(request: Request) {
   try {
     // Admin-only analytics (Reports page). Revenue and status breakdowns are
     // never exposed to staff-only sessions.
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('admin');
+    if (!auth.ok) return auth.response;
 
     const { searchParams } = new URL(request.url);
     // Coerce unknown values to the default so the echoed period always
@@ -168,7 +161,11 @@ export async function GET(request: Request) {
     };
     return apiSuccess(payload);
   } catch (error) {
-    logError('dashboard', 'Chart data query failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to fetch chart data', { status: 503 });
+    return routeError(error, {
+      scope: 'dashboard',
+      logMessage: 'Chart data query failed',
+      fallbackMessage: 'Failed to fetch chart data',
+      status: 503,
+    });
   }
 }

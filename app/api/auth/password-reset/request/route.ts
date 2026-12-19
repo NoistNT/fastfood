@@ -10,6 +10,7 @@ import { passwordResetRateLimit } from '@/lib/rate-limit';
 import { sendPasswordResetEmail } from '@/lib/mail';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
 import { getClientIp } from '@/lib/request-ip';
 
 const requestPasswordResetSchema = z.object({
@@ -28,24 +29,24 @@ export async function POST(req: Request) {
   }
 
   try {
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
+    const raw = await readJsonBody(req, { allowNull: true });
+    if (!raw.ok) return raw.response;
 
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    if (!raw.body || typeof raw.body !== 'object' || Array.isArray(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
     }
 
-    const record = body as Record<string, unknown>;
+    const record = raw.body as Record<string, unknown>;
     // Sanitize email before validation
     const sanitizedBody = {
       email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
     };
 
-    const { email } = requestPasswordResetSchema.parse(sanitizedBody);
+    const parsed = parseSchema(requestPasswordResetSchema, sanitizedBody, {
+      validationMessage: 'Invalid email format',
+    });
+    if (!parsed.ok) return parsed.response;
+    const { email } = parsed.data;
 
     if (isDemoMode()) {
       return apiSuccess({
@@ -77,9 +78,11 @@ export async function POST(req: Request) {
       message: 'If your email is in our system, you will receive a password reset link.',
     });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid email format', { status: 400 });
-    }
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Password reset request failed',
+      fallbackMessage: 'Internal server error',
+      zodMessage: 'Invalid email format',
+    });
   }
 }

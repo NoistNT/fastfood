@@ -1,11 +1,5 @@
-import { z } from 'zod';
-
-import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireAdmin } from '@/lib/auth/guards';
-import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
-import { checkDemoMutationLimit } from '@/lib/demo-guard';
-import { errorMeta, logError } from '@/lib/log-error';
-import { parseJsonBody } from '@/lib/validation';
+import { apiSuccess } from '@/lib/api-response';
+import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { createCustomer, DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { duplicateCustomerError, newCustomerSchema } from '@/modules/customers/validation';
 
@@ -17,38 +11,21 @@ import { duplicateCustomerError, newCustomerSchema } from '@/modules/customers/v
  */
 export async function POST(request: Request) {
   try {
-    const demoLimited = await checkDemoMutationLimit(request);
-    if (demoLimited) return demoLimited;
-    const guard = await requireAdmin();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeMutation(request, { role: 'admin' });
+    if (!auth.ok) return auth.response;
 
-    const csrfToken = await getCSRFTokenFromRequest(request);
-    if (!csrfToken || !(await verifyCSRFToken(csrfToken))) {
-      return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
-    }
-
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const input = newCustomerSchema.parse(body);
-    const customer = await createCustomer(input);
+    const parsed = await parseJsonRequest(request, newCustomerSchema);
+    if (!parsed.ok) return parsed.response;
+    const customer = await createCustomer(parsed.data);
 
     return apiSuccess({ customer }, { status: 201 });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    if (error instanceof DuplicateCustomerPhoneError) {
-      return duplicateCustomerError(error.existing);
-    }
-    logError('customers', 'Customer creation failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create customer', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Customer creation failed',
+      fallbackMessage: 'Failed to create customer',
+      map: (err) =>
+        err instanceof DuplicateCustomerPhoneError ? duplicateCustomerError(err.existing) : null,
+    });
   }
 }

@@ -1,12 +1,9 @@
 import type { NextRequest } from 'next/server';
 
-import { ZodError } from 'zod';
 import { z } from 'zod';
 
-import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
-import { requireOperationalRole } from '@/lib/auth/guards';
-import { errorMeta, logError } from '@/lib/log-error';
-import { parseJsonBody } from '@/lib/validation';
+import { apiSuccess } from '@/lib/api-response';
+import { authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { searchCustomers } from '@/modules/customers/customers';
 
 export const searchQuerySchema = z.object({
@@ -21,28 +18,19 @@ export const searchQuerySchema = z.object({
  */
 export async function POST(request: NextRequest) {
   try {
-    const guard = await requireOperationalRole();
-    if (!guard.ok) {
-      return apiError(
-        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
-        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
-        { status: guard.reason === 'forbidden' ? 403 : 401 }
-      );
-    }
+    const auth = await authorizeRole('operational');
+    if (!auth.ok) return auth.response;
 
-    const body = await parseJsonBody(request);
-    if (body === null) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
-    const { query } = searchQuerySchema.parse(body);
-    const customers = await searchCustomers(query);
+    const parsed = await parseJsonRequest(request, searchQuerySchema);
+    if (!parsed.ok) return parsed.response;
+    const customers = await searchCustomers(parsed.data.query);
 
     return apiSuccess({ customers });
   } catch (error) {
-    if (error instanceof ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
-    }
-    logError('customers', 'Customer search failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to search customers', { status: 500 });
+    return routeError(error, {
+      scope: 'customers',
+      logMessage: 'Customer search failed',
+      fallbackMessage: 'Failed to search customers',
+    });
   }
 }

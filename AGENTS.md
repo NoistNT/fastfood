@@ -173,6 +173,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 - **`app/`** pages + API routes · **`proxy.ts`** middleware (auth, role-based route protection)
 - **`modules/<feature>/`** domain logic (`auth`, `core`, `dashboard`, `orders`, `products`, `customers`, `staff`)
+- **`lib/api-route.ts`** shared route handler seam: `authorizeRole`/`authorizeMutation` (fixed demo-limit → role-guard → CSRF order, CSRF verified against the resolved user id), `parseJsonRequest`/`readJsonBody`, and `routeError` (Zod 400/domain map/`logError` generic 500); API routes stay thin adapters over it, auth routes keep their separate throttling/CSRF policies
 - **`modules/core/ui/`** shadcn/ui primitives — import via deep paths (`@/modules/core/ui/button`)
 - **Shared directory tables** (`modules/core/components/data-table.tsx`): localized column `meta.label` (translated, en/es), TanStack wiring, toolbar/search/export, visibility menu, pagination, and empty states live in the shared hook/chrome — Products and Customers consume it instead of re-wiring table state per screen; rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
 - **Absolute imports only**: every TS import uses the root-mapped `@/` alias —

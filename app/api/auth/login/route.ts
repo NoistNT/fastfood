@@ -16,8 +16,8 @@ import { db } from '@/db/drizzle';
 import { users, userRoles, roles } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
-import { errorMeta, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { parseSchema, readJsonBody, routeError } from '@/lib/api-route';
 import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
@@ -29,25 +29,23 @@ const loginSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
-    }
+    const raw = await readJsonBody(request, { allowNull: true });
+    if (!raw.ok) return raw.response;
 
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    if (!raw.body || typeof raw.body !== 'object' || Array.isArray(raw.body)) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
     }
 
-    const record = body as Record<string, unknown>;
+    const record = raw.body as Record<string, unknown>;
     // Emails are normalized; passwords are passed through untouched.
     const sanitizedBody = {
       email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
       password: record.password,
     };
 
-    const { email, password } = loginSchema.parse(sanitizedBody);
+    const parsed = parseSchema(loginSchema, sanitizedBody, { validationMessage: 'Invalid input' });
+    if (!parsed.ok) return parsed.response;
+    const { email, password } = parsed.data;
 
     // Throttle by caller IP and by normalized email so both credential
     // spraying across accounts and targeting one account are limited.
@@ -124,10 +122,11 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ user: userWithRoles });
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
-    }
-    logError('auth', 'Login failed', errorMeta(error));
-    return apiError(ERROR_CODES.INTERNAL_ERROR, 'Internal server error', { status: 500 });
+    return routeError(error, {
+      scope: 'auth',
+      logMessage: 'Login failed',
+      fallbackMessage: 'Internal server error',
+      zodMessage: 'Invalid input',
+    });
   }
 }
