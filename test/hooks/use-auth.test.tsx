@@ -5,6 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import { hasAdminRole } from '@/lib/auth/roles';
 import { useAuth, AuthProvider } from '@/modules/auth/context/auth-context';
+import { clearCSRFTokenCache, getCSRFToken } from '@/modules/core/lib/api-client';
 import { type UserWithRoles } from '@/types/auth';
 
 // Mock Next.js router
@@ -22,6 +23,7 @@ global.fetch = mockFetch;
 describe('useAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearCSRFTokenCache();
     mockPush.mockClear();
     mockFetch.mockReset();
     // Default mock for session check - returns not authenticated
@@ -276,6 +278,7 @@ describe('useAuth', () => {
 
     mockFetch.mockResolvedValueOnce({
       ok: true, // Logout succeeds
+      json: () => Promise.resolve({ success: true, data: {} }),
     });
 
     const { result } = renderHook(() => useAuth(), { wrapper });
@@ -329,6 +332,60 @@ describe('useAuth', () => {
     // Should still clear user even if logout request fails
     expect(result.current.user).toBe(null);
     expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it('clears the cached CSRF token on login and logout', async () => {
+    const mockUser: UserWithRoles = {
+      id: '1',
+      email: 'test@example.com',
+      name: 'Test User',
+      lastLoginAt: null,
+      deletedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      roles: [{ id: 1, name: 'admin', description: 'Administrator' }],
+    };
+    let csrfCount = 0;
+    mockFetch.mockImplementation((url: string) => {
+      if (url === '/api/csrf') {
+        csrfCount += 1;
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({ success: true, data: { csrf_token: `token-${csrfCount}` } }),
+        });
+      }
+      if (url === '/api/auth/session') return Promise.resolve({ ok: false });
+      if (url === '/api/auth/login') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { user: mockUser } }),
+        });
+      }
+      if (url === '/api/auth/logout') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: {} }),
+        });
+      }
+      return Promise.resolve({ ok: false });
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(await getCSRFToken()).toBe('token-1');
+    expect(await getCSRFToken()).toBe('token-1');
+
+    await act(async () => {
+      expect(await result.current.login('test@example.com', 'password')).toBe(true);
+    });
+    expect(await getCSRFToken()).toBe('token-2');
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(await getCSRFToken()).toBe('token-3');
   });
 
   it('sets loading state during operations', async () => {

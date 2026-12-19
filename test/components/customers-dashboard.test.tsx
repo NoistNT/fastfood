@@ -18,10 +18,6 @@ vi.mock('next-intl', () => ({
   },
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({ toast: vi.fn() }));
 
 vi.mock('@/lib/utils', async (importOriginal) => {

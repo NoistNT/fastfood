@@ -1,10 +1,10 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
-import { clearCSRFTokenCache } from '@/modules/core/hooks/use-csrf-token';
+import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
 
 interface AuthContextType {
   user: UserWithRoles | null;
@@ -22,11 +22,24 @@ interface AuthProviderProps {
   initialUser?: UserWithRoles | null;
 }
 
+interface SessionPayload {
+  user: UserWithRoles | null;
+}
+
 export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const hasInitialUser = initialUser !== undefined;
   const [user, setUser] = useState<UserWithRoles | null>(initialUser ?? null);
   const [loading, setLoading] = useState(!hasInitialUser);
   const router = useRouter();
+  const previousUserIdRef = useRef<string | null>(initialUser?.id ?? null);
+
+  useEffect(() => {
+    const currentUserId = user?.id ?? null;
+    if (currentUserId !== previousUserIdRef.current) {
+      clearCSRFTokenCache();
+      previousUserIdRef.current = currentUserId;
+    }
+  }, [user]);
 
   useEffect(() => {
     if (hasInitialUser) return;
@@ -37,15 +50,12 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     const fetchUser = async () => {
       try {
         setLoading(true);
-        const response = await fetch('/api/auth/session', { signal: controller.signal });
+        const payload = await requestJson<SessionPayload>('/api/auth/session', {
+          signal: controller.signal,
+          fallbackErrorMessage: 'Failed to retrieve session',
+        });
         if (cancelled) return;
-        if (response.ok) {
-          const data = await response.json();
-          if (cancelled) return;
-          setUser(data.data?.user ?? null);
-        } else {
-          setUser(null);
-        }
+        setUser(payload.user ?? null);
       } catch {
         if (!cancelled) {
           setUser(null);
@@ -68,23 +78,18 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const login = async (email: string, password: string) => {
     setLoading(true);
     try {
-      const response = await fetch('/api/auth/login', {
+      const payload = await requestJson<SessionPayload>('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        json: { email, password },
+        fallbackErrorMessage: 'Login failed',
       });
+      clearCSRFTokenCache();
+      setUser(payload.user ?? null);
 
-      if (response.ok) {
-        const data = await response.json();
-        setUser(data.data?.user ?? null);
+      // Auth-only operations app: every operational session lands on the dashboard.
+      router.push('/dashboard');
 
-        // Auth-only operations app: every operational session lands on the dashboard.
-        router.push('/dashboard');
-
-        return true;
-      } else {
-        return false;
-      }
+      return true;
     } catch (_error) {
       return false;
     } finally {
@@ -95,8 +100,9 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
   const logout = async () => {
     setLoading(true);
     try {
-      await fetch('/api/auth/logout', {
+      await requestJson('/api/auth/logout', {
         method: 'POST',
+        fallbackErrorMessage: 'Logout failed',
       });
 
       // Always clear user on logout attempt, regardless of response

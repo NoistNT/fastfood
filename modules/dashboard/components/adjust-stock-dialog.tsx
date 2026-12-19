@@ -31,7 +31,7 @@ import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 
 interface AdjustStockDialogProps {
@@ -43,7 +43,6 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.adjust');
   const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
 
   const schema = z.object({
@@ -79,27 +78,18 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
     if (!item) return;
     setIsSaving(true);
     try {
-      const csrfToken = await getToken();
       const amount = Math.abs(Number(values.quantity));
       const delta =
         values.type === 'out' ? -amount : values.type === 'in' ? amount : Number(values.quantity);
-      const response = await fetch('/api/inventory', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
+      await mutateJson('/api/inventory', {
+        json: {
           inventoryId: item.id,
           quantity: delta,
           type: values.type,
           ...(values.reason?.trim() ? { reason: values.reason.trim() } : {}),
-        }),
+        },
+        fallbackErrorMessage: t('failed'),
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error?.message ?? t('failed'));
-      }
       toast({ title: tToast('adjusted') });
       form.reset();
       onOpenChange(false);

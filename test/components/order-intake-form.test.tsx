@@ -15,10 +15,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -52,14 +48,30 @@ function jsonResponse(payload: unknown, ok = true) {
   });
 }
 
+const createdOrder = {
+  id: 'o1',
+  customerId: 'c1',
+  subtotal: '10.00',
+  deliveryFee: null,
+  total: '10.00',
+  status: 'pending',
+  orderType: 'pickup',
+  source: 'phone',
+  paymentMethod: 'cash',
+  paymentStatus: 'unpaid',
+};
+
 function setupFetch() {
   global.fetch = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
+    if (url === '/api/csrf') {
+      return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+    }
     if (url.startsWith('/api/customers/search')) {
       return jsonResponse({ data: { customers: searchCustomers } });
     }
     if (url === '/api/dashboard/orders') {
-      return jsonResponse({ data: { id: 'o1' } });
+      return jsonResponse({ success: true, data: createdOrder });
     }
     return jsonResponse({ data: {} }, false);
   }) as unknown as typeof fetch;

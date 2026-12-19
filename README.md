@@ -122,7 +122,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 │   └── components-test/          #   Living style fixture (visual regression)
 │
 ├── modules/                      # Domain logic by feature
-│   ├── core/                     #   Shared UI (shadcn/ui), hooks, components
+│   ├── core/                     #   Shared UI (shadcn/ui), hooks, components, client API transport
 │   ├── auth/ orders/ products/   #   Feature modules (actions + components)
 │   ├── customers/ staff/         #   Customer contacts + staff accounts
 │   ├── dashboard/                #   Console UI + server queries (orders, inventory)
@@ -222,7 +222,9 @@ styling stays uniform.
   numbers within ±1,000,000, written atomically with the stock ledger.
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
-- CSRF token for state-changing API calls (`x-csrf-token` header)
+- CSRF token for state-changing API calls (`x-csrf-token` header), fetched
+  single-flight by the shared client transport and cleared on auth/session
+  change and across tabs
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)
 - No logger/Sentry by design — `logError()` allowlist (`lib/log-error.ts`);

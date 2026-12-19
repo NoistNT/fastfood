@@ -1,9 +1,18 @@
+import type { CustomerRecord } from '@/modules/customers/customers';
+
+import { requestJson } from '@/modules/core/lib/api-client';
+import { parseCustomerSearchResult } from '@/modules/dashboard/client-contracts';
+
 /** POST JSON customer lookup so free-text search terms never enter URLs/logs. */
-export function requestCustomerSearch(query: string, signal?: AbortSignal): Promise<Response> {
-  return fetch('/api/customers/search', {
+export function requestCustomerSearch(
+  query: string,
+  signal?: AbortSignal
+): Promise<CustomerRecord[]> {
+  return requestJson<CustomerRecord[]>('/api/customers/search', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query }),
+    json: { query },
     ...(signal ? { signal } : {}),
+    parse: parseCustomerSearchResult,
+    fallbackErrorMessage: 'Customer search failed',
   });
 }

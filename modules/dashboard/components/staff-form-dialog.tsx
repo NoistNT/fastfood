@@ -28,7 +28,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 
 type StaffFormValues = {
   name: string;
@@ -44,7 +44,6 @@ interface StaffFormDialogProps {
 
 export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDialogProps) {
   const t = useTranslations('Features.dashboard.staff');
-  const { getToken } = useCSRFToken();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const staffFormSchema = useMemo(
@@ -84,24 +83,19 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
     setIsSaving(true);
     setError(null);
     try {
-      const csrfToken = await getToken();
-      const response = await fetch('/api/staff', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify(values),
+      const result = await mutateJson<{
+        staff?: { name?: string };
+        setupUrl?: string | null;
+        emailSent?: boolean;
+      }>('/api/staff', {
+        json: values,
+        fallbackErrorMessage: t('form.saveFailed'),
       });
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error?.message ?? t('form.saveFailed'));
-      }
-      const createdName = result.data?.staff?.name ?? values.name;
+      const createdName = result?.staff?.name ?? values.name;
       const state: StaffSetupLink = {
         staffName: createdName,
-        url: String(result.data?.setupUrl ?? ''),
-        emailSent: Boolean(result.data?.emailSent),
+        url: String(result?.setupUrl ?? ''),
+        emailSent: Boolean(result?.emailSent),
       };
       form.reset();
       onCreated(state);

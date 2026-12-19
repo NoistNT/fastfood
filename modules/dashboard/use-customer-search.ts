@@ -63,12 +63,8 @@ export function useCustomerSearch({
     const timer = setTimeout(() => {
       setIsSearching(true);
       requestCustomerSearch(trimmedQuery, controller.signal)
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error('failed'))))
-        .then((body) => {
+        .then((customers) => {
           if (controller.signal.aborted) return;
-          const customers: CustomerRecord[] = Array.isArray(body?.data?.customers)
-            ? body.data.customers
-            : [];
           const digits = normalizePhoneNumber(trimmedQuery);
           const exactMatch =
             digits.length > 0
@@ -80,9 +76,9 @@ export function useCustomerSearch({
           }
           setSearchState({ query: trimmedQuery, customers });
         })
-        .catch((error: unknown) => {
-          if ((error as Error)?.name !== 'AbortError') {
-            console.error('Customer search failed with a request error');
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setSearchState({ query: trimmedQuery, customers: [] });
           }
         })
         .finally(() => {

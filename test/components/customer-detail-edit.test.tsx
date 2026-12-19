@@ -12,10 +12,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -44,9 +40,15 @@ describe('CustomerEditButton', () => {
 
   it('opens the prefilled edit dialog and refreshes the page after saving', async () => {
     const user = userEvent.setup();
-    global.fetch = vi.fn(() =>
-      jsonResponse({ success: true, data: { customer: { ...customer, address: 'Calle 2' } } })
-    ) as never;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({
+        success: true,
+        data: { customer: { ...customer, address: 'Calle 2' } },
+      });
+    }) as never;
 
     render(<CustomerEditButton customer={customer} />);
 
@@ -64,10 +66,9 @@ describe('CustomerEditButton', () => {
     await waitFor(() => expect(refreshMock).toHaveBeenCalled());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    const [url, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [url, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([requestUrl]) => String(requestUrl) === '/api/customers/c1/edit'
+    ) as [string, RequestInit];
     expect(url).toBe('/api/customers/c1/edit');
     expect(init.method).toBe('POST');
     expect(JSON.parse(String(init.body))).toMatchObject({

@@ -11,7 +11,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { toast } from '@/modules/core/hooks/use-toast';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
+import { parseIntakeOrderResult } from '@/modules/dashboard/client-contracts';
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
 import { normalizePhoneNumber } from '@/lib/phone';
@@ -30,7 +31,6 @@ interface OrderIntakeFormProps {
 export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const t = useTranslations('Features.dashboard.intake');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const isDesktop = useIsDesktop();
   const [isSaving, setIsSaving] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -181,7 +181,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const handleSubmit = form.handleSubmit(async (values: OrderIntakeFormValues) => {
     setIsSaving(true);
     try {
-      const csrfToken = await getToken();
       const customerPayload = selectedCustomer
         ? { customerId: selectedCustomer.id }
         : {
@@ -195,13 +194,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       if (!selectedCustomer && customerMode !== 'create') {
         throw new Error(t('customerRequired'));
       }
-      const response = await fetch('/api/dashboard/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-        },
-        body: JSON.stringify({
+      await mutateJson('/api/dashboard/orders', {
+        json: {
           ...customerPayload,
           items: values.items,
           orderType: values.orderType,
@@ -211,13 +205,10 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           deliveryAddress: values.orderType === 'delivery' ? values.deliveryAddress?.trim() : null,
           deliveryFee: values.orderType === 'delivery' ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
-        }),
+        },
+        parse: parseIntakeOrderResult,
+        fallbackErrorMessage: t('createFailed'),
       });
-
-      if (!response.ok) {
-        const errorBody = await response.json();
-        throw new Error(errorBody.error?.message ?? t('createFailed'));
-      }
 
       toast({ description: t('successToast') });
       router.push('/dashboard/orders');

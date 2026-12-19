@@ -16,6 +16,8 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 import { createColumns } from '@/modules/dashboard/components/products-columns';
 import { exportToCSV } from '@/lib/utils';
 import { formatMoney } from '@/lib/money';
+import { requestJson } from '@/modules/core/lib/api-client';
+import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
@@ -37,10 +39,11 @@ export function ProductsDashboard({ initialProducts, ingredients }: ProductsDash
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/products');
-      if (!response.ok) throw new Error('fetch failed');
-      const data = await response.json();
-      setProducts(data.data ?? []);
+      const data = await requestJson('/api/products', {
+        parse: parseProductsList,
+        fallbackErrorMessage: t('loadFailed'),
+      });
+      setProducts(data);
     } catch (_error) {
       toast({
         title: t('loadFailed'),

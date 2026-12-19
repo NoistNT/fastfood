@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
-import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { StaffSetupLinkDialog } from '@/modules/dashboard/components/staff-setup-link-dialog';
 
@@ -28,36 +28,24 @@ interface StaffRowActionsProps {
 export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) {
   const t = useTranslations('Features.dashboard.staff');
   const router = useRouter();
-  const { getToken } = useCSRFToken();
   const [busy, setBusy] = useState(false);
   const [setupLink, setSetupLink] = useState<StaffSetupLink | null>(null);
   const [pendingRole, setPendingRole] = useState<'admin' | 'staff' | 'delivery' | null>(null);
   const [pendingStatus, setPendingStatus] = useState(false);
 
-  const postJson = async (url: string, body: Record<string, unknown>) => {
-    const csrfToken = await getToken();
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-      },
-      body: JSON.stringify(body),
+  const postJson = (url: string, body: Record<string, unknown>) =>
+    mutateJson<Record<string, unknown>>(url, {
+      json: body,
+      fallbackErrorMessage: t('actionFailed'),
     });
-    const result = await response.json();
-    if (!response.ok) {
-      throw new Error(result.error?.message ?? t('actionFailed'));
-    }
-    return result.data;
-  };
 
   const runAction = async (
-    action: () => Promise<unknown>,
+    action: () => Promise<Record<string, unknown>>,
     onSuccess?: (data: Record<string, unknown>) => void
   ): Promise<boolean> => {
     setBusy(true);
     try {
-      const data = (await action()) as Record<string, unknown>;
+      const data = await action();
       onSuccess?.(data);
       router.refresh();
       return true;

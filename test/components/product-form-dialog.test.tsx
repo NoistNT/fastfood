@@ -6,10 +6,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -40,12 +36,14 @@ describe('ProductFormDialog', () => {
   it('ignores dismissals while a save is pending and closes after success', async () => {
     const user = userEvent.setup();
     let resolveSubmit!: (value: unknown) => void;
-    global.fetch = vi.fn(
-      () =>
-        new Promise((resolve) => {
-          resolveSubmit = resolve;
-        })
-    ) as never;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return new Promise((resolve) => {
+        resolveSubmit = resolve;
+      });
+    }) as never;
     const onOpenChange = vi.fn();
     const onSuccess = vi.fn();
 
@@ -68,14 +66,19 @@ describe('ProductFormDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(onOpenChange).not.toHaveBeenCalled();
 
-    resolveSubmit(jsonResponse({ success: true }));
+    resolveSubmit(jsonResponse({ success: true, data: {} }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
   });
 
   it('keeps the dialog open after a failed save and allows dismissal once saving resets', async () => {
     const user = userEvent.setup();
-    global.fetch = vi.fn(() => jsonResponse({ error: { message: 'Nope' } }, false)) as never;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({ error: { message: 'Nope' } }, false);
+    }) as never;
     const onOpenChange = vi.fn();
     const onSuccess = vi.fn();
 

@@ -9,10 +9,6 @@ vi.mock('next-intl', () => ({
   },
 }));
 
-vi.mock('@/modules/core/hooks/use-csrf-token', () => ({
-  useCSRFToken: () => ({ getToken: vi.fn(async () => 'token') }),
-}));
-
 vi.mock('@/modules/core/hooks/use-toast', () => ({
   toast: vi.fn(),
 }));
@@ -52,6 +48,9 @@ describe('CustomerMergeDialog', () => {
     let resolvePreview!: (value: unknown) => void;
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
+      if (url === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
       if (url.startsWith('/api/customers/search')) {
         return jsonResponse({ data: { customers: [candidate] } });
       }
@@ -104,6 +103,9 @@ describe('CustomerMergeDialog', () => {
     let resolveMerge!: (value: unknown) => void;
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
+      if (url === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
       if (url.startsWith('/api/customers/search')) {
         return jsonResponse({ data: { customers: [candidate] } });
       }

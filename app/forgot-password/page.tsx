@@ -12,6 +12,7 @@ import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { useToast } from '@/modules/core/hooks/use-toast';
+import { requestJson } from '@/modules/core/lib/api-client';
 
 type ForgotPasswordForm = {
   email: string;
@@ -70,33 +71,20 @@ export default function ForgotPasswordPage() {
   const onSubmit = async (data: ForgotPasswordForm) => {
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/auth/password-reset/request', {
+      await requestJson('/api/auth/password-reset/request', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email: data.email }),
+        json: { email: data.email },
+        fallbackErrorMessage: t('toast.error.description'),
       });
-
-      const result = await response.json();
-
-      if (response.ok) {
-        setIsEmailSent(true);
-        toast({
-          title: t('toast.success.title'),
-          description: t('toast.success.description'),
-        });
-      } else {
-        toast({
-          title: t('toast.error.title'),
-          description: result.error?.message ?? t('toast.error.description'),
-          variant: 'destructive',
-        });
-      }
-    } catch {
+      setIsEmailSent(true);
+      toast({
+        title: t('toast.success.title'),
+        description: t('toast.success.description'),
+      });
+    } catch (error) {
       toast({
         title: t('toast.error.title'),
-        description: t('toast.error.description'),
+        description: error instanceof Error ? error.message : t('toast.error.description'),
         variant: 'destructive',
       });
     } finally {
