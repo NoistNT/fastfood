@@ -3,7 +3,7 @@ import { ApiError } from '@/modules/core/lib/api-client';
 export type AuthErrorKind =
   'invalidCredentials' | 'rateLimited' | 'network' | 'validation' | 'generic';
 
-export type AuthErrorCopyScope = 'login' | 'forgotPassword' | 'resetPassword';
+type AuthErrorCopyScope = 'login' | 'forgotPassword' | 'resetPassword';
 
 /** Maps transport/API failures to localized auth feedback categories. */
 export function classifyAuthError(error: unknown): AuthErrorKind {
@@ -51,7 +51,7 @@ const AUTH_ERROR_MESSAGE_KEYS: Record<
   },
 };
 
-export function getAuthErrorCopy(
+function getAuthErrorCopy(
   scope: AuthErrorCopyScope,
   kind: AuthErrorKind
 ): { titleKey?: string; descriptionKey: string } {

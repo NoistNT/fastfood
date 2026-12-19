@@ -2,7 +2,7 @@
 
 import type { FocusEvent as ReactFocusEvent } from 'react';
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 
 const FOCUS_HISTORY_LIMIT = 20;
 const focusHistory: WeakRef<HTMLElement>[] = [];
@@ -26,24 +26,37 @@ function isUsableFocusTarget(element: HTMLElement | null | undefined): element i
 }
 
 let focusHistoryInstalled = false;
+const INTERACTIVE_TARGET_SELECTOR =
+  'button, a[href], input, select, textarea, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [tabindex]';
+
+function recordFocusTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return;
+  const candidate = target.closest<HTMLElement>(INTERACTIVE_TARGET_SELECTOR);
+  if (!candidate) return;
+  if (candidate === document.body || candidate === document.documentElement) return;
+  if (candidate.closest('[hidden], [inert]')) return;
+  if (candidate.matches('[data-slot="dialog-overlay"], [data-slot="sheet-overlay"]')) {
+    return;
+  }
+  for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
+    if (focusHistory[index].deref() === candidate) focusHistory.splice(index, 1);
+  }
+  focusHistory.push(new WeakRef(candidate));
+  if (focusHistory.length > FOCUS_HISTORY_LIMIT) focusHistory.shift();
+}
 
 function installFocusHistory() {
   if (focusHistoryInstalled || typeof document === 'undefined') return;
   focusHistoryInstalled = true;
-  document.addEventListener(
-    'focusin',
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      for (let index = focusHistory.length - 1; index >= 0; index -= 1) {
-        if (focusHistory[index].deref() === target) focusHistory.splice(index, 1);
-      }
-      focusHistory.push(new WeakRef(target));
-      if (focusHistory.length > FOCUS_HISTORY_LIMIT) focusHistory.shift();
-    },
-    true
-  );
+  document.addEventListener('focusin', (event) => recordFocusTarget(event.target), true);
+  // Pointer/capture fallback for browsers that don't focus buttons on click
+  // and for conditionally mounted overlays whose opener predates mount.
+  document.addEventListener('pointerdown', (event) => recordFocusTarget(event.target), true);
 }
+
+// Installed at module load (module is imported with the page bundle) so the
+// first opener click is captured even before any overlay component mounts.
+installFocusHistory();
 
 function captureOpener(): HTMLElement | null {
   const active = document.activeElement;
@@ -83,10 +96,6 @@ export interface FocusRestoration {
  */
 export function useFocusRestoration(): FocusRestoration {
   const openerRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    installFocusHistory();
-  }, []);
 
   const capture = useCallback(() => {
     openerRef.current = captureOpener();
