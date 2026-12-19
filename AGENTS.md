@@ -215,7 +215,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   auto-selection, active keyboard index, search-vs-create mode, selected customer,
   create-draft/clear form projection, shared delivery-address prefill helper);
   the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
-  customer/final mode for submission. `requiresPhone`
+  customer/final mode for submission. Search failures surface inline with Retry
+  (never the empty-results/create CTA), Enter with open results selects the
+  active/first match, and a same-tab sessionStorage draft with a dirty unload
+  guard stays local until submit. `requiresPhone`
   (`modules/orders/validation.ts`) is the single phone-requirement predicate for
   intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through

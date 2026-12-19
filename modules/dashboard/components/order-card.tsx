@@ -19,7 +19,7 @@ import { OrderMoneySummary } from '@/modules/orders/components/order-money-summa
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
-import { canCancel, showDeliveryFeeBreakdown } from '@/modules/orders/helpers';
+import { canCancel, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { getNextStepBlockers } from '@/modules/orders/requirements';
 import {
   ORDER_STATUS,
@@ -60,7 +60,7 @@ export const OrderCard = memo(function OrderCard({
   const status = order.status;
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
   const isList = layout === 'list';
-  const showDeliveryFee = showDeliveryFeeBreakdown(order);
+  const deliveryFeeBreakdown = getDeliveryFeeBreakdown(order);
 
   const quickChange = (newStatus: typeof order.status): Promise<boolean> =>
     changeStatus(order.id, newStatus, t('updateFailed'));
@@ -279,7 +279,8 @@ export const OrderCard = memo(function OrderCard({
               deliveryFee={order.deliveryFee}
               total={order.total}
               actions={actions}
-              showDeliveryFee={showDeliveryFee}
+              showDelivery={deliveryFeeBreakdown.showDelivery}
+              deliveryFeePending={deliveryFeeBreakdown.deliveryFeePending}
             />
           </div>
         </div>
@@ -314,7 +315,8 @@ export const OrderCard = memo(function OrderCard({
           deliveryFee={order.deliveryFee}
           total={order.total}
           actions={actions}
-          showDeliveryFee={showDeliveryFee}
+          showDelivery={deliveryFeeBreakdown.showDelivery}
+          deliveryFeePending={deliveryFeeBreakdown.deliveryFeePending}
         />
       </div>
       {dialog}

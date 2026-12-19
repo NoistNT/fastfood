@@ -32,24 +32,34 @@ export function OrderDetailsActivity({ events, paymentMethod }: OrderDetailsActi
         {events.map((event) => (
           <li
             key={`${event.kind}-${event.id}`}
-            className="flex items-center justify-between gap-2 text-xs"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-xs"
           >
-            <span className="flex min-w-0 flex-wrap items-center gap-2">
-              {event.kind === 'status' ? (
-                <OrderStatusBadge status={event.status} />
-              ) : (
-                <PaymentStatusBadge
-                  status={event.paymentStatus}
-                  method={paymentMethod}
-                />
-              )}
+            <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="text-muted-foreground">
+                  {event.kind === 'status' ? t('activityStatusVerb') : t('activityPaymentVerb')}
+                </span>
+                {event.kind === 'status' ? (
+                  <OrderStatusBadge status={event.status} />
+                ) : (
+                  <PaymentStatusBadge
+                    status={event.paymentStatus}
+                    method={paymentMethod}
+                  />
+                )}
+              </span>
               {event.actor && (
-                <span className="truncate text-muted-foreground">{event.actor.name}</span>
+                <span className="min-w-0 break-words text-muted-foreground">
+                  {event.actor.name}
+                </span>
               )}
-            </span>
-            <span className="shrink-0 font-mono text-muted-foreground">
+            </div>
+            <time
+              dateTime={new Date(event.createdAt).toISOString()}
+              className="shrink-0 whitespace-nowrap font-mono text-muted-foreground"
+            >
               {formatDateTime(event.createdAt, { locale, month: 'short' })}
-            </span>
+            </time>
           </li>
         ))}
       </ol>

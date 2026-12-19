@@ -4,7 +4,7 @@ import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -30,17 +30,21 @@ function pickerModel(
     mode: 'search',
     selectedCustomer: null,
     selectedPhoneMissing: false,
+    phoneRequired: false,
     query: '',
     visibleResults: [],
     isSearching: false,
     searchActive: false,
     showSearching: false,
+    searchError: false,
     activeResultIndex: -1,
     handleQueryChange: vi.fn(),
     handleSearchKeyDown: vi.fn(),
     activateResult: vi.fn(),
     selectCustomer: vi.fn(),
+    retrySearch: vi.fn(),
     startCreateCustomer: vi.fn(),
+    startCreateCustomerForSelected: vi.fn(),
     backToSearch: vi.fn(),
     changeCustomer: vi.fn(),
     ...overrides,
@@ -131,7 +135,7 @@ describe('OrderIntakeCustomerPicker', () => {
   });
 
   it('renders create-mode fields and delegates back to search', async () => {
-    const customer = pickerModel({ mode: 'create' });
+    const customer = pickerModel({ mode: 'create', phoneRequired: true });
     const user = userEvent.setup();
     render(<PickerHarness customer={customer} />);
 
@@ -139,11 +143,86 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(screen.getByLabelText('phone')).toBeInTheDocument();
     expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
     expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
+    expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
+    expect(screen.getByLabelText('name')).toHaveAttribute('maxlength', '120');
+    expect(screen.getByLabelText('phone')).toHaveAttribute('maxlength', '40');
+    expect(screen.getByLabelText('customerAddress').tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
   });
 
-  it('renders selected customer summary, missing-phone alert, and change action', async () => {
+  it('shows the optional phone helper when phone is not required', () => {
+    const customer = pickerModel({ mode: 'create', phoneRequired: false });
+    render(<PickerHarness customer={customer} />);
+
+    expect(screen.getByText('phoneOptional')).toBeInTheDocument();
+    expect(screen.queryByText('phoneRequiredHint')).not.toBeInTheDocument();
+  });
+
+  it('renders a distinct search failure with retry and hides create actions', async () => {
+    const customer = pickerModel({
+      query: 'ana',
+      searchActive: true,
+      searchError: true,
+    });
+    const user = userEvent.setup();
+    render(<PickerHarness customer={customer} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('searchFailed');
+    expect(screen.queryByText('searchEmpty')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'createCustomerAction' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'retry' }));
+    expect(customer.retrySearch).toHaveBeenCalled();
+  });
+
+  it('wires the customer validation error to the combobox and clears it on query change', () => {
+    const customer = pickerModel({ query: 'an' });
+    function ErrorPickerHarness() {
+      const form = useForm<OrderIntakeFormValues>({
+        defaultValues: {
+          personName: '',
+          personPhone: '',
+          personAddress: '',
+          personNotes: '',
+          items: [],
+          orderType: 'pickup',
+          source: 'phone',
+          paymentMethod: 'cash',
+          paymentStatus: 'unpaid',
+          deliveryAddress: '',
+          deliveryFee: '',
+          notes: '',
+        },
+      });
+      useEffect(() => {
+        form.setError('personName', { message: 'customerRequired' });
+      }, [form]);
+      const searchInputRef = useRef<HTMLInputElement>(null);
+      return (
+        <Form {...form}>
+          <OrderIntakeCustomerPicker
+            form={form}
+            searchInputRef={searchInputRef}
+            customer={customer}
+          />
+        </Form>
+      );
+    }
+    render(<ErrorPickerHarness />);
+
+    const combobox = screen.getByRole('combobox', { name: 'searchPlaceholder' });
+    expect(combobox).toHaveAttribute('aria-invalid', 'true');
+    expect(combobox).toHaveAttribute('aria-describedby', 'intake-customer-error');
+    expect(screen.getByText('customerRequired')).toBeInTheDocument();
+
+    fireEvent.change(combobox, { target: { value: 'ana' } });
+    expect(customer.handleQueryChange).toHaveBeenCalledWith('ana');
+    expect(combobox).toHaveAttribute('aria-invalid', 'false');
+    expect(combobox).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('renders selected customer summary, missing-phone alert, and clear actions', async () => {
     const customer = pickerModel({
       selectedCustomer: ana,
       selectedPhoneMissing: true,
@@ -158,5 +237,7 @@ describe('OrderIntakeCustomerPicker', () => {
 
     await user.click(screen.getByRole('button', { name: 'change' }));
     expect(customer.changeCustomer).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'createWithPhoneAction' }));
+    expect(customer.startCreateCustomerForSelected).toHaveBeenCalled();
   });
 });

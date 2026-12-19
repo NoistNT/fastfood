@@ -35,16 +35,18 @@ export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CAN
 export const isTerminalStatus = (status: OrderStatus) =>
   (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
 
-/** Delivery fee breakdown applies only to delivery orders that can still carry a pending fee. */
-export function showDeliveryFeeBreakdown(order: {
+/** Shared visibility rules for the delivery-fee row and its pending copy. */
+export function getDeliveryFeeBreakdown(order: {
   orderType: OrderType;
   deliveryFee: string | null;
   status: OrderStatus;
-}): boolean {
-  return (
-    order.orderType === ORDER_TYPE.DELIVERY &&
-    (order.deliveryFee !== null || !isTerminalStatus(order.status))
-  );
+}): { showDelivery: boolean; deliveryFeePending: boolean } {
+  const terminal = isTerminalStatus(order.status);
+  return {
+    showDelivery:
+      order.orderType === ORDER_TYPE.DELIVERY && (order.deliveryFee !== null || !terminal),
+    deliveryFeePending: !terminal,
+  };
 }
 
 /** Latest recorded timestamp for a status transition, or null when absent. */

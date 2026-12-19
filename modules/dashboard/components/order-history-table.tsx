@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/modules/core/ui/table';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { showDeliveryFeeBreakdown } from '@/modules/orders/helpers';
+import { getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
@@ -120,7 +120,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   {order.orderType === 'delivery' && (
                     <p className="font-mono text-xs text-muted-foreground">
                       {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                      {showDeliveryFeeBreakdown(order) && (
+                      {getDeliveryFeeBreakdown(order).showDelivery && (
                         <>
                           {' · '}
                           {tRow('deliveryFee')}{' '}
@@ -191,7 +191,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 {order.orderType === 'delivery' && (
                   <p className="font-mono">
                     {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                    {showDeliveryFeeBreakdown(order) && (
+                    {getDeliveryFeeBreakdown(order).showDelivery && (
                       <>
                         {' · '}
                         {tRow('deliveryFee')}{' '}
