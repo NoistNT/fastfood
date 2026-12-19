@@ -2,8 +2,42 @@
 
 How user-facing changes ship correctly and stay coherent across the template
 and its forks. Companion to `CODE-REVIEW.md` (which owns code); this file
-owns verification of what the user sees, while `DESIGN.md` owns the visual
-system rules. Run it against every UI diff before merging a PR.
+owns UI surface behavior and verification of what the user sees, while
+`DESIGN.md` owns the visual system rules. Run it against every UI diff before
+merging a PR.
+
+## Surface behavior
+
+### Navigation & chrome
+
+- Auth-only app shell: one rounded app panel inside the frame. Narrow collapsible `DashboardSidebar` with brand mark, persisted desktop icon-rail toggle, and one account menu at the bottom (`UserAvatar` + name + email → `ThemeSubmenu` + Logout, avatar pinned to the same offset expanded/collapsed); top `DashboardHeader` carries breadcrumb, explicit back link on nested routes, and `UserMenu` only below `md`.
+- App shell is viewport-bounded: only the content region scrolls; the sidebar/account menu and header stay fixed (including when the demo banner is shown).
+- Below `md`: logo + hamburger opens the left sheet with the same nav and account controls; header keeps breadcrumb + mobile user menu.
+- Back navigation on nested routes (`/dashboard/orders/new` → orders, `/dashboard/customers/[id]` → customers) is an explicit parent `<Link>` in the header, never `history.back()`.
+- Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome.
+- Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts).
+- Theme via `ThemeSubmenu` inside the account `UserMenu`; avatars via `<UserAvatar>` — single initial via `getUserInitials`, identical across chrome.
+
+### Order board behavior
+
+- Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover and shares the mobile Filters-sheet pattern.
+- Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
+- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. Below `sm`, order details becomes a full-height full-screen dialog with compact padding and a pinned action footer. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
+
+### Customer & staff surfaces
+
+- Customer UI (`/dashboard/customers` admin): single toolbar with client-side search over name/phone/address/notes, CSV export (filtered rows), column visibility, pagination (`Page N of M. N customers`, Previous/Next), and New customer; directory uses the orders-history card/table grammar with compact mobile rows and three-dot actions (edit, merge, soft delete); notes disambiguate same-name contacts; detail page shows name/phone/address/notes + recent orders only.
+- `/dashboard/staff` (admin) shares that table/card grammar and manages staff accounts and delivery drivers: add with setup link via the existing reset flow (copyable fallback), change role (`admin`/`staff`/`delivery`), deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes are blocked.
+
+### Dashboard & reports
+
+- Dashboard home (`/dashboard`) shows today's operational counters, active queue, recent orders, and quick actions; admin-only Reports (`/dashboard/reports`) owns a URL-backed shared period control for revenue trend and status breakdown, a period summary header (total revenue, orders, and revenue change vs the prior equal period), a sparse single-day revenue callout, and a revenue forecast fixed to the last two real 30-day periods (no assumed growth rate; previous-period zero yields a "no baseline" state).
+
+### States & feedback
+
+- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button.
+- Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight.
+- Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
 ## Lenses
 
@@ -23,9 +57,8 @@ system rules. Run it against every UI diff before merging a PR.
   wrapper above `{children}` by pathname or remount the sidebar/header — page
   switches replace only the content region and preserve shell scroll/state.
 - Loading states are real: each route's loading boundary uses a skeleton in
-  `skeleton-components/` (barrel for server components/loading routes/fixture;
-  client islands import their domain module; #224) covered by
-  `/components-test?fixture=skeletons`
+  `skeleton-components/` (import boundaries per `CODE-REVIEW.md` Maintenance,
+  #224) covered by `/components-test?fixture=skeletons`
   that mirrors the page's header/cards/columns. A nested route may inherit a
   parent segment `loading.tsx` only when that skeleton still matches its
   layout; otherwise add a sibling `loading.tsx` (customer detail has its own
@@ -36,6 +69,13 @@ system rules. Run it against every UI diff before merging a PR.
 - Base styles target small screens, `sm:`+ enhances upward (mobile-first).
 - No horizontal overflow at any target width; touch targets stay tappable;
   verify below `md` as well as desktop (emulation is enough, devices optional).
+- Below `md`, Products and Inventory render compact card rows instead of wide
+  tables; long product descriptions and ingredient `+N` chips open popovers
+  with the full content. On coarse pointers, buttons, popover triggers, icon
+  controls, close controls, inputs, selects, and textareas get 44px minimum
+  targets (including admin mobile row action buttons). The orders board
+  compacts its mobile header into title + New order and a single search/filter
+  row so totals and actions appear sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
   `max-h-[85dvh]`, header/title) so board and history match; keep each screen's
   filter controls domain-specific — #227.
@@ -48,6 +88,10 @@ system rules. Run it against every UI diff before merging a PR.
   ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
   focus, and Escape/Tab focus handling stays with Radix primitives — never add
   global document Escape/Tab handlers (#224).
+- E2E keyboard dismissal waits for dialog focus/listener readiness
+  (`e2e/helpers/dialogs.ts` `closeDialogWithEscape`) before pressing Escape:
+  Radix mounts its focus scope and DismissableLayer Escape listener in passive
+  effects, so never race them or delete keyboard coverage.
 - Native selects render through the shared `Select` primitive
   (`@/modules/core/ui/select`) so focus rings, disabled opacity, and
   coarse-pointer 44px styling stay uniform; never hand-roll select classes —
@@ -61,8 +105,8 @@ system rules. Run it against every UI diff before merging a PR.
   (`theme-locale.spec.ts`); the remaining es routes still get an eyeball pass on
   preview (es strings run longer — watch truncation, wrapping, and overflow in
   buttons, chips, tables).
-- No string literals in JSX or toast/error helpers (keys synced in both
-  `en.json` and `es.json`; `pnpm i18n:check` in CI verifies key-set parity).
+- Visible strings and synced `en`/`es` keys follow the `AGENTS.md` i18n rule
+  (`pnpm i18n:check`).
 - Currency displays through `formatMoney` / locale formatting, never literal
   `$` in JSX or template strings (#198).
 
@@ -76,23 +120,24 @@ system rules. Run it against every UI diff before merging a PR.
 ## Procedure
 
 1. Self-check the diff against this file during implementation; the PR review
-   gate (`AGENTS.md`) runs `code-review` and records the UI verdict table
+   gate (`AGENTS.md`) runs `code-review` and fixes/re-reviews valid findings
    before merge.
 2. Build against the fixture first for primitives; route coverage for flows.
-3. Run the affected visual specs locally against a production `next start`
-   with the deterministic visual clock: `pnpm db:reset:visual` (minimal seed
-   shifted to the fixed visual date), clear `.next/cache`, stop any running dev
-   server, then `pnpm test:visual` — not `next dev` (dev overlay changes
-   pixels). Commit intended baseline updates, revert the rest.
+3. Verify visual baselines against a production `next start` with the
+   deterministic visual clock — not `next dev` (dev overlay changes pixels).
+   The local fixed-clock reset path and manual `visual-regression.yml` dispatch
+   (when the local worktree lacks a seeded DB) are detailed in
+   [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual verification. Commit intended
+   baseline updates, revert the rest.
 4. Eyeball the preview deployment at mobile + desktop (both locales) and
-   record the viewports checked in the PR body.
+   record the viewports checked in the PR body Evidence.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
    as approval; the baselines + your eyes are the gate.
 6. Visual CI stays manual dispatch (flakes and data-dependence don't belong
-   in the merge gate); running it is required-by-process on UI PRs. The
-   workflow seeds the `ci-e2e` database with `scripts/visual-reset.ts` at the
-   fixed visual clock and requires `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET`
-   (the run is skipped honestly when they are absent).
+   in the merge gate); visual verification (the manual workflow or local
+   fixed-clock path) is required-by-process on UI PRs. Dispatch, secret gate,
+   and fixed-clock seed details live in
+   [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual verification.
 
 ## Coverage map (living list — extend as routes land)
 
