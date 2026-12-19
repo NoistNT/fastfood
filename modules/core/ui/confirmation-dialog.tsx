@@ -55,7 +55,7 @@ export function ConfirmationDialog({
           <Button
             className="w-full"
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => handleOpenChange(false)}
             disabled={isLoading}
             size="sm"
           >
@@ -66,11 +66,16 @@ export function ConfirmationDialog({
             variant={confirmVariant}
             onClick={onConfirm}
             disabled={isLoading}
+            aria-busy={isLoading || undefined}
             size="sm"
           >
             {isLoading ? (
               <span>
-                <Loader2 className="mr-2 size-4 animate-spin" />
+                <Loader2
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">{confirmText}</span>
               </span>
             ) : (
               confirmText
