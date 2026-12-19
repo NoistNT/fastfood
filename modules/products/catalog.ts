@@ -40,9 +40,9 @@ export type ProductDetail = Pick<Product, 'id' | 'name' | 'description' | 'price
 export type ProductInputError =
   { code: 'validation'; message: string } | { code: 'invalid_ingredients' };
 
-export type ProductWriteError = ProductInputError | { code: 'not_found' };
+export type UpdateProductError = ProductInputError | { code: 'not_found' };
 
-export type ProductWriteResult = { ok: true } | { ok: false; error: ProductWriteError };
+export type UpdateProductResult = { ok: true } | { ok: false; error: UpdateProductError };
 
 export type CreateProductResult =
   { ok: true; product: { id: number } } | { ok: false; error: ProductInputError };
@@ -202,7 +202,7 @@ export async function createProduct(input: unknown): Promise<CreateProductResult
   const parsed = parsedResult.data;
 
   try {
-    const ingredientIds = parsed.ingredientIds?.length
+    const ingredientIds = parsed.ingredientIds
       ? await resolveIngredientIds(parsed.ingredientIds)
       : [];
     if (ingredientIds === null) return invalidIngredientsFailure();
@@ -250,7 +250,7 @@ export async function createProduct(input: unknown): Promise<CreateProductResult
 export async function updateProduct(
   productId: number,
   input: unknown
-): Promise<ProductWriteResult> {
+): Promise<UpdateProductResult> {
   const parsedResult = updateProductSchema.safeParse(input);
   if (!parsedResult.success) return validationFailure(parsedResult.error);
   const parsed = parsedResult.data;
@@ -258,7 +258,7 @@ export async function updateProduct(
   try {
     let ingredientIds: number[] | undefined;
     if (parsed.ingredientIds !== undefined) {
-      const validated = parsed.ingredientIds.length
+      const validated = parsed.ingredientIds
         ? await resolveIngredientIds(parsed.ingredientIds)
         : [];
       if (validated === null) return invalidIngredientsFailure();
