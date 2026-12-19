@@ -81,11 +81,12 @@ contacts) live in the customer directory and cannot sign in.
 Every diff passes `pnpm lint` → `pnpm test:run` → `pnpm build`; CI also
 verifies locale key sync with `pnpm i18n:check`. Before opening and merging a
 PR, self-check `docs/CODE-REVIEW.md` (and `docs/UI-REVIEW.md` for UI changes),
-run the `code-review` skill on the full diff (Standards + Spec), record the
-verdict table, and re-review any fixes. Agents ship complete tasks
+run the `code-review` skill on the full diff (Standards + Spec), fix
+still-valid findings, and re-review fixes. The exact gate lives in
+[`AGENTS.md`](AGENTS.md). Agents ship complete tasks
 autonomously: open the PR through the `pr` skill, then merge feature PRs into
 `dev` once required checks are green (release PRs to `main` follow the
-true-merge flow). The exact gate lives in [`AGENTS.md`](AGENTS.md).
+true-merge flow).
 
 ---
 
