@@ -1,18 +1,23 @@
 // Mock dependencies before imports
 vi.mock('@/lib/auth/session');
 vi.mock('@/lib/api-response');
+vi.mock('@/lib/clock');
 vi.mock('@/db/drizzle');
 
+import type { SQL } from 'drizzle-orm';
 import type { UserWithRoles } from '@/types/auth';
 
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import { GET as getCharts } from '@/app/api/dashboard/charts/route';
 import { getSession } from '@/lib/auth/session';
+import { getNow } from '@/lib/clock';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
 
 const mockGetSession = vi.mocked(getSession);
+const mockGetNow = vi.mocked(getNow);
 const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
@@ -71,12 +76,25 @@ function mockChartQueries({
     } as never);
 }
 
-function deferred<T>() {
+function lazyDeferred<T>() {
   let resolve!: (value: T) => void;
+  let subscriptions = 0;
   const promise = new Promise<T>((res) => {
     resolve = res;
   });
-  return { promise, resolve };
+  return {
+    then<TResult1 = T, TResult2 = never>(
+      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
+      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+    ) {
+      subscriptions += 1;
+      return promise.then(onfulfilled, onrejected);
+    },
+    resolve,
+    get subscriptions() {
+      return subscriptions;
+    },
+  };
 }
 
 describe('/api/dashboard/charts', () => {
@@ -111,6 +129,7 @@ describe('/api/dashboard/charts', () => {
     );
 
     mockGetSession.mockResolvedValue(mockUser);
+    mockGetNow.mockReturnValue(new Date('2026-01-15T15:00:00.000Z'));
   });
 
   describe('GET /api/dashboard/charts', () => {
@@ -265,17 +284,18 @@ describe('/api/dashboard/charts', () => {
     });
 
     it('should start all chart queries before awaiting any of them', async () => {
-      const revenue = deferred<unknown[]>();
-      const status = deferred<unknown[]>();
-      const forecast = deferred<unknown[]>();
-      const previous = deferred<unknown[]>();
+      mockDb.select.mockReset();
+      const revenue = lazyDeferred<unknown[]>();
+      const status = lazyDeferred<unknown[]>();
+      const forecast = lazyDeferred<unknown[]>();
+      const previous = lazyDeferred<unknown[]>();
 
       mockDb.select
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
               groupBy: vi.fn().mockReturnValue({
-                orderBy: vi.fn().mockReturnValue(revenue.promise),
+                orderBy: vi.fn().mockReturnValue(revenue),
               }),
             }),
           }),
@@ -283,18 +303,18 @@ describe('/api/dashboard/charts', () => {
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockReturnValue(status.promise),
+              groupBy: vi.fn().mockReturnValue(status),
             }),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(forecast.promise),
+            where: vi.fn().mockReturnValue(forecast),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(previous.promise),
+            where: vi.fn().mockReturnValue(previous),
           }),
         } as never);
 
@@ -307,6 +327,10 @@ describe('/api/dashboard/charts', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(mockDb.select).toHaveBeenCalledTimes(4);
+      expect(revenue.subscriptions).toBe(1);
+      expect(status.subscriptions).toBe(1);
+      expect(forecast.subscriptions).toBe(1);
+      expect(previous.subscriptions).toBe(1);
       expect(settled).toBe(false);
 
       revenue.resolve([
@@ -348,6 +372,58 @@ describe('/api/dashboard/charts', () => {
         },
         period: '30d',
       });
+    });
+
+    it('should read the clock once and share that instant across forecast and period summary', async () => {
+      mockDb.select.mockReset();
+      const now = new Date('2026-01-15T16:30:00.000Z');
+      mockGetNow.mockReturnValue(now);
+      const capturedWhere: SQL[] = [];
+      const captureWhere = (clause: SQL, rows: unknown[]) => {
+        capturedWhere.push(clause);
+        return Promise.resolve(rows);
+      };
+
+      mockDb.select
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              groupBy: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue([]) }),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({ groupBy: vi.fn().mockResolvedValue([]) }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => captureWhere(clause, [{ current: '0', previous: '0' }])),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => captureWhere(clause, [{ total: '0' }])),
+          }),
+        } as never);
+
+      const response = await getCharts(new Request('http://localhost:3000/api/dashboard/charts'));
+      const result = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(result.data.period).toBe('30d');
+      expect(mockGetNow).toHaveBeenCalledTimes(1);
+      expect(capturedWhere).toHaveLength(2);
+
+      const dialect = new PgDialect();
+      const forecastParams = dialect.sqlToQuery(capturedWhere[0]).params;
+      const periodPreviousParams = dialect.sqlToQuery(capturedWhere[1]).params;
+      const sharedWindowStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
+      const periodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+      expect(forecastParams).toEqual([sharedWindowStart, 'cancelled']);
+      expect(periodPreviousParams).toEqual([sharedWindowStart, periodStart, 'cancelled']);
     });
   });
 });

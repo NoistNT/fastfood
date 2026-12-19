@@ -77,12 +77,25 @@ function mockSummaryQueries({
     } as never);
 }
 
-function deferred<T>() {
+function lazyDeferred<T>() {
   let resolve!: (value: T) => void;
+  let subscriptions = 0;
   const promise = new Promise<T>((res) => {
     resolve = res;
   });
-  return { promise, resolve };
+  return {
+    then<TResult1 = T, TResult2 = never>(
+      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
+      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
+    ) {
+      subscriptions += 1;
+      return promise.then(onfulfilled, onrejected);
+    },
+    resolve,
+    get subscriptions() {
+      return subscriptions;
+    },
+  };
 }
 
 describe('/api/dashboard/summary', () => {
@@ -226,23 +239,23 @@ describe('/api/dashboard/summary', () => {
     });
 
     it('should start all summary queries before awaiting any of them', async () => {
-      const today = deferred<unknown[]>();
-      const statuses = deferred<unknown[]>();
-      const active = deferred<unknown[]>();
-      const attention = deferred<unknown[]>();
-      const lowStock = deferred<unknown[]>();
-      const recent = deferred<unknown[]>();
+      const today = lazyDeferred<unknown[]>();
+      const statuses = lazyDeferred<unknown[]>();
+      const active = lazyDeferred<unknown[]>();
+      const attention = lazyDeferred<unknown[]>();
+      const lowStock = lazyDeferred<unknown[]>();
+      const recent = lazyDeferred<unknown[]>();
 
       mockDb.select
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(today.promise),
+            where: vi.fn().mockReturnValue(today),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
-              groupBy: vi.fn().mockReturnValue(statuses.promise),
+              groupBy: vi.fn().mockReturnValue(statuses),
             }),
           }),
         } as never)
@@ -250,25 +263,25 @@ describe('/api/dashboard/summary', () => {
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
               orderBy: vi.fn().mockReturnValue({
-                limit: vi.fn().mockReturnValue(active.promise),
+                limit: vi.fn().mockReturnValue(active),
               }),
             }),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(attention.promise),
+            where: vi.fn().mockReturnValue(attention),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue(lowStock.promise),
+            where: vi.fn().mockReturnValue(lowStock),
           }),
         } as never)
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
             orderBy: vi.fn().mockReturnValue({
-              limit: vi.fn().mockReturnValue(recent.promise),
+              limit: vi.fn().mockReturnValue(recent),
             }),
           }),
         } as never);
@@ -281,6 +294,12 @@ describe('/api/dashboard/summary', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(mockDb.select).toHaveBeenCalledTimes(6);
+      expect(today.subscriptions).toBe(1);
+      expect(statuses.subscriptions).toBe(1);
+      expect(active.subscriptions).toBe(1);
+      expect(attention.subscriptions).toBe(1);
+      expect(lowStock.subscriptions).toBe(1);
+      expect(recent.subscriptions).toBe(1);
       expect(settled).toBe(false);
 
       const createdAt = new Date();
