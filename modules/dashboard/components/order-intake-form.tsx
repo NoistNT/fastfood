@@ -154,8 +154,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
-  // Preview policy: draft rows with a missing product, malformed price, or
-  // non-positive/invalid quantity contribute 0.00; server pricing is strict.
+  // Preview policy: draft rows outside the intake schema (missing product,
+  // malformed price, or quantity not in 1..99) contribute 0.00; server pricing
+  // is strict.
   const estimatedSubtotal = useMemo(() => {
     return sumMoney(
       items.map((item) => {
@@ -164,7 +165,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           !product ||
           !isValidMoney(product.price) ||
           !Number.isInteger(item.quantity) ||
-          item.quantity <= 0
+          item.quantity < 1 ||
+          item.quantity > 99
         ) {
           return '0.00';
         }

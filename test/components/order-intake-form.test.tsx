@@ -230,6 +230,15 @@ describe('OrderIntakeForm', () => {
     expect((await screen.findAllByText('$0.30')).length).toBeGreaterThan(0);
   });
 
+  it('keeps preview totals tolerant of out-of-range draft quantities', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    fireEvent.change(quantity, { target: { value: '1e16' } });
+
+    expect((await screen.findAllByText('$0.00')).length).toBeGreaterThan(0);
+  });
+
   it('keeps preview totals tolerant of large valid catalog prices', async () => {
     const user = await renderReadyForm([{ id: 1, name: 'Vault', price: '99999999.99' }]);
     await addItemWithProduct(user);

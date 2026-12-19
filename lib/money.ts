@@ -144,8 +144,8 @@ function getCurrencyFormatter(
 /**
  * Formats a money string/number with the fork-level currency (defaults USD).
  * Money columns stay numeric strings end-to-end; this is display-only.
- * Display policy: malformed/non-finite values render as 0.00; arithmetic uses
- * the strict helpers above instead.
+ * Display policy: values that parse to a non-finite number render as 0.00;
+ * arithmetic uses the strict helpers above instead.
  */
 export function formatMoney(
   value: string | number,
