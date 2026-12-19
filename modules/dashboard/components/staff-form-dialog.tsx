@@ -50,7 +50,7 @@ export function StaffFormDialog({ open, onOpenChange, onCreated }: StaffFormDial
     isPending: isSaving,
     run,
     handleOpenChange: guardOpenChange,
-  } = useDialogAction(onOpenChange);
+  } = useDialogAction(onOpenChange, { closeOnSuccess: false });
   const [error, setError] = useState<string | null>(null);
   const staffFormSchema = useMemo(
     () =>

@@ -67,6 +67,27 @@ describe('useDialogAction', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it('hands closing to the parent callback and keeps the dialog open on failure', async () => {
+    const onOpenChange = vi.fn();
+    const { result } = renderHook(() => useDialogAction(onOpenChange, { closeOnSuccess: false }));
+
+    let outcome!: boolean;
+    await act(async () => {
+      outcome = await result.current.run(async () => true);
+    });
+
+    expect(outcome).toBe(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await act(async () => {
+      outcome = await result.current.run(async () => {
+        throw new Error('Nope');
+      });
+    });
+    expect(outcome).toBe(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it('blocks dismissal while external busy state is active', () => {
     const onOpenChange = vi.fn();
     const { result, rerender } = renderHook(

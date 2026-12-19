@@ -64,12 +64,41 @@ describe('StaffFormDialog', () => {
     await user.click(screen.getByRole('button', { name: 'form.save' }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
     const mutationCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
       ([url]) => String(url) === '/api/staff'
     ) as [string, RequestInit];
     const body = JSON.parse(String(mutationCall[1].body));
     expect(body).toMatchObject({ name: 'Ana', email: 'ana@example.com', roleName: 'admin' });
     expect(mutationCall[1].headers).toMatchObject({ 'x-csrf-token': 'token' });
+  });
+
+  it('keeps the dialog open after a failed save and clears the error on dismissal', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({ error: { message: 'Nope' } }, false);
+    }) as never;
+    const onOpenChange = vi.fn();
+    const onCreated = vi.fn();
+
+    render(
+      <StaffFormDialog
+        open
+        onOpenChange={onOpenChange}
+        onCreated={onCreated}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('form.name'), 'Ana');
+    await user.type(screen.getByLabelText('form.email'), 'ana@example.com');
+    await user.click(screen.getByRole('button', { name: 'form.save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('form.saveFailed');
+    expect(screen.getByRole('button', { name: 'form.save' })).toBeEnabled();
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

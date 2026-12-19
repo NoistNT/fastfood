@@ -11,6 +11,8 @@ export type DialogActionResult = boolean | void;
 export interface UseDialogActionOptions {
   /** Extra in-flight state that must also block dismissal (e.g. preview loading). */
   isBusy?: boolean;
+  /** Set false when a success callback hands closing to the parent. */
+  closeOnSuccess?: boolean;
 }
 
 export interface UseDialogActionResult {
@@ -27,7 +29,7 @@ export interface UseDialogActionResult {
  */
 export function useDialogAction(
   onOpenChange: (open: boolean) => void,
-  { isBusy = false }: UseDialogActionOptions = {}
+  { isBusy = false, closeOnSuccess = true }: UseDialogActionOptions = {}
 ): UseDialogActionResult {
   const [isPending, setIsPending] = useState(false);
   const pendingRef = useRef(false);
@@ -49,7 +51,7 @@ export function useDialogAction(
       try {
         const outcome = await action();
         if (outcome === false) return false;
-        onOpenChange(false);
+        if (closeOnSuccess) onOpenChange(false);
         return true;
       } catch {
         return false;
@@ -58,7 +60,7 @@ export function useDialogAction(
         setIsPending(false);
       }
     },
-    [onOpenChange]
+    [closeOnSuccess, onOpenChange]
   );
 
   return { isPending, run, handleOpenChange };
