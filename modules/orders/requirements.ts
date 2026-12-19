@@ -1,4 +1,4 @@
-import { NEXT_STATUS, isTerminalStatus } from '@/modules/orders/helpers';
+import { NEXT_STATUS } from '@/modules/orders/helpers';
 import {
   ORDER_STATUS,
   ORDER_TYPE,
@@ -31,6 +31,10 @@ export function deliveryDriverRequiredForStatus(status: OrderStatus): boolean {
   return (DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES as readonly OrderStatus[]).includes(status);
 }
 
+export function isActiveOrderStatus(status: OrderStatus): boolean {
+  return (ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
+}
+
 export interface OrderRequirementSubject {
   status: OrderStatus;
   orderType: OrderType;
@@ -52,7 +56,8 @@ export interface OrderAttention {
  * dashboard attention counts/filters and order-details hints.
  */
 export function getOrderAttention(order: OrderRequirementSubject): OrderAttention {
-  const activeDelivery = order.orderType === ORDER_TYPE.DELIVERY && !isTerminalStatus(order.status);
+  const activeDelivery =
+    order.orderType === ORDER_TYPE.DELIVERY && isActiveOrderStatus(order.status);
   return {
     missingFee: activeDelivery && order.deliveryFee === null,
     missingDriver: activeDelivery && !order.deliveredBy,

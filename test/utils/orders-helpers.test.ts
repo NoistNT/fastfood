@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { sqlWalk } from '@/test/utils/sql-helpers';
 import {
+  NEXT_STATUS,
+  TERMINAL_ORDER_STATUSES,
   canTransition,
   isTerminalStatus,
   isValidStatus,
@@ -12,8 +14,11 @@ import {
   ACTIVE_ORDER_STATUSES,
   DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
   DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+  deliveryDriverRequiredForStatus,
+  deliveryFeeRequiredForStatus,
   getNextStepBlockers,
   getOrderAttention,
+  isActiveOrderStatus,
 } from '@/modules/orders/requirements';
 import {
   activeOrderStatusSql,
@@ -25,6 +30,7 @@ import {
   ORDER_TYPE,
   type DashboardOrderView,
   type OrderPaymentHistoryView,
+  type OrderStatus,
   type OrderStatusHistoryView,
 } from '@/modules/orders/types';
 
@@ -272,6 +278,10 @@ describe('order requirement SQL parity', () => {
   it('keeps active statuses equal to non-terminal statuses', () => {
     const nonTerminal = allStatuses.filter((status) => !isTerminalStatus(status));
     expect([...ACTIVE_ORDER_STATUSES]).toEqual(nonTerminal);
+    expect([...TERMINAL_ORDER_STATUSES]).toEqual(allStatuses.filter(isTerminalStatus));
+    for (const status of allStatuses) {
+      expect(isActiveOrderStatus(status)).toBe(!isTerminalStatus(status));
+    }
   });
 
   it('derives the active status SQL list from the shared active statuses', () => {
@@ -279,9 +289,11 @@ describe('order requirement SQL parity', () => {
     const joined = `${text} ${values.join(' ')}`;
     for (const status of ACTIVE_ORDER_STATUSES) {
       expect(joined).toContain(status);
+      expect(values).toContain(status);
     }
     for (const status of allStatuses.filter((candidate) => isTerminalStatus(candidate))) {
       expect(joined).not.toContain(status);
+      expect(values).not.toContain(status);
     }
   });
 
@@ -304,11 +316,28 @@ describe('order requirement SQL parity', () => {
     expect(driverSql.text).toContain('IS NULL');
   });
 
-  it('keeps blocking status sets aligned with the transition rules', () => {
-    for (const status of [ORDER_STATUS.READY, ORDER_STATUS.COMPLETED]) {
-      expect(DELIVERY_FEE_REQUIRED_NEXT_STATUSES).toContain(status);
+  it('keeps blocking status sets and descriptors aligned with transitions', () => {
+    const expectedFee = new Set<OrderStatus>([ORDER_STATUS.READY, ORDER_STATUS.COMPLETED]);
+    const expectedDriver = new Set<OrderStatus>([ORDER_STATUS.COMPLETED]);
+    for (const status of allStatuses) {
+      expect(deliveryFeeRequiredForStatus(status)).toBe(expectedFee.has(status));
+      expect(deliveryDriverRequiredForStatus(status)).toBe(expectedDriver.has(status));
+
+      const nextStatus = NEXT_STATUS[status];
+      const blockers = getNextStepBlockers({
+        status,
+        orderType: ORDER_TYPE.DELIVERY,
+        deliveryFee: null,
+        deliveredBy: null,
+      });
+      expect(blockers.nextStatus).toBe(nextStatus);
+      expect(blockers.feeBlocksNextStep).toBe(nextStatus ? expectedFee.has(nextStatus) : false);
+      expect(blockers.driverBlocksNextStep).toBe(
+        nextStatus ? expectedDriver.has(nextStatus) : false
+      );
     }
-    expect([...DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES]).toEqual([ORDER_STATUS.COMPLETED]);
+    expect(new Set(DELIVERY_FEE_REQUIRED_NEXT_STATUSES)).toEqual(expectedFee);
+    expect(new Set(DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES)).toEqual(expectedDriver);
   });
 });
 

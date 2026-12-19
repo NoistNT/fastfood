@@ -28,8 +28,10 @@ export const canTransition = (currentStatus: OrderStatus, newStatus: OrderStatus
 
 export const canCancel = (status: OrderStatus) => canTransition(status, ORDER_STATUS.CANCELLED);
 
+export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED] as const;
+
 export const isTerminalStatus = (status: OrderStatus) =>
-  status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED;
+  (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
 
 export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
   const { order } = view;

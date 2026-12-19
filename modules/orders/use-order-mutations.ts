@@ -39,32 +39,43 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
   const [isDriverSaving, setIsDriverSaving] = useState(false);
   const [deliveringId, setDeliveringId] = useState<string | null>(null);
 
-  const reportError = (title: string, error: unknown) => {
-    toast({
-      title,
-      description: error instanceof Error ? error.message : String(error),
-      variant: 'destructive',
-    });
+  const runMutation = async <T>(
+    begin: () => void,
+    end: () => void,
+    action: () => Promise<T>,
+    onSuccess: (result: T) => void,
+    errorTitle: string
+  ): Promise<T | null> => {
+    try {
+      begin();
+      const result = await action();
+      onSuccess(result);
+      router.refresh();
+      return result;
+    } catch (error) {
+      toast({
+        title: errorTitle,
+        description: error instanceof Error ? error.message : String(error),
+        variant: 'destructive',
+      });
+      return null;
+    } finally {
+      end();
+    }
   };
 
   const changeStatus = async (
     orderId: string,
     newStatus: OrderStatus,
     errorTitle: string
-  ): Promise<boolean> => {
-    try {
-      setIsUpdating(true);
-      await updateStatus(orderId, newStatus);
-      onUpdated?.(orderId, { status: newStatus });
-      router.refresh();
-      return true;
-    } catch (error) {
-      reportError(errorTitle, error);
-      return false;
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  ): Promise<boolean> =>
+    (await runMutation(
+      () => setIsUpdating(true),
+      () => setIsUpdating(false),
+      () => updateStatus(orderId, newStatus),
+      () => onUpdated?.(orderId, { status: newStatus }),
+      errorTitle
+    )) !== null;
 
   const togglePayment = async (
     orderId: string,
@@ -73,18 +84,15 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
   ): Promise<boolean> => {
     const nextPayment =
       currentPaymentStatus === PAYMENT_STATUS.PAID ? PAYMENT_STATUS.UNPAID : PAYMENT_STATUS.PAID;
-    try {
-      setIsUpdating(true);
-      await updatePaymentStatus(orderId, nextPayment);
-      onUpdated?.(orderId, { paymentStatus: nextPayment });
-      router.refresh();
-      return true;
-    } catch (error) {
-      reportError(errorTitle, error);
-      return false;
-    } finally {
-      setIsUpdating(false);
-    }
+    return (
+      (await runMutation(
+        () => setIsUpdating(true),
+        () => setIsUpdating(false),
+        () => updatePaymentStatus(orderId, nextPayment),
+        () => onUpdated?.(orderId, { paymentStatus: nextPayment }),
+        errorTitle
+      )) !== null
+    );
   };
 
   const saveDeliveryFee = async (
@@ -92,53 +100,40 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
     feeInput: string,
     errorTitle: string
   ): Promise<DeliveryFeeResult | null> => {
-    try {
-      setIsFeeSaving(true);
-      const result = await updateDeliveryFee(orderId, feeInput.trim() || null);
-      onUpdated?.(orderId, { deliveryFee: result.deliveryFee, total: result.total });
-      router.refresh();
-      return { deliveryFee: result.deliveryFee, total: result.total };
-    } catch (error) {
-      reportError(errorTitle, error);
-      return null;
-    } finally {
-      setIsFeeSaving(false);
-    }
+    const result = await runMutation(
+      () => setIsFeeSaving(true),
+      () => setIsFeeSaving(false),
+      () => updateDeliveryFee(orderId, feeInput.trim() || null),
+      (saved) => onUpdated?.(orderId, { deliveryFee: saved.deliveryFee, total: saved.total }),
+      errorTitle
+    );
+    return result ? { deliveryFee: result.deliveryFee, total: result.total } : null;
   };
 
   const changeDriver = async (
     orderId: string,
     driverId: string,
     errorTitle: string
-  ): Promise<boolean> => {
-    try {
-      setIsDriverSaving(true);
-      await assignDeliveryDriver(orderId, driverId || null);
-      const driver = drivers.find((candidate) => candidate.id === driverId) ?? null;
-      onUpdated?.(orderId, { deliveredBy: driver ? { id: driver.id, name: driver.name } : null });
-      router.refresh();
-      return true;
-    } catch (error) {
-      reportError(errorTitle, error);
-      return false;
-    } finally {
-      setIsDriverSaving(false);
-    }
-  };
+  ): Promise<boolean> =>
+    (await runMutation(
+      () => setIsDriverSaving(true),
+      () => setIsDriverSaving(false),
+      () => assignDeliveryDriver(orderId, driverId || null),
+      () => {
+        const driver = drivers.find((candidate) => candidate.id === driverId) ?? null;
+        onUpdated?.(orderId, { deliveredBy: driver ? { id: driver.id, name: driver.name } : null });
+      },
+      errorTitle
+    )) !== null;
 
-  const markDelivered = async (orderId: string, errorTitle: string): Promise<boolean> => {
-    try {
-      setDeliveringId(orderId);
-      await markOrderDelivered(orderId);
-      router.refresh();
-      return true;
-    } catch (error) {
-      reportError(errorTitle, error);
-      return false;
-    } finally {
-      setDeliveringId(null);
-    }
-  };
+  const markDelivered = async (orderId: string, errorTitle: string): Promise<boolean> =>
+    (await runMutation(
+      () => setDeliveringId(orderId),
+      () => setDeliveringId(null),
+      () => markOrderDelivered(orderId),
+      () => undefined,
+      errorTitle
+    )) !== null;
 
   return {
     isUpdating,

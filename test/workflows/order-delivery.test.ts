@@ -36,6 +36,7 @@ import {
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
+import { TERMINAL_ORDER_STATUSES } from '@/modules/orders/helpers';
 import {
   DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
   DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
@@ -186,19 +187,22 @@ describe('delivery order actions', () => {
     mockActiveDriver([{ id: 'd1' }]);
 
     await expect(updateStatus('o1', 'completed')).resolves.toEqual({ success: true });
-    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
+    const completionValues = sqlValues(executeMock.mock.calls[0][0]);
+    expect(completionValues).toEqual(
+      expect.arrayContaining([
+        'completed',
+        'o1',
+        'u1',
+        'delivery',
+        ...DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+        ...DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+      ])
     );
     const completionSql = sqlWalk(executeMock.mock.calls[0][0]).text;
     expect(completionSql).toContain('EXISTS');
     expect(completionSql).toContain('deleted_at');
     expect(completionSql).toContain('roles');
-    for (const status of DELIVERY_FEE_REQUIRED_NEXT_STATUSES) {
-      expect(completionSql).toContain(status);
-    }
-    for (const status of DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES) {
-      expect(completionSql).toContain(status);
-    }
+    expect(completionSql).toContain('delivery_fee');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 
@@ -222,7 +226,9 @@ describe('delivery order actions', () => {
     mockActiveDriver([{ id: 'd1' }]);
 
     await expect(assignDeliveryDriver('o1', 'd1')).resolves.toEqual({ success: true });
-    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(expect.arrayContaining(['d1', 'o1']));
+    expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
+      expect.arrayContaining(['d1', 'o1', ...TERMINAL_ORDER_STATUSES])
+    );
 
     await expect(assignDeliveryDriver('o1', null)).resolves.toEqual({ success: true });
     expect(updateTagMock).toHaveBeenCalledWith('orders');

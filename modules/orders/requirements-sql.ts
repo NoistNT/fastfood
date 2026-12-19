@@ -12,9 +12,14 @@ import { ORDER_TYPE, type OrderStatus } from '@/modules/orders/types';
  */
 export function orderStatusListSql(statuses: readonly OrderStatus[]): SQL {
   return sql.join(
-    statuses.map((status) => sql.raw(`'${status}'`)),
+    statuses.map((status) => sql`CAST(${status} AS order_status)`),
     sql`, `
   );
+}
+
+/** SQL condition that a delivery fee has been set on the order. */
+export function deliveryFeePresentSql(): SQL {
+  return sql`${orders.deliveryFee} IS NOT NULL`;
 }
 
 export function activeOrderStatusSql(): SQL {

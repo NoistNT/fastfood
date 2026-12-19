@@ -22,7 +22,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/modules/core/ui/dialog';
 import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
 import { OrderDetailsContact } from '@/modules/orders/components/order-details-contact';
@@ -41,14 +40,11 @@ import { getNextStepBlockers } from '@/modules/orders/requirements';
 import { ORDER_STATUS, ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
-export type { OrderDetailsData, OrderDetailsPatch } from '@/modules/orders/types';
-
 interface Props {
   view: DashboardOrderView;
   mode: 'manage' | 'readOnly';
   drivers?: DeliveryDriverOption[];
   onUpdated?: (id: string, patch: OrderDetailsPatch) => void;
-  children?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -58,7 +54,6 @@ export function OrderDetailsDialog({
   mode,
   drivers = [],
   onUpdated,
-  children,
   open,
   onOpenChange,
 }: Props) {
@@ -126,7 +121,6 @@ export function OrderDetailsDialog({
         open={open}
         onOpenChange={handleOpenChange}
       >
-        {children && <DialogTrigger asChild>{children}</DialogTrigger>}
         <DialogContent
           className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onKeyDown={(e) => {
