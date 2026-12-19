@@ -29,13 +29,19 @@ const authorizedRoutes: { path: string; roles: USER_ROLES[] }[] = [
 ];
 
 export default async function proxy(request: NextRequest) {
-  const session = await getSession();
   const { pathname } = request.nextUrl;
   const isPublicRoute = publicRoutes.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`)
   );
 
+  // Public auth routes must stay reachable without a session DB lookup; an
+  // existing cookie is only refreshed best-effort (protected routes re-verify).
   if (isPublicRoute) return await updateSession(request);
+
+  // Next 16 `proxy` runs on the Node.js runtime (edge is unsupported), so the
+  // DB-backed getSession() liveness check is safe here too. Route handlers
+  // still re-check via guards; /api is excluded from this matcher.
+  const session = await getSession();
 
   if (!session) {
     const url = request.nextUrl.clone();
@@ -68,5 +74,7 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return await updateSession(request);
+  // Reissue the cookie from the freshly verified DB projection (current roles,
+  // active account) instead of the potentially stale JWT payload.
+  return await updateSession(request, session);
 }

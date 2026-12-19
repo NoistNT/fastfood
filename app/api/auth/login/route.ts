@@ -16,17 +16,29 @@ import { getNow } from '@/lib/clock';
 
 const loginSchema = z.object({
   email: z.email('Invalid email address'),
+  // Passwords are opaque credentials: validate only that they are present and
+  // never trim/collapse whitespace (the reset flow stores them verbatim).
   password: z.string().min(1, 'Password is required'),
 });
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
+    }
 
-    // Sanitize inputs before validation
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid input', { status: 400 });
+    }
+
+    const record = body as Record<string, unknown>;
+    // Emails are normalized; passwords are passed through untouched.
     const sanitizedBody = {
-      email: sanitizeInput(body.email, 'email'),
-      password: sanitizeInput(body.password, 'text'),
+      email: typeof record.email === 'string' ? sanitizeInput(record.email, 'email') : '',
+      password: record.password,
     };
 
     const { email, password } = loginSchema.parse(sanitizedBody);

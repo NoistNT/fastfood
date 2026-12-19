@@ -270,5 +270,53 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(429);
       expect(mockAuthRateLimit.limit).toHaveBeenCalledWith('admin@example.com');
     });
+
+    it('keeps passwords opaque and only sanitizes the email', async () => {
+      mockVerifyPassword.mockResolvedValue(true);
+      mockLogin.mockResolvedValue(undefined);
+      mockSanitizeInput.mockImplementation((input, type) =>
+        type === 'email' ? input.toLowerCase().trim() : input
+      );
+
+      const request = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: ' Admin@Example.com ',
+          password: ' Pass  word1 ',
+        }),
+      });
+
+      const response = await login(request);
+
+      expect(response.status).toBe(200);
+      expect(mockSanitizeInput).toHaveBeenCalledWith(' Admin@Example.com ', 'email');
+      expect(mockSanitizeInput).not.toHaveBeenCalledWith(expect.anything(), 'text');
+      expect(mockVerifyPassword).toHaveBeenCalledWith(' Pass  word1 ', 'hashed-password');
+    });
+
+    it('returns 400 for malformed JSON bodies', async () => {
+      const request = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: '{invalid',
+      });
+
+      const response = await login(request);
+      const result = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(mockVerifyPassword).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for non-object JSON bodies', async () => {
+      const request = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(['admin@example.com', 'password123']),
+      });
+
+      const response = await login(request);
+
+      expect(response.status).toBe(400);
+    });
   });
 });
