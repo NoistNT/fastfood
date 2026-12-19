@@ -49,8 +49,10 @@ describe('CustomerFormDialog', () => {
     );
 
     await user.type(await screen.findByLabelText('fullName'), 'Ana');
-    await user.type(screen.getByLabelText('address'), 'Calle 1');
-    await user.type(screen.getByLabelText('notes'), 'Portón verde');
+    expect(screen.getByLabelText(/notes/).tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText(/phone/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/address/), 'Calle 1');
+    await user.type(screen.getByLabelText(/notes/), 'Portón verde');
     await user.click(screen.getByRole('button', { name: 'save' }));
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
 
@@ -107,7 +109,7 @@ describe('CustomerFormDialog', () => {
     );
 
     await user.type(await screen.findByLabelText('fullName'), 'Ana');
-    await user.type(screen.getByLabelText('phone'), '5491111111111');
+    await user.type(screen.getByLabelText(/phone/), '5491111111111');
     await user.click(screen.getByRole('button', { name: 'save' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -152,5 +154,82 @@ describe('CustomerFormDialog', () => {
     expect(onSuccess).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+  });
+  it('rejects whitespace-only names and reports localized max-length errors', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    global.fetch = fetchMock as never;
+    render(
+      <CustomerFormDialog
+        open
+        onOpenChange={vi.fn()}
+        customer={null}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('fullName'), '   ');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    expect(await screen.findByText('nameRequired')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('fullName'), {
+      target: { value: 'a'.repeat(121) },
+    });
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    expect(await screen.findByText('nameTooLong')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('offers a merge action for an edited customer with a duplicate phone', async () => {
+    const user = userEvent.setup();
+    const existing = {
+      id: 'c-existing',
+      name: 'Ana Real',
+      phoneNumber: '5491111111111',
+      address: 'Calle 1',
+      notes: null,
+    };
+    const customer = {
+      id: 'c-edit',
+      name: 'Ana Draft',
+      phoneNumber: '5491100000000',
+      address: null,
+      notes: null,
+    };
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse(
+        {
+          success: false,
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Phone number already belongs to an existing customer',
+            details: { existingCustomerId: existing.id, customer: existing },
+          },
+        },
+        false
+      );
+    }) as never;
+    const onMerge = vi.fn();
+
+    render(
+      <CustomerFormDialog
+        open
+        onOpenChange={vi.fn()}
+        customer={customer}
+        onSuccess={vi.fn()}
+        onMerge={onMerge}
+      />
+    );
+
+    await user.clear(await screen.findByLabelText(/phone/));
+    await user.type(screen.getByLabelText(/phone/), '5491111111111');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await user.click(await screen.findByRole('button', { name: 'mergeFromForm' }));
+    expect(onMerge).toHaveBeenCalledWith(customer);
   });
 });

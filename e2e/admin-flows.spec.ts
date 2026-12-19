@@ -207,7 +207,7 @@ test.describe('Admin operations flows', () => {
       });
       await search.focus();
       await page.keyboard.type('No matching customer 9');
-      await expect(page.getByText(msg('Common.table.noResults'))).toBeVisible();
+      await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
 
       const clear = page.getByRole('button', {
         name: msg('Features.dashboard.customers.search.clear'),

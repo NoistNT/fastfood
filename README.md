@@ -188,7 +188,11 @@ styling stays uniform.
   and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals;
   each order item stores its intake-time unit price snapshot so later product
-  price edits never rewrite historical subtotals or totals.
+  price edits never rewrite historical subtotals or totals. Order intake keeps a
+  same-tab draft with an unload guard, surfaces customer-search and catalog
+  failures with retry, validates per-row quantities with accessible inline
+  errors, offers the existing customer on duplicate phones, and shows a clear
+  path when a selected customer lacks a required phone.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
@@ -199,8 +203,10 @@ styling stays uniform.
   `Assign driver` opens details when a delivery fee or driver blocks the next
   step) beside total + breakdown in the footer. Below `lg`, the board
   keeps search visible and moves filters into a mobile Filters sheet; order
-  details opens full-screen on small screens. No online payment processing is
-  integrated.
+  details opens full-screen on small screens, focuses the non-mutating title,
+  uses explicit dirty saves for fee and driver with inline fee validation and
+  removal confirmation, and keeps cancel in a mobile overflow menu. No online
+  payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
@@ -208,13 +214,25 @@ styling stays uniform.
   actor-attributed history; cancellations, staff role/status changes, and
   delivery completion require explicit confirmation.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
-  are ADMIN-only; customers are contacts/order history with a client-side
-  name/phone/address/notes search, filtered CSV export, column visibility,
-  paginated directory (`Page N of M. N customers`) and compact mobile rows;
-  staff accounts live in `users` on the same table/card surface (add, role,
-  deactivate/reactivate, setup/reset link via the existing reset flow with a
-  copyable fallback; self-demotion, self-deactivation, last-admin removal, and
-  hard deletes are blocked)
+  are ADMIN-only; customers are contacts/order history and staff accounts live
+  in `users`. Customers, Staff, Products (`/dashboard/products`), and Inventory
+  (`/dashboard/inventory`) share one directory grammar: page header + toolbar
+  card (search, CSV export, column visibility, primary CTA), table card at
+  `xl+` with compact card rows below `xl` (so 768–1024px never clip actions),
+  sortable headers with `aria-sort`, pagination at 10 rows/page with live
+  page/count info, sr-only action headers, a three-dot row-action menu with
+  icons and destructive actions last, and dashed empty/no-match states. CSV
+  exports use localized user-facing headers/values (never raw IDs or
+  timestamps); customers search name/phone/address/notes, staff search
+  name/email/role, products search name/description/ingredients, and inventory
+  searches ingredient/unit. Customer detail shows contact fields plus a recent
+  orders count, touch-sized order links, and an order-history link. Staff
+  management covers add, role changes, deactivate/reactivate, and setup/reset
+  links via the existing reset flow with a copyable fallback; self-demotion,
+  self-deactivation, last-admin removal, and hard deletes are blocked.
+  Products is read-only for staff sessions (add/edit/archive hidden, catalog
+  API still operational-read and admin-write); inventory admins add/edit/delete
+  ingredients while staff can adjust stock.
 - The dashboard home shows today's operational counters (cancelled orders
   excluded from today's total and counted separately), the oldest active queue
   slice with a shown/total truncation line, newest orders with customer context,

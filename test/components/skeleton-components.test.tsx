@@ -22,7 +22,7 @@ import {
 import { ProductsPageSkeleton } from '@/modules/core/ui/skeleton-components/products';
 import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
 import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
-import { DataTableSkeleton, TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
+import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
 const skeletonFixtures = [
   ['CardSkeleton', CardSkeleton],
@@ -30,7 +30,6 @@ const skeletonFixtures = [
   ['CustomerDetailSkeleton', CustomerDetailSkeleton],
   ['CustomersPageSkeleton', CustomersPageSkeleton],
   ['DashboardOverviewSkeleton', DashboardOverviewSkeleton],
-  ['DataTableSkeleton', DataTableSkeleton],
   ['DeliveryBoardSkeleton', DeliveryBoardSkeleton],
   ['ForecastCardSkeleton', ForecastCardSkeleton],
   ['ForecastContentSkeleton', ForecastContentSkeleton],

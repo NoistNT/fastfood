@@ -20,6 +20,7 @@ import {
   DirectoryTableToolbar,
   useDirectoryTable,
 } from '@/modules/core/components/data-table';
+import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { createColumns as createCustomerColumns } from '@/modules/dashboard/components/customers-columns';
 import { createColumns as createProductColumns } from '@/modules/dashboard/components/products-columns';
 import en from '@/messages/en.json';
@@ -67,7 +68,12 @@ function SharedTableHarness() {
       {
         accessorKey: 'name',
         meta: { label: 'Name' },
-        header: 'Name',
+        header: ({ column }) => (
+          <DataTableColumnHeader
+            column={column}
+            title="Name"
+          />
+        ),
         cell: ({ row }) => row.getValue('name'),
       },
       {
@@ -89,7 +95,6 @@ function SharedTableHarness() {
     <div>
       <DirectoryTableToolbar
         table={table}
-        layout="card"
         search={{
           value: query,
           onChange: setQuery,
@@ -100,7 +105,10 @@ function SharedTableHarness() {
         <DirectoryTableEmptyState message="No matching rows" />
       ) : (
         <>
-          <DirectoryTableGrid table={table} />
+          <DirectoryTableGrid
+            table={table}
+            label="Sample rows"
+          />
           <DirectoryTablePagination
             table={table}
             pageInfo={`Page ${table.page} of ${table.totalPages}. ${table.totalRows} rows`}
@@ -120,7 +128,11 @@ describe('shared directory table', () => {
     ['en', en],
     ['es', es],
   ])('maps product and customer columns to localized %s visibility labels', (_, messages) => {
-    const productColumns = createProductColumns(vi.fn(), tableTranslator(messages));
+    const productColumns = createProductColumns({
+      tTable: tableTranslator(messages),
+      canManage: true,
+      onEdit: vi.fn(),
+    });
     const customerColumns = createCustomerColumns(
       dashboardTranslator(messages),
       tableTranslator(messages)
@@ -146,7 +158,11 @@ describe('shared directory table', () => {
   it('renders localized product visibility labels from column metadata', async () => {
     const user = userEvent.setup();
     const tTable = tableTranslator(es);
-    const columns = createProductColumns(vi.fn(), tTable);
+    const columns = createProductColumns({
+      tTable,
+      canManage: true,
+      onEdit: vi.fn(),
+    });
     render(<ToolbarHarness columns={columns} />);
 
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
@@ -229,5 +245,47 @@ describe('shared directory table', () => {
     await user.clear(search);
     await user.type(search, 'missing');
     expect(screen.getByText('No matching rows')).toBeInTheDocument();
+  });
+  it('exposes captions and aria-sort without unregistered sortFn warnings', async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      render(<SharedTableHarness />);
+
+      expect(screen.getByRole('table', { name: 'Sample rows' })).toBeInTheDocument();
+      const nameButton = screen.getByRole('button', { name: 'Name' });
+      await user.click(nameButton);
+      expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute(
+        'aria-sort',
+        'ascending'
+      );
+      await user.click(nameButton);
+      expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute(
+        'aria-sort',
+        'descending'
+      );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('never lists the actions column in the visibility menu', async () => {
+    const tTable = tableTranslator(en);
+    const columns = createProductColumns({
+      tTable,
+      canManage: true,
+      onEdit: vi.fn(),
+    });
+    const user = userEvent.setup();
+    render(<ToolbarHarness columns={columns} />);
+
+    await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
+    expect(
+      await screen.findByRole('menuitemcheckbox', { name: tTable('columns.name') })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: tTable('columns.actions') })
+    ).not.toBeInTheDocument();
   });
 });

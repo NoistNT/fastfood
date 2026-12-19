@@ -5,18 +5,21 @@ import type { OrderDetailsData } from '@/modules/orders/types';
 import { useTranslations } from 'next-intl';
 import { Truck, User } from 'lucide-react';
 
-import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
-
 interface OrderDetailsFulfillmentProps {
   order: OrderDetailsData;
   isDelivery: boolean;
+  showDeliveryDriver: boolean;
 }
 
-export function OrderDetailsFulfillment({ order, isDelivery }: OrderDetailsFulfillmentProps) {
+export function OrderDetailsFulfillment({
+  order,
+  isDelivery,
+  showDeliveryDriver,
+}: OrderDetailsFulfillmentProps) {
   const t = useTranslations('Features.dashboard.details');
 
   return (
-    <section className="space-y-2.5 rounded-xl border p-3">
+    <section className="min-w-0 space-y-2.5 rounded-xl border p-3">
       <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <Truck
           className="size-3.5"
@@ -35,7 +38,7 @@ export function OrderDetailsFulfillment({ order, isDelivery }: OrderDetailsFulfi
             <dd>{order.takenBy?.name ?? '—'}</dd>
           </div>
         </div>
-        {isDelivery && (
+        {isDelivery && showDeliveryDriver && (
           <div className="flex items-start gap-2">
             <Truck
               className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
@@ -48,13 +51,6 @@ export function OrderDetailsFulfillment({ order, isDelivery }: OrderDetailsFulfi
           </div>
         )}
       </dl>
-      <div className="border-t pt-2.5">
-        <OrderMoneySummary
-          subtotal={order.subtotal}
-          deliveryFee={order.deliveryFee}
-          total={order.total}
-        />
-      </div>
     </section>
   );
 }

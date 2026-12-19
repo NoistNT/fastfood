@@ -106,4 +106,27 @@ describe('CustomerActionsCell', () => {
     ).toBeEnabled();
     expect(refreshMock).not.toHaveBeenCalled();
   });
+  it('orders row actions with destructive delete last', async () => {
+    const user = userEvent.setup();
+    render(
+      <CustomerActionsCell
+        customer={customer}
+        onEdit={vi.fn()}
+        onMerge={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.customers.actionsMenu:{"name":"Ana"}',
+      })
+    );
+    const items = await screen.findAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Common.actions.edit',
+      'Features.dashboard.customers.merge.action',
+      'Common.actions.delete',
+    ]);
+    expect(items.at(-1)).toHaveClass('text-destructive');
+  });
 });

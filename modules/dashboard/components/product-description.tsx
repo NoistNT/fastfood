@@ -29,7 +29,7 @@ export function ProductDescription({ description, multiline = false }: ProductDe
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t('viewDescription')}
+          aria-label={`${value} — ${t('viewDescription')}`}
           title={value}
           className={
             multiline

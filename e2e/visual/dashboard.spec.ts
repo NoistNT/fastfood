@@ -75,7 +75,7 @@ test.describe('Dashboard Visual Regression', () => {
     await page
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
-    await expect(page.getByText(msg('Common.table.noResults'))).toBeVisible();
+    await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customers-empty.png');
     await page
       .getByRole('button', { name: msg('Features.dashboard.customers.search.clear') })
@@ -218,7 +218,7 @@ test.describe('Dashboard Visual Regression', () => {
     await page
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
-    await expect(page.getByText(msg('Common.table.noResults'))).toBeVisible();
+    await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
     await expect(page.locator('main')).toHaveScreenshot('customers-empty-mobile.png');
 
     await page.goto('/dashboard/orders/history');

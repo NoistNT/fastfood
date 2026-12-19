@@ -20,7 +20,7 @@ export function CustomersPageSkeleton() {
         </div>
       </div>
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="hidden md:block">
+        <div className="hidden xl:block">
           <div className="flex items-center gap-4 border-b px-2 py-2.5">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton
@@ -43,7 +43,7 @@ export function CustomersPageSkeleton() {
             </div>
           ))}
         </div>
-        <ul className="divide-y md:hidden">
+        <ul className="divide-y xl:hidden">
           {Array.from({ length: 4 }).map((_, i) => (
             <li
               key={i}

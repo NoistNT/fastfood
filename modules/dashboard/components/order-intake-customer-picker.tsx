@@ -9,8 +9,16 @@ import { useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
-import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/modules/core/ui/form';
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { Textarea } from '@/modules/core/ui/textarea';
 
 interface OrderIntakeCustomerPickerProps {
   form: UseFormReturn<OrderIntakeFormValues>;
@@ -24,41 +32,52 @@ export function OrderIntakeCustomerPicker({
   customer,
 }: OrderIntakeCustomerPickerProps) {
   const t = useTranslations('Features.dashboard.intake');
-  const { mode, selectedCustomer, selectedPhoneMissing } = customer;
+  const { mode, selectedCustomer, selectedPhoneMissing, phoneRequired } = customer;
   const {
     query,
     visibleResults,
     showSearching,
     searchActive,
     isSearching,
+    searchError,
     activeResultIndex,
     handleQueryChange,
     handleSearchKeyDown,
     activateResult,
     selectCustomer,
+    retrySearch,
     startCreateCustomer,
+    startCreateCustomerForSelected,
     backToSearch,
     changeCustomer,
   } = customer;
+  const nameError = form.formState.errors.personName?.message;
 
   return (
     <>
       {mode === 'search' && !selectedCustomer && (
-        <div className="space-y-2">
-          <div className="relative">
+        <div className="min-w-0 space-y-2">
+          <div className="relative min-w-0">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               ref={searchInputRef}
+              id="intake-customer-search"
               value={query}
-              onChange={(event) => handleQueryChange(event.target.value)}
+              onChange={(event) => {
+                form.clearErrors('personName');
+                handleQueryChange(event.target.value);
+              }}
               onKeyDown={(event) => handleSearchKeyDown(event)}
               placeholder={t('searchPlaceholder')}
-              className="pl-8"
+              className="min-w-0 pl-8 scroll-mb-24"
               aria-label={t('searchPlaceholder')}
               role="combobox"
               aria-expanded={visibleResults.length > 0}
               aria-controls={visibleResults.length > 0 ? 'customer-search-results' : undefined}
               aria-autocomplete="list"
+              aria-required="true"
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? 'intake-customer-error' : undefined}
               aria-activedescendant={
                 activeResultIndex >= 0 && visibleResults[activeResultIndex]
                   ? `customer-option-${visibleResults[activeResultIndex].id}`
@@ -66,6 +85,15 @@ export function OrderIntakeCustomerPicker({
               }
             />
           </div>
+          {nameError && (
+            <p
+              id="intake-customer-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {String(nameError)}
+            </p>
+          )}
           {showSearching && <p className="text-sm text-muted-foreground">{t('searching')}</p>}
           <p
             role="status"
@@ -74,11 +102,27 @@ export function OrderIntakeCustomerPicker({
           >
             {showSearching
               ? t('searching')
-              : searchActive && !isSearching
+              : !searchError && searchActive && !isSearching
                 ? t('resultsCount', { count: visibleResults.length })
                 : ''}
           </p>
-          {searchActive && !isSearching && visibleResults.length === 0 && (
+          {searchError && !isSearching && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+            >
+              <p className="text-sm text-destructive">{t('searchFailed')}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={retrySearch}
+              >
+                {t('retry')}
+              </Button>
+            </div>
+          )}
+          {!searchError && searchActive && !isSearching && visibleResults.length === 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
               <p className="text-sm text-muted-foreground">{t('searchEmpty')}</p>
               <Button
@@ -90,18 +134,7 @@ export function OrderIntakeCustomerPicker({
               </Button>
             </div>
           )}
-          {!selectedCustomer && (
-            <FormField
-              control={form.control}
-              name="personName"
-              render={() => (
-                <FormItem>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-          {!isSearching && (!searchActive || visibleResults.length > 0) && (
+          {!searchError && !isSearching && (!searchActive || visibleResults.length > 0) && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3">
               <p className="text-sm text-muted-foreground">{t('searchHint')}</p>
               <Button
@@ -114,7 +147,7 @@ export function OrderIntakeCustomerPicker({
               </Button>
             </div>
           )}
-          {visibleResults.length > 0 && (
+          {!searchError && visibleResults.length > 0 && (
             <ul
               id="customer-search-results"
               role="listbox"
@@ -154,18 +187,35 @@ export function OrderIntakeCustomerPicker({
       )}
 
       {mode === 'create' && !selectedCustomer && (
-        <div className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="min-w-0 space-y-3">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="personName"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="intake-name">{t('name')}</FormLabel>
+                <FormItem className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1">
+                      <FormLabel htmlFor="intake-name">{t('name')}</FormLabel>
+                      <span
+                        className="text-destructive"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                      <span className="sr-only">({t('required')})</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('characterCount', { count: field.value?.length ?? 0, max: 120 })}
+                    </span>
+                  </div>
                   <FormControl>
                     <Input
                       id="intake-name"
                       placeholder={t('namePlaceholder')}
+                      maxLength={120}
+                      aria-required="true"
+                      className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
@@ -177,16 +227,42 @@ export function OrderIntakeCustomerPicker({
               control={form.control}
               name="personPhone"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="intake-phone">{t('phone')}</FormLabel>
+                <FormItem className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1">
+                      <FormLabel htmlFor="intake-phone">{t('phone')}</FormLabel>
+                      {phoneRequired ? (
+                        <>
+                          <span
+                            className="text-destructive"
+                            aria-hidden="true"
+                          >
+                            *
+                          </span>
+                          <span className="sr-only">({t('required')})</span>
+                        </>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">({t('optional')})</span>
+                      )}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('characterCount', { count: field.value?.length ?? 0, max: 40 })}
+                    </span>
+                  </div>
                   <FormControl>
                     <Input
                       id="intake-phone"
                       type="tel"
                       placeholder={t('phonePlaceholder')}
+                      maxLength={40}
+                      aria-required={phoneRequired}
+                      className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription>
+                    {phoneRequired ? t('phoneRequiredHint') : t('phoneOptional')}
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -195,15 +271,20 @@ export function OrderIntakeCustomerPicker({
               control={form.control}
               name="personAddress"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0">
                   <FormLabel htmlFor="intake-customer-address">{t('customerAddress')}</FormLabel>
                   <FormControl>
-                    <Input
+                    <Textarea
                       id="intake-customer-address"
                       placeholder={t('addressPlaceholder')}
+                      maxLength={500}
+                      className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
+                  <p className="text-right text-xs text-muted-foreground">
+                    {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -212,15 +293,20 @@ export function OrderIntakeCustomerPicker({
               control={form.control}
               name="personNotes"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0">
                   <FormLabel htmlFor="intake-customer-notes">{t('customerNotes')}</FormLabel>
                   <FormControl>
-                    <Input
+                    <Textarea
                       id="intake-customer-notes"
                       placeholder={t('notesPlaceholder')}
+                      maxLength={500}
+                      className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
+                  <p className="text-right text-xs text-muted-foreground">
+                    {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -238,7 +324,7 @@ export function OrderIntakeCustomerPicker({
       )}
 
       {selectedCustomer && (
-        <div className="space-y-2 rounded-md border p-3 text-sm">
+        <div className="min-w-0 space-y-2 rounded-md border p-3 text-sm">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p>
@@ -265,26 +351,26 @@ export function OrderIntakeCustomerPicker({
             </Button>
           </div>
           {selectedPhoneMissing && (
-            <p
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              {t('phoneRequired')}
-            </p>
+            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-2">
+              <p
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {t('phoneRequired')}
+              </p>
+              <Button
+                id="intake-create-with-phone"
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={startCreateCustomerForSelected}
+                className="scroll-mb-24"
+              >
+                {t('createWithPhoneAction')}
+              </Button>
+            </div>
           )}
         </div>
-      )}
-
-      {selectedCustomer && (
-        <FormField
-          control={form.control}
-          name="personPhone"
-          render={() => (
-            <FormItem className="hidden">
-              <FormMessage />
-            </FormItem>
-          )}
-        />
       )}
     </>
   );

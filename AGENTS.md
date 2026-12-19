@@ -183,7 +183,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`modules/<feature>/`** domain logic (`auth`, `core`, `dashboard`, `orders`, `products`, `customers`, `staff`)
 - **`lib/api-route.ts`** shared route handler seam: `authorizeRole`/`authorizeMutation` (fixed demo-limit → role-guard → CSRF order, CSRF verified against the resolved user id), `parseJsonRequest`/`readJsonBody`/`parseUuidParam`, and `routeError` (Zod 400/domain map/`logError` generic 500, `mapZod: false` for catch-all reads); API routes stay thin adapters over it, auth routes keep their separate throttling/CSRF policies and share only behavior-identical JSON/Zod/error helpers
 - **`modules/core/ui/`** shadcn/ui primitives — import via deep paths (`@/modules/core/ui/button`)
-- **Shared directory tables** (`modules/core/components/data-table.tsx`): localized column `meta.label` (translated, en/es), TanStack wiring, toolbar/search/export, visibility menu, pagination, and empty states live in the shared hook/chrome — Products and Customers consume it instead of re-wiring table state per screen; rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+- **Shared directory tables** (`modules/core/components/data-table.tsx`, `data-table-row-actions.tsx`): localized column `meta.label` (translated, en/es), TanStack wiring/sortFns, toolbar/search/export, visibility menu, pagination, empty states, and the row-action kebab live in the shared hook/chrome — Customers, Staff, Products, and Inventory consume it instead of re-wiring table state per screen; rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
 - **Async dialog actions:** `modules/core/hooks/use-dialog-action.ts` (`useDialogAction`) owns pending state, single-flight protection, close-on-success/stay-open-on-failure (`false` or throw keeps open), and the busy dismissal guard for `ConfirmationDialog` and dialog-owned form submissions; callers pass an action returning `boolean | void` instead of threading local `isLoading`/busy checks — rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Correctness and [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) § States & feedback
 - **Absolute imports only**: every TS import uses the root-mapped `@/` alias —
   never relative (`../`, `./`). `@/` is a TS import alias, not a filesystem
@@ -220,7 +220,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   auto-selection, active keyboard index, search-vs-create mode, selected customer,
   create-draft/clear form projection, shared delivery-address prefill helper);
   the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
-  customer/final mode for submission. `requiresPhone`
+  customer/final mode for submission. Search failures surface inline with Retry
+  (never the empty-results/create CTA), Enter with open results selects the
+  active/first match, and a same-tab sessionStorage draft with a dirty unload
+  guard stays local until submit. `requiresPhone`
   (`modules/orders/validation.ts`) is the single phone-requirement predicate for
   intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through

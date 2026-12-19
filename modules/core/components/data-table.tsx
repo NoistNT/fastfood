@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { flexRender, useTable } from '@tanstack/react-table';
-import { Search } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 
 import { dataTableFeatures } from '@/modules/core/components/data-table-features';
 import { Button } from '@/modules/core/ui/button';
@@ -26,11 +26,13 @@ import { Input } from '@/modules/core/ui/input';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/modules/core/ui/table';
+import { exportToCSV } from '@/lib/utils';
 
 export interface DirectoryTableHeader {
   id: string;
@@ -38,6 +40,7 @@ export interface DirectoryTableHeader {
     id: string;
     placeholder: boolean;
     content: ReactNode;
+    sort?: 'ascending' | 'descending' | 'none';
   }[];
 }
 
@@ -101,15 +104,28 @@ export function useDirectoryTable<TData extends RowData>({
     onPaginationChange: setPagination,
   });
 
+  const totalPages = Math.max(table.getPageCount(), 1);
+
   const headerGroups: DirectoryTableHeader[] = table.getHeaderGroups().map((headerGroup) => ({
     id: headerGroup.id,
-    cells: headerGroup.headers.map((header) => ({
-      id: header.id,
-      placeholder: header.isPlaceholder,
-      content: header.isPlaceholder
-        ? null
-        : flexRender(header.column.columnDef.header, header.getContext()),
-    })),
+    cells: headerGroup.headers.map((header) => {
+      const sorted = header.column.getIsSorted();
+      const sort = header.column.getCanSort()
+        ? sorted === 'asc'
+          ? 'ascending'
+          : sorted === 'desc'
+            ? 'descending'
+            : 'none'
+        : undefined;
+      return {
+        id: header.id,
+        placeholder: header.isPlaceholder,
+        sort,
+        content: header.isPlaceholder
+          ? null
+          : flexRender(header.column.columnDef.header, header.getContext()),
+      };
+    }),
   }));
 
   const rows: DirectoryTableRow<TData>[] = table.getRowModel().rows.map((row) => ({
@@ -142,7 +158,7 @@ export function useDirectoryTable<TData extends RowData>({
     hideableColumns,
     totalRows: data.length,
     page: pagination.pageIndex + 1,
-    totalPages: Math.max(table.getPageCount(), 1),
+    totalPages,
     canPreviousPage: table.getCanPreviousPage(),
     canNextPage: table.getCanNextPage(),
     previousPage: () => table.previousPage(),
@@ -156,18 +172,26 @@ export function useDirectoryTable<TData extends RowData>({
 
 interface DirectoryTableGridProps<TData extends RowData> {
   table: DirectoryTableModel<TData>;
+  label: string;
 }
 
 export function DirectoryTableGrid<TData extends RowData>({
   table,
+  label,
 }: DirectoryTableGridProps<TData>) {
   return (
     <Table>
+      <TableCaption className="sr-only">{label}</TableCaption>
       <TableHeader>
         {table.headerGroups.map((headerGroup) => (
           <TableRow key={headerGroup.id}>
             {headerGroup.cells.map((header) => (
-              <TableHead key={header.id}>{header.placeholder ? null : header.content}</TableHead>
+              <TableHead
+                key={header.id}
+                aria-sort={header.sort}
+              >
+                {header.placeholder ? null : header.content}
+              </TableHead>
             ))}
           </TableRow>
         ))}
@@ -196,7 +220,6 @@ interface DirectoryTableToolbarProps<TData extends RowData> {
   onExportCSV?: () => void;
   search?: DirectoryTableSearch;
   actions?: ReactNode;
-  layout?: 'inline' | 'card';
 }
 
 export function DirectoryTableToolbar<TData extends RowData>({
@@ -204,7 +227,6 @@ export function DirectoryTableToolbar<TData extends RowData>({
   onExportCSV,
   search,
   actions,
-  layout = 'inline',
 }: DirectoryTableToolbarProps<TData>) {
   const t = useTranslations('Common.table');
 
@@ -212,37 +234,6 @@ export function DirectoryTableToolbar<TData extends RowData>({
     search?.onChange(value);
     table.resetPage();
   };
-
-  const controls = (
-    <>
-      {onExportCSV && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onExportCSV}
-        >
-          {t('exportCsv')}
-        </Button>
-      )}
-      {layout === 'card' ? (
-        <div className="hidden md:block">
-          <ColumnVisibilityMenu columns={table.hideableColumns} />
-        </div>
-      ) : (
-        <ColumnVisibilityMenu columns={table.hideableColumns} />
-      )}
-      {actions}
-    </>
-  );
-
-  if (layout === 'inline') {
-    return (
-      <div className="flex flex-wrap items-center gap-2 py-4">
-        <div className="ml-auto flex gap-2">{controls}</div>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -267,7 +258,22 @@ export function DirectoryTableToolbar<TData extends RowData>({
           </div>
         )}
         <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-          {controls}
+          {onExportCSV && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onExportCSV}
+            >
+              <Download
+                className="size-4"
+                aria-hidden="true"
+              />
+              {t('exportCsv')}
+            </Button>
+          )}
+          <ColumnVisibilityMenu columns={table.hideableColumns} />
+          {actions}
         </div>
       </div>
     </div>
@@ -306,7 +312,7 @@ function ColumnVisibilityMenu({ columns }: { columns: DirectoryTableColumnToggle
 
 interface DirectoryTablePaginationProps<TData extends RowData> {
   table: DirectoryTableModel<TData>;
-  pageInfo?: ReactNode;
+  pageInfo: ReactNode;
 }
 
 export function DirectoryTablePagination<TData extends RowData>({
@@ -338,10 +344,6 @@ export function DirectoryTablePagination<TData extends RowData>({
     </>
   );
 
-  if (!pageInfo) {
-    return <div className="flex items-center justify-end space-x-2 py-4">{buttons}</div>;
-  }
-
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p
@@ -360,23 +362,11 @@ interface DirectoryTableEmptyStateProps {
   message: ReactNode;
   action?: ReactNode;
   icon?: ReactNode;
-  variant?: 'plain' | 'dashed';
 }
 
-export function DirectoryTableEmptyState({
-  message,
-  action,
-  icon,
-  variant = 'plain',
-}: DirectoryTableEmptyStateProps) {
+export function DirectoryTableEmptyState({ message, action, icon }: DirectoryTableEmptyStateProps) {
   return (
-    <div
-      className={
-        variant === 'dashed'
-          ? 'flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center'
-          : 'flex flex-col items-center gap-3 px-6 py-16 text-center'
-      }
-    >
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center">
       {icon}
       <p
         role="status"
@@ -388,4 +378,97 @@ export function DirectoryTableEmptyState({
       {action}
     </div>
   );
+}
+
+export function DirectoryPageHeader({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+function DirectoryTableCard({ children }: { children: ReactNode }) {
+  return <div className="overflow-hidden rounded-xl border bg-card">{children}</div>;
+}
+
+interface DirectoryTableSurfaceProps<TData extends RowData> {
+  table: DirectoryTableModel<TData>;
+  label: string;
+  pageInfo: ReactNode;
+  emptyState: ReactNode;
+  renderMobileRow: (row: TData) => ReactNode;
+}
+
+export function DirectoryTableSurface<TData extends RowData>({
+  table,
+  label,
+  pageInfo,
+  emptyState,
+  renderMobileRow,
+}: DirectoryTableSurfaceProps<TData>) {
+  if (table.totalRows === 0) return emptyState;
+
+  return (
+    <>
+      <DirectoryTableCard>
+        <div className="hidden xl:block">
+          <DirectoryTableGrid
+            table={table}
+            label={label}
+          />
+        </div>
+        <ul className="divide-y xl:hidden">
+          {table.rows.map((row) => (
+            <li
+              key={row.id}
+              className="space-y-3 p-4"
+            >
+              {renderMobileRow(row.original)}
+            </li>
+          ))}
+        </ul>
+      </DirectoryTableCard>
+      <DirectoryTablePagination
+        table={table}
+        pageInfo={pageInfo}
+      />
+    </>
+  );
+}
+
+export interface DirectoryCSVColumn<T> {
+  header: string;
+  value: (row: T) => string | number | null | undefined;
+}
+
+export function exportDirectoryCSV<T>({
+  rows,
+  filename,
+  columns,
+}: {
+  rows: T[];
+  filename: string;
+  columns: DirectoryCSVColumn<T>[];
+}) {
+  if (rows.length === 0) return;
+
+  const headers = columns.map((column) => column.header);
+  const mappedRows = rows.map((row) => {
+    const record: Record<string, string> = {};
+    for (const column of columns) {
+      const value = column.value(row);
+      record[column.header] = value === null || value === undefined ? '' : String(value);
+    }
+    return record;
+  });
+
+  exportToCSV(mappedRows, filename, headers);
 }

@@ -51,6 +51,18 @@ function row(overrides: Record<string, unknown> = {}) {
 }
 
 describe('product catalog schemas', () => {
+  it('rejects whitespace-only and over-length product names on create and update', () => {
+    expect(createProductSchema.safeParse({ name: '   ', price: '10.00' }).success).toBe(false);
+    expect(updateProductSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(createProductSchema.safeParse({ name: 'a'.repeat(121), price: '10.00' }).success).toBe(
+      false
+    );
+    expect(updateProductSchema.safeParse({ name: 'a'.repeat(121) }).success).toBe(false);
+    expect(createProductSchema.safeParse({ name: '  Burger  ', price: '10.00' }).data?.name).toBe(
+      'Burger'
+    );
+  });
+
   it('bounds prices to numeric(10,2) and positive values', () => {
     expect(createProductSchema.safeParse({ name: 'Burger', price: '10.99' }).success).toBe(true);
     expect(createProductSchema.safeParse({ name: 'Burger', price: '99999999.99' }).success).toBe(

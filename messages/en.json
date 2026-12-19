@@ -259,7 +259,8 @@
         "phoneRequired": "Phone number is required for phone/text orders and deliveries",
         "customerAddress": "Address (optional)",
         "customerNotes": "Notes (optional)",
-        "customerRequired": "Choose a customer or enter a name",
+        "customerRequired": "Select a customer or choose Create customer",
+        "customerNameRequired": "Enter a customer name",
         "items": "Items",
         "addItem": "Add item",
         "itemPlaceholder": "Choose a product",
@@ -300,7 +301,28 @@
         "createFailed": "Could not create the order.",
         "searchHint": "Not finding them? Create a new contact.",
         "deliveryFeePending": "fee pending",
-        "resultsCount": "{count, plural, one {# customer found} other {# customers found}}"
+        "resultsCount": "{count, plural, one {# customer found} other {# customers found}}",
+        "orderType": "Order type",
+        "itemProduct": "Product",
+        "quantityInvalid": "Quantity must be a whole number from 1 to 99",
+        "fieldTooLong": "Must be {max} characters or fewer",
+        "required": "required",
+        "optional": "optional",
+        "phoneRequiredHint": "Required for phone, text, and delivery orders",
+        "phoneOptional": "Optional for walk-in pickups",
+        "searchFailed": "Couldn't search customers. Check the connection and try again.",
+        "catalogEmpty": "No products are available yet. Add or enable products before taking an order.",
+        "productSearchLabel": "Search products",
+        "productSearchPlaceholder": "Filter products…",
+        "productsFilterEmpty": "No products match this filter.",
+        "lineSubtotal": "Subtotal",
+        "validationErrorCount": "{count, plural, one {# field needs attention} other {# fields need attention}}",
+        "createWithPhoneAction": "Create a new customer with a phone",
+        "duplicatePhone": "That phone number already belongs to {name}.",
+        "duplicatePhoneAction": "Use existing customer",
+        "draftRestored": "Draft restored",
+        "discardDraft": "Discard draft",
+        "characterCount": "{count}/{max}"
       },
       "details": {
         "items": "Items",
@@ -334,7 +356,18 @@
         "savingFee": "Saving…",
         "deliveryDriver": "Delivery driver",
         "unassignedDriver": "Unassigned",
-        "deliveryDriverHint": "Assign a driver before completing this delivery."
+        "deliveryDriverHint": "Assign a driver before completing this delivery.",
+        "moreActions": "More actions",
+        "deliveryFeeInvalid": "Enter a valid non-negative delivery fee (up to 2 decimals)",
+        "saveDriver": "Save driver",
+        "savingDriver": "Saving…",
+        "saved": "Saved",
+        "removeFeeTitle": "Remove delivery fee?",
+        "removeFeeDescription": "The order will show the delivery fee as pending until a new fee is added.",
+        "removeFeeConfirm": "Remove fee",
+        "removeFeeCancel": "Keep fee",
+        "activityStatusVerb": "Status changed to",
+        "activityPaymentVerb": "Payment marked as"
       },
       "customers": {
         "title": "Customers",
@@ -409,7 +442,13 @@
           "cancel": "Cancel",
           "saveFailed": "Could not save the customer.",
           "duplicatePhone": "Phone number already belongs to {name}.",
-          "openExisting": "Open existing customer"
+          "openExisting": "Open existing customer",
+          "optional": "optional",
+          "nameTooLong": "Name must be 120 characters or less",
+          "phoneTooLong": "Phone must be 40 characters or less",
+          "addressTooLong": "Address must be 500 characters or less",
+          "notesTooLong": "Notes must be 500 characters or less",
+          "mergeFromForm": "Merge duplicate"
         },
         "roleBadges": {
           "admin": "Admin",
@@ -422,12 +461,14 @@
           "created": "Customer added",
           "updated": "Customer updated",
           "merged": "Customers merged"
-        }
+        },
+        "empty": "No customers yet. Add your first customer to get started.",
+        "noResults": "No customers match your search."
       },
       "products": {
         "title": "Products",
-        "addProduct": "Add Product",
-        "editProduct": "Edit Product",
+        "addProduct": "Add product",
+        "editProduct": "Edit product",
         "addProductDescription": "Fill in the details to add a new product to your menu.",
         "editProductDescription": "Update the product information.",
         "archiving": "Archiving...",
@@ -436,8 +477,8 @@
         "deleteFailed": "Failed to delete product",
         "invalidIngredients": "One or more ingredients are invalid",
         "form": {
-          "addProductTitle": "Add Product",
-          "editProductTitle": "Edit Product",
+          "addProductTitle": "Add product",
+          "editProductTitle": "Edit product",
           "name": "Name",
           "namePlaceholder": "Cheeseburger",
           "nameRequired": "Name is required",
@@ -455,7 +496,9 @@
           "saving": "Saving...",
           "ingredientsSearch": "Search ingredients...",
           "ingredientsNoMatches": "No ingredients match your search.",
-          "saveFailed": "Could not save the product."
+          "saveFailed": "Could not save the product.",
+          "nameTooLong": "Name must be 120 characters or less",
+          "ingredientsSelected": "{count, plural, one {# ingredient selected} other {# ingredients selected}}"
         },
         "archive": {
           "title": "Archive product?",
@@ -466,13 +509,23 @@
           "failed": "Failed to archive product"
         },
         "viewDescription": "View full description",
-        "ingredientsOverflow": "Show all ingredients ({count} more)",
+        "ingredientsOverflow": "Show all ingredients (+{count} more)",
         "toast": {
           "created": "Product added",
           "updated": "Product updated"
         },
         "loadFailed": "Could not load products.",
-        "empty": "No products yet. Add your first item to start taking orders."
+        "empty": "No products yet. Add your first item to start taking orders.",
+        "description": "Manage menu items, pricing, and availability.",
+        "search": {
+          "placeholder": "Search by name, description, or ingredients...",
+          "clear": "Clear search"
+        },
+        "noResults": "No products match your search.",
+        "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# product} other {# products}}",
+        "actionsMenu": "Actions for {name}",
+        "readOnlyNotice": "You have read-only access to the product catalog.",
+        "emptyReadOnly": "No products are available in the catalog yet."
       },
       "inventory": {
         "title": "Inventory",
@@ -486,7 +539,7 @@
           "outOfStockDesc": "Items completely depleted",
           "totalValue": "Total Value",
           "totalValueDesc": "Estimated inventory value",
-          "lowStockBadge": "Low",
+          "lowStockBadge": "Low stock",
           "outOfStockBadge": "Out of stock"
         },
         "alerts": {
@@ -495,15 +548,13 @@
           "noAlerts": "All items are well stocked",
           "currentStock": "Current",
           "minThreshold": "Minimum",
-          "outOfStock": "Out of Stock",
-          "lowStock": "Low Stock",
+          "outOfStock": "Out of stock",
+          "lowStock": "Low stock",
           "restock": "Restock"
         },
         "inventoryTable": {
-          "title": "Inventory Items",
-          "description": "Manage your ingredient stock levels and thresholds",
           "search": "Search ingredients...",
-          "addItem": "Add Item",
+          "addItem": "Add ingredient",
           "columns": {
             "ingredient": "Ingredient",
             "currentStock": "Current Stock",
@@ -513,13 +564,13 @@
             "lastUpdated": "Last Updated"
           },
           "status": {
-            "inStock": "In Stock",
-            "lowStock": "Low Stock",
-            "outOfStock": "Out of Stock"
+            "inStock": "In stock",
+            "lowStock": "Low stock",
+            "outOfStock": "Out of stock"
           },
           "actions": {
             "edit": "Edit",
-            "adjustStock": "Adjust Stock",
+            "adjustStock": "Adjust stock",
             "delete": "Delete"
           },
           "form": {
@@ -539,9 +590,12 @@
             "save": "Save ingredient",
             "saving": "Saving…",
             "cancel": "Cancel",
-            "saveFailed": "Could not save the ingredient."
+            "saveFailed": "Could not save the ingredient.",
+            "nameTooLong": "Name must be 120 characters or less",
+            "unitTooLong": "Unit must be 20 characters or less",
+            "optional": "optional",
+            "thresholdHint": "Alert when stock reaches or falls below this level."
           },
-          "exportCsv": "Export CSV",
           "loadFailed": "Failed to load inventory",
           "noResults": "No ingredients match your search.",
           "openMenu": "Open actions for {name}",
@@ -560,7 +614,10 @@
             "saving": "Saving…",
             "failed": "Could not adjust stock.",
             "cancel": "Cancel",
-            "currentStock": "Current stock: {quantity} {unit}."
+            "currentStock": "Current stock: {quantity} {unit}.",
+            "optional": "optional",
+            "reasonTooLong": "Reason must be 200 characters or less",
+            "quantityHint": "Unit: {unit}. Restock/remove use a positive whole number; corrections accept a signed whole number."
           },
           "edit": {
             "title": "Edit ingredient",
@@ -576,7 +633,8 @@
             "failed": "Could not delete the ingredient."
           },
           "noItems": "No ingredients yet. Add the first one to start tracking stock.",
-          "clearSearch": "Clear search"
+          "clearSearch": "Clear search",
+          "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# ingredient} other {# ingredients}}"
         },
         "toast": {
           "created": "Ingredient added",
@@ -656,7 +714,7 @@
           "name": "Name",
           "email": "Email",
           "role": "Role",
-          "active": "Status",
+          "active": "Account status",
           "lastLogin": "Last login"
         },
         "form": {
@@ -675,7 +733,9 @@
           "saveFailed": "Could not add the staff account.",
           "nameRequired": "Name is required",
           "emailInvalid": "Enter a valid email address",
-          "roleDelivery": "Delivery"
+          "roleDelivery": "Delivery",
+          "nameTooLong": "Name must be 120 characters or less",
+          "emailTooLong": "Email must be 120 characters or less"
         },
         "setup": {
           "title": "Setup link",
@@ -695,7 +755,13 @@
         "confirmDeactivateTitle": "Deactivate account?",
         "confirmDeactivateDescription": "Deactivate {name}? They will no longer be able to sign in.",
         "confirmReactivateTitle": "Reactivate account?",
-        "confirmReactivateDescription": "Reactivate {name} so they can sign in again."
+        "confirmReactivateDescription": "Reactivate {name} so they can sign in again.",
+        "search": {
+          "placeholder": "Search by name, email, or role...",
+          "clear": "Clear search"
+        },
+        "noResults": "No staff members match your search.",
+        "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# staff member} other {# staff members}}"
       },
       "delivery": {
         "title": "My deliveries",
@@ -929,7 +995,6 @@
       },
       "exportCsv": "Export CSV",
       "columnsToggle": "Columns",
-      "noResults": "No results.",
       "previous": "Previous",
       "next": "Next"
     },
@@ -1049,6 +1114,8 @@
     "notProvided": "Not provided",
     "recentOrders": "Recent orders",
     "noRecentOrders": "No orders for this customer yet.",
-    "edit": "Edit"
+    "edit": "Edit",
+    "viewOrderHistory": "View order history",
+    "totalOrders": "Total orders: {count}"
   }
 }
