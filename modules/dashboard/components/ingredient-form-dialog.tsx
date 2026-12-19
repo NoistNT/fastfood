@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 
@@ -31,6 +31,7 @@ import {
 import { isValidMoney, MAX_INT4 } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface IngredientFormDialogProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
   const tEdit = useTranslations('Features.dashboard.inventory.inventoryTable.edit');
   const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
-  const [isSaving, setIsSaving] = useState(false);
+  const { isPending: isSaving, run, handleOpenChange } = useDialogAction(onOpenChange);
 
   const formSchema = z.object({
     name: z.string().trim().min(1, t('nameRequired')).max(120),
@@ -76,42 +77,35 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
     }
   }, [open, item, form]);
 
-  const handleOpenChange = (next: boolean) => {
-    // A pending save owns this session: ignore dismissals until it
-    // settles, otherwise a late resolve would close a reopened form.
-    if (!next && isSaving) return;
-    onOpenChange(next);
-  };
-
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
-    setIsSaving(true);
-    try {
-      await mutateJson(item ? `/api/ingredients/${item.ingredientId}` : '/api/ingredients', {
-        method: item ? 'PATCH' : 'POST',
-        json: {
-          name: values.name,
-          unit: values.unit,
-          price: values.price,
-          ...(values.minThreshold?.trim()
-            ? { minThreshold: parseInt(values.minThreshold, 10) }
-            : {}),
-        },
-        fallbackErrorMessage: t('saveFailed'),
-      });
+    await run(async () => {
+      try {
+        await mutateJson(item ? `/api/ingredients/${item.ingredientId}` : '/api/ingredients', {
+          method: item ? 'PATCH' : 'POST',
+          json: {
+            name: values.name,
+            unit: values.unit,
+            price: values.price,
+            ...(values.minThreshold?.trim()
+              ? { minThreshold: parseInt(values.minThreshold, 10) }
+              : {}),
+          },
+          fallbackErrorMessage: t('saveFailed'),
+        });
 
-      toast({ title: item ? tToast('updated') : tToast('created') });
-      onOpenChange(false);
-      form.reset();
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+        toast({ title: item ? tToast('updated') : tToast('created') });
+        form.reset();
+        router.refresh();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('saveFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
+      }
+    });
   });
 
   return (

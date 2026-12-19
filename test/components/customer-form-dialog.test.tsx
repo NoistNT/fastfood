@@ -11,6 +11,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 }));
 
 import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form-dialog';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 function jsonResponse(payload: unknown, ok = true) {
   return Promise.resolve({
@@ -115,5 +116,41 @@ describe('CustomerFormDialog', () => {
 
     expect(onOpenExisting).toHaveBeenCalledWith(existing);
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('keeps the dialog open and toasts a generic save failure', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      return jsonResponse({ error: { message: 'Nope' } }, false);
+    }) as never;
+    const onOpenChange = vi.fn();
+    const onSuccess = vi.fn();
+
+    render(
+      <CustomerFormDialog
+        open
+        onOpenChange={onOpenChange}
+        customer={null}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('fullName'), 'Ana');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'saveFailed',
+        description: 'Nope',
+        variant: 'destructive',
+      })
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
   });
 });

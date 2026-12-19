@@ -81,25 +81,21 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
         ? t('form.roleStaff')
         : t('form.roleDelivery');
 
-  const confirmRoleChange = async () => {
-    if (!pendingRole) return;
+  const confirmRoleChange = async (): Promise<boolean> => {
+    if (!pendingRole) return false;
     const ok = await runAction(() =>
       mutateStaffAction(`/api/staff/${staff.id}/role`, { roleName: pendingRole })
     );
-    if (ok) {
-      setPendingRole(null);
-      toast({ description: t('actionSuccess') });
-    }
+    if (ok) toast({ description: t('actionSuccess') });
+    return ok;
   };
 
-  const confirmStatusChange = async () => {
+  const confirmStatusChange = async (): Promise<boolean> => {
     const ok = await runAction(() =>
       mutateStaffAction(`/api/staff/${staff.id}/status`, { active: !staff.active })
     );
-    if (ok) {
-      setPendingStatus(false);
-      toast({ description: t('actionSuccess') });
-    }
+    if (ok) toast({ description: t('actionSuccess') });
+    return ok;
   };
 
   return (
@@ -185,8 +181,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
           name: staff.name,
           role: pendingRole ? roleLabel(pendingRole) : '',
         })}
-        onConfirm={() => void confirmRoleChange()}
-        isLoading={busy}
+        onConfirm={confirmRoleChange}
         cancelText={t('form.cancel')}
         confirmText={t('confirm')}
         confirmVariant="default"
@@ -200,8 +195,7 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
             ? t('confirmDeactivateDescription', { name: staff.name })
             : t('confirmReactivateDescription', { name: staff.name })
         }
-        onConfirm={() => void confirmStatusChange()}
-        isLoading={busy}
+        onConfirm={confirmStatusChange}
         cancelText={t('form.cancel')}
         confirmText={t('confirm')}
         confirmVariant={staff.active ? 'destructive' : 'default'}

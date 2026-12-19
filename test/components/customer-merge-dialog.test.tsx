@@ -14,6 +14,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 }));
 
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
+import { toast } from '@/modules/core/hooks/use-toast';
 
 const loser = {
   id: 'loser-1',
@@ -156,6 +157,58 @@ describe('CustomerMergeDialog', () => {
     resolveMerge(jsonResponse({ success: true, data: { merged: {} } }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  it('keeps the merge dialog open when merging fails', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/api/csrf') {
+        return jsonResponse({ success: true, data: { csrf_token: 'token' } });
+      }
+      if (url.startsWith('/api/customers/search')) {
+        return jsonResponse({ data: { customers: [candidate] } });
+      }
+      if (url.startsWith('/api/customers/merge?')) {
+        return jsonResponse({
+          data: {
+            winner: { id: 'winner-1', name: 'Ana Real' },
+            loser: { id: 'loser-1', name: 'Ana Dupe' },
+            ordersMoving: 0,
+            fieldsFilling: [],
+          },
+        });
+      }
+      return jsonResponse({ error: { message: 'Nope' } }, false);
+    }) as never;
+    const onOpenChange = vi.fn();
+    const onSuccess = vi.fn();
+
+    render(
+      <CustomerMergeDialog
+        open
+        onOpenChange={onOpenChange}
+        loser={loser}
+        onSuccess={onSuccess}
+      />
+    );
+
+    await user.type(await screen.findByPlaceholderText('searchPlaceholder'), 'Ana');
+    await user.click(await screen.findByRole('button', { name: 'select' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'confirm' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'confirm' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: 'mergeFailed',
+        description: 'Nope',
+        variant: 'destructive',
+      })
+    );
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'confirm' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'cancel' })).toBeEnabled();
   });
 
   it('aborts an in-flight preview request on unmount', async () => {

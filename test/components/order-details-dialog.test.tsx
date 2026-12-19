@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,6 +38,7 @@ import {
   updateStatus,
 } from '@/modules/orders/actions/actions';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
+import { deferred } from '@/test/utils/deferred';
 
 const updateStatusMock = vi.mocked(updateStatus);
 const updatePaymentMock = vi.mocked(updatePaymentStatus);
@@ -249,6 +250,65 @@ describe('OrderDetailsDialog', () => {
     );
     expect(onUpdated).not.toHaveBeenCalled();
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the cancel confirmation open when cancelling fails', async () => {
+    const user = userEvent.setup();
+    updateStatusMock.mockRejectedValueOnce(new Error('nope'));
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
+    );
+    const confirmButtons = screen.getAllByRole('button', {
+      name: 'Features.dashboard.table.row.actions.cancelled',
+    });
+    await user.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Features.dashboard.details.errors.updateStatus' })
+      )
+    );
+    expect(screen.getByText('Features.dashboard.orders.cancelConfirmTitle')).toBeInTheDocument();
+    expect(confirmButtons[confirmButtons.length - 1]).toBeEnabled();
+  });
+
+  it('blocks dismissing the details dialog while a status update is pending', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const statusRequest = deferred<{ success: boolean }>();
+    updateStatusMock.mockImplementationOnce(() => statusRequest.promise);
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onOpenChange={onOpenChange}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+    await waitFor(() => expect(updateStatusMock).toHaveBeenCalled());
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await act(async () => {
+      statusRequest.resolve({ success: true });
+      await statusRequest.promise;
+    });
   });
 
   it('renders read-only mode without drivers or mutation callbacks', () => {

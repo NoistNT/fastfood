@@ -34,6 +34,7 @@ vi.mock('@/modules/orders/components/order-details-dialog', () => ({
 }));
 
 import { updateStatus } from '@/modules/orders/actions/actions';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
 
 function makeView(
@@ -173,6 +174,48 @@ describe('OrderCard', () => {
     );
     await waitFor(() => expect(updateStatus).toHaveBeenCalledWith('order-123456', 'cancelled'));
     expect(onUpdated).toHaveBeenCalledWith('order-123456', { status: 'cancelled' });
+  });
+
+  it('keeps the cancel confirmation open when cancellation fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStatus).mockRejectedValueOnce(new Error('Nope'));
+    const onUpdated = vi.fn();
+    render(
+      <OrderCard
+        view={makeView('pending')}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Features.dashboard.orders.updateFailed',
+          variant: 'destructive',
+        })
+      )
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    ).toBeEnabled();
+    expect(onUpdated).not.toHaveBeenCalled();
   });
 
   it('keeps view details and cancel order inside the action menu', async () => {

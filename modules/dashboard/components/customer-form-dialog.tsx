@@ -31,6 +31,7 @@ import {
 import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface DuplicatePhoneState {
   customer: CustomerRecord;
@@ -53,7 +54,11 @@ export function CustomerFormDialog({
 }: CustomerFormDialogProps) {
   const t = useTranslations('Features.dashboard.customers.form');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange);
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
   const formSchema = z.object({
@@ -82,46 +87,45 @@ export function CustomerFormDialog({
   }, [open, customer, form]);
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
     if (next) setDuplicate(null);
-    onOpenChange(next);
+    guardOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
-    setIsSaving(true);
     setDuplicate(null);
-    try {
-      const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
-      await mutateJson(url, {
-        json: {
-          name: values.name,
-          phoneNumber: values.phoneNumber,
-          address: values.address,
-          notes: values.notes,
-        },
-        fallbackErrorMessage: t('saveFailed'),
-      });
+    await run(async () => {
+      try {
+        const url = customer ? `/api/customers/${customer.id}/edit` : '/api/customers';
+        await mutateJson(url, {
+          json: {
+            name: values.name,
+            phoneNumber: values.phoneNumber,
+            address: values.address,
+            notes: values.notes,
+          },
+          fallbackErrorMessage: t('saveFailed'),
+        });
 
-      toast({ title: customer ? tToast('updated') : tToast('created') });
+        toast({ title: customer ? tToast('updated') : tToast('created') });
 
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        const existing = parseDuplicateCustomer(error.details);
-        if (existing) {
-          setDuplicate({ customer: existing });
-          return;
+        onSuccess();
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError) {
+          const existing = parseDuplicateCustomer(error.details);
+          if (existing) {
+            setDuplicate({ customer: existing });
+            return false;
+          }
         }
+        toast({
+          title: t('saveFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
       }
-      toast({
-        title: t('saveFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    });
   });
 
   return (
@@ -248,6 +252,7 @@ export function CustomerFormDialog({
                 type="button"
                 variant="secondary"
                 onClick={() => handleOpenChange(false)}
+                disabled={isSaving}
               >
                 {t('cancel')}
               </Button>

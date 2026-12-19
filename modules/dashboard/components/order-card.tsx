@@ -223,12 +223,7 @@ export const OrderCard = memo(function OrderCard({
       onOpenChange={setCancelOpen}
       title={t('cancelConfirmTitle')}
       description={t('cancelConfirmDescription', { name: customerName })}
-      onConfirm={() => {
-        void quickChange(ORDER_STATUS.CANCELLED).then((ok) => {
-          if (ok) setCancelOpen(false);
-        });
-      }}
-      isLoading={isUpdating}
+      onConfirm={() => quickChange(ORDER_STATUS.CANCELLED)}
       cancelText={t('cancelKeep')}
       confirmText={tRow('actions.cancelled')}
     />
