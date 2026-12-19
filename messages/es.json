@@ -584,7 +584,8 @@
         "laneEmpty": "Sin pedidos",
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
-        "ageHoursMinutes": "{hours} h {minutes} min"
+        "ageHoursMinutes": "{hours} h {minutes} min",
+        "filters": "Filtros"
       },
       "loading": {
         "dashboard": "Cargando panel",
@@ -722,7 +723,8 @@
           "actions": "Acciones"
         },
         "refresh": "Actualizar",
-        "loadFailed": "No se pudo cargar el historial de pedidos."
+        "loadFailed": "No se pudo cargar el historial de pedidos.",
+        "filters": "Filtros"
       }
     },
     "auth": {

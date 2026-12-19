@@ -177,8 +177,10 @@ visual-regression fixture.
   cards lead with a source-icon chip, customer, and status, show items in a
   soft callout box, and use a contextual primary action (`Add delivery fee` /
   `Assign driver` opens details when a delivery fee or driver blocks the next
-  step) beside total + breakdown in the footer. No
-  online payment processing is integrated.
+  step) beside total + breakdown in the footer. Below `lg`, the board
+  keeps search visible and moves filters into a mobile Filters sheet; order
+  details opens full-screen on small screens. No online payment processing is
+  integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
@@ -198,9 +200,10 @@ visual-regression fixture.
   guarded by `requireAdmin`) holds revenue/status charts and a forecast
   computed from the last two real 30-day periods. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
-  search/date/status/channel/payment/driver filters, pagination, per-driver
-  completed-delivery fee totals, and read-only details with a combined
-  chronological status/payment activity timeline (actor + timestamp).
+  search/date/status/channel/payment/driver filters (collapsed into a Filters
+  sheet on small screens), pagination, per-driver completed-delivery fee totals,
+  and read-only details with a combined chronological status/payment activity
+  timeline (actor + timestamp).
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)

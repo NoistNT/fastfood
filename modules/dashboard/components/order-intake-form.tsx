@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,6 +20,7 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
+import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { formatMoney } from '@/lib/money';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
@@ -46,38 +47,11 @@ type CustomerMode = 'search' | 'create';
 
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_DEBOUNCE_MS = 300;
-const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
-
-function subscribeToDesktop(callback: () => void) {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => {};
-  }
-  const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
-  media.addEventListener('change', callback);
-  return () => media.removeEventListener('change', callback);
-}
-
-function getDesktopSnapshot() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(DESKTOP_MEDIA_QUERY).matches
-  );
-}
-
-function getServerDesktopSnapshot() {
-  return false;
-}
-
 export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const t = useTranslations('Features.dashboard.intake');
   const router = useRouter();
   const { getToken } = useCSRFToken();
-  const isDesktop = useSyncExternalStore(
-    subscribeToDesktop,
-    getDesktopSnapshot,
-    getServerDesktopSnapshot
-  );
+  const isDesktop = useIsDesktop();
   const [isSaving, setIsSaving] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 

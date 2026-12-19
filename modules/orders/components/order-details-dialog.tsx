@@ -265,12 +265,12 @@ export function OrderDetailsDialog({
       >
         {children && <DialogTrigger asChild>{children}</DialogTrigger>}
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onKeyDown={(e) => {
             if (e.key === 'Escape' && busy) e.preventDefault();
           }}
         >
-          <DialogHeader className="shrink-0 px-6 pb-3 pt-6 pr-12">
+          <DialogHeader className="shrink-0 px-4 pb-3 pt-4 pr-14 sm:px-6 sm:pt-6 sm:pr-12">
             <DialogTitle>{order.contactName || tOrders('unnamedCustomer')}</DialogTitle>
             <DialogDescription>
               <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
@@ -279,7 +279,7 @@ export function OrderDetailsDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 sm:px-6">
             <div className="flex flex-wrap items-center gap-1.5">
               <OrderSourceBadge source={order.source} />
               <OrderTypeBadge orderType={order.orderType} />
@@ -520,7 +520,7 @@ export function OrderDetailsDialog({
           </div>
 
           {!readOnly && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-6 py-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3 sm:px-6 sm:py-4">
               <Button
                 type="button"
                 variant="outline"

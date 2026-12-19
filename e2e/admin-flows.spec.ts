@@ -8,6 +8,89 @@ test.describe('Admin operations flows', () => {
     'Requires database connectivity - skipped in CI'
   );
 
+  test('admin filters order history and orders board from mobile Filters sheets', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/login');
+    await page.getByLabel('Email').fill('john.doe@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+    await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+    await page.waitForURL('**/dashboard', { timeout: 10000 });
+
+    await page.goto('/dashboard/orders/history');
+    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible();
+
+    const filtersButton = page.getByRole('button', { name: /^Filters/ });
+    await filtersButton.click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await sheet.getByLabel('Filter by status').selectOption('completed');
+    await sheet.getByRole('button', { name: 'Apply filters' }).click();
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Alice Johnson' })).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'Jane Smith' })).toHaveCount(1);
+    await expect(filtersButton).toContainText('(1)');
+
+    await page.goto('/dashboard/orders');
+    await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const ordersSheet = page.getByRole('dialog');
+    await expect(ordersSheet).toBeVisible();
+    await ordersSheet.getByLabel('Filter by status').selectOption('completed');
+    await expect(page).toHaveURL(/status=completed/);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('coarse-pointer controls meet 44px touch targets', async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: 'http://localhost:3000',
+      viewport: { width: 375, height: 667 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto('/login');
+      await page.getByLabel('Email').fill('john.doe@example.com');
+      await page.getByLabel('Password', { exact: true }).fill('AdminDemo2026');
+      await page.locator('form').getByRole('button', { name: 'Sign In' }).click();
+      await page.waitForURL('**/dashboard', { timeout: 10000 });
+
+      await page.goto('/dashboard/orders');
+      await expect(page.getByRole('heading', { name: 'Orders' })).toBeVisible();
+      const navTrigger = page.getByRole('button', { name: 'Toggle navigation' });
+      const filtersButton = page.getByRole('button', { name: /^Filters/ });
+      const newOrderLink = page.getByRole('link', { name: 'New order' }).first();
+      for (const control of [navTrigger, filtersButton, newOrderLink]) {
+        const box = await control.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+      }
+
+      await filtersButton.click();
+      const sheet = page.getByRole('dialog');
+      await expect(sheet).toBeVisible();
+      const statusSelect = sheet.getByLabel('Filter by status');
+      const statusBox = await statusSelect.boundingBox();
+      expect(statusBox).not.toBeNull();
+      expect(statusBox!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Escape');
+
+      await page.goto('/dashboard/customers');
+      await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+      const rowAction = page.getByRole('button', { name: /Actions for/ }).first();
+      const actionBox = await rowAction.boundingBox();
+      expect(actionBox).not.toBeNull();
+      expect(actionBox!.height).toBeGreaterThanOrEqual(44);
+      expect(actionBox!.width).toBeGreaterThanOrEqual(44);
+    } finally {
+      await context.close();
+    }
+  });
+
   test('admin manages customer contacts and staff accounts', async ({ page }) => {
     const suffix = Date.now().toString();
     const customerName = `E2E Customer ${suffix.slice(-6)}`;

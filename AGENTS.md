@@ -235,9 +235,9 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 ### Order board behavior
 
-- Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover.
+- Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover and shares the mobile Filters-sheet pattern.
 - Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
-- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp.
+- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. Below `sm`, order details becomes a full-height full-screen dialog with compact padding and a pinned action footer. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
 
 ### i18n — every visible string
 
@@ -252,7 +252,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 ### Accessibility & responsive
 
 - WCAG AA target — reuse `skip-to-content` and `aria-live` announcements on visible feedback; cover new flows in `e2e/` keyboard journeys and labelled controls.
-- Mobile-first: base styles target small screens, `sm:`+ enhances upward — verify below `md` as well as desktop. Below `md`, Products and Inventory render compact card rows instead of wide tables; long product descriptions and ingredient `+N` chips open popovers with the full content.
+- Mobile-first: base styles target small screens, `sm:`+ enhances upward — verify below `md` as well as desktop. Below `md`, Products and Inventory render compact card rows instead of wide tables; long product descriptions and ingredient `+N` chips open popovers with the full content. On coarse pointers, buttons, popover triggers, icon controls, close controls, inputs, selects, and textareas get 44px minimum targets (including admin mobile row action buttons); the orders board compacts its mobile header into title + New order and a single search/filter row so totals and actions appear sooner.
 
 ## Testing & tooling
 
