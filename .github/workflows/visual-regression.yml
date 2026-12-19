@@ -37,6 +37,7 @@ jobs:
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
           UPSTASH_REDIS_REST_URL: ''
           UPSTASH_REDIS_REST_TOKEN: ''
+          VISUAL_FIXED_NOW: '2026-01-15T15:00:00.000Z'
 
       - name: Wait for server to be ready
         run: npx wait-on http://localhost:3000 --timeout 60000

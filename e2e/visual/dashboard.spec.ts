@@ -6,6 +6,7 @@ test.describe('Dashboard Visual Regression', () => {
   test.skip(!process.env.E2E_DB_URL, 'Requires seeded database (E2E_DB_URL)');
 
   test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
     await expect(

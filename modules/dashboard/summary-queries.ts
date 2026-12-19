@@ -2,6 +2,7 @@ import { and, count, desc, gte, lt, ne } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
+import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
 import { ORDER_STATUS } from '@/modules/orders/types';
 
@@ -25,7 +26,7 @@ export interface DashboardSummary {
  * analytics live behind /api/dashboard/charts (Reports).
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const today = businessDayWindow(new Date());
+  const today = businessDayWindow(getNow());
   const [todayStats] = await db
     .select({ ordersToday: count() })
     .from(orders)

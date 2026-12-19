@@ -46,6 +46,12 @@ typography:
     fontWeight: 600
     lineHeight: 1.33
     letterSpacing: '-0.025em'
+  card-title:
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontSize: '1.125rem'
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: '-0.025em'
   title:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     fontSize: '0.9375rem'
@@ -205,7 +211,8 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 ### Hierarchy
 
 - **Display** (Inter, 700, `1.875rem`, 1.2 line-height, `-0.025em` tracking): top-level page titles such as Overview and Inventory. Reports scales from headline to display at `md`.
-- **Headline** (Inter, 600, `1.5rem`, 1.33 line-height, `-0.025em` tracking): page section titles, auth headings, error headings, and card titles at their default; most dashboard cards override down to a compact label size.
+- **Headline** (Inter, 600, `1.5rem`, 1.33 line-height, `-0.025em` tracking): page section titles, auth headings, and error headings; most dashboard cards use the compact Card Title step or a small label.
+- **Card Title** (Inter, 600, `1.125rem`, 1 line-height, `-0.025em` tracking): default `CardTitle` scale for operational cards such as reports, overview panels, and alert cards.
 - **Title** (Inter, 600, `0.9375rem`, 1.2 line-height): order customer names, dialog and sheet titles, and dense card headings.
 - **Body** (Inter, 400, `0.875rem`, 1.5 line-height): default interface copy, table cells, form text, and descriptions; `text-base` is reserved for small-screen input ergonomics before `md`.
 - **Label** (Inter, 500, `0.75rem`): metadata lines, helper labels, notes, and small supporting copy; dashboard eyebrow labels may use uppercase with wide tracking.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T23:20:37.485Z",
+  "generatedAt": "2026-12-19T02:04:25.542Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -477,7 +477,11 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page section titles, auth headings, error headings, and default card titles."
+        "purpose": "Page section titles, auth headings, and error headings."
+      },
+      "card-title": {
+        "displayName": "Card Title",
+        "purpose": "Default CardTitle scale for operational cards (reports, overview panels, alerts)."
       },
       "title": {
         "displayName": "Title",
@@ -635,7 +639,7 @@
       "refersTo": "card",
       "description": "Border-first surface for grouped operational content.",
       "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Today's orders</h3><p class=\"ds-card-desc\">Active queue across the counter and kitchen.</p><div class=\"ds-card-value\">12</div></div>",
-      "css": ".ds-card { padding: 1.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); transition: border-color 0.2s ease; }\n.ds-card:hover { border-color: hsl(var(--border) / 0.8); }\n.ds-card:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-card-title { margin: 0 0 0.25rem; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; color: hsl(var(--card-foreground)); }\n.ds-card-desc { margin: 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }\n.ds-card-value { margin-top: 1rem; font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 1.5rem; font-weight: 700; }"
+      "css": ".ds-card { padding: 1.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); transition: border-color 0.2s ease; }\n.ds-card:hover { border-color: hsl(var(--border) / 0.8); }\n.ds-card:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-card-title { margin: 0 0 0.25rem; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 1.125rem; font-weight: 600; color: hsl(var(--card-foreground)); }\n.ds-card-desc { margin: 0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }\n.ds-card-value { margin-top: 1rem; font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 1.5rem; font-weight: 700; }"
     },
     {
       "name": "Order Card",

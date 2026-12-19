@@ -44,8 +44,10 @@ system rules. Run it against every UI diff before merging a PR.
 
 ### 4. i18n-visual — both locales render
 
-- Baselines run en only; es gets an eyeball pass on preview (es strings run
-  longer — watch truncation, wrapping, and overflow in buttons, chips, tables).
+- Baselines cover light/en plus representative dark/es surfaces
+  (`theme-locale.spec.ts`); the remaining es routes still get an eyeball pass on
+  preview (es strings run longer — watch truncation, wrapping, and overflow in
+  buttons, chips, tables).
 - No string literals in JSX or toast/error helpers (keys synced in both
   `en.json` and `es.json`; `pnpm i18n:check` in CI verifies key-set parity).
 - Currency displays through `formatMoney` / locale formatting, never literal
@@ -65,9 +67,10 @@ system rules. Run it against every UI diff before merging a PR.
    before merge.
 2. Build against the fixture first for primitives; route coverage for flows.
 3. Run the affected visual specs locally against a production `next start`
-   (seeded DB via `pnpm db:reset`; clear `.next/cache` so `unstable_cache` does
-   not serve stale rows) — not `next dev` (dev overlay changes pixels). Commit
-   intended baseline updates, revert the rest.
+   with the deterministic visual clock: `pnpm db:reset:visual` (minimal seed
+   shifted to the fixed visual date), clear `.next/cache`, stop any running dev
+   server, then `pnpm test:visual` — not `next dev` (dev overlay changes
+   pixels). Commit intended baseline updates, revert the rest.
 4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
@@ -89,6 +92,7 @@ system rules. Run it against every UI diff before merging a PR.
   customer detail (contact edit + recent-orders alignment) desktop baseline;
   admin order history desktop + mobile baselines (`order-history-page.png`,
   `order-history-mobile.png`)
+- Theme/locale parity: representative dark-theme + Spanish baselines for login, overview, orders, intake, reports, and inventory (`theme-locale.spec.ts`), run under the fixed visual clock.
 - Flows: new-order intake and order-details dialog (`dashboard.spec`);
   admin order-history filters/details covered by `admin-flows.spec.ts`;
   delivery board flow covered by component/action tests + manual demo-mode

@@ -41,7 +41,7 @@ describe('Card', () => {
     );
     const title = screen.getByRole('heading', { level: 3 });
     expect(title).toHaveTextContent('Card Title');
-    expect(title).toHaveClass('text-2xl', 'font-semibold', 'leading-none', 'tracking-tight');
+    expect(title).toHaveClass('text-lg', 'font-semibold', 'leading-none', 'tracking-tight');
   });
 
   it('renders card description', () => {
