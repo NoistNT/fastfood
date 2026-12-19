@@ -4,8 +4,10 @@ export type ForecastTrend = 'up' | 'down' | 'stable' | null;
 
 export interface ForecastWindow {
   previousStart: string;
+  previousEnd: string;
   currentStart: string;
   currentEnd: string;
+  nextStart: string;
   nextEnd: string;
 }
 
@@ -37,10 +39,13 @@ function requireDateKey(key: string | null): string {
  */
 export function buildForecastWindow(now: Date): ForecastWindow {
   const today = toBusinessDateKey(now);
+  const currentStart = requireDateKey(shiftDateKey(today, -(FORECAST_WINDOW_DAYS - 1)));
   return {
     previousStart: requireDateKey(shiftDateKey(today, -(2 * FORECAST_WINDOW_DAYS - 1))),
-    currentStart: requireDateKey(shiftDateKey(today, -(FORECAST_WINDOW_DAYS - 1))),
+    previousEnd: requireDateKey(shiftDateKey(currentStart, -1)),
+    currentStart,
     currentEnd: today,
+    nextStart: requireDateKey(shiftDateKey(today, 1)),
     nextEnd: requireDateKey(shiftDateKey(today, FORECAST_WINDOW_DAYS)),
   };
 }
@@ -49,14 +54,17 @@ export function buildForecastWindow(now: Date): ForecastWindow {
 export function forecastWindowInstants(now: Date): {
   previousStart: Date;
   currentStart: Date;
+  currentEndExclusive: Date;
 } {
   const window = buildForecastWindow(now);
   const previous = businessDayFromKey(window.previousStart);
   const current = businessDayFromKey(window.currentStart);
-  if (!previous || !current) throw new Error('Invalid forecast window date key');
+  const next = businessDayFromKey(window.nextStart);
+  if (!previous || !current || !next) throw new Error('Invalid forecast window date key');
   return {
     previousStart: previous.start,
     currentStart: current.start,
+    currentEndExclusive: next.start,
   };
 }
 

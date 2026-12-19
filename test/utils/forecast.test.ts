@@ -62,8 +62,10 @@ describe('buildForecastWindow', () => {
   it('reports the fixed rolling 30-day windows as business date keys', () => {
     expect(buildForecastWindow(new Date('2026-01-15T15:00:00.000Z'))).toEqual({
       previousStart: '2025-11-17',
+      previousEnd: '2025-12-16',
       currentStart: '2025-12-17',
       currentEnd: '2026-01-15',
+      nextStart: '2026-01-16',
       nextEnd: '2026-02-14',
     });
   });
@@ -72,6 +74,7 @@ describe('buildForecastWindow', () => {
     expect(forecastWindowInstants(new Date('2026-01-15T15:00:00.000Z'))).toEqual({
       previousStart: new Date('2025-11-17T00:00:00.000Z'),
       currentStart: new Date('2025-12-17T00:00:00.000Z'),
+      currentEndExclusive: new Date('2026-01-16T00:00:00.000Z'),
     });
   });
 });

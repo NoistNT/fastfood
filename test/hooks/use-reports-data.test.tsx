@@ -31,8 +31,10 @@ function makePayload(period: '1w' | '30d') {
       trend: 'up' as const,
       window: {
         previousStart: '2025-11-17',
+        previousEnd: '2025-12-16',
         currentStart: '2025-12-17',
         currentEnd: '2026-01-15',
+        nextStart: '2026-01-16',
         nextEnd: '2026-02-14',
       },
     },

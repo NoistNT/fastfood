@@ -25,6 +25,7 @@ import {
   CHART_TOOLTIP_LABEL_STYLE,
   ChartEmpty,
   ChartError,
+  ChartLoading,
 } from '@/modules/dashboard/components/chart-primitives';
 
 const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
@@ -44,13 +45,9 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
 
   if (isPending) {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-      >
-        <span className="sr-only">{tReports('loading')}</span>
+      <ChartLoading label={tReports('loading')}>
         <ChartSkeleton />
-      </div>
+      </ChartLoading>
     );
   }
 

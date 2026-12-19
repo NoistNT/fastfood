@@ -3,12 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
-import { shiftDateKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useReportsForecast } from '@/modules/dashboard/reports-data';
+import { ChartLoading } from '@/modules/dashboard/components/chart-primitives';
 import { formatReportDateKey, formatSignedPercent } from '@/modules/dashboard/report-format';
 
 export function RevenueForecast() {
@@ -25,10 +25,9 @@ export function RevenueForecast() {
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent aria-busy="true">
-          <div role="status">
-            <span className="sr-only">{tReports('loading')}</span>
+          <ChartLoading label={tReports('loading')}>
             <ForecastContentSkeleton />
-          </div>
+          </ChartLoading>
         </CardContent>
       </Card>
     );
@@ -77,12 +76,9 @@ export function RevenueForecast() {
 
   const formatKey = (key: string) => formatReportDateKey(key, locale);
   const formatRange = (start: string, end: string) => `${formatKey(start)} – ${formatKey(end)}`;
-  const previousEnd =
-    shiftDateKey(forecast.window.currentStart, -1) ?? forecast.window.currentStart;
-  const nextStart = shiftDateKey(forecast.window.currentEnd, 1) ?? forecast.window.currentEnd;
   const currentRange = formatRange(forecast.window.currentStart, forecast.window.currentEnd);
-  const previousRange = formatRange(forecast.window.previousStart, previousEnd);
-  const nextRange = formatRange(nextStart, forecast.window.nextEnd);
+  const previousRange = formatRange(forecast.window.previousStart, forecast.window.previousEnd);
+  const nextRange = formatRange(forecast.window.nextStart, forecast.window.nextEnd);
 
   return (
     <Card>

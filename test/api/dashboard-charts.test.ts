@@ -203,8 +203,10 @@ describe('/api/dashboard/charts', () => {
         trend: 'up',
         window: {
           previousStart: '2025-11-17',
+          previousEnd: '2025-12-16',
           currentStart: '2025-12-17',
           currentEnd: '2026-01-15',
+          nextStart: '2026-01-16',
           nextEnd: '2026-02-14',
         },
       });
@@ -404,8 +406,10 @@ describe('/api/dashboard/charts', () => {
           trend: 'up',
           window: {
             previousStart: '2025-11-17',
+            previousEnd: '2025-12-16',
             currentStart: '2025-12-17',
             currentEnd: '2026-01-15',
+            nextStart: '2026-01-16',
             nextEnd: '2026-02-14',
           },
         },
@@ -473,11 +477,25 @@ describe('/api/dashboard/charts', () => {
       const forecastParams = dialect.sqlToQuery(capturedWhere[0]).params;
       const periodPreviousParams = dialect.sqlToQuery(capturedWhere[1]).params;
       const forecastPreviousStart = new Date(Date.UTC(2025, 10, 17)).toISOString();
+      const forecastEndExclusive = new Date(Date.UTC(2026, 0, 16)).toISOString();
       const periodPreviousStart = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString();
       const periodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-      expect(forecastParams).toEqual([forecastPreviousStart, 'cancelled']);
+      expect(forecastParams).toEqual([forecastPreviousStart, forecastEndExclusive, 'cancelled']);
       expect(periodPreviousParams).toEqual([periodPreviousStart, periodStart, 'cancelled']);
+
+      const forecastSelection = mockDb.select.mock.calls[2]?.[0] as {
+        current: SQL;
+        previous: SQL;
+      };
+      expect(dialect.sqlToQuery(forecastSelection.current).params).toEqual([
+        new Date(Date.UTC(2025, 11, 17)),
+        new Date(Date.UTC(2026, 0, 16)),
+      ]);
+      expect(dialect.sqlToQuery(forecastSelection.previous).params).toEqual([
+        new Date(Date.UTC(2025, 10, 17)),
+        new Date(Date.UTC(2025, 11, 17)),
+      ]);
     });
   });
 

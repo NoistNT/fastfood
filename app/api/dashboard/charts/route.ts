@@ -92,14 +92,20 @@ export async function GET(request: Request) {
       .groupBy(orders.status);
 
     // Forecast baseline: three adjacent 30-calendar-day business windows.
-    const { previousStart, currentStart } = forecastWindowInstants(now);
+    const { previousStart, currentStart, currentEndExclusive } = forecastWindowInstants(now);
     const forecastQuery = db
       .select({
-        current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
-        previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
+        current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} AND ${orders.createdAt} < ${currentEndExclusive} THEN ${orders.total} ELSE 0 END), 0)`,
+        previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${previousStart} AND ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
       })
       .from(orders)
-      .where(and(gte(orders.createdAt, previousStart), ne(orders.status, ORDER_STATUS.CANCELLED)));
+      .where(
+        and(
+          gte(orders.createdAt, previousStart),
+          lt(orders.createdAt, currentEndExclusive),
+          ne(orders.status, ORDER_STATUS.CANCELLED)
+        )
+      );
 
     const rangeMs = now.getTime() - startDate.getTime();
     const summaryPreviousStart = new Date(startDate.getTime() - rangeMs);

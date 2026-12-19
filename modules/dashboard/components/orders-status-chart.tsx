@@ -15,6 +15,7 @@ import {
   CHART_TOOLTIP_LABEL_STYLE,
   ChartEmpty,
   ChartError,
+  ChartLoading,
 } from '@/modules/dashboard/components/chart-primitives';
 import { buildStatusChartModel } from '@/modules/dashboard/status-data';
 
@@ -34,13 +35,9 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
 
   if (isPending) {
     return (
-      <div
-        role="status"
-        aria-busy="true"
-      >
-        <span className="sr-only">{tReports('loading')}</span>
+      <ChartLoading label={tReports('loading')}>
         <ChartSkeleton />
-      </div>
+      </ChartLoading>
     );
   }
 

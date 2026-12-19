@@ -222,21 +222,28 @@ function isTrend(value: unknown): value is 'up' | 'down' | 'stable' | null {
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE_KEY_PATTERN.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
 function isDateKeyOrNull(value: unknown): value is string | null {
-  return value === null || (typeof value === 'string' && DATE_KEY_PATTERN.test(value));
+  return value === null || isDateKey(value);
 }
 
 function isForecastWindow(value: unknown): boolean {
   return (
     isRecord(value) &&
-    typeof value.previousStart === 'string' &&
-    DATE_KEY_PATTERN.test(value.previousStart) &&
-    typeof value.currentStart === 'string' &&
-    DATE_KEY_PATTERN.test(value.currentStart) &&
-    typeof value.currentEnd === 'string' &&
-    DATE_KEY_PATTERN.test(value.currentEnd) &&
-    typeof value.nextEnd === 'string' &&
-    DATE_KEY_PATTERN.test(value.nextEnd)
+    isDateKey(value.previousStart) &&
+    isDateKey(value.previousEnd) &&
+    isDateKey(value.currentStart) &&
+    isDateKey(value.currentEnd) &&
+    isDateKey(value.nextStart) &&
+    isDateKey(value.nextEnd)
   );
 }
 
@@ -264,8 +271,7 @@ export function isDashboardChartsPayload(value: unknown): value is DashboardChar
     isNumberOrNull(summary.previousRevenue) &&
     isNumberOrNull(summary.revenueChange) &&
     isDateKeyOrNull(summary.rangeStart) &&
-    typeof summary.rangeEnd === 'string' &&
-    DATE_KEY_PATTERN.test(summary.rangeEnd) &&
+    isDateKey(summary.rangeEnd) &&
     isDateKeyOrNull(summary.dataAvailableFrom)
   );
 }

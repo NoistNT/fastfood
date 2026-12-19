@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 export const CHART_PLOT_HEIGHT = 350;
 export const CHART_PLOT_HEIGHT_CLASS = 'h-[350px]';
 
@@ -29,6 +31,18 @@ export function ChartEmpty({ message }: { message: string }) {
       className={`flex ${CHART_PLOT_HEIGHT_CLASS} items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground`}
     >
       {message}
+    </div>
+  );
+}
+
+export function ChartLoading({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+    >
+      <span className="sr-only">{label}</span>
+      {children}
     </div>
   );
 }
