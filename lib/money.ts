@@ -26,30 +26,31 @@ export function isValidPositiveMoney(value: string): boolean {
   return cents !== null && cents > 0;
 }
 
-/** Parses a valid numeric(10,2) string into integer cents, or null if invalid. */
-export function moneyToCents(value: string): number | null {
-  const trimmed = value.trim();
-  if (!MONEY_PATTERN.test(trimmed)) return null;
-  const [whole, fraction = ''] = trimmed.split('.');
-  return Number(whole) * 100 + Number(`${fraction}00`.slice(0, 2));
-}
-
 const AGGREGATE_MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
-/** Parses a column-bound or aggregate money string into safe integer cents. */
-function aggregateMoneyToCents(value: string): number | null {
+function parseMoneyCents(value: string, pattern: RegExp): number | null {
   const trimmed = value.trim();
-  if (!AGGREGATE_MONEY_PATTERN.test(trimmed)) return null;
+  if (!pattern.test(trimmed)) return null;
   const [whole, fraction = ''] = trimmed.split('.');
   const cents = Number(whole) * 100 + Number(`${fraction}00`.slice(0, 2));
   return Number.isSafeInteger(cents) ? cents : null;
+}
+
+/** Parses a valid numeric(10,2) string into integer cents, or null if invalid. */
+export function moneyToCents(value: string): number | null {
+  return parseMoneyCents(value, MONEY_PATTERN);
+}
+
+/** Parses a column-bound or aggregate money string into safe integer cents. */
+function aggregateMoneyToCents(value: string): number | null {
+  return parseMoneyCents(value, AGGREGATE_MONEY_PATTERN);
 }
 
 /**
  * Strict cents parser for arithmetic: malformed or out-of-range amounts throw
  * rather than falling back to a float guess.
  */
-export function requireMoneyToCents(value: string): number {
+function requireMoneyToCents(value: string): number {
   const cents = moneyToCents(value);
   if (cents === null) throw new InvalidMoneyError(value);
   return cents;
