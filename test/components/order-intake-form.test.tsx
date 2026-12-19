@@ -83,7 +83,7 @@ async function selectExisting(user: ReturnType<typeof userEvent.setup>, query: s
   const searchBox = screen.getByPlaceholderText('searchPlaceholder');
   await user.type(searchBox, query);
   await user.click(
-    await screen.findByRole('button', {
+    await screen.findByRole('option', {
       name: query.toLowerCase().includes('beto') ? /Beto/ : /Ana/,
     })
   );
@@ -163,6 +163,16 @@ describe('OrderIntakeForm', () => {
 
     await user.type(screen.getByPlaceholderText('searchPlaceholder'), '5491123456789');
 
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('supports keyboard selection in the customer combobox', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = customers;
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'an');
+    await screen.findByText('5491123456789');
+    await user.keyboard('{ArrowDown}{Enter}');
     expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });

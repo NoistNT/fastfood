@@ -122,6 +122,10 @@ test.describe('Dashboard Visual Regression', () => {
     });
     await expect(page.locator('main')).toHaveScreenshot('dashboard-orders-mobile.png');
 
+    await page.goto('/dashboard/orders/new');
+    await expect(page.getByRole('heading', { name: 'New order' })).toBeVisible();
+    await expect(page.locator('main')).toHaveScreenshot('order-intake-mobile.png');
+
     for (const [path, name] of [
       ['/dashboard/inventory', 'inventory-mobile.png'],
       ['/dashboard/products', 'products-mobile.png'],
