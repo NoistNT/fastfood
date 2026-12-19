@@ -23,23 +23,25 @@ pnpm install
 # Environment — copy the example and fill in real values
 cp .env.development.example .env.development
 
-# Database — reset + seed the minimal dataset with invariant checks
-# (⚠️ destructive; uses DB_URL from .env.development)
+# Database — reset + seed the showcase dataset (minimal + showcase) with invariant checks
+# (⚠️ destructive; uses DB_URL from .env.development and resets it to showcase data)
 pnpm db:reset
 
 pnpm dev
 ```
 
-Open http://localhost:3000. For dashboards/demos, `pnpm db:reset:showcase`
-applies the minimal + showcase seeds through the same invariant runner.
+Open http://localhost:3000. `pnpm db:reset` applies the same minimal + showcase
+dataset as the demo (expanded menu/inventory, order history, three delivery
+drivers). It is destructive to the configured development branch. Use
+`pnpm db:reset:minimal` for the minimal seed used by tests/CI/E2E/visual.
 
 Seeded logins (demo only — reseeded regularly): admin
 `john.doe@example.com` / `AdminDemo2026`, staff `bob.brown@example.com` /
-`StaffDemo2026`. The showcase seed (`pnpm db:reset:showcase`) adds a richer
+`StaffDemo2026`. The default showcase seed (`pnpm db:reset`) adds a richer
 menu/inventory/order history and three delivery drivers — demo driver
-`dana.driver@example.com` / `DeliveryDemo2026`. Seeded customers (Jane Smith,
-Alice Johnson, plus showcase contacts) live in the customer directory and
-cannot sign in.
+`dana.driver@example.com` / `DeliveryDemo2026` (the minimal seed keeps admin +
+staff only). Seeded customers (Jane Smith, Alice Johnson, plus showcase
+contacts) live in the customer directory and cannot sign in.
 
 > **External configuration** (Neon branches, Vercel dashboard vars, GitHub
 > Actions secrets, secret rotation, bootstrap-from-scratch) is documented in
@@ -65,11 +67,12 @@ cannot sign in.
 | `pnpm db:push`           | Push Drizzle schema to DB                                 |
 | `pnpm db:studio`         | Drizzle Kit Studio                                        |
 | `pnpm db:generate`       | Generate Drizzle migrations                               |
-| `pnpm db:reset`          | Reset + minimal seed local dev DB                         |
-| `pnpm db:reset:showcase` | Reset + minimal + showcase seed (drivers/menu/history)    |
+| `pnpm db:reset`          | Reset + showcase seed local dev DB (minimal + showcase)   |
+| `pnpm db:reset:showcase` | Alias for `pnpm db:reset` (minimal + showcase)            |
+| `pnpm db:reset:minimal`  | Reset + minimal seed (tests/CI/E2E/visual)                |
 | `pnpm db:reset:visual`   | Reset minimal seed shifted to the fixed visual-test clock |
 | `pnpm i18n:check`        | Verify en/es locale keys are in sync                      |
-| `pnpm test:performance`  | Lighthouse CI audit                                       |
+| `pnpm test:performance`  | Lighthouse CI audit (prod server on :3100; blocks deploy) |
 
 ---
 
@@ -99,6 +102,7 @@ Optional:
 - `RESEND_API_KEY` — transactional/notification email
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — Redis rate limiting
 - `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`)
+- `NEXT_PUBLIC_BUSINESS_TIMEZONE` — IANA business timezone for day buckets + date display (default `UTC`)
 - `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly reseed with showcase history/seed (showcase only)
 
 Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
@@ -222,29 +226,32 @@ visual-regression fixture.
 
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
-`pnpm lint` → `pnpm i18n:check` → `pnpm audit --audit-level moderate` →
-`pnpm test:run` → `pnpm build` → start server → Playwright chromium E2E. A separate
-`e2e-journey` job runs the database-backed user journey and admin flows against
-the `ci-e2e` Neon branch (skipped until `CI_E2E_DB_URL` +
-`CI_E2E_SESSION_SECRET` secrets are configured).
+`pnpm lint` → `pnpm i18n:check` → `pnpm test:run` → `pnpm build` → start
+server → Playwright chromium E2E. A separate `security.yml` workflow runs
+`pnpm audit --audit-level moderate` on push/PR + weekly. An `e2e-journey` job
+runs the database-backed user journey and admin flows against the `ci-e2e`
+Neon branch (skipped until `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET` secrets
+are configured).
 
 ### Workflows
 
-| Workflow                | Purpose                                        |
-| ----------------------- | ---------------------------------------------- |
-| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E        |
-| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`          |
-| `vercel-production.yml` | Quality gates + deploy to production on `main` |
-| `monitoring.yml`        | Health check every 30 min + email alert        |
-| `security.yml`          | `pnpm audit` on push to `dev`/`main` + weekly  |
-| `visual-regression.yml` | Manual visual regression (`workflow_dispatch`) |
-| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch  |
+| Workflow                | Purpose                                                      |
+| ----------------------- | ------------------------------------------------------------ |
+| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E                      |
+| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`                        |
+| `vercel-production.yml` | Quality gates + Lighthouse perf audit + deploy to production |
+| `monitoring.yml`        | Health check every 30 min + email alert                      |
+| `security.yml`          | `pnpm audit` on push/PR to `dev`/`main` + weekly             |
+| `visual-regression.yml` | Manual visual regression against seeded `ci-e2e` DB          |
+| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch                |
+| `labeler.yml`           | Path-based PR area labels                                    |
 
 ### Deployment (Vercel)
 
 - Build `pnpm build`, install `pnpm install --frozen-lockfile`
 - API routes capped at 30s max duration
-- Preview on PR; production on push to `main` (after quality gates)
+- Preview on PR; production on push to `main` (after quality gates, including the
+  blocking Lighthouse performance audit against a production `next start`)
 - Deploy env vars come from the Vercel dashboard, not the workflows
 
 See **[`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md)** for the full deployment

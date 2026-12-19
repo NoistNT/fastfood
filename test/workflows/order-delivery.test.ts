@@ -27,7 +27,7 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
-import { sqlWalk } from '@/test/utils/test-helpers';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 import { getSession } from '@/lib/auth/session';
 import {
   assignDeliveryDriver,

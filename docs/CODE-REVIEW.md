@@ -104,6 +104,11 @@ real shipped-or-caught bug; check the file, not the intent.
 - Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
   (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants are
   asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
+- Seed reset defaults stay explicit: local `pnpm db:reset` is showcase
+  (minimal + showcase, `scripts/dev-reset.ts`); tests/CI/E2E/visual use the
+  minimal reset (`scripts/dev-reset-minimal.ts` / `db:reset:minimal`) and
+  `db:reset:visual` for fixed-clock baselines; CI DB resets still go through
+  `seed-runner`
 
 ## Privacy
 
@@ -132,5 +137,10 @@ real shipped-or-caught bug; check the file, not the intent.
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —
   write-path integrity
+- CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
+  (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
+  shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
+  on its own port (no `continue-on-error` hiding failures), and copy verified
+  senders/secret names into workflows — never invent them.
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   five lenses above; fix valid-only; one-line skip reasons.

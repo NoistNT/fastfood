@@ -13,8 +13,9 @@ recruiters and curious visitors can click through a working product.
   charts/forecast), an expanded 21-product/19-ingredient menu and inventory
   with low/out-of-stock alerts, extra customers, three delivery drivers,
   live assigned deliveries, completed delivery earnings, and actor-attributed
-  status/payment histories. Locally reproduce it with `pnpm db:reset:showcase`
-  (minimal seed stays stable for CI/E2E/visual).
+  status/payment histories. Locally reproduce it with `pnpm db:reset` (the
+  default showcase dataset; `pnpm db:reset:showcase` is an alias). The minimal
+  seed used by tests/CI/E2E/visual stays stable via `pnpm db:reset:minimal`.
 - **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
   every 6 hours, and can be triggered manually from the Actions tab when the
   showcase is defaced mid-cycle (`workflow_dispatch`).

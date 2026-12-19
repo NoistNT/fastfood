@@ -32,7 +32,7 @@ import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { validateIngredientIds } from '@/modules/products/validation';
 import { db } from '@/db/drizzle';
-import { sqlWalk } from '@/test/utils/test-helpers';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockRequireAdmin = vi.mocked(requireAdmin);

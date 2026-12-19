@@ -24,7 +24,7 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
-import { sqlWalk } from '@/test/utils/test-helpers';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetCSRFToken = vi.mocked(getCSRFTokenFromRequest);

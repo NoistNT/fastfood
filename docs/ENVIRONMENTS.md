@@ -17,14 +17,15 @@ rotate secrets, or to figure out _where_ any given value lives.
 
 ## 1. Environment matrix
 
-| Environment       | Where it runs                        | Database (Neon branch) | Primary config location       |
-| ----------------- | ------------------------------------ | ---------------------- | ----------------------------- |
-| Local dev         | `pnpm dev` on your machine           | `development`          | `.env.development`            |
-| Local prod sim    | `pnpm build && pnpm start`           | `production`           | `.env.production`             |
-| Vercel preview    | PR / push-to-dev deploy (vercel.app) | `development`          | Vercel dashboard (preview)    |
-| Vercel production | push to `main` (vercel.app)          | `production`           | Vercel dashboard (production) |
-| CI quality gates  | GitHub Actions `ci.yml`              | none (mock DB)         | repo-level env in workflow    |
-| CI E2E journey    | GitHub Actions `e2e-journey`         | `ci-e2e`               | GitHub Actions secrets        |
+| Environment       | Where it runs                        | Database (Neon branch)             | Primary config location       |
+| ----------------- | ------------------------------------ | ---------------------------------- | ----------------------------- |
+| Local dev         | `pnpm dev` on your machine           | `development`                      | `.env.development`            |
+| Local prod sim    | `pnpm build && pnpm start`           | `production`                       | `.env.production`             |
+| Vercel preview    | PR / push-to-dev deploy (vercel.app) | `development`                      | Vercel dashboard (preview)    |
+| Vercel production | push to `main` (vercel.app)          | `production`                       | Vercel dashboard (production) |
+| CI quality gates  | GitHub Actions `ci.yml`              | none (mock DB)                     | repo-level env in workflow    |
+| CI E2E journey    | GitHub Actions `e2e-journey`         | `ci-e2e`                           | GitHub Actions secrets        |
+| CI visual         | GitHub Actions `visual-regression`   | `ci-e2e` (seeded with fixed clock) | GitHub Actions secrets        |
 
 ---
 
@@ -49,6 +50,7 @@ cp .env.production.example .env.production
 | `UPSTASH_REDIS_REST_TOKEN`      | token string                                | Optional; see §6 known gotchas (permissions)                                                                       |
 | `NEXT_PUBLIC_CURRENCY`          | `USD`                                       | Optional; ISO 4217 money display                                                                                   |
 | `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                                       | Optional; IANA business clock for day buckets + date display (forks override per shop, trunk stays UTC)            |
+| `NEXT_PUBLIC_DEMO_MODE`         | `true` (showcase only)                      | Optional; banner + login quick-fill + per-IP mutation cap + no outbound email; leave unset for forks               |
 | `VISUAL_FIXED_NOW`              | `2026-01-15T15:00:00.000Z`                  | Visual-test only; pins server/browser clock via `db:reset:visual` + `test:visual` scripts; never set in production |
 
 `.env.test` is referenced by `pnpm test` (watcher) but not required — Vitest
@@ -61,16 +63,17 @@ Project → Settings → Environment Variables**, NOT in workflow files. The CI
 workflows use a mock `DB_URL` only to build/test; the deployed app reads its own
 vars from Vercel.
 
-| Variable                        | Preview (development) | Production             |
-| ------------------------------- | --------------------- | ---------------------- |
-| `DB_URL`                        | `development` branch  | `production` branch    |
-| `NEXT_PUBLIC_BASE_URL`          | preview URL           | production domain      |
-| `SESSION_SECRET`                | dev value             | unique prod value      |
-| `RESEND_API_KEY`                | optional              | `re_...`               |
-| `UPSTASH_REDIS_REST_URL`        | optional dev instance | optional prod instance |
-| `UPSTASH_REDIS_REST_TOKEN`      | optional              | optional               |
-| `NEXT_PUBLIC_CURRENCY`          | `USD`                 | per-fork               |
-| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                 | per-fork shop zone     |
+| Variable                        | Preview (development) | Production               |
+| ------------------------------- | --------------------- | ------------------------ |
+| `DB_URL`                        | `development` branch  | `production` branch      |
+| `NEXT_PUBLIC_BASE_URL`          | preview URL           | production domain        |
+| `SESSION_SECRET`                | dev value             | unique prod value        |
+| `RESEND_API_KEY`                | optional              | `re_...`                 |
+| `UPSTASH_REDIS_REST_URL`        | optional dev instance | optional prod instance   |
+| `UPSTASH_REDIS_REST_TOKEN`      | optional              | optional                 |
+| `NEXT_PUBLIC_CURRENCY`          | `USD`                 | per-fork                 |
+| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                 | per-fork shop zone       |
+| `NEXT_PUBLIC_DEMO_MODE`         | unset                 | unset (showcase: `true`) |
 
 ### 2.3 GitHub Actions secrets (repo → Settings → Secrets and variables → Actions)
 
@@ -79,31 +82,34 @@ running on `push`/`pull_request` with no `environment:` read repo-level secrets.
 Only `vercel-production.yml`'s `deploy-production` job uses
 `environment: production`, and it falls back to repo-level secrets too.
 
-| Secret                          | Used by                       | Purpose                                  |
-| ------------------------------- | ----------------------------- | ---------------------------------------- |
-| `CI_E2E_DB_URL`                 | `ci.yml` e2e-journey          | Neon `ci-e2e` branch connection string   |
-| `CI_E2E_SESSION_SECRET`         | `ci.yml` e2e-journey          | Session secret for the CI-started server |
-| `VERCEL_TOKEN`                  | vercel-preview / production   | Vercel deploy token                      |
-| `VERCEL_ORG_ID`                 | vercel-preview / production   | `team_PCKSsbuyWNTd9jhVYbPBfMly`          |
-| `VERCEL_PROJECT_ID`             | vercel-preview / production   | `prj_cwSVtzXVCbCULvrM4t7Dq7WyQW2Q`       |
-| `VERCEL_URL`                    | `monitoring.yml`              | Production base URL for health checks    |
-| `RESEND_API_KEY`                | `monitoring.yml`, vercel-prod | Alert/deploy emails                      |
-| `DEPLOYMENT_NOTIFICATION_EMAIL` | `monitoring.yml`, vercel-prod | Recipient for alert/deploy emails        |
+| Secret                          | Used by                                       | Purpose                                               |
+| ------------------------------- | --------------------------------------------- | ----------------------------------------------------- |
+| `CI_E2E_DB_URL`                 | `ci.yml` e2e-journey, `visual-regression.yml` | Neon `ci-e2e` branch connection string                |
+| `CI_E2E_SESSION_SECRET`         | `ci.yml` e2e-journey, `visual-regression.yml` | Session secret for the CI-started server              |
+| `SHOWCASE_DB_URL`               | `demo-reseed.yml`                             | Showcase Neon branch connection string (never dev/CI) |
+| `VERCEL_TOKEN`                  | vercel-preview / production                   | Vercel deploy token                                   |
+| `VERCEL_ORG_ID`                 | vercel-preview / production                   | `team_PCKSsbuyWNTd9jhVYbPBfMly`                       |
+| `VERCEL_PROJECT_ID`             | vercel-preview / production                   | `prj_cwSVtzXVCbCULvrM4t7Dq7WyQW2Q`                    |
+| `VERCEL_URL`                    | `monitoring.yml`                              | Production base URL for health checks                 |
+| `RESEND_API_KEY`                | `monitoring.yml`, vercel-prod                 | Alert/deploy emails                                   |
+| `DEPLOYMENT_NOTIFICATION_EMAIL` | `monitoring.yml`, vercel-prod                 | Recipient for alert/deploy emails                     |
 
 ### 2.4 Neon (PostgreSQL, 3 branches)
 
 Neon project hosts three branches. Connection strings are per-branch (each has
 its own hostname) and are managed in the **Neon dashboard**.
 
-| Branch        | Parent      | Used by                           | Notes                                        |
-| ------------- | ----------- | --------------------------------- | -------------------------------------------- |
-| `production`  | —           | Vercel production, local prod sim | Canonical data                               |
-| `development` | production  | Local dev, Vercel preview         | Main dev branch for development work         |
-| `ci-e2e`      | development | GitHub Actions `e2e-journey`      | CI-owned scratch; wiped + reseeded every run |
+| Branch        | Parent      | Used by                                           | Notes                                        |
+| ------------- | ----------- | ------------------------------------------------- | -------------------------------------------- |
+| `production`  | —           | Vercel production, local prod sim                 | Canonical data                               |
+| `development` | production  | Local dev, Vercel preview                         | Main dev branch for development work         |
+| `ci-e2e`      | development | GitHub Actions `e2e-journey`, `visual-regression` | CI-owned scratch; wiped + reseeded every run |
 
 > **Warning:** `scripts/sql/dev-reset.sql` **drops and recreates every table**,
-> then `dev-seed-minimal.sql` re-inserts seed data. Never run them against a
-> branch holding data you care about.
+> then the seed SQL re-inserts seed data. Never run them against a branch
+> holding data you care about. Local `pnpm db:reset` resets the `development`
+> branch to the showcase dataset (minimal + showcase); `pnpm db:reset:minimal`
+> applies the minimal seed used by tests/CI/E2E/visual.
 
 ---
 
@@ -115,12 +121,14 @@ its own hostname) and are managed in the **Neon dashboard**.
    dashboard (branch `development`) and generate a fresh `SESSION_SECRET` with
    `openssl rand -base64 32`.
 3. **Local DB schema + seed:** run `pnpm db:reset` against whatever `DB_URL`
-   points at (the shared seed runner applies reset + minimal seed and a
-   transactional invariant guard). For the full showcase dataset locally run
-   `pnpm db:reset:showcase` (minimal + showcase seed: expanded menu/inventory,
-   3 delivery drivers, history with actor/payment timelines). The underlying
-   SQL files remain available for Neon SQL Editor/manual execution, but the
-   runner is preferred because it checks invariants before commit.
+   points at (the shared seed runner applies reset + the default showcase
+   dataset = minimal + showcase + a transactional invariant guard: expanded
+   menu/inventory, 3 delivery drivers, history with actor/payment timelines).
+   ⚠️ This resets the `development` branch to showcase data. For the minimal
+   dataset used by tests/CI/E2E/visual run `pnpm db:reset:minimal` (the
+   underlying SQL files remain available for Neon SQL Editor/manual execution,
+   but the runner is preferred because it checks invariants before commit).
+   `pnpm db:reset:showcase` remains an alias for `pnpm db:reset`.
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
    | Role                                                                      | Email                                                           |
@@ -145,7 +153,7 @@ its own hostname) and are managed in the **Neon dashboard**.
 | `RESEND_API_KEY`           | Resend dashboard                   | `.env.*`, Vercel dashboard, GitHub secret                                                  |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash console (recreate token)   | `.env.*`, Vercel dashboard                                                                 |
 | `VERCEL_TOKEN`             | Vercel → Account Settings → Tokens | GitHub secret `VERCEL_TOKEN`                                                               |
-| Neon connection strings    | Reuse branch or create new branch  | Anywhere `DB_URL`/`CI_E2E_DB_URL` is set                                                   |
+| Neon connection strings    | Reuse branch or create new branch  | Anywhere `DB_URL`/`CI_E2E_DB_URL`/`SHOWCASE_DB_URL` is set                                 |
 
 ---
 
@@ -156,9 +164,17 @@ its own hostname) and are managed in the **Neon dashboard**.
 | `ci.yml`                | push `main`/`dev`, PR to `main`/`dev` | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (for e2e-journey only)                                         |
 | `vercel-preview.yml`    | push `dev`, PR to `main`/`dev`        | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                    |
 | `vercel-production.yml` | push `main`, `workflow_dispatch`      | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL` |
+| `demo-reseed.yml`       | cron every 6h, `workflow_dispatch`    | `SHOWCASE_DB_URL` (showcase Neon branch only)                                                           |
+| `labeler.yml`           | `pull_request_target`                 | none (path-based PR area labels)                                                                        |
 | `monitoring.yml`        | cron `*/30`, `workflow_dispatch`      | `VERCEL_URL`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL`                                         |
-| `security.yml`          | push `main`/`dev`, weekly cron        | none (runs `pnpm audit`)                                                                                |
-| `visual-regression.yml` | `workflow_dispatch` (manual)          | none                                                                                                    |
+| `security.yml`          | push/PR `main`/`dev`, weekly cron     | none (runs `pnpm audit`)                                                                                |
+| `visual-regression.yml` | `workflow_dispatch` (manual)          | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (gated; seeds `ci-e2e` with `scripts/visual-reset.ts`)         |
+
+`vercel-production.yml` quality-gates runs a blocking Lighthouse performance
+audit (`pnpm test:performance`, `lighthouserc.json`) against a production
+`next start` on port 3100 (`/login` + `/forgot-password`). `ci.yml` runs the
+mock-DB quality gates + chromium E2E; `e2e-journey` and `visual-regression`
+share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
 
 ---
 
@@ -175,10 +191,11 @@ its own hostname) and are managed in the **Neon dashboard**.
   `vercel[bot]`. Deploys still happen through the `amondnet/vercel-action` +
   `VERCEL_TOKEN`/org/project secrets.
 - **`scripts/sql/dev-reset.sql` is destructive** — it drops and recreates every
-  table. Only run it (plus `dev-seed-minimal.sql`) on the `development`
-  (local/preview) or `ci-e2e` branches. Locally use `pnpm db:reset` (or
-  `pnpm db:reset:showcase` for the showcase dataset, or
-  `pnpm exec tsx scripts/dev-reset.ts` with `DB_URL`).
+  table. Only run it (plus the seed SQL) on the `development` (local/preview) or
+  `ci-e2e` branches. Locally `pnpm db:reset` resets to the showcase dataset
+  (minimal + showcase; `pnpm db:reset:showcase` alias). Use
+  `pnpm db:reset:minimal` for the minimal seed (tests/CI/E2E/visual), or
+  `pnpm exec tsx scripts/dev-reset-minimal.ts` with `DB_URL` directly.
 - **Local `next start` loads `.env.production`:** production mode reads
   `.env.production` even when you pass `dotenv -e .env.development`, including
   any Upstash keys — rate limits then persist across server restarts. For
@@ -191,9 +208,9 @@ its own hostname) and are managed in the **Neon dashboard**.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.
-- **`ci-e2e` branch is disposable** — the `e2e-journey` job seeds it on every
-  run, so it never accumulates state. If you need a fresh E2E DB, delete and
-  recreate the Neon branch.
+- **`ci-e2e` branch is disposable** — `e2e-journey` and the manual
+  `visual-regression` workflow seed it on every run, so it never accumulates
+  state. If you need a fresh E2E DB, delete and recreate the Neon branch.
 - **API routes have a 30s max duration** on Vercel (`vercel.json` functions
   config). Long-running queries may time out in production.
 - **Repo deliberately has no logger/Sentry** for privacy. Errors are logged via

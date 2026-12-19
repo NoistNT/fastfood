@@ -13,7 +13,7 @@ vi.mock('@/db/drizzle', () => ({
 }));
 
 import { replaceStaffRole, setStaffActive } from '@/modules/staff/staff';
-import { sqlWalk } from '@/test/utils/test-helpers';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const STAFF_ID = '550e8400-e29b-41d4-a716-446655440001';
 const ACTOR_ID = '550e8400-e29b-41d4-a716-446655440000';

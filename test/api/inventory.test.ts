@@ -16,7 +16,7 @@ import { GET as getInventory, POST as adjustInventory } from '@/app/api/inventor
 import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
-import { sqlWalk } from '@/test/utils/test-helpers';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockApiSuccess = vi.mocked(apiSuccess);
