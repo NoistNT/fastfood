@@ -258,8 +258,8 @@ FROM showcase_orders_seed s
 JOIN public.customers c ON c.id = s.customer_id
 JOIN showcase_order_totals t ON t.order_id = s.id;
 
-INSERT INTO public.order_item (order_id, product_id, quantity)
-SELECT order_id, product_id, quantity
+INSERT INTO public.order_item (order_id, product_id, unit_price, quantity)
+SELECT order_id, product_id, price, quantity
 FROM showcase_order_items_seed;
 
 INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)
@@ -384,8 +384,8 @@ JOIN public.customers c ON c.id = live.customer_id
 JOIN public.users u ON u.email = live.taken_by_email
 JOIN showcase_live_order_totals t ON t.order_id = md5('showcase-live-order-' || live.n)::uuid;
 
-INSERT INTO public.order_item (order_id, product_id, quantity)
-SELECT order_id, product_id, quantity
+INSERT INTO public.order_item (order_id, product_id, unit_price, quantity)
+SELECT order_id, product_id, price, quantity
 FROM showcase_live_order_items;
 
 INSERT INTO public.order_status_history (order_id, status, changed_by_id, created_at, updated_at)

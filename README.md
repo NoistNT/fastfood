@@ -178,7 +178,9 @@ styling stays uniform.
   and delivery accounts (drivers see only their own assigned delivery board),
   other dashboard surfaces need operational roles, and `reports`, `customers`,
   and `staff` need ADMIN.
-- Staff register orders from phone/text/walk-in with server-computed totals.
+- Staff register orders from phone/text/walk-in with server-computed totals;
+  each order item stores its intake-time unit price snapshot so later product
+  price edits never rewrite historical subtotals or totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
@@ -217,9 +219,11 @@ styling stays uniform.
   and read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
 - Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
-  an operational role; product mutations remain ADMIN-only. Money inputs are
-  bounded to `numeric(10,2)` and manual stock adjustments accept non-zero whole
-  numbers within ±1,000,000, written atomically with the stock ledger.
+  an operational role; product mutations remain ADMIN-only. Order money inputs
+  and arithmetic share `lib/money.ts` (bounded to `numeric(10,2)` and computed
+  in integer cents without float fallbacks), and manual stock adjustments accept
+  non-zero whole numbers within ±1,000,000, written atomically with the stock
+  ledger.
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header)

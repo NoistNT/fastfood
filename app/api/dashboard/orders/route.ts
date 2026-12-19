@@ -10,6 +10,7 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
+import { InvalidMoneyError } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { MAX_INT4, parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
@@ -164,6 +165,9 @@ export async function POST(request: NextRequest) {
     }
     if (error instanceof InvalidOrderProductError) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, error.message, { status: 400 });
+    }
+    if (error instanceof InvalidMoneyError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid order amount', { status: 400 });
     }
     logError('orders', 'Order intake failed', errorMeta(error));
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to create order', { status: 500 });

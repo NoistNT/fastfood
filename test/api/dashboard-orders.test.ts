@@ -41,6 +41,7 @@ vi.mock('next/cache', () => ({
 
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
+import { InvalidMoneyError } from '@/lib/money';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
@@ -350,6 +351,16 @@ describe('POST /api/dashboard/orders', () => {
   it('maps invalid/unavailable products to a validation error', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockRejectedValue(new InvalidOrderProductError([9]));
+
+    const response = await POST(requestWith(validBody()));
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('maps money range errors to a validation error', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockRejectedValue(new InvalidMoneyError('100000000.00'));
 
     const response = await POST(requestWith(validBody()));
 

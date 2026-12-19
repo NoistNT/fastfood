@@ -3,32 +3,15 @@
  * numeric(10,2), strict positive integer ids, and safe JSON parsing.
  */
 
-/** numeric(10,2): at most 8 integer digits and 2 decimal places (99,999,999.99). */
-export const MONEY_PATTERN = /^\d{1,8}(\.\d{1,2})?$/;
+// Money validation/arithmetic lives in the money module; re-exported here for
+// existing API/validation callers.
+export { isValidMoney, isValidPositiveMoney, MONEY_PATTERN, moneyToCents } from '@/lib/money';
 
 /** Largest value PostgreSQL's serial/int4 columns can hold. */
 export const MAX_INT4 = 2_147_483_647;
 
 /** Maximum absolute manual stock adjustment per request (API + UI share this bound). */
 export const MAX_INVENTORY_ADJUSTMENT = 1_000_000;
-
-export function isValidMoney(value: string): boolean {
-  return MONEY_PATTERN.test(value.trim());
-}
-
-/** Money string that is strictly greater than zero (catalog prices). */
-export function isValidPositiveMoney(value: string): boolean {
-  const cents = moneyToCents(value);
-  return cents !== null && cents > 0;
-}
-
-/** Parses a valid numeric(10,2) string into integer cents, or null if invalid. */
-export function moneyToCents(value: string): number | null {
-  const trimmed = value.trim();
-  if (!MONEY_PATTERN.test(trimmed)) return null;
-  const [whole, fraction = ''] = trimmed.split('.');
-  return Number(whole) * 100 + Number(`${fraction}00`.slice(0, 2));
-}
 
 /** Strict path-param id parsing: positive integer within int4 range, no prefix/garbage. */
 export function parsePositiveIntId(value: string): number | null {

@@ -2,8 +2,8 @@
 // payment history included everywhere an order is read.
 export const orderWith = {
   orderItems: {
-    columns: { quantity: true },
-    with: { product: { columns: { id: true, name: true, price: true } } },
+    columns: { quantity: true, unitPrice: true },
+    with: { product: { columns: { id: true, name: true } } },
   },
   statusHistory: {
     columns: {
