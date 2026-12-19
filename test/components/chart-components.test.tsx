@@ -162,36 +162,42 @@ describe('status chart model', () => {
     expect(STATUS_CHART_COLORS[ORDER_STATUS.READY]).toBe('hsl(var(--primary))');
   });
 
-  it('keeps chart colors coupled to the semantic badge variant tokens', () => {
-    const tokenByStatus: Record<OrderStatus, string> = {
-      pending: 'warning',
-      preparing: 'info',
-      ready: 'primary',
-      completed: 'success',
-      cancelled: 'destructive',
-    };
-    for (const [status, token] of Object.entries(tokenByStatus) as Array<[OrderStatus, string]>) {
-      const { container, unmount } = render(<OrderStatusBadge status={status} />);
-      expect(container.querySelector('[data-slot="badge"]')).toHaveClass(`text-${token}`);
-      expect(STATUS_CHART_COLORS[status]).toBe(`hsl(var(--${token}))`);
-      unmount();
-    }
-  });
-
   it('shares workflow order, labels, badge variants, and chart colors from one presentation map', () => {
-    expect([...ORDER_STATUS_WORKFLOW]).toEqual(Object.values(ORDER_STATUS));
-    for (const status of ORDER_STATUS_WORKFLOW) {
+    const expectedByStatus: Record<OrderStatus, { tone: string; badgeVariant: string }> = {
+      pending: { tone: 'warning', badgeVariant: 'warning' },
+      preparing: { tone: 'info', badgeVariant: 'info' },
+      ready: { tone: 'primary', badgeVariant: 'default' },
+      completed: { tone: 'success', badgeVariant: 'success' },
+      cancelled: { tone: 'destructive', badgeVariant: 'destructive' },
+    };
+    const expectedWorkflow: OrderStatus[] = [
+      ORDER_STATUS.PENDING,
+      ORDER_STATUS.PREPARING,
+      ORDER_STATUS.READY,
+      ORDER_STATUS.COMPLETED,
+      ORDER_STATUS.CANCELLED,
+    ];
+
+    expect([...ORDER_STATUS_WORKFLOW]).toEqual(expectedWorkflow);
+    expect(Object.values(ORDER_STATUS)).toEqual(expectedWorkflow);
+
+    for (const status of expectedWorkflow) {
+      const { tone, badgeVariant } = expectedByStatus[status];
       const presentation = ORDER_STATUS_PRESENTATION[status];
-      expect(presentation.status).toBe(status);
-      expect(presentation.labelKey).toBe(`status.${status}`);
-      expect(presentation.toneClass).toBe(`text-${presentation.tone}`);
-      expect(presentation.chartColor).toBe(`hsl(var(--${presentation.tone}))`);
-      expect(STATUS_CHART_COLORS[status]).toBe(presentation.chartColor);
+      expect(presentation).toEqual({
+        status,
+        labelKey: `status.${status}`,
+        tone,
+        badgeVariant,
+        toneClass: `text-${tone}`,
+        chartColor: `hsl(var(--${tone}))`,
+      });
+      expect(STATUS_CHART_COLORS[status]).toBe(`hsl(var(--${tone}))`);
 
       const { container, unmount } = render(<OrderStatusBadge status={status} />);
       const badge = container.querySelector('[data-slot="badge"]');
-      expect(badge).toHaveClass(presentation.toneClass);
-      expect(badge).toHaveTextContent(`Features.dashboard.table.row.${presentation.labelKey}`);
+      expect(badge).toHaveClass(`text-${tone}`);
+      expect(badge).toHaveTextContent(`Features.dashboard.table.row.status.${status}`);
       unmount();
     }
   });

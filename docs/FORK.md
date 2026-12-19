@@ -106,8 +106,8 @@ neither. The `ON CONFLICT` guard makes the step safely re-runnable.)
 ### 6. Rebrand checklist
 
 - `messages/en.json` + `messages/es.json`: `Components.sidebar` brand labels,
-  login copy, `Metadata` title/template/description/manifest copy, and any
-  shop-specific strings
+  login copy, `Metadata` title/template/description/apple title/manifest copy,
+  and any shop-specific strings
 - `app/layout.tsx` + `app/manifest.ts`: localized metadata and manifest route
   (served at `/manifest.webmanifest` and excluded from the auth proxy)
 - `lib/app-metadata.ts`: manifest theme colors and icon list
