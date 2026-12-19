@@ -100,8 +100,9 @@ for (const entry of historyTimes) {
     );
   }
 }
-const [orderCountRow] = await sql`SELECT count(*)::int AS count FROM public.orders`;
-const expectedPaymentUpdates = Number(orderCountRow.count);
+const [paymentCountRow] =
+  await sql`SELECT count(*)::int AS count FROM public.order_payment_history`;
+const expectedPaymentUpdates = Number(paymentCountRow.count);
 const updatedPayments =
   await sql`UPDATE public.order_payment_history SET created_at = (SELECT created_at FROM public.orders WHERE public.orders.id = public.order_payment_history.order_id) RETURNING id`;
 if (updatedPayments.length !== expectedPaymentUpdates) {

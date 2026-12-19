@@ -65,6 +65,26 @@ describe('splitSqlStatements', () => {
   });
 });
 
+function createCapturingSql() {
+  const queries: string[] = [];
+  const transaction = vi.fn(
+    async (callback: (txn: { query: (code: string) => string }) => unknown) => {
+      const txn = {
+        query: (code: string) => {
+          queries.push(code);
+          return code;
+        },
+      };
+      await callback(txn);
+    }
+  );
+  return {
+    fakeSql: { transaction } as unknown as Parameters<typeof applySqlFiles>[0],
+    queries,
+    transaction,
+  };
+}
+
 describe('applySqlFiles', () => {
   it('applies file statements and final guards in one transaction', async () => {
     const file = writeTempSql(`
@@ -79,19 +99,7 @@ describe('applySqlFiles', () => {
       INSERT INTO t VALUES ('a;b');
       COMMIT;
     `);
-    const queries: string[] = [];
-    const transaction = vi.fn(
-      async (callback: (txn: { query: (code: string) => string }) => unknown) => {
-        const txn = {
-          query: (code: string) => {
-            queries.push(code);
-            return code;
-          },
-        };
-        await callback(txn);
-      }
-    );
-    const fakeSql = { transaction } as unknown as Parameters<typeof applySqlFiles>[0];
+    const { fakeSql, queries, transaction } = createCapturingSql();
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await applySqlFiles(fakeSql, [file], ["DO $$ BEGIN RAISE NOTICE 'guard'; END $$;"]);
@@ -109,19 +117,7 @@ describe('applySqlFiles', () => {
   });
 
   it('parses the canonical SQL files without splitting DO blocks or wrappers', async () => {
-    const queries: string[] = [];
-    const fakeSql = {
-      transaction: vi.fn(
-        async (callback: (txn: { query: (code: string) => string }) => unknown) => {
-          await callback({
-            query: (code: string) => {
-              queries.push(code);
-              return code;
-            },
-          });
-        }
-      ),
-    } as unknown as Parameters<typeof applySqlFiles>[0];
+    const { fakeSql, queries, transaction } = createCapturingSql();
     vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await applySqlFiles(
@@ -134,6 +130,7 @@ describe('applySqlFiles', () => {
       ['SELECT 1;']
     );
 
+    expect(transaction).toHaveBeenCalledTimes(1);
     expect(queries.length).toBeGreaterThan(50);
     expect(queries.every((code) => code.endsWith(';'))).toBe(true);
     expect(queries.some((code) => /^(BEGIN|COMMIT);?$/i.test(code))).toBe(false);

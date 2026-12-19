@@ -34,9 +34,11 @@ jobs:
     timeout-minutes: 20
 
     # Same shared database as ci.yml e2e-journey: reset/seed must not race.
+    # Queue instead of cancelling so a manual visual run never cancels a
+    # required PR e2e-journey check.
     concurrency:
       group: ci-shared-db
-      cancel-in-progress: true
+      cancel-in-progress: false
 
     env:
       DB_URL: ${{ secrets.CI_E2E_DB_URL }}

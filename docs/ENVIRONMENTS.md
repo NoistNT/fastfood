@@ -17,14 +17,15 @@ rotate secrets, or to figure out _where_ any given value lives.
 
 ## 1. Environment matrix
 
-| Environment       | Where it runs                        | Database (Neon branch) | Primary config location       |
-| ----------------- | ------------------------------------ | ---------------------- | ----------------------------- |
-| Local dev         | `pnpm dev` on your machine           | `development`          | `.env.development`            |
-| Local prod sim    | `pnpm build && pnpm start`           | `production`           | `.env.production`             |
-| Vercel preview    | PR / push-to-dev deploy (vercel.app) | `development`          | Vercel dashboard (preview)    |
-| Vercel production | push to `main` (vercel.app)          | `production`           | Vercel dashboard (production) |
-| CI quality gates  | GitHub Actions `ci.yml`              | none (mock DB)         | repo-level env in workflow    |
-| CI E2E journey    | GitHub Actions `e2e-journey`         | `ci-e2e`               | GitHub Actions secrets        |
+| Environment       | Where it runs                        | Database (Neon branch)             | Primary config location       |
+| ----------------- | ------------------------------------ | ---------------------------------- | ----------------------------- |
+| Local dev         | `pnpm dev` on your machine           | `development`                      | `.env.development`            |
+| Local prod sim    | `pnpm build && pnpm start`           | `production`                       | `.env.production`             |
+| Vercel preview    | PR / push-to-dev deploy (vercel.app) | `development`                      | Vercel dashboard (preview)    |
+| Vercel production | push to `main` (vercel.app)          | `production`                       | Vercel dashboard (production) |
+| CI quality gates  | GitHub Actions `ci.yml`              | none (mock DB)                     | repo-level env in workflow    |
+| CI E2E journey    | GitHub Actions `e2e-journey`         | `ci-e2e`                           | GitHub Actions secrets        |
+| CI visual         | GitHub Actions `visual-regression`   | `ci-e2e` (seeded with fixed clock) | GitHub Actions secrets        |
 
 ---
 
@@ -98,11 +99,11 @@ Only `vercel-production.yml`'s `deploy-production` job uses
 Neon project hosts three branches. Connection strings are per-branch (each has
 its own hostname) and are managed in the **Neon dashboard**.
 
-| Branch        | Parent      | Used by                           | Notes                                        |
-| ------------- | ----------- | --------------------------------- | -------------------------------------------- |
-| `production`  | —           | Vercel production, local prod sim | Canonical data                               |
-| `development` | production  | Local dev, Vercel preview         | Main dev branch for development work         |
-| `ci-e2e`      | development | GitHub Actions `e2e-journey`      | CI-owned scratch; wiped + reseeded every run |
+| Branch        | Parent      | Used by                                           | Notes                                        |
+| ------------- | ----------- | ------------------------------------------------- | -------------------------------------------- |
+| `production`  | —           | Vercel production, local prod sim                 | Canonical data                               |
+| `development` | production  | Local dev, Vercel preview                         | Main dev branch for development work         |
+| `ci-e2e`      | development | GitHub Actions `e2e-journey`, `visual-regression` | CI-owned scratch; wiped + reseeded every run |
 
 > **Warning:** `scripts/sql/dev-reset.sql` **drops and recreates every table**,
 > then the seed SQL re-inserts seed data. Never run them against a branch
@@ -207,9 +208,9 @@ share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.
-- **`ci-e2e` branch is disposable** — the `e2e-journey` job seeds it on every
-  run, so it never accumulates state. If you need a fresh E2E DB, delete and
-  recreate the Neon branch.
+- **`ci-e2e` branch is disposable** — `e2e-journey` and the manual
+  `visual-regression` workflow seed it on every run, so it never accumulates
+  state. If you need a fresh E2E DB, delete and recreate the Neon branch.
 - **API routes have a 30s max duration** on Vercel (`vercel.json` functions
   config). Long-running queries may time out in production.
 - **Repo deliberately has no logger/Sentry** for privacy. Errors are logged via
