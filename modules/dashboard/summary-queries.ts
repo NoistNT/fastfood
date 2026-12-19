@@ -10,13 +10,15 @@ import {
   missingDeliveryDriverAttentionSql,
   missingDeliveryFeeAttentionSql,
 } from '@/modules/orders/requirements-sql';
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
+import { ORDER_STATUS, type OrderStatus, type OrderType } from '@/modules/orders/types';
 
 export interface RecentOrderSummary {
   id: string;
   total: number;
   status: string;
   createdAt: Date;
+  contactName: string;
+  orderType: OrderType;
 }
 
 export interface ActiveQueueOrder {
@@ -33,10 +35,14 @@ export interface DashboardAttention {
 }
 
 export interface DashboardSummary {
+  /** Non-cancelled orders placed today (matches the queue definition). */
   ordersToday: number;
   pending: number;
   preparing: number;
   ready: number;
+  completedToday: number;
+  cancelledToday: number;
+  activeQueueTotal: number;
   activeQueue: ActiveQueueOrder[];
   needsAttention: DashboardAttention;
   recentOrders: RecentOrderSummary[];
@@ -48,21 +54,23 @@ export interface DashboardSummary {
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   const today = businessDayWindow(getNow());
-  const todayFilter = and(
+  const todayWindowFilter = and(
     gte(orders.createdAt, today.start),
-    lt(orders.createdAt, today.end),
-    ne(orders.status, ORDER_STATUS.CANCELLED)
+    lt(orders.createdAt, today.end)
   );
+  const todayFilter = and(todayWindowFilter, ne(orders.status, ORDER_STATUS.CANCELLED));
 
   const todayQuery = db.select({ ordersToday: count() }).from(orders).where(todayFilter);
 
+  // Status counts cover the whole business day, including cancelled orders,
+  // so the overview can reconcile today's non-cancelled total with the board.
   const statusQuery = db
     .select({
       status: orders.status,
       count: count(),
     })
     .from(orders)
-    .where(todayFilter)
+    .where(todayWindowFilter)
     .groupBy(orders.status);
 
   const activeQueueQuery = db
@@ -96,6 +104,8 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       total: orders.total,
       status: orders.status,
       createdAt: orders.createdAt,
+      contactName: orders.contactName,
+      orderType: orders.orderType,
     })
     .from(orders)
     .orderBy(desc(orders.createdAt))
@@ -119,11 +129,18 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     total: Number(order.total),
   }));
 
+  const pending = countStatus(ORDER_STATUS.PENDING);
+  const preparing = countStatus(ORDER_STATUS.PREPARING);
+  const ready = countStatus(ORDER_STATUS.READY);
+
   return {
     ordersToday: Number(todayStats?.ordersToday) || 0,
-    pending: countStatus(ORDER_STATUS.PENDING),
-    preparing: countStatus(ORDER_STATUS.PREPARING),
-    ready: countStatus(ORDER_STATUS.READY),
+    pending,
+    preparing,
+    ready,
+    completedToday: countStatus(ORDER_STATUS.COMPLETED),
+    cancelledToday: countStatus(ORDER_STATUS.CANCELLED),
+    activeQueueTotal: pending + preparing + ready,
     activeQueue,
     needsAttention: {
       missingFee: Number(attentionRow?.missingFee ?? 0),

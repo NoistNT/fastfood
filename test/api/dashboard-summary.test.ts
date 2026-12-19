@@ -172,8 +172,22 @@ describe('/api/dashboard/summary', () => {
         { status: 'cancelled', count: 1 },
       ];
       const mockRecentOrders = [
-        { id: 'order-1', total: '25.99', status: 'completed', createdAt: new Date() },
-        { id: 'order-2', total: '15.50', status: 'pending', createdAt: new Date() },
+        {
+          id: 'order-1',
+          total: '25.99',
+          status: 'completed',
+          createdAt: new Date(),
+          contactName: 'Jane Smith',
+          orderType: 'pickup',
+        },
+        {
+          id: 'order-2',
+          total: '15.50',
+          status: 'pending',
+          createdAt: new Date(),
+          contactName: 'Alice Johnson',
+          orderType: 'delivery',
+        },
       ];
 
       const mockActiveQueue = [
@@ -203,6 +217,9 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        completedToday: 10,
+        cancelledToday: 1,
+        activeQueueTotal: 7,
         activeQueue: mockActiveQueue,
         needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
         recentOrders: [
@@ -211,12 +228,16 @@ describe('/api/dashboard/summary', () => {
             total: 25.99,
             status: 'completed',
             createdAt: mockRecentOrders[0].createdAt,
+            contactName: 'Jane Smith',
+            orderType: 'pickup',
           },
           {
             id: 'order-2',
             total: 15.5,
             status: 'pending',
             createdAt: mockRecentOrders[1].createdAt,
+            contactName: 'Alice Johnson',
+            orderType: 'delivery',
           },
         ],
       });
@@ -253,6 +274,9 @@ describe('/api/dashboard/summary', () => {
         pending: 0,
         preparing: 0,
         ready: 0,
+        completedToday: 0,
+        cancelledToday: 0,
+        activeQueueTotal: 0,
         activeQueue: [],
         needsAttention: { missingFee: 0, unassignedDriver: 0, lowStock: 0 },
         recentOrders: [],
@@ -333,7 +357,16 @@ describe('/api/dashboard/summary', () => {
       active.resolve([]);
       attention.resolve([{ missingFee: '1', unassignedDriver: '2' }]);
       lowStock.resolve([{ count: '3' }]);
-      recent.resolve([{ id: 'order-1', total: '25.99', status: 'completed', createdAt }]);
+      recent.resolve([
+        {
+          id: 'order-1',
+          total: '25.99',
+          status: 'completed',
+          createdAt,
+          contactName: 'Jane Smith',
+          orderType: 'pickup',
+        },
+      ]);
 
       const response = await responsePromise;
       const result = await response.json();
@@ -344,9 +377,21 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        completedToday: 0,
+        cancelledToday: 0,
+        activeQueueTotal: 7,
         activeQueue: [],
         needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
-        recentOrders: [{ id: 'order-1', total: 25.99, status: 'completed', createdAt }],
+        recentOrders: [
+          {
+            id: 'order-1',
+            total: 25.99,
+            status: 'completed',
+            createdAt,
+            contactName: 'Jane Smith',
+            orderType: 'pickup',
+          },
+        ],
       });
     });
   });

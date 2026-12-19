@@ -1,3 +1,5 @@
+'use client';
+
 import type { DashboardAttention } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
@@ -64,7 +66,7 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
               <li key={row.key}>
                 <Link
                   href={row.href}
-                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="flex min-w-0 items-start gap-2.5">
                     <row.icon

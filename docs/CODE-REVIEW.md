@@ -303,6 +303,18 @@ real shipped-or-caught bug; check the file, not the intent.
   `RevenueChart`/`OrdersStatusChart` presentation components — charts never
   fetch or own period state, `modules/core` never imports dashboard types, and
   there is no second hard-coded forecast period (reports data ownership).
+  Forecast payloads carry the fixed 30-day window date keys and the UI labels
+  the forecast independent of the selected period; status buckets sort
+  `ORDER_STATUS` workflow order (zeros omitted) with semantic status colors
+  matching the badge variants and largest-remainder integer shares; report
+  queries fail fast into one shared retry; period params canonicalize
+  server-side and period changes use history-friendly router pushes.
+- Dashboard summary today counts exclude cancelled orders and report
+  completed/cancelled separately so overview counters reconcile with the
+  board; the active queue carries its total for the truncation line, recent
+  orders include customer/type context and deep-link to
+  `/dashboard/orders?order=<id>`, and the overview polling island refreshes
+  while visible with a manual Updated/Refresh affordance.
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server

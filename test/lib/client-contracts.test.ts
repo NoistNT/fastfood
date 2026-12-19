@@ -6,6 +6,7 @@ import {
   parseCustomerMergePreview,
   parseCustomerSearchResult,
   parseDashboardChartsPayload,
+  parseDashboardSummary,
   parseDuplicateCustomer,
   parseIntakeOrderResult,
   parseJsonObject,
@@ -26,14 +27,52 @@ const chartsPayload = {
     growthRate: 0.5,
     projectedRevenue: 225,
     trend: 'up',
+    window: {
+      previousStart: '2025-11-16',
+      currentStart: '2025-12-16',
+      currentEnd: '2026-01-15',
+      nextEnd: '2026-02-14',
+    },
   },
   summary: {
     totalRevenue: 150,
     orderCount: 2,
     previousRevenue: 100,
     revenueChange: 0.5,
+    rangeStart: '2026-01-08',
+    rangeEnd: '2026-01-15',
+    dataAvailableFrom: '2026-01-08',
   },
   period: '1w',
+};
+
+const summaryPayload = {
+  ordersToday: 12,
+  pending: 2,
+  preparing: 3,
+  ready: 1,
+  completedToday: 6,
+  cancelledToday: 1,
+  activeQueueTotal: 6,
+  activeQueue: [
+    {
+      id: 'order-1',
+      status: 'pending',
+      createdAt: '2026-01-15T10:00:00.000Z',
+      contactName: 'Jane Smith',
+    },
+  ],
+  needsAttention: { missingFee: 1, unassignedDriver: 0, lowStock: 2 },
+  recentOrders: [
+    {
+      id: 'order-2',
+      total: 25.5,
+      status: 'completed',
+      createdAt: '2026-01-15T09:00:00.000Z',
+      contactName: 'Alice Johnson',
+      orderType: 'delivery',
+    },
+  ],
 };
 
 const orderHistoryResult = {
@@ -80,7 +119,47 @@ describe('client contracts', () => {
     expect(isDashboardChartsPayload({ ...chartsPayload, revenueData: [{ revenue: 1 }] })).toBe(
       false
     );
+    expect(
+      isDashboardChartsPayload({
+        ...chartsPayload,
+        forecast: { ...chartsPayload.forecast, window: { previousStart: 'bad' } },
+      })
+    ).toBe(false);
+    expect(
+      isDashboardChartsPayload({
+        ...chartsPayload,
+        summary: { ...chartsPayload.summary, rangeStart: 'yesterday' },
+      })
+    ).toBe(false);
     expect(() => parseDashboardChartsPayload({ data: chartsPayload })).toThrow();
+  });
+
+  it('parses dashboard summaries and normalizes timestamps to dates', () => {
+    const parsed = parseDashboardSummary(summaryPayload);
+    expect(parsed.activeQueue[0].createdAt).toBeInstanceOf(Date);
+    expect(parsed.recentOrders[0].createdAt).toBeInstanceOf(Date);
+    expect(parsed).toMatchObject({
+      ordersToday: 12,
+      completedToday: 6,
+      cancelledToday: 1,
+      activeQueueTotal: 6,
+      needsAttention: { lowStock: 2 },
+    });
+    expect(parsed.recentOrders[0]).toMatchObject({
+      id: 'order-2',
+      total: 25.5,
+      contactName: 'Alice Johnson',
+      orderType: 'delivery',
+    });
+    expect(() =>
+      parseDashboardSummary({ ...summaryPayload, activeQueue: [{ id: 'x' }] })
+    ).toThrow();
+    expect(() =>
+      parseDashboardSummary({
+        ...summaryPayload,
+        recentOrders: [{ ...summaryPayload.recentOrders[0], orderType: 'drone' }],
+      })
+    ).toThrow();
   });
 
   it('accepts valid order history payloads and rejects malformed order rows', () => {

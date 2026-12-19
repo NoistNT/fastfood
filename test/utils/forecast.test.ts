@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import { buildForecastWindow, buildRevenueForecast } from '@/modules/dashboard/forecast';
 
 describe('buildRevenueForecast', () => {
   it('grows the projection using the real period-over-period rate', () => {
@@ -50,6 +50,17 @@ describe('buildRevenueForecast', () => {
       currentRevenue: 0,
       previousRevenue: 0,
       growthRate: null,
+    });
+  });
+});
+
+describe('buildForecastWindow', () => {
+  it('reports the fixed rolling 30-day windows as business date keys', () => {
+    expect(buildForecastWindow(new Date('2026-01-15T15:00:00.000Z'))).toEqual({
+      previousStart: '2025-11-16',
+      currentStart: '2025-12-16',
+      currentEnd: '2026-01-15',
+      nextEnd: '2026-02-14',
     });
   });
 });

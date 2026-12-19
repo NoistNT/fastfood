@@ -50,9 +50,9 @@
         "title": "Dashboard",
         "description": "What is happening across orders and the shop today.",
         "recentOrders": {
-          "title": "Recent Orders",
-          "description": "Latest order activity",
-          "empty": "No recent orders"
+          "title": "Newest orders",
+          "description": "Latest orders across all days.",
+          "empty": "No orders yet."
         },
         "quickActions": {
           "title": "Quick Actions",
@@ -75,29 +75,39 @@
           "pending": "Pending",
           "preparing": "Preparing",
           "ready": "Ready",
-          "loadFailed": "Could not load dashboard data."
+          "loadFailed": "Could not load dashboard data.",
+          "completed": "Completed today: {count}",
+          "cancelled": "Cancelled today: {count}"
         },
         "queue": {
           "title": "Today's queue",
-          "description": "Counts reset with the business day. Pick a status to filter the board."
+          "description": "Counts reset with the business day; cancelled orders are excluded from today's orders and counted separately below. Pick a status to filter the board."
         },
         "activeQueue": {
           "title": "Today's active queue",
           "description": "Oldest waiting tickets first.",
           "empty": "No active orders right now.",
           "oldest": "Oldest",
-          "openBoard": "Open board"
+          "openBoard": "Open board",
+          "showingOldest": "Showing {shown} of {total} oldest",
+          "viewAll": "View all"
         },
         "needsAttention": {
           "title": "Needs attention",
-          "description": "Today's orders and stock that need a decision.",
+          "description": "Today's non-cancelled orders and all low-stock ingredients that need a decision.",
           "missingFee": "Missing delivery fee",
           "missingFeeHint": "Delivery orders waiting for a fee before they can be marked ready.",
           "unassignedDriver": "Unassigned driver",
           "unassignedDriverHint": "Active deliveries without a driver assigned.",
           "lowStock": "Low stock items",
-          "lowStockHint": "Ingredients at or below their minimum threshold.",
+          "lowStockHint": "All inventory ingredients at or below their minimum threshold.",
           "allClear": "Nothing needs attention right now."
+        },
+        "refresh": {
+          "updatedAt": "Updated {time}",
+          "refresh": "Refresh",
+          "retry": "Try again",
+          "failed": "Could not refresh dashboard data."
         }
       },
       "reports": {
@@ -123,29 +133,36 @@
           "share": "Share",
           "singleDayTitle": "Only one day with revenue",
           "singleDayHint": "Only one day in this period has revenue, so there is no trend line yet.",
-          "singleDayDetail": "{orders, plural, one {# order on this day} other {# orders on this day}}"
+          "singleDayDetail": "{orders, plural, one {# order on this day} other {# orders on this day}}",
+          "chartInstructions": "Revenue line chart over the selected period. The table after the chart lists exact daily revenue.",
+          "chartAria": "Revenue chart with {days} days of data"
         },
         "statusChart": {
           "title": "Orders by Status",
           "description": "Order mix for the selected period.",
           "loadFailed": "Could not load status data.",
           "empty": "No orders in this period.",
-          "status": "Status"
+          "status": "Status",
+          "orders": "Orders",
+          "legendLabel": "Status breakdown by order count",
+          "chartInstructions": "Orders by status for the selected period. The list and table show exact counts and shares for every status.",
+          "chartAria": "Orders by status chart for {total} orders"
         },
         "forecast": {
-          "title": "Revenue Forecast",
-          "description": "Projected from the last two 30-day periods.",
+          "title": "Revenue forecast",
+          "description": "Next 30 days (fixed window), independent of the selected period.",
           "loadFailed": "Could not load revenue forecast.",
-          "current": "Current Revenue",
-          "projected": "Projected next 30 days",
-          "growthRate": "Growth Rate",
+          "current": "Last 30 days",
+          "projected": "Next 30 days (projected)",
+          "growthRate": "Growth rate",
           "trend": "Trend",
           "growing": "Growing",
           "declining": "Declining",
           "stable": "Stable",
-          "previous": "Previous 30 days",
+          "previous": "Prior 30 days",
           "noBaseline": "No prior period to compare",
-          "noBaselineHint": "A forecast needs revenue from the 30 days before the current period."
+          "noBaselineHint": "A forecast needs revenue from the 30 days before the last 30 days.",
+          "basis": "Last 30 days {currentRange} vs prior 30 days {previousRange}; next 30 days {nextRange} projected."
         },
         "retry": "Try again",
         "periodLabel": "Period",
@@ -158,8 +175,16 @@
           "vsPrevious": "vs previous period",
           "noPriorPeriod": "No prior period to compare",
           "noPriorRevenue": "No prior revenue to compare",
-          "unavailable": "—"
-        }
+          "unavailable": "—",
+          "loadFailed": "Could not load the period summary.",
+          "refreshFailed": "Could not refresh. Showing the last loaded data.",
+          "range": "{start} – {end}",
+          "coverage": "Data available from {date}.",
+          "emptyPeriod": "No orders in this period.",
+          "viewAllTime": "View all time",
+          "newOrder": "New order"
+        },
+        "loading": "Loading chart data…"
       },
       "totalSales": "Total Sales",
       "newOrder": "New order",

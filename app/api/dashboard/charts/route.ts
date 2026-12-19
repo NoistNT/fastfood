@@ -6,9 +6,13 @@ import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
 import { authorizeRole, routeError } from '@/lib/api-route';
 import { getNow } from '@/lib/clock';
-import { getBusinessTimeZone } from '@/lib/dates';
+import { getBusinessTimeZone, toBusinessDateKey } from '@/lib/dates';
 import { apiSuccess } from '@/lib/api-response';
-import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import {
+  buildForecastWindow,
+  buildRevenueForecast,
+  FORECAST_WINDOW_MS,
+} from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
 import { ORDER_STATUS } from '@/modules/orders/types';
 
@@ -87,7 +91,7 @@ export async function GET(request: Request) {
       .groupBy(orders.status);
 
     // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const windowMs = 30 * 24 * 60 * 60 * 1000;
+    const windowMs = FORECAST_WINDOW_MS;
     const currentStart = new Date(now.getTime() - windowMs);
     const previousStart = new Date(currentStart.getTime() - windowMs);
     const forecastQuery = db
@@ -114,17 +118,24 @@ export async function GET(request: Request) {
             )
         : null;
 
-    const [revenueData, statusData, [forecastRow], previousRows] = await Promise.all([
-      revenueQuery,
-      statusQuery,
-      forecastQuery,
-      previousQuery,
-    ]);
+    // Coverage for the selected range: earliest non-cancelled revenue day
+    // across all orders so a shorter data history can be called out.
+    const coverageQuery = db
+      .select({ earliest: sql<string | null>`MIN(CAST(${businessDay} AS TEXT))` })
+      .from(orders)
+      .where(ne(orders.status, ORDER_STATUS.CANCELLED));
 
-    const forecast = buildRevenueForecast(
-      Number(forecastRow?.current ?? 0),
-      Number(forecastRow?.previous ?? 0)
+    const [revenueData, statusData, [forecastRow], previousRows, [coverageRow]] = await Promise.all(
+      [revenueQuery, statusQuery, forecastQuery, previousQuery, coverageQuery]
     );
+
+    const forecast = {
+      ...buildRevenueForecast(
+        Number(forecastRow?.current ?? 0),
+        Number(forecastRow?.previous ?? 0)
+      ),
+      window: buildForecastWindow(now),
+    };
 
     // Format data for charts
     const chartData = revenueData.map((item) => ({
@@ -133,10 +144,22 @@ export async function GET(request: Request) {
       orders: Number(item.orderCount),
     }));
 
-    const statusChartData = statusData.map((item) => ({
-      status: item.status,
-      count: Number(item.count),
-    }));
+    // Stable workflow order (pending → preparing → ready → completed →
+    // cancelled) with zero buckets omitted; SQL GROUP BY order is unspecified.
+    const statusOrder = Object.values(ORDER_STATUS);
+    const statusRank = (status: string) => {
+      const index = statusOrder.indexOf(status as (typeof statusOrder)[number]);
+      return index === -1 ? statusOrder.length : index;
+    };
+    const statusChartData = statusData
+      .map((item) => ({
+        status: item.status,
+        count: Number(item.count),
+      }))
+      .filter((item) => item.count > 0)
+      .sort(
+        (a, b) => statusRank(a.status) - statusRank(b.status) || a.status.localeCompare(b.status)
+      );
 
     const totalRevenue =
       Math.round(chartData.reduce((sum, item) => sum + item.revenue, 0) * 100) / 100;
@@ -150,7 +173,20 @@ export async function GET(request: Request) {
       previousRevenue !== null && previousRevenue > 0
         ? (totalRevenue - previousRevenue) / previousRevenue
         : null;
-    const summary = { totalRevenue, orderCount, previousRevenue, revenueChange };
+    const dataAvailableFrom =
+      typeof coverageRow?.earliest === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(coverageRow.earliest)
+        ? coverageRow.earliest
+        : null;
+    const rangeStart = period === 'all' ? dataAvailableFrom : toBusinessDateKey(startDate);
+    const summary = {
+      totalRevenue,
+      orderCount,
+      previousRevenue,
+      revenueChange,
+      rangeStart,
+      rangeEnd: toBusinessDateKey(now),
+      dataAvailableFrom,
+    };
 
     const payload: DashboardChartsPayload = {
       revenueData: chartData,

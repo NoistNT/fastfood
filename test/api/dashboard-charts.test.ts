@@ -40,12 +40,22 @@ function userWithRole(role: string): UserWithRoles {
   };
 }
 
-function mockChartQueries({
-  revenue = [] as unknown[],
-  status = [] as unknown[],
-  forecast = { current: '0', previous: '0' },
-  summary = { total: '0' },
-} = {}) {
+interface MockChartQueryRows {
+  revenue?: unknown[];
+  status?: unknown[];
+  forecast?: { current: string; previous: string };
+  summary?: { total: string };
+  coverage?: { earliest: string | null };
+}
+
+function mockChartQueries(input: MockChartQueryRows = {}) {
+  const {
+    revenue = [],
+    status = [],
+    forecast = { current: '0', previous: '0' },
+    summary = { total: '0' },
+    coverage = { earliest: null },
+  } = input;
   mockDb.select.mockReset();
   mockDb.select
     .mockReturnValueOnce({
@@ -72,6 +82,11 @@ function mockChartQueries({
     .mockReturnValueOnce({
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue([summary]),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue([coverage]),
       }),
     } as never);
 }
@@ -197,8 +212,8 @@ describe('/api/dashboard/charts', () => {
         { date: '2024-01-02', revenue: 200.25, orders: 4 },
       ]);
       expect(result.data.statusData).toEqual([
-        { status: 'completed', count: 5 },
         { status: 'pending', count: 2 },
+        { status: 'completed', count: 5 },
       ]);
       expect(result.data.forecast).toEqual({
         currentRevenue: 250,
@@ -206,6 +221,12 @@ describe('/api/dashboard/charts', () => {
         growthRate: 0.25,
         projectedRevenue: 312.5,
         trend: 'up',
+        window: {
+          previousStart: '2025-11-16',
+          currentStart: '2025-12-16',
+          currentEnd: '2026-01-15',
+          nextEnd: '2026-02-14',
+        },
       });
       expect(result.data.period).toBe('30d');
     });
@@ -242,6 +263,9 @@ describe('/api/dashboard/charts', () => {
         orderCount: 7,
         previousRevenue: 200,
         revenueChange: 0.75,
+        rangeStart: '2026-01-08',
+        rangeEnd: '2026-01-15',
+        dataAvailableFrom: null,
       });
     });
 
@@ -257,18 +281,45 @@ describe('/api/dashboard/charts', () => {
       const result = await response.json();
 
       expect(result.data.period).toBe('all');
-      expect(mockDb.select).toHaveBeenCalledTimes(3);
+      expect(mockDb.select).toHaveBeenCalledTimes(4);
       expect(result.data.summary).toEqual({
         totalRevenue: 100,
         orderCount: 2,
         previousRevenue: null,
         revenueChange: null,
+        rangeStart: null,
+        rangeEnd: '2026-01-15',
+        dataAvailableFrom: null,
       });
       expect(result.data.forecast).toMatchObject({
         currentRevenue: 250,
         previousRevenue: 200,
         trend: 'up',
       });
+    });
+
+    it('should sort status buckets in workflow order, omit zeros, and report coverage', async () => {
+      mockChartQueries({
+        status: [
+          { status: 'cancelled', count: 2 },
+          { status: 'completed', count: 0 },
+          { status: 'ready', count: 1 },
+          { status: 'pending', count: 3 },
+        ],
+        coverage: { earliest: '2024-01-01' },
+      });
+
+      const request = new Request('http://localhost:3000/api/dashboard/charts?period=1w');
+      const response = await getCharts(request);
+      const result = await response.json();
+
+      expect(result.data.statusData).toEqual([
+        { status: 'pending', count: 3 },
+        { status: 'ready', count: 1 },
+        { status: 'cancelled', count: 2 },
+      ]);
+      expect(result.data.summary.rangeStart).toBe('2026-01-08');
+      expect(result.data.summary.dataAvailableFrom).toBe('2024-01-01');
     });
 
     it('should handle invalid period gracefully (defaults to 30d)', async () => {
@@ -289,6 +340,7 @@ describe('/api/dashboard/charts', () => {
       const status = lazyDeferred<unknown[]>();
       const forecast = lazyDeferred<unknown[]>();
       const previous = lazyDeferred<unknown[]>();
+      const coverage = lazyDeferred<unknown[]>();
 
       mockDb.select
         .mockReturnValueOnce({
@@ -316,6 +368,11 @@ describe('/api/dashboard/charts', () => {
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue(previous),
           }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue(coverage),
+          }),
         } as never);
 
       let settled = false;
@@ -326,11 +383,12 @@ describe('/api/dashboard/charts', () => {
       });
 
       await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(mockDb.select).toHaveBeenCalledTimes(4);
+      expect(mockDb.select).toHaveBeenCalledTimes(5);
       expect(revenue.subscriptions).toBe(1);
       expect(status.subscriptions).toBe(1);
       expect(forecast.subscriptions).toBe(1);
       expect(previous.subscriptions).toBe(1);
+      expect(coverage.subscriptions).toBe(1);
       expect(settled).toBe(false);
 
       revenue.resolve([
@@ -343,6 +401,7 @@ describe('/api/dashboard/charts', () => {
       ]);
       forecast.resolve([{ current: '250.00', previous: '200.00' }]);
       previous.resolve([{ total: '200.00' }]);
+      coverage.resolve([{ earliest: '2024-01-01' }]);
 
       const response = await responsePromise;
       const result = await response.json();
@@ -354,8 +413,8 @@ describe('/api/dashboard/charts', () => {
           { date: '2024-01-02', revenue: 200, orders: 4 },
         ],
         statusData: [
-          { status: 'completed', count: 5 },
           { status: 'pending', count: 2 },
+          { status: 'completed', count: 5 },
         ],
         forecast: {
           currentRevenue: 250,
@@ -363,12 +422,21 @@ describe('/api/dashboard/charts', () => {
           growthRate: 0.25,
           projectedRevenue: 312.5,
           trend: 'up',
+          window: {
+            previousStart: '2025-11-16',
+            currentStart: '2025-12-16',
+            currentEnd: '2026-01-15',
+            nextEnd: '2026-02-14',
+          },
         },
         summary: {
           totalRevenue: 350,
           orderCount: 7,
           previousRevenue: 200,
           revenueChange: 0.75,
+          rangeStart: '2025-12-16',
+          rangeEnd: '2026-01-15',
+          dataAvailableFrom: '2024-01-01',
         },
         period: '30d',
       });
@@ -405,6 +473,11 @@ describe('/api/dashboard/charts', () => {
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
             where: vi.fn((clause: SQL) => captureWhere(clause, [{ total: '0' }])),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ earliest: null }]),
           }),
         } as never);
 
@@ -459,6 +532,11 @@ describe('/api/dashboard/charts', () => {
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockResolvedValue([{ total: '0' }]),
+        }),
+      } as never)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue([{ earliest: null }]),
         }),
       } as never);
 

@@ -37,6 +37,7 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
 - **Delivery address** — order-specific address; prefilled from the selected customer for that order only when selected on delivery or when switching to delivery, and editable without changing the customer's saved address.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
+- **Dashboard today counts** — today's non-cancelled orders (`pending + preparing + ready + completed`); cancelled orders are reported separately so the overview counters reconcile with the orders board.
 
 ## Customers & staff UI
 
@@ -59,4 +60,4 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 
 - **Money** — stored as `numeric(10,2)` strings end-to-end; parsing/validation, order integer-cent arithmetic (`lineSubtotal`, `sumMoney`, `orderTotal`, `normalizeMoney`), and display (`formatMoney`) live in `lib/money.ts`; malformed order arithmetic inputs throw instead of falling back to float guesses. Subtotals are computed server-side from catalog price snapshots (`priceOrderItems`), totals with `orderTotal`.
 - **Business day** — day bucket in `NEXT_PUBLIC_BUSINESS_TIMEZONE` (default UTC) used for today's counters, order day filters, and report buckets.
-- **Forecast** — revenue projection from the last two real 30-day periods (`FORECAST_REPORT_PERIOD`, independent of the report period selector); no assumed growth rate, and no baseline state when the prior period is zero.
+- **Forecast** — revenue projection from the last two real 30-day periods (`FORECAST_REPORT_PERIOD`, `FORECAST_WINDOW_MS`, independent of the report period selector). Its card labels the fixed "Next 30 days (fixed window)" scope with current/prior/next date ranges; no assumed growth rate, and no baseline state when the prior period is zero.

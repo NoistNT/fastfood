@@ -1,8 +1,10 @@
+'use client';
+
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
+import { ChevronRight, ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 
@@ -69,9 +71,29 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
                   aria-hidden="true"
                 />
               </span>
-              <span className="font-mono text-2xl font-semibold">{counter.value}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="font-mono text-2xl font-semibold">{counter.value}</span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                  aria-hidden="true"
+                />
+              </span>
             </Link>
           ))}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
+          <Link
+            href="/dashboard/orders?status=completed"
+            className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t('cards.completed', { count: summary.completedToday })}
+          </Link>
+          <Link
+            href="/dashboard/orders?status=cancelled"
+            className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t('cards.cancelled', { count: summary.cancelledToday })}
+          </Link>
         </div>
       </CardContent>
     </Card>

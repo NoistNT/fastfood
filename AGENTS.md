@@ -208,8 +208,13 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   such as `modules/products/catalog.ts`); TanStack queries for charts/mutations,
   with reports data owned by `modules/dashboard/reports-data.ts` (period slices
   `useReportsData`/`useReportsForecast`; `RevenueChart`/`OrdersStatusChart` are
-  presentation-only props) — rules in
-  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+  presentation-only props; forecast payloads include fixed 30-day window dates
+  and status buckets sort workflow order with semantic colors and
+  largest-remainder shares; report failures use one shared retry) — rules in
+  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance. The dashboard
+  overview summary excludes cancelled orders from today's total, reports
+  completed/cancelled separately, and polls through `OverviewLive` while the
+  tab is visible.
 - **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
   lookup/selection state (debounced/abortable POST search, exact-phone
   auto-selection, active keyboard index, search-vs-create mode, selected customer,

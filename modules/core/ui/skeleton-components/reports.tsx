@@ -21,16 +21,19 @@ export function ReportsPageSkeleton() {
           </div>
         </CardHeader>
         <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
-          <div className="grid gap-4 border-t pt-4 sm:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={`summary-${index}`}
-                className="space-y-2"
-              >
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-8 w-28" />
-              </div>
-            ))}
+          <div className="space-y-4 border-t pt-4">
+            <Skeleton className="h-3 w-52" />
+            <div className="grid gap-4 sm:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div
+                  key={`summary-${index}`}
+                  className="space-y-2"
+                >
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-8 w-28" />
+                </div>
+              ))}
+            </div>
           </div>
         </CardContent>
       </Card>

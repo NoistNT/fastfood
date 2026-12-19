@@ -215,12 +215,21 @@ styling stays uniform.
   deactivate/reactivate, setup/reset link via the existing reset flow with a
   copyable fallback; self-demotion, self-deactivation, last-admin removal, and
   hard deletes are blocked)
-- The dashboard home shows today's operational counters, active queue, recent
-  orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
+- The dashboard home shows today's operational counters (cancelled orders
+  excluded from today's total and counted separately), the oldest active queue
+  slice with a shown/total truncation line, newest orders with customer context,
+  and needs-attention links; orders deep-link to `/dashboard/orders?order=<id>`.
+  It refreshes every 20s while the tab is visible and exposes an Updated time
+  plus a manual Refresh control. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts sharing a URL-backed
-  period selector, a period summary header (total revenue, orders, and change
-  vs the prior period), a single-day sparse-series callout, and a forecast
-  computed from the last two real 30-day periods. Admin order history
+  period selector (history-friendly navigation; invalid or default period URLs
+  canonicalize to `/dashboard/reports`), a period summary header (total
+  revenue, orders, change vs the prior period, selected date range, and
+  data-coverage notice), a single-day sparse-series callout, and a forecast
+  fixed to the last two real 30-day periods labeled independent of the selected
+  period with explicit window dates. Status charts sort workflow order with
+  semantic status colors and largest-remainder shares, and report errors surface
+  one shared retry immediately. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
   search/date/status/channel/payment/driver filters (collapsed into a Filters
   sheet on small screens), pagination, per-driver completed-delivery fee totals,
