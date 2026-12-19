@@ -23,7 +23,7 @@ merging a PR.
 
 - Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover and shares the mobile Filters-sheet pattern.
 - Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
-- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. It consumes the board order view in manage mode on the board and read-only mode in history (no driver list or mutation callback required); fee/driver hints show early attention while next-step buttons disable only for next-step blockers. Below `sm`, order details becomes a full-height full-screen dialog with compact padding and a pinned action footer. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
+- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, a standalone money summary, and one chronological Activity timeline combining status/payment events with actor + timestamp. Initial focus lands on the non-mutating dialog title, not a destructive action or input. It consumes the board order view in manage mode on the board and read-only mode in history (no driver list or mutation callback required); fee/driver hints show early attention while next-step buttons disable only for next-step blockers, with blocked reasons visible next to the footer and linked via `aria-describedby`. Fee and driver changes both use explicit dirty Save actions with inline validation, disabled unchanged saves, saved feedback, and confirmation before removing a fee; driver duplicates are hidden while controls are shown, pickup orders omit the delivery-fee row, and cancelled orders never show a pending fee. Phone numbers are 44px `tel:` links; Activity rows use a grid so actors wrap under badges on mobile. Below `sm`, order details becomes a full-height full-screen dialog with left-aligned header, compact padding, a pinned action footer with Cancel tucked into an overflow menu, and scroll-safe fee inputs. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
 
 ### Order intake
 
@@ -32,9 +32,27 @@ merging a PR.
   (`customer-search-results`, `customer-option-<id>`), explicit create-customer
   CTA (empty results and hint), selected customer card with Change, and
   delivery-address prefill both when selecting a customer on delivery and when
-  switching a selected-customer order to delivery. Creating a contact seeds
-  name/phone only from search-query heuristics; back/change clear new-customer
-  fields without touching the saved customer.
+  switching a selected-customer order to delivery. Search failures show a
+  distinct error with Retry and hide the create CTA; Enter with open results
+  selects the active/first customer instead of submitting, and the combobox
+  carries `aria-invalid`/`aria-describedby` on validation errors. Creating a
+  contact seeds name/phone only from search-query heuristics; back/change clear
+  new-customer fields without touching the saved customer. Conditional phone
+  requirement is explained before submit, and a selected phone-less customer
+  offers Change or Create a new customer with a phone. Intake stays within the
+  mobile viewport: fieldsets/grids and item rows use `min-w-0` with a responsive
+  product/quantity/subtotal row, the mobile summary is a compact opaque sticky
+  bar, and field scroll margins keep errors/focus clear of it. Order type legend
+  labels Pickup/Delivery, radio labels are 44px targets, address/notes use
+  textareas with localized max-length counters, item rows show Product/Qty
+  labels and line subtotals, long catalogs get a product filter, and an empty
+  catalog gets its own message/Retry distinct from a route-level catalog load
+  failure. Per-row quantity validation (1–99 integer) renders inline errors with
+  ARIA wiring, focuses the first invalid field, announces the error count, and
+  removes duplicate empty-items copy. Same-tab sessionStorage drafts restore with
+  a Discard action and guard unload while dirty; duplicate-phone responses offer
+  the existing customer inline. Below `md`, the same viewport/overflow and touch
+  target rules apply as elsewhere.
 
 ### Customer & staff surfaces
 

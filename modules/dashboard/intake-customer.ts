@@ -22,6 +22,7 @@ interface SearchState {
 export interface CreateCustomerDraft {
   personName?: string;
   personPhone?: string;
+  personAddress?: string;
 }
 
 interface IntakeCustomerState {
@@ -33,6 +34,7 @@ interface IntakeCustomerState {
   searchActive: boolean;
   showSearching: boolean;
   activeResultIndex: number;
+  searchError: boolean;
 }
 
 interface IntakeCustomerActions {
@@ -40,17 +42,21 @@ interface IntakeCustomerActions {
   handleSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   activateResult: (index: number) => void;
   selectCustomer: (customer: CustomerRecord) => void;
+  retrySearch: () => void;
   backToSearch: () => void;
   changeCustomer: () => void;
 }
 
 export interface IntakeCustomerPickerModel extends IntakeCustomerState, IntakeCustomerActions {
   selectedPhoneMissing: boolean;
+  phoneRequired: boolean;
   startCreateCustomer: () => void;
+  startCreateCustomerForSelected: () => void;
 }
 
 export interface IntakeCustomerController extends IntakeCustomerState, IntakeCustomerActions {
-  startCreateCustomer: () => CreateCustomerDraft;
+  startCreateCustomer: (draft?: CreateCustomerDraft) => CreateCustomerDraft;
+  restoreDraft: (mode: CustomerMode, customer: CustomerRecord | null) => void;
 }
 
 /** Search results containing the phone typed verbatim select that customer. */
@@ -61,6 +67,14 @@ export function findExactPhoneMatch(
   const digits = normalizePhoneNumber(query);
   if (digits.length === 0) return undefined;
   return customers.find((customer) => customer.phoneNumber === digits);
+}
+
+/** Seed a replacement new-customer draft from a selected phone-less customer. */
+export function createCustomerDraftFromSelected(customer: CustomerRecord): CreateCustomerDraft {
+  return {
+    personName: customer.name,
+    ...(customer.address ? { personAddress: customer.address } : {}),
+  };
 }
 
 /** Seed create-mode contact fields from the search query without inventing data. */
@@ -135,6 +149,9 @@ export function applyCreateCustomerDraft(
   if (draft.personPhone !== undefined) {
     form.setValue('personPhone', draft.personPhone);
   }
+  if (draft.personAddress !== undefined) {
+    form.setValue('personAddress', draft.personAddress);
+  }
 }
 
 export function useIntakeCustomer(): IntakeCustomerController {
@@ -144,18 +161,22 @@ export function useIntakeCustomer(): IntakeCustomerController {
   const [searchState, setSearchState] = useState<SearchState | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [activeResultIndex, setActiveResultIndex] = useState(-1);
+  const [errorQuery, setErrorQuery] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
   const resetQuery = useCallback(() => {
     setQuery('');
     setSearchState(null);
     setIsSearching(false);
     setActiveResultIndex(-1);
+    setErrorQuery(null);
   }, []);
 
   const clearResults = useCallback(() => {
     setSearchState(null);
     setIsSearching(false);
     setActiveResultIndex(-1);
+    setErrorQuery(null);
   }, []);
 
   const selectCustomer = useCallback((customer: CustomerRecord) => {
@@ -164,12 +185,14 @@ export function useIntakeCustomer(): IntakeCustomerController {
     setSearchState(null);
     setIsSearching(false);
     setActiveResultIndex(-1);
+    setErrorQuery(null);
   }, []);
 
   const active = customerMode === 'search' && !selectedCustomer;
   const trimmedQuery = query.trim();
   const searchActive = active && trimmedQuery.length >= CUSTOMER_SEARCH_MIN_LENGTH;
   const showSearching = isSearching && searchActive;
+  const searchError = searchActive && errorQuery === trimmedQuery;
   const visibleResults = useMemo(
     () => (searchActive && searchState?.query === trimmedQuery ? searchState.customers : []),
     [searchActive, searchState, trimmedQuery]
@@ -192,9 +215,13 @@ export function useIntakeCustomer(): IntakeCustomerController {
             return;
           }
           setSearchState({ query: trimmedQuery, customers });
+          setErrorQuery(null);
         })
-        // A failed lookup stays silent; the finally clears the searching state.
-        .catch(() => undefined)
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setSearchState(null);
+          setErrorQuery(trimmedQuery);
+        })
         .finally(() => {
           if (!controller.signal.aborted) setIsSearching(false);
         });
@@ -204,17 +231,24 @@ export function useIntakeCustomer(): IntakeCustomerController {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [active, query, selectCustomer]);
+  }, [active, query, retryToken, selectCustomer]);
 
   const handleQueryChange = useCallback((value: string) => {
     setQuery(value);
     setActiveResultIndex(-1);
+    setErrorQuery(null);
     if (value.trim().length >= CUSTOMER_SEARCH_MIN_LENGTH) {
       setIsSearching(true);
     } else {
       setIsSearching(false);
       setSearchState(null);
     }
+  }, []);
+
+  const retrySearch = useCallback(() => {
+    setErrorQuery(null);
+    setIsSearching(true);
+    setRetryToken((token) => token + 1);
   }, []);
 
   const handleSearchKeyDown = useCallback(
@@ -225,12 +259,10 @@ export function useIntakeCustomer(): IntakeCustomerController {
       } else if (event.key === 'ArrowUp' && visibleResults.length > 0) {
         event.preventDefault();
         setActiveResultIndex((index) => (index <= 0 ? visibleResults.length - 1 : index - 1));
-      } else if (event.key === 'Enter' && activeResultIndex >= 0) {
-        const activeResult = visibleResults[activeResultIndex];
-        if (activeResult) {
-          event.preventDefault();
-          selectCustomer(activeResult);
-        }
+      } else if (event.key === 'Enter' && visibleResults.length > 0) {
+        event.preventDefault();
+        const result = visibleResults[activeResultIndex] ?? visibleResults[0];
+        if (result) selectCustomer(result);
       } else if (event.key === 'Escape' && query.length > 0) {
         event.preventDefault();
         resetQuery();
@@ -243,13 +275,16 @@ export function useIntakeCustomer(): IntakeCustomerController {
     setActiveResultIndex(index);
   }, []);
 
-  const startCreateCustomer = useCallback((): CreateCustomerDraft => {
-    const draft = createCustomerDraft(query);
-    setCustomerMode('create');
-    setSelectedCustomer(null);
-    resetQuery();
-    return draft;
-  }, [query, resetQuery]);
+  const startCreateCustomer = useCallback(
+    (draftOverride?: CreateCustomerDraft): CreateCustomerDraft => {
+      const draft = draftOverride ?? createCustomerDraft(query);
+      setCustomerMode('create');
+      setSelectedCustomer(null);
+      resetQuery();
+      return draft;
+    },
+    [query, resetQuery]
+  );
 
   const backToSearch = useCallback(() => {
     setCustomerMode('search');
@@ -263,6 +298,16 @@ export function useIntakeCustomer(): IntakeCustomerController {
     resetQuery();
   }, [resetQuery]);
 
+  const restoreDraft = useCallback((mode: CustomerMode, customer: CustomerRecord | null) => {
+    setCustomerMode(mode);
+    setSelectedCustomer(customer);
+    setQuery('');
+    setSearchState(null);
+    setIsSearching(false);
+    setActiveResultIndex(-1);
+    setErrorQuery(null);
+  }, []);
+
   return {
     mode: resolveIntakeCustomerMode(customerMode, selectedCustomer),
     selectedCustomer,
@@ -272,12 +317,15 @@ export function useIntakeCustomer(): IntakeCustomerController {
     searchActive,
     showSearching,
     activeResultIndex,
+    searchError,
     handleQueryChange,
     handleSearchKeyDown,
     activateResult,
     selectCustomer,
+    retrySearch,
     startCreateCustomer,
     backToSearch,
     changeCustomer,
+    restoreDraft,
   };
 }

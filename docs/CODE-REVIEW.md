@@ -254,8 +254,14 @@ real shipped-or-caught bug; check the file, not the intent.
   mode, selected customer, create-draft/clear form projection, and the shared
   delivery-address prefill policy/helper. `OrderIntakeCustomerPicker` consumes
   the picker model and renders controls/ARIA only; `OrderIntakeForm` reads the
-  selected customer/final mode for submission. Search failures stay silent (no
-  toast) and callers never duplicate prefill or phone policies.
+  selected customer/final mode for submission. Search failures surface a
+  distinct inline error with Retry (never the empty-results state or create
+  CTA), Enter with open results selects the active/first customer instead of
+  submitting, and callers never duplicate prefill or phone policies. The form's
+  same-tab sessionStorage draft (cleared on submit/discard, guarded by a
+  beforeunload dirty guard) never transmits except via the normal submit
+  payload; per-row quantity validation stays localized and focuses the first
+  invalid field with an announced error count.
 - Directory tables share one localized table module
   (`modules/core/components/data-table.tsx`): column defs use
   `DataTableColumnDef` with required translated `meta.label` values so
