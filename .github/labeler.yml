@@ -1,6 +1,7 @@
 # Path-based area labels for pull requests (applied by actions/labeler).
-# Type labels (feat/fix/…) express intent and are applied manually at
-# review time — paths can't know why a change was made.
+# Type labels (feat/fix/refactor/chore/build/test/docs/perf/breaking) are
+# derived automatically from Conventional Commit PR titles/bodies by
+# .github/workflows/labeler.yml; paths still decide only area labels.
 
 db:
   - changed-files:
