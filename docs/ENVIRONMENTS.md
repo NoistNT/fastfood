@@ -217,8 +217,9 @@ font tokens resolve the `next/font` variables applied on `<body>`), and showcase
 demo mode (`NEXT_PUBLIC_DEMO_MODE=true` renders the demo banner above `<main>`
 and login quick-fill; the committed baselines include them), so local
 fixed-clock and CI renders match. Page baselines capture the root
-`[data-app-scroll]` frame instead of `<main>` so screenshots keep full-shell
-geometry (sidebar/header/content) after the per-route landmark split. Next
+`[data-app-scroll]` frame through `appFrame(page)` (`e2e/helpers/visual.ts`)
+instead of `<main>` so screenshots keep full-shell geometry
+(sidebar/header/content) after the per-route landmark split. Next
 inlines `NEXT_PUBLIC_*` into client bundles at build time, so the visual
 workflow sets
 `NEXT_PUBLIC_DEMO_MODE=true` at job level for both `pnpm build` and the
