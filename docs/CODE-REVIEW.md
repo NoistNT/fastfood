@@ -184,11 +184,11 @@ real shipped-or-caught bug; check the file, not the intent.
   required PR check; one running + one pending, newer pending replaces older
   pending. E2E-only rate-limit overrides (`E2E_*_RATE_LIMIT_MAX`) are explicit
   env config with production defaults unchanged and ignored when
-  `VERCEL_ENV=production` — never add hidden bypasses/backdoors.
+  `VERCEL_ENV=production` — never add hidden bypasses/backdoors — #231.
 - E2E keyboard dismissal waits for dialog focus/listener readiness
   (`closeDialogWithEscape`) before pressing Escape: Radix mounts its focus
   scope and DismissableLayer Escape listener in passive effects — never race
-  them or delete keyboard coverage.
+  them or delete keyboard coverage — #231.
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —

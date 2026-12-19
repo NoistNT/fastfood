@@ -57,6 +57,9 @@ describe('e2e i18n helper', () => {
     const filtersSample = `${en.Features.dashboard.orders.filters} (2)`;
     expect(msgRegex('Features.dashboard.orders.orderActionsFor').test(actionsSample)).toBe(true);
     expect(msgRegex('Features.dashboard.orders.filters').test(filtersSample)).toBe(true);
+    expect(
+      msgRegex('Features.dashboard.orders.filters').test(en.Features.dashboard.orders.clearFilters)
+    ).toBe(false);
   });
 
   it('throws for unknown keys and complex ICU templates', () => {

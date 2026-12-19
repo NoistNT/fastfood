@@ -388,7 +388,9 @@ test.describe('Admin operations flows', () => {
       await expect(
         page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
       ).toBeVisible();
-      await page.getByRole('button', { name: msg('Features.dashboard.orders.selectDay') }).click();
+      await page
+        .getByRole('button', { name: msgRegex('Features.dashboard.orders.selectDay') })
+        .click();
       await page.getByRole('link', { name: msg('Features.dashboard.orders.historyLink') }).click();
       await page.waitForURL('**/dashboard/orders/history', { timeout: 10000 });
       await expect(

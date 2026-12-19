@@ -74,9 +74,10 @@ function escapeRegExp(value: string): string {
 }
 
 /**
- * Build a RegExp for accessible names that interpolate data or include extra
- * text (e.g. "Order actions for Jane Smith" or "Filters (1)"). Simple
- * `{placeholder}` segments become `.+`; literal copy comes from messages.
+ * Build a start-anchored RegExp for accessible names that interpolate data or
+ * include extra text (e.g. "Order actions for Jane Smith", "Filters (1)",
+ * "Choose day: Jan 15"). Simple `{placeholder}` segments become `.+`; literal
+ * copy comes from messages.
  */
 export function msgRegex(key: MessageKey, locale: MessageLocale = 'en'): RegExp {
   const template = lookupMessage(locale, key);
@@ -84,5 +85,5 @@ export function msgRegex(key: MessageKey, locale: MessageLocale = 'en'): RegExp 
     .split(/\{[^}]+\}/)
     .map(escapeRegExp)
     .join('.+');
-  return new RegExp(pattern);
+  return new RegExp(`^${pattern}`);
 }
