@@ -235,6 +235,11 @@ with `scripts/visual-reset.ts` at the fixed clock, builds with
 runs `pnpm test:visual:ci` without updating snapshots, and uploads visual
 results. It queues in the `ci-shared-db` concurrency group.
 
+When a visual run fails, `pnpm visual:diff [directory]` summarizes every
+`*-expected.png`/`*-actual.png` pair under `test-results/` (or the given
+directory) with dimensions, changed pixel count/ratio, changed-pixel bounding
+box, and size mismatches; missing or corrupt artifacts are reported safely.
+
 Local fixed-clock path (requires `.env.development` with a `development`
 `DB_URL`; the reset recreates and seeds that DB):
 

@@ -4,6 +4,7 @@ import { isE2EDatabaseEnabled } from '@/e2e/environment';
 import { signIn } from '@/e2e/helpers/auth';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
+import { requireBoundingBox } from '@/e2e/helpers/layout';
 
 test.describe('Admin operations flows', () => {
   // Requires a real (seeded) database, same as the staff journey. Skipped by
@@ -102,19 +103,17 @@ test.describe('Admin operations flows', () => {
         .getByRole('link', { name: msg('Features.dashboard.orders.newOrder') })
         .first();
       for (const control of [navTrigger, filtersButton, newOrderLink]) {
-        const box = await control.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.height).toBeGreaterThanOrEqual(44);
-        expect(box!.width).toBeGreaterThanOrEqual(44);
+        const box = await requireBoundingBox(control);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
       }
 
       await filtersButton.click();
       const sheet = page.getByRole('dialog');
       await expect(sheet).toBeVisible();
       const statusSelect = sheet.getByLabel(msg('Features.dashboard.orders.statusFilter'));
-      const statusBox = await statusSelect.boundingBox();
-      expect(statusBox).not.toBeNull();
-      expect(statusBox!.height).toBeGreaterThanOrEqual(44);
+      const statusBox = await requireBoundingBox(statusSelect);
+      expect(statusBox.height).toBeGreaterThanOrEqual(44);
       await closeLayerWithEscape(page, sheet);
 
       await page.goto('/dashboard/customers');
@@ -124,10 +123,9 @@ test.describe('Admin operations flows', () => {
       const rowAction = page
         .getByRole('button', { name: msgRegex('Features.dashboard.customers.actionsMenu') })
         .first();
-      const actionBox = await rowAction.boundingBox();
-      expect(actionBox).not.toBeNull();
-      expect(actionBox!.height).toBeGreaterThanOrEqual(44);
-      expect(actionBox!.width).toBeGreaterThanOrEqual(44);
+      const actionBox = await requireBoundingBox(rowAction);
+      expect(actionBox.height).toBeGreaterThanOrEqual(44);
+      expect(actionBox.width).toBeGreaterThanOrEqual(44);
     } finally {
       await context.close();
     }

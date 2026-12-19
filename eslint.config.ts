@@ -91,6 +91,8 @@ export default [
   {
     files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: {
+      // Existing test stubs use `any` for untyped Drizzle/API chains; keep as
+      // warnings until migrated.
       '@typescript-eslint/no-explicit-any': 'warn',
       'no-console': 'off',
       // Allow @ts-expect-error comments in tests for complex mocking scenarios

@@ -64,6 +64,7 @@ contacts) live in the customer directory and cannot sign in.
 | `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit (no visual)        |
 | `pnpm test:visual`       | Update Playwright visual snapshots                        |
 | `pnpm test:visual:ci`    | Run visual tests without updating                         |
+| `pnpm visual:diff`       | Summarize visual diff artifacts (default `test-results/`) |
 | `pnpm db:push`           | Push Drizzle schema to DB                                 |
 | `pnpm db:studio`         | Drizzle Kit Studio                                        |
 | `pnpm db:generate`       | Generate Drizzle migrations                               |
@@ -86,9 +87,11 @@ still-valid findings, and re-review fixes. The exact gate lives in
 [`AGENTS.md`](AGENTS.md). Agents ship complete tasks
 autonomously: open the PR through the `pr` skill, then merge feature PRs into
 `dev` once required checks are green (release PRs to `main` follow the
-true-merge flow). Engineering conventions move forward without legacy shims:
-delete compatibility facades, aliases, fallback paths, and re-export barrels,
-and migrate every caller, test, seed, and doc in the same change.
+true-merge flow). Before opening a release PR (`dev`→`main`), dispatch
+`visual-regression.yml` on `dev`, confirm it is green, and record the run in
+the release PR Evidence. Engineering conventions move forward without legacy
+shims: delete compatibility facades, aliases, fallback paths, and re-export
+barrels, and migrate every caller, test, seed, and doc in the same change.
 
 ---
 
