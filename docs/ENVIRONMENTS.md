@@ -109,7 +109,9 @@ its own hostname) and are managed in the **Neon dashboard**.
 > then the seed SQL re-inserts seed data. Never run them against a branch
 > holding data you care about. Local `pnpm db:reset` resets the `development`
 > branch to the showcase dataset (minimal + showcase); `pnpm db:reset:minimal`
-> applies the minimal seed used by tests/CI/E2E/visual.
+> applies the minimal seed used by tests/CI/E2E/visual. `pnpm db:reset:visual`
+> resets `development` to the minimal fixed-clock seed (see §5 Visual
+> verification).
 
 ---
 
@@ -176,6 +178,39 @@ audit (`pnpm test:performance`, `lighthouserc.json`) against a production
 mock-DB quality gates + chromium E2E; `e2e-journey` and `visual-regression`
 share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
 
+### Visual verification (UI PRs)
+
+UI PRs verify visual baselines against the deterministic fixed visual clock
+(`VISUAL_FIXED_NOW=2026-01-15T15:00:00.000Z`). When a local worktree lacks a
+seeded `development` database (or you want CI to verify the baselines), push
+the branch and dispatch the manual workflow for it:
+
+```bash
+gh workflow run visual-regression.yml --ref <branch>
+```
+
+The workflow is gated on repository secrets `CI_E2E_DB_URL` +
+`CI_E2E_SESSION_SECRET` (skipped honestly when absent), resets/seeds `ci-e2e`
+with `scripts/visual-reset.ts` at the fixed clock, builds and starts the
+production server (`pnpm start` with blank Upstash vars), runs
+`pnpm test:visual:ci` without updating snapshots, and uploads visual results.
+It queues in the `ci-shared-db` concurrency group.
+
+Local fixed-clock path (requires `.env.development` with a `development`
+`DB_URL`; the reset recreates and seeds that DB):
+
+1. Stop any running dev/prod server and remove `.next/cache` (`unstable_cache`
+   and the dev overlay drift pixels); ensure a production build exists by
+   running `pnpm build` (or verifying `.next/BUILD_ID` from a production build —
+   a `.next` from `pnpm dev` is not enough).
+2. `pnpm db:reset:visual` — resets the `development` DB to the minimal seed
+   shifted to the fixed visual clock. **This overwrites showcase data.**
+3. `E2E_DB_URL=true pnpm test:visual` — updates baselines via Playwright's
+   managed production `next start`; `E2E_DB_URL` enables `e2e/auth.setup.ts`
+   and the seeded/auth visual specs (they skip without it). Commit only
+   intended `.ts-snapshots` changes.
+4. Restore local showcase data afterward with `pnpm db:reset`.
+
 ---
 
 ## 6. Known gotchas
@@ -194,17 +229,21 @@ share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
   table. Only run it (plus the seed SQL) on the `development` (local/preview) or
   `ci-e2e` branches. Locally `pnpm db:reset` resets to the showcase dataset
   (minimal + showcase; `pnpm db:reset:showcase` alias). Use
-  `pnpm db:reset:minimal` for the minimal seed (tests/CI/E2E/visual), or
-  `pnpm exec tsx scripts/dev-reset-minimal.ts` with `DB_URL` directly.
+  `pnpm db:reset:minimal` for the minimal seed (tests/CI/E2E/visual),
+  `pnpm db:reset:visual` for fixed-clock visual baselines (§5 Visual
+  verification), or `pnpm exec tsx scripts/dev-reset-minimal.ts` with `DB_URL`
+  directly.
 - **Local `next start` loads `.env.production`:** production mode reads
   `.env.production` even when you pass `dotenv -e .env.development`, including
   any Upstash keys — rate limits then persist across server restarts. For
   local visual/E2E smoke runs, start with empty Upstash vars
   (`UPSTASH_REDIS_REST_URL= UPSTASH_REDIS_REST_TOKEN= pnpm start`); when
   Playwright boots its managed `webServer` it also forces the in-memory
-  limiter, and the visual suite reuses one admin storage state from the setup
-  project (`e2e/.auth/`, gitignored; requires `E2E_DB_URL`) instead of logging
-  in per test. If an existing server is reused, blank the Upstash vars yourself.
+  limiter (CI server steps blank the Upstash vars too), and the visual suite
+  authenticates once via `e2e/auth.setup.ts` and reuses one admin storage state
+  from the setup project (`e2e/.auth/`, gitignored; requires `E2E_DB_URL`)
+  instead of logging in per test. If an existing server is reused, blank the
+  Upstash vars yourself.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.

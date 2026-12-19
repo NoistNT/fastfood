@@ -139,9 +139,9 @@ real shipped-or-caught bug; check the file, not the intent.
   (order items/history cascade vs. soft-delete non-cascade — #64)
 - Migrations: `schema.ts` ↔ `dev-reset.sql` ↔ `drizzle/` all three move
   together? (#64)
-- Documented invariants in `GLOSSARY.md`/`AGENTS.md` match code and seed rows
-  (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants are
-  asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
+- Documented invariants in `GLOSSARY.md`/`PRODUCT.md`/`AGENTS.md` match code and
+  seed rows (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants
+  are asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
 - Seed reset defaults stay explicit: local `pnpm db:reset` is showcase
   (minimal + showcase, `scripts/dev-reset.ts`); tests/CI/E2E/visual use the
   minimal reset (`scripts/dev-reset-minimal.ts` / `db:reset:minimal`) and
@@ -165,18 +165,13 @@ real shipped-or-caught bug; check the file, not the intent.
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
-- Every PR records a verdict table across Security, Correctness, Data
-  integrity, Privacy, and Maintenance before merge; review fixes
-  are re-reviewed with the `code-review` skill (see `AGENTS.md` review gate).
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
-  with the cleanup, and native selects stay on the shared `Select` primitive
-  class grammar (`modules/core/ui/select`) — never duplicate select Tailwind
-  class strings across pages/dialogs — #229
+  with the cleanup — #229
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —
@@ -194,5 +189,5 @@ real shipped-or-caught bug; check the file, not the intent.
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
   on its own port (no `continue-on-error` hiding failures), and copy verified
   senders/secret names into workflows — never invent them.
-- Procedure (AGENTS.md enforcement gate): verdict table organized by the
-  five lenses above; fix valid-only; one-line skip reasons.
+- Procedure: fix valid-only findings; record skipped findings with one-line
+  reasons (review gate in `AGENTS.md`).
