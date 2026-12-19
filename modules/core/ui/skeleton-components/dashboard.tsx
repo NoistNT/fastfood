@@ -1,21 +1,6 @@
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/modules/core/ui/card';
 
-// Dashboard overview stat card skeleton
-export function DashboardCardSkeleton() {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-4 w-4" />
-      </CardHeader>
-      <CardContent>
-        <Skeleton className="h-8 w-16" />
-      </CardContent>
-    </Card>
-  );
-}
-
 function QueueRowSkeleton() {
   return (
     <div className="flex items-center justify-between gap-3 px-2 py-2">
@@ -54,6 +39,11 @@ export function DashboardOverviewSkeleton() {
           <Skeleton className="mt-2 h-4 w-72" />
         </div>
         <Skeleton className="h-9 w-28 rounded-md" />
+      </div>
+
+      <div className="flex items-center justify-end gap-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-8 w-20 rounded-md" />
       </div>
 
       <Card>

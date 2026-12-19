@@ -1,3 +1,5 @@
+import { formatDayKey } from '@/lib/dates';
+
 export const REPORT_PERIODS = ['1w', '2w', '30d', '6m', '1y', 'all'] as const;
 
 export type ReportPeriod = (typeof REPORT_PERIODS)[number];
@@ -22,4 +24,9 @@ export function parseReportPeriod(value?: string | null): ReportPeriod {
 export function isCanonicalReportPeriodParam(value: string | undefined | null): boolean {
   if (value === undefined) return true;
   return value !== DEFAULT_REPORT_PERIOD && parseReportPeriod(value) === value;
+}
+
+/** Locale-formatted report date key (short month + day + year). */
+export function formatReportDateKey(key: string, locale: string): string {
+  return formatDayKey(key, { locale, month: 'short', day: 'numeric', year: 'numeric' });
 }

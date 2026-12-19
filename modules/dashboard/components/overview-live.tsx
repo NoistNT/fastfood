@@ -74,7 +74,7 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
 
   const refresh = async () => {
     const result = await summaryQuery.refetch();
-    if (result.dataUpdatedAt) {
+    if (!result.isError && result.dataUpdatedAt) {
       setAnnouncement(
         t('updatedAt', {
           time: formatTime(new Date(result.dataUpdatedAt), { locale }),
@@ -97,6 +97,7 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
               size="sm"
               onClick={() => void refresh()}
               disabled={summaryQuery.isFetching}
+              aria-busy={summaryQuery.isFetching}
             >
               {t('retry')}
             </Button>

@@ -34,10 +34,9 @@ interface RevenueChartProps {
   revenueData: RevenuePoint[];
   isPending: boolean;
   error: Error | null;
-  onRetry?: () => void;
 }
 
-export function RevenueChart({ revenueData, isPending, error, onRetry }: RevenueChartProps) {
+export function RevenueChart({ revenueData, isPending, error }: RevenueChartProps) {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
@@ -56,13 +55,7 @@ export function RevenueChart({ revenueData, isPending, error, onRetry }: Revenue
   }
 
   if (error) {
-    return (
-      <ChartError
-        message={t('loadFailed')}
-        retryLabel={tReports('retry')}
-        onRetry={onRetry}
-      />
-    );
+    return <ChartError message={t('loadFailed')} />;
   }
 
   const formatDay = (value: string) => formatDate(new Date(value), { locale, timeZone: 'UTC' });

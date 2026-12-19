@@ -101,7 +101,8 @@
           "unassignedDriverHint": "Active deliveries without a driver assigned.",
           "lowStock": "Low stock items",
           "lowStockHint": "All inventory ingredients at or below their minimum threshold.",
-          "allClear": "Nothing needs attention right now."
+          "allClear": "Nothing needs attention right now.",
+          "openBoard": "Open board"
         },
         "refresh": {
           "updatedAt": "Updated {time}",

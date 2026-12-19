@@ -5,8 +5,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string) =>
-    namespace ? `${namespace}.${key}` : key,
+  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
+    const full = namespace ? `${namespace}.${key}` : key;
+    if (!values) return full;
+    return `${full}:${Object.values(values).join('|')}`;
+  },
   useLocale: () => 'en',
 }));
 
@@ -58,21 +61,26 @@ describe('dashboard overview components', () => {
   it('reconciles today totals with completed and cancelled links', () => {
     render(<OverviewCards summary={makeSummary()} />);
 
+    const completed = screen.getByRole('link', {
+      name: /Features\.dashboard\.overview\.cards\.completed/,
+    });
+    const cancelled = screen.getByRole('link', {
+      name: /Features\.dashboard\.overview\.cards\.cancelled/,
+    });
+    expect(completed).toHaveAttribute('href', '/dashboard/orders?status=completed');
+    expect(completed).toHaveTextContent(':6');
+    expect(cancelled).toHaveAttribute('href', '/dashboard/orders?status=cancelled');
+    expect(cancelled).toHaveTextContent(':1');
     expect(
       screen.getByRole('link', {
-        name: 'Features.dashboard.overview.cards.completed',
-      })
-    ).toHaveAttribute('href', '/dashboard/orders?status=completed');
-    expect(
-      screen.getByRole('link', {
-        name: 'Features.dashboard.overview.cards.cancelled',
-      })
-    ).toHaveAttribute('href', '/dashboard/orders?status=cancelled');
-    expect(
-      screen.getByRole('link', {
-        name: /Features.dashboard.overview.cards.pending/,
+        name: /Features\.dashboard\.overview\.cards\.pending/,
       })
     ).toHaveAttribute('href', '/dashboard/orders?status=pending');
+    // Today's non-cancelled total reconciles with pending + preparing + ready + completed.
+    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
   });
 
   it('links active queue rows to their specific order and reports truncation', () => {
@@ -88,7 +96,7 @@ describe('dashboard overview components', () => {
       '/dashboard/orders?order=order-111111'
     );
     expect(
-      screen.getByText('Features.dashboard.overview.activeQueue.showingOldest')
+      screen.getByText('Features.dashboard.overview.activeQueue.showingOldest:1|10')
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', {
@@ -137,6 +145,19 @@ describe('dashboard overview components', () => {
     expect(
       screen.getByRole('link', { name: /Features\.dashboard\.overview\.needsAttention\.lowStock/ })
     ).toHaveAttribute('href', '/dashboard/inventory');
+  });
+
+  it('offers an open-board CTA when nothing needs attention', () => {
+    render(<NeedsAttention attention={{ missingFee: 0, unassignedDriver: 0, lowStock: 0 }} />);
+
+    expect(
+      screen.getByText('Features.dashboard.overview.needsAttention.allClear')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Features.dashboard.overview.needsAttention.openBoard',
+      })
+    ).toHaveAttribute('href', '/dashboard/orders');
   });
 
   it('manually refreshes the live overview and announces the refreshed time', async () => {
@@ -193,5 +214,35 @@ describe('dashboard overview components', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'Features.dashboard.overview.refresh.updatedAt'
     );
+  });
+
+  it('does not announce a stale updated time when manual refresh fails', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: () =>
+        Promise.resolve({
+          success: false,
+          error: { code: 'INTERNAL_ERROR', message: 'Failed to fetch dashboard data' },
+        }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <OverviewLive
+        initialSummary={makeSummary()}
+        initialUpdatedAt="2026-01-15T10:00:00.000Z"
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: /Features\.dashboard\.overview\.refresh\.refresh/ })
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Features.dashboard.overview.refresh.failed'
+    );
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

@@ -9,7 +9,6 @@ import { useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 
-import { formatDayKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
@@ -22,7 +21,11 @@ import {
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { useReportsData } from '@/modules/dashboard/reports-data';
-import { DEFAULT_REPORT_PERIOD, REPORT_PERIODS } from '@/modules/dashboard/reports-period';
+import {
+  DEFAULT_REPORT_PERIOD,
+  formatReportDateKey,
+  REPORT_PERIODS,
+} from '@/modules/dashboard/reports-period';
 
 const RevenueChart = dynamic(
   () => import('@/modules/dashboard/components/revenue-chart').then((mod) => mod.RevenueChart),
@@ -90,8 +93,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
         ? t('summary.noPriorRevenue')
         : t('summary.vsPrevious');
 
-  const formatRangeKey = (key: string) =>
-    formatDayKey(key, { locale, month: 'short', day: 'numeric', year: 'numeric' });
+  const formatRangeKey = (key: string) => formatReportDateKey(key, locale);
   const rangeLabel = summary?.rangeStart
     ? t('summary.range', {
         start: formatRangeKey(summary.rangeStart),
@@ -175,6 +177,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
             </div>
           ) : (
             <div className="space-y-4 border-t pt-4">
+              {isPending && <Skeleton className="h-4 w-52" />}
               {showSummary && hasRangeInfo && (
                 <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
                   <div className="space-y-0.5">

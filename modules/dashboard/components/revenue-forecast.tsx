@@ -3,18 +3,19 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from 'lucide-react';
 
-import { formatDayKey, shiftDateKey } from '@/lib/dates';
+import { shiftDateKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { ForecastContentSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { useReportsForecast } from '@/modules/dashboard/reports-data';
+import { formatReportDateKey } from '@/modules/dashboard/reports-period';
 
 export function RevenueForecast() {
   const t = useTranslations('Features.dashboard.reports.forecast');
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
-  const { forecast, isPending, error, retry } = useReportsForecast();
+  const { forecast, isPending, isFetching, error, retry } = useReportsForecast();
 
   if (isPending) {
     return (
@@ -50,6 +51,8 @@ export function RevenueForecast() {
               variant="outline"
               size="sm"
               onClick={retry}
+              disabled={isFetching}
+              aria-busy={isFetching}
             >
               {tReports('retry')}
             </Button>
@@ -77,14 +80,14 @@ export function RevenueForecast() {
         ? 'text-destructive'
         : 'text-muted-foreground';
 
-  const formatKey = (key: string) =>
-    formatDayKey(key, { locale, month: 'short', day: 'numeric', year: 'numeric' });
+  const formatKey = (key: string) => formatReportDateKey(key, locale);
   const formatRange = (start: string, end: string) => `${formatKey(start)} – ${formatKey(end)}`;
   const previousEnd =
     shiftDateKey(forecast.window.currentStart, -1) ?? forecast.window.currentStart;
+  const nextStart = shiftDateKey(forecast.window.currentEnd, 1) ?? forecast.window.currentEnd;
   const currentRange = formatRange(forecast.window.currentStart, forecast.window.currentEnd);
   const previousRange = formatRange(forecast.window.previousStart, previousEnd);
-  const nextRange = formatRange(forecast.window.currentEnd, forecast.window.nextEnd);
+  const nextRange = formatRange(nextStart, forecast.window.nextEnd);
 
   return (
     <Card>

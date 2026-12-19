@@ -97,6 +97,7 @@ describe('RevenueForecast', () => {
     expect(screen.getByText(/Last 30 days Dec 16, 2025/)).toBeInTheDocument();
     expect(screen.getByText(/Nov 16, 2025/)).toBeInTheDocument();
     expect(screen.getByText(/Feb 14, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Jan 16, 2026/)).toBeInTheDocument();
     expect(screen.getByText('Last 30 days')).toBeInTheDocument();
     expect(screen.getByText('Prior 30 days')).toBeInTheDocument();
     expect(screen.getByText('Next 30 days (projected)')).toBeInTheDocument();

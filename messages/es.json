@@ -101,7 +101,8 @@
           "unassignedDriverHint": "Envíos activos sin repartidor asignado.",
           "lowStock": "Insumos con stock bajo",
           "lowStockHint": "Todos los insumos del inventario en o por debajo de su mínimo.",
-          "allClear": "Nada requiere atención ahora."
+          "allClear": "Nada requiere atención ahora.",
+          "openBoard": "Abrir tablero"
         },
         "refresh": {
           "updatedAt": "Actualizado {time}",

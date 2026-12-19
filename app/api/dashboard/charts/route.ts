@@ -14,6 +14,7 @@ import {
   FORECAST_WINDOW_MS,
 } from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
+import { normalizeStatusData } from '@/modules/dashboard/status-data';
 import { ORDER_STATUS } from '@/modules/orders/types';
 
 export async function GET(request: Request) {
@@ -144,22 +145,14 @@ export async function GET(request: Request) {
       orders: Number(item.orderCount),
     }));
 
-    // Stable workflow order (pending → preparing → ready → completed →
-    // cancelled) with zero buckets omitted; SQL GROUP BY order is unspecified.
-    const statusOrder = Object.values(ORDER_STATUS);
-    const statusRank = (status: string) => {
-      const index = statusOrder.indexOf(status as (typeof statusOrder)[number]);
-      return index === -1 ? statusOrder.length : index;
-    };
-    const statusChartData = statusData
-      .map((item) => ({
+    // Stable workflow order with zero buckets omitted; SQL GROUP BY order is
+    // unspecified. Shared normalizer keeps API order aligned with the chart.
+    const statusChartData = normalizeStatusData(
+      statusData.map((item) => ({
         status: item.status,
         count: Number(item.count),
       }))
-      .filter((item) => item.count > 0)
-      .sort(
-        (a, b) => statusRank(a.status) - statusRank(b.status) || a.status.localeCompare(b.status)
-      );
+    );
 
     const totalRevenue =
       Math.round(chartData.reduce((sum, item) => sum + item.revenue, 0) * 100) / 100;

@@ -3,6 +3,7 @@ vi.mock('@/lib/auth/session');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
+import type { SQL } from 'drizzle-orm';
 import type { UserWithRoles } from '@/types/auth';
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -12,7 +13,7 @@ import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
 import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
-import { ORDER_TYPE } from '@/modules/orders/types';
+import { ORDER_STATUS, ORDER_TYPE } from '@/modules/orders/types';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
@@ -259,6 +260,86 @@ describe('/api/dashboard/summary', () => {
       expect(driverSql.values).toEqual(expect.arrayContaining(expectedValues));
       expect(feeSql.text).toContain('delivery_fee');
       expect(driverSql.text).toContain('delivered_by_id');
+    });
+
+    it('excludes cancelled only from today totals while keeping them in status breakdown', async () => {
+      let todayWhere: SQL | undefined;
+      let statusWhere: SQL | undefined;
+      const createdAt = new Date();
+      mockDb.select.mockReset();
+      mockDb.select
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => {
+              todayWhere = clause;
+              return Promise.resolve([{ ordersToday: 2 }]);
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => {
+              statusWhere = clause;
+              return {
+                groupBy: vi.fn().mockResolvedValue([
+                  { status: 'pending', count: 1 },
+                  { status: 'completed', count: 1 },
+                  { status: 'cancelled', count: 1 },
+                ]),
+              };
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue([]),
+              }),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ missingFee: '0', unassignedDriver: '0' }]),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ count: '0' }]),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue([
+                {
+                  id: 'order-1',
+                  total: '10.00',
+                  status: 'completed',
+                  createdAt,
+                  contactName: 'Jane Smith',
+                  orderType: 'pickup',
+                },
+              ]),
+            }),
+          }),
+        } as never);
+
+      const response = await getSummary();
+      const result = await response.json();
+
+      expect(result.data).toMatchObject({
+        ordersToday: 2,
+        pending: 1,
+        preparing: 0,
+        ready: 0,
+        completedToday: 1,
+        cancelledToday: 1,
+        activeQueueTotal: 1,
+      });
+      expect(sqlWalk(todayWhere!).values).toContain(ORDER_STATUS.CANCELLED);
+      expect(sqlWalk(statusWhere!).values).not.toContain(ORDER_STATUS.CANCELLED);
     });
 
     it('should handle empty results gracefully', async () => {

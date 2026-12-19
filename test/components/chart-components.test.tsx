@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
@@ -23,34 +22,25 @@ vi.mock('recharts', () => {
     PieChart: PassThrough,
     Pie: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
     Cell: () => null,
-    Legend: () => null,
   };
 });
 
+import { ChartEmpty, ChartError } from '@/modules/dashboard/components/chart-primitives';
+import { OrdersStatusChart } from '@/modules/dashboard/components/orders-status-chart';
+import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
 import {
   buildStatusChartModel,
-  OrdersStatusChart,
+  normalizeStatusData,
   STATUS_CHART_COLORS,
-} from '@/modules/dashboard/components/orders-status-chart';
+} from '@/modules/dashboard/status-data';
 import { ORDER_STATUS } from '@/modules/orders/types';
-import { RevenueChart } from '@/modules/dashboard/components/revenue-chart';
-import { ChartEmpty, ChartError } from '@/modules/dashboard/components/chart-primitives';
 
 describe('chart presentation primitives', () => {
-  it('renders the shared error state and triggers retry', async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
-    render(
-      <ChartError
-        message="load failed"
-        retryLabel="retry"
-        onRetry={onRetry}
-      />
-    );
+  it('renders the shared message-only error state without its own retry', () => {
+    render(<ChartError message="load failed" />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('load failed');
-    await user.click(screen.getByRole('button', { name: 'retry' }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('renders the shared empty state', () => {
@@ -66,31 +56,27 @@ describe('RevenueChart', () => {
         revenueData={[]}
         isPending
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('uses the shared error state with retry', async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
+  it('uses the shared message-only error state', () => {
     render(
       <RevenueChart
         revenueData={[]}
         isPending={false}
         error={new Error('failed')}
-        onRetry={onRetry}
       />
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Features.dashboard.reports.revenueChart.loadFailed'
     );
-    await user.click(screen.getByRole('button', { name: 'Features.dashboard.reports.retry' }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('uses the shared empty state', () => {
@@ -99,7 +85,6 @@ describe('RevenueChart', () => {
         revenueData={[]}
         isPending={false}
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
@@ -112,7 +97,6 @@ describe('RevenueChart', () => {
         revenueData={[{ date: '2026-01-15', revenue: 150, orders: 1 }]}
         isPending={false}
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
@@ -134,7 +118,6 @@ describe('RevenueChart', () => {
         ]}
         isPending={false}
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
@@ -174,6 +157,21 @@ describe('status chart model', () => {
     expect(STATUS_CHART_COLORS[ORDER_STATUS.READY]).toBe('hsl(var(--primary))');
   });
 
+  it('shares workflow normalization with the charts API', () => {
+    expect(
+      normalizeStatusData([
+        { status: 'cancelled', count: 2 },
+        { status: 'completed', count: 0 },
+        { status: 'ready', count: 1 },
+        { status: 'pending', count: 3 },
+      ])
+    ).toEqual([
+      { status: 'pending', count: 3 },
+      { status: 'ready', count: 1 },
+      { status: 'cancelled', count: 2 },
+    ]);
+  });
+
   it('rounds integer shares with largest remainder so they sum to 100%', () => {
     const model = buildStatusChartModel([
       { status: 'pending', count: 1 },
@@ -203,23 +201,19 @@ describe('status chart model', () => {
 });
 
 describe('OrdersStatusChart', () => {
-  it('uses the shared error state with retry', async () => {
-    const user = userEvent.setup();
-    const onRetry = vi.fn();
+  it('uses the shared message-only error state', () => {
     render(
       <OrdersStatusChart
         statusData={[]}
         isPending={false}
         error={new Error('failed')}
-        onRetry={onRetry}
       />
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Features.dashboard.reports.statusChart.loadFailed'
     );
-    await user.click(screen.getByRole('button', { name: 'Features.dashboard.reports.retry' }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('uses the shared empty state', () => {
@@ -228,7 +222,6 @@ describe('OrdersStatusChart', () => {
         statusData={[]}
         isPending={false}
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
@@ -245,7 +238,6 @@ describe('OrdersStatusChart', () => {
         ]}
         isPending={false}
         error={null}
-        onRetry={vi.fn()}
       />
     );
 
@@ -273,7 +265,6 @@ describe('OrdersStatusChart', () => {
         statusData={[]}
         isPending
         error={null}
-        onRetry={vi.fn()}
       />
     );
 

@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
 import {
@@ -18,99 +17,15 @@ import {
   ChartEmpty,
   ChartError,
 } from '@/modules/dashboard/components/chart-primitives';
-
-/**
- * Semantic fills mirror the OrderStatusBadge variants (warning, info,
- * primary, success, destructive) so the chart never reassigns meaning by
- * array index. The workflow order follows ORDER_STATUS declaration order.
- */
-export const STATUS_CHART_COLORS: Record<OrderStatus, string> = {
-  [ORDER_STATUS.PENDING]: 'hsl(var(--warning))',
-  [ORDER_STATUS.PREPARING]: 'hsl(var(--info))',
-  [ORDER_STATUS.READY]: 'hsl(var(--primary))',
-  [ORDER_STATUS.COMPLETED]: 'hsl(var(--success))',
-  [ORDER_STATUS.CANCELLED]: 'hsl(var(--destructive))',
-};
-
-const UNKNOWN_STATUS_COLOR = 'hsl(var(--muted-foreground))';
-
-export interface StatusChartDatum {
-  status: string;
-  count: number;
-  share: number;
-  color: string;
-  known: boolean;
-}
-
-/**
- * Normalizes status buckets for display: aggregates duplicate statuses, drops
- * zero counts, sorts in kitchen-workflow order with unknown statuses last,
- * assigns semantic colors, and rounds integer shares with largest-remainder so
- * the displayed percentages always add up to 100%.
- */
-export function buildStatusChartModel(statusData: StatusDatum[]): StatusChartDatum[] {
-  const totals = new Map<string, number>();
-  for (const item of statusData) {
-    if (!Number.isFinite(item.count) || item.count <= 0) continue;
-    totals.set(item.status, (totals.get(item.status) ?? 0) + item.count);
-  }
-  const statusOrder: string[] = Object.values(ORDER_STATUS);
-  const rank = (status: string) => {
-    const index = statusOrder.indexOf(status);
-    return index === -1 ? statusOrder.length : index;
-  };
-  const sorted = [...totals.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
-  const total = sorted.reduce((sum, [, count]) => sum + count, 0);
-  if (total <= 0) return [];
-
-  const exact = sorted.map(([status, count]) => ({
-    status,
-    count,
-    rawShare: (count / total) * 100,
-  }));
-  const shares = exact.map((entry) => Math.floor(entry.rawShare));
-  let remainder = 100 - shares.reduce((sum, share) => sum + share, 0);
-  const byFraction = exact
-    .map((entry, index) => ({ index, fraction: entry.rawShare - Math.floor(entry.rawShare) }))
-    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (let index = 0; index < byFraction.length && remainder > 0; index += 1) {
-    shares[byFraction[index].index] += 1;
-    remainder -= 1;
-  }
-
-  return exact.map((entry, index) => {
-    if (isValidStatus(entry.status)) {
-      return {
-        status: entry.status,
-        count: entry.count,
-        share: shares[index],
-        color: STATUS_CHART_COLORS[entry.status],
-        known: true,
-      };
-    }
-    return {
-      status: entry.status,
-      count: entry.count,
-      share: shares[index],
-      color: UNKNOWN_STATUS_COLOR,
-      known: false,
-    };
-  });
-}
+import { buildStatusChartModel } from '@/modules/dashboard/status-data';
 
 interface OrdersStatusChartProps {
   statusData: StatusDatum[];
   isPending: boolean;
   error: Error | null;
-  onRetry?: () => void;
 }
 
-export function OrdersStatusChart({
-  statusData,
-  isPending,
-  error,
-  onRetry,
-}: OrdersStatusChartProps) {
+export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const tStatus = useTranslations('Features.dashboard.table.row.status');
@@ -131,13 +46,7 @@ export function OrdersStatusChart({
   }
 
   if (error) {
-    return (
-      <ChartError
-        message={t('loadFailed')}
-        retryLabel={tReports('retry')}
-        onRetry={onRetry}
-      />
-    );
+    return <ChartError message={t('loadFailed')} />;
   }
 
   if (model.length === 0) {
