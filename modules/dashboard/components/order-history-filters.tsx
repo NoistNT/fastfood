@@ -16,18 +16,19 @@ const inputLabelClass = 'flex flex-col gap-1 text-xs text-muted-foreground';
 interface OrderHistoryFilterSelectsProps {
   draft: OrderHistoryFilters;
   drivers: OrderHistoryDriverOption[];
-  selectWidth: string;
+  fullWidth?: boolean;
   patchDraft: (patch: Partial<OrderHistoryFilters>) => void;
 }
 
 export function OrderHistoryFilterSelects({
   draft,
   drivers,
-  selectWidth,
+  fullWidth = false,
   patchDraft,
 }: OrderHistoryFilterSelectsProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
   const tRow = useTranslations('Features.dashboard.table.row');
+  const selectClassName = `${selectClass}${fullWidth ? ' w-full' : ''}`;
 
   return (
     <>
@@ -37,7 +38,7 @@ export function OrderHistoryFilterSelects({
           patchDraft({ status: (event.target.value || undefined) as OrderStatus | undefined })
         }
         aria-label={t('statusFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectClassName}
       >
         <option value="">{t('allStatuses')}</option>
         {Object.values(ORDER_STATUS).map((status) => (
@@ -55,7 +56,7 @@ export function OrderHistoryFilterSelects({
           patchDraft({ source: (event.target.value || undefined) as OrderSource | undefined })
         }
         aria-label={t('sourceFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectClassName}
       >
         <option value="">{t('allSources')}</option>
         {Object.values(ORDER_SOURCE).map((source) => (
@@ -75,7 +76,7 @@ export function OrderHistoryFilterSelects({
           })
         }
         aria-label={t('paymentFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectClassName}
       >
         <option value="">{t('allPayments')}</option>
         {Object.values(PAYMENT_STATUS).map((status) => (
@@ -91,7 +92,7 @@ export function OrderHistoryFilterSelects({
         value={draft.driverId ?? ''}
         onChange={(event) => patchDraft({ driverId: event.target.value || undefined })}
         aria-label={t('driverFilter')}
-        className={`${selectClass}${selectWidth}`}
+        className={selectClassName}
       >
         <option value="">{t('allDrivers')}</option>
         {drivers.map((driver) => (

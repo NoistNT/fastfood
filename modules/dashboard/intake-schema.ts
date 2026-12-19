@@ -1,17 +1,12 @@
+import type { CustomerRecord } from '@/modules/customers/customers';
+
 import { z } from 'zod';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { isValidDeliveryFee } from '@/modules/orders/delivery-fee';
 
 export type CustomerMode = 'search' | 'create';
-
-export interface CustomerRecord {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
+export type { CustomerRecord };
 
 type IntakeSchemaMessageKey =
   | 'itemsRequired'

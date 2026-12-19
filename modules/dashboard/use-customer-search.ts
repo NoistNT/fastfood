@@ -31,6 +31,7 @@ export interface UseCustomerSearchResult {
   handleQueryChange: (value: string) => void;
   selectCustomer: (customer: CustomerRecord) => void;
   resetQuery: () => void;
+  clearResults: () => void;
   clearSearch: () => void;
 }
 
@@ -114,6 +115,10 @@ export function useCustomerSearch({
     setSearchState(null);
   };
 
+  const clearResults = () => {
+    setSearchState(null);
+  };
+
   const clearSearch = () => {
     setQuery('');
     setSearchState(null);
@@ -138,6 +143,7 @@ export function useCustomerSearch({
     handleQueryChange,
     selectCustomer,
     resetQuery,
+    clearResults,
     clearSearch,
   };
 }

@@ -106,11 +106,27 @@ describe('OrderHistoryView', () => {
     const { container } = render(<OrderHistoryView initialResult={initialResult} />);
     const form = getForm(container);
 
-    act(() => {
+    await act(async () => {
       fireEvent.submit(form);
+    });
+    expect(requests).toHaveLength(1);
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Features.dashboard.orderHistory.searchPlaceholder'), {
+        target: { value: 'new' },
+      });
+    });
+    await act(async () => {
       fireEvent.submit(form);
     });
     expect(requests).toHaveLength(2);
+    expect(global.fetch).toHaveBeenLastCalledWith(
+      '/api/orders/history',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ q: 'new', page: 1 }),
+      })
+    );
 
     await act(async () => {
       requests[1].resolve({
@@ -147,7 +163,7 @@ describe('OrderHistoryView', () => {
     expect(screen.getByText('newer-order')).toBeInTheDocument();
   });
 
-  it('suppresses a second submit while the first request is still in flight', async () => {
+  it('suppresses duplicate submits for the same filters while in flight', async () => {
     const requests: ReturnType<typeof deferredResponse>[] = [];
     global.fetch = vi.fn(() => {
       const request = deferredResponse();
@@ -159,6 +175,7 @@ describe('OrderHistoryView', () => {
     const form = getForm(container);
 
     await act(async () => {
+      fireEvent.submit(form);
       fireEvent.submit(form);
     });
     expect(requests).toHaveLength(1);

@@ -5,7 +5,8 @@ import type {
   CustomerRecord,
   OrderIntakeFormValues,
 } from '@/modules/dashboard/intake-schema';
-import type { Dispatch, RefObject, SetStateAction } from 'react';
+import type { UseCustomerSearchResult } from '@/modules/dashboard/use-customer-search';
+import type { RefObject } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';
@@ -21,16 +22,7 @@ interface OrderIntakeCustomerPickerProps {
   selectedCustomer: CustomerRecord | null;
   selectedPhoneMissing: boolean;
   searchInputRef: RefObject<HTMLInputElement | null>;
-  query: string;
-  visibleResults: CustomerRecord[];
-  showSearching: boolean;
-  searchActive: boolean;
-  isSearching: boolean;
-  activeResultIndex: number;
-  setActiveResultIndex: Dispatch<SetStateAction<number>>;
-  onQueryChange: (value: string) => void;
-  onClearSearch: () => void;
-  onSelectCustomer: (customer: CustomerRecord) => void;
+  search: UseCustomerSearchResult;
   onStartCreateCustomer: () => void;
   onBackToSearch: () => void;
   onChangeCustomer: () => void;
@@ -42,21 +34,24 @@ export function OrderIntakeCustomerPicker({
   selectedCustomer,
   selectedPhoneMissing,
   searchInputRef,
-  query,
-  visibleResults,
-  showSearching,
-  searchActive,
-  isSearching,
-  activeResultIndex,
-  setActiveResultIndex,
-  onQueryChange,
-  onClearSearch,
-  onSelectCustomer,
+  search,
   onStartCreateCustomer,
   onBackToSearch,
   onChangeCustomer,
 }: OrderIntakeCustomerPickerProps) {
   const t = useTranslations('Features.dashboard.intake');
+  const {
+    query,
+    visibleResults,
+    showSearching,
+    searchActive,
+    isSearching,
+    activeResultIndex,
+    setActiveResultIndex,
+    handleQueryChange,
+    clearSearch,
+    selectCustomer,
+  } = search;
 
   return (
     <>
@@ -67,7 +62,7 @@ export function OrderIntakeCustomerPicker({
             <Input
               ref={searchInputRef}
               value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
+              onChange={(event) => handleQueryChange(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'ArrowDown' && visibleResults.length > 0) {
                   event.preventDefault();
@@ -83,11 +78,11 @@ export function OrderIntakeCustomerPicker({
                   const active = visibleResults[activeResultIndex];
                   if (active) {
                     event.preventDefault();
-                    onSelectCustomer(active);
+                    selectCustomer(active);
                   }
                 } else if (event.key === 'Escape' && query.length > 0) {
                   event.preventDefault();
-                  onClearSearch();
+                  clearSearch();
                 }
               }}
               placeholder={t('searchPlaceholder')}
@@ -166,7 +161,7 @@ export function OrderIntakeCustomerPicker({
                   role="option"
                   aria-selected={index === activeResultIndex}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => onSelectCustomer(customer)}
+                  onClick={() => selectCustomer(customer)}
                   onMouseEnter={() => setActiveResultIndex(index)}
                   className={`flex cursor-pointer flex-col gap-1 px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${
                     index === activeResultIndex ? 'bg-accent' : ''

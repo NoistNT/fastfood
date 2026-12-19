@@ -38,16 +38,21 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const inFlightKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
       requestIdRef.current += 1;
+      inFlightKeyRef.current = null;
       abortRef.current?.abort();
     };
   }, []);
 
   const load = useCallback(
     async (filters: OrderHistoryFilters): Promise<boolean> => {
+      const filtersKey = JSON.stringify(filters);
+      if (inFlightKeyRef.current === filtersKey) return false;
+      inFlightKeyRef.current = filtersKey;
       const requestId = requestIdRef.current + 1;
       requestIdRef.current = requestId;
       abortRef.current?.abort();
@@ -79,6 +84,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
         return false;
       } finally {
         if (requestIdRef.current === requestId) {
+          inFlightKeyRef.current = null;
           setIsLoading(false);
           if (abortRef.current === controller) abortRef.current = null;
         }
@@ -88,13 +94,11 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
   );
 
   const applyFilters = async () => {
-    if (isLoading) return;
     const ok = await load({ ...draft, page: 1 });
     if (ok) setFiltersOpen(false);
   };
 
   const clearFilters = async () => {
-    if (isLoading) return;
     setDraft(EMPTY_FILTERS);
     const ok = await load(EMPTY_FILTERS);
     if (ok) setFiltersOpen(false);
@@ -126,8 +130,6 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
   const patchDraft = (patch: Partial<OrderHistoryFilters>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
   };
-
-  const selectWidth = isDesktop ? '' : ' w-full';
 
   const errorAlert = error ? (
     <p
@@ -171,7 +173,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
             <OrderHistoryFilterSelects
               draft={draft}
               drivers={result.drivers}
-              selectWidth={selectWidth}
+              fullWidth={!isDesktop}
               patchDraft={patchDraft}
             />
           ) : (
@@ -231,7 +233,7 @@ export function OrderHistoryView({ initialResult }: OrderHistoryViewProps) {
               <OrderHistoryFilterSelects
                 draft={draft}
                 drivers={result.drivers}
-                selectWidth={selectWidth}
+                fullWidth={!isDesktop}
                 patchDraft={patchDraft}
               />
             </div>

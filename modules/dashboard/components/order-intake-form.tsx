@@ -26,8 +26,6 @@ import { OrderIntakeSummaryBar } from '@/modules/dashboard/components/order-inta
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
 import { useCustomerSearch } from '@/modules/dashboard/use-customer-search';
 
-export type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
-
 interface OrderIntakeFormProps {
   products: ProductOption[];
 }
@@ -126,7 +124,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const backToSearch = () => {
     setCustomerMode('search');
     setSelectedCustomer(null);
-    search.resetQuery();
+    search.clearResults();
     clearNewCustomerFields();
     form.clearErrors(['personName', 'personPhone']);
     setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -272,16 +270,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                   selectedCustomer={selectedCustomer}
                   selectedPhoneMissing={selectedPhoneMissing}
                   searchInputRef={searchInputRef}
-                  query={search.query}
-                  visibleResults={search.visibleResults}
-                  showSearching={search.showSearching}
-                  searchActive={search.searchActive}
-                  isSearching={search.isSearching}
-                  activeResultIndex={search.activeResultIndex}
-                  setActiveResultIndex={search.setActiveResultIndex}
-                  onQueryChange={search.handleQueryChange}
-                  onClearSearch={search.clearSearch}
-                  onSelectCustomer={search.selectCustomer}
+                  search={search}
                   onStartCreateCustomer={startCreateCustomer}
                   onBackToSearch={backToSearch}
                   onChangeCustomer={changeCustomer}
