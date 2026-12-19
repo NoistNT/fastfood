@@ -33,6 +33,7 @@ vi.mock('@/lib/rate-limit', () => ({
   passwordResetRateLimit: {
     limit: vi.fn(),
   },
+  loginUserRateLimitMax: 5,
 }));
 
 // Import after mocks

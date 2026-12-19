@@ -53,6 +53,9 @@ jobs:
         env:
           DB_URL: postgresql://mock:mock@localhost:5432/mockdb
           NEXT_PUBLIC_BASE_URL: http://localhost:3000
+          E2E_AUTH_RATE_LIMIT_MAX: '1000'
+          E2E_AUTH_IP_RATE_LIMIT_MAX: '1000'
+          E2E_LOGIN_USER_RATE_LIMIT_MAX: '1000'
 
       - name: Wait for server to be ready
         run: pnpm exec wait-on http://localhost:3000 --timeout 60000

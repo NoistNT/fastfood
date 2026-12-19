@@ -34,8 +34,8 @@ jobs:
     timeout-minutes: 20
 
     # Same shared database as ci.yml e2e-journey: reset/seed must not race.
-    # Queue instead of cancelling so a manual visual run never cancels a
-    # required PR e2e-journey check.
+    # Queue (never cancel a running job): one running + at most one pending;
+    # newer queued runs replace older pending ones.
     concurrency:
       group: ci-shared-db
       cancel-in-progress: false
@@ -73,6 +73,10 @@ jobs:
           UPSTASH_REDIS_REST_URL: ''
           UPSTASH_REDIS_REST_TOKEN: ''
           VISUAL_FIXED_NOW: '2026-01-15T15:00:00.000Z'
+          # E2E server retries/setup must not hit the login rate limit.
+          E2E_AUTH_RATE_LIMIT_MAX: '1000'
+          E2E_AUTH_IP_RATE_LIMIT_MAX: '1000'
+          E2E_LOGIN_USER_RATE_LIMIT_MAX: '1000'
 
       - name: Wait for server to be ready
         run: pnpm exec wait-on http://localhost:3000 --timeout 60000

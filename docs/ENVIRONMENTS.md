@@ -40,18 +40,21 @@ cp .env.development.example .env.development
 cp .env.production.example .env.production
 ```
 
-| Variable                        | Dev example (value type)                    | Notes                                                                                                              |
-| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `DB_URL`                        | Neon `development` branch connection string | `postgresql://user:pass@host:5432/db`                                                                              |
-| `NEXT_PUBLIC_BASE_URL`          | `http://localhost:3000`                     | Must include scheme                                                                                                |
-| `SESSION_SECRET`                | `openssl rand -base64 32`                   | Unique per environment; same value is required inside a given env (local, Vercel, CI must each pick one)           |
-| `RESEND_API_KEY`                | `re_...`                                    | Optional; email notifications                                                                                      |
-| `UPSTASH_REDIS_REST_URL`        | `https://...upstash.io`                     | Optional; separate instance per env                                                                                |
-| `UPSTASH_REDIS_REST_TOKEN`      | token string                                | Optional; see §6 known gotchas (permissions)                                                                       |
-| `NEXT_PUBLIC_CURRENCY`          | `USD`                                       | Optional; ISO 4217 money display                                                                                   |
-| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                                       | Optional; IANA business clock for day buckets + date display (forks override per shop, trunk stays UTC)            |
-| `NEXT_PUBLIC_DEMO_MODE`         | `true` (showcase only)                      | Optional; banner + login quick-fill + per-IP mutation cap + no outbound email; leave unset for forks               |
-| `VISUAL_FIXED_NOW`              | `2026-01-15T15:00:00.000Z`                  | Visual-test only; pins server/browser clock via `db:reset:visual` + `test:visual` scripts; never set in production |
+| Variable                        | Dev example (value type)                    | Notes                                                                                                                        |
+| ------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `DB_URL`                        | Neon `development` branch connection string | `postgresql://user:pass@host:5432/db`                                                                                        |
+| `NEXT_PUBLIC_BASE_URL`          | `http://localhost:3000`                     | Must include scheme                                                                                                          |
+| `SESSION_SECRET`                | `openssl rand -base64 32`                   | Unique per environment; same value is required inside a given env (local, Vercel, CI must each pick one)                     |
+| `RESEND_API_KEY`                | `re_...`                                    | Optional; email notifications                                                                                                |
+| `UPSTASH_REDIS_REST_URL`        | `https://...upstash.io`                     | Optional; separate instance per env                                                                                          |
+| `UPSTASH_REDIS_REST_TOKEN`      | token string                                | Optional; see §6 known gotchas (permissions)                                                                                 |
+| `NEXT_PUBLIC_CURRENCY`          | `USD`                                       | Optional; ISO 4217 money display                                                                                             |
+| `NEXT_PUBLIC_BUSINESS_TIMEZONE` | `UTC`                                       | Optional; IANA business clock for day buckets + date display (forks override per shop, trunk stays UTC)                      |
+| `NEXT_PUBLIC_DEMO_MODE`         | `true` (showcase only)                      | Optional; banner + login quick-fill + per-IP mutation cap + no outbound email; leave unset for forks                         |
+| `VISUAL_FIXED_NOW`              | `2026-01-15T15:00:00.000Z`                  | Visual-test only; pins server/browser clock via `db:reset:visual` + `test:visual` scripts; never set in production           |
+| `E2E_AUTH_RATE_LIMIT_MAX`       | unset (E2E workflows: `1000`)               | E2E server only; raises per-email login limit (default 5/10m); ignored when `VERCEL_ENV=production`; never set in production |
+| `E2E_AUTH_IP_RATE_LIMIT_MAX`    | unset (E2E workflows: `1000`)               | E2E server only; raises per-IP login limit (default 10/10m); ignored when `VERCEL_ENV=production`; never set in production   |
+| `E2E_LOGIN_USER_RATE_LIMIT_MAX` | unset (E2E workflows: `1000`)               | E2E server only; raises per-user login limit (default 5/15m); ignored when `VERCEL_ENV=production`; never set in production  |
 
 `.env.test` is referenced by `pnpm test` (watcher) but not required — Vitest
 runs fine without it.
@@ -176,7 +179,10 @@ its own hostname) and are managed in the **Neon dashboard**.
 audit (`pnpm test:performance`, `lighthouserc.json`) against a production
 `next start` on port 3100 (`/login` + `/forgot-password`). `ci.yml` runs the
 mock-DB quality gates + chromium E2E; `e2e-journey` and `visual-regression`
-share the `ci-shared-db` concurrency group when using the `ci-e2e` branch.
+share the `ci-shared-db` concurrency group with `cancel-in-progress: false`
+(queue, never cancel: one running + at most one pending; newer queued runs
+replace older pending ones). Their server steps set the `E2E_*_RATE_LIMIT_MAX`
+overrides to `1000` for login-heavy Playwright specs + retries.
 
 ### Visual verification (UI PRs)
 
@@ -244,6 +250,14 @@ Local fixed-clock path (requires `.env.development` with a `development`
   from the setup project (`e2e/.auth/`, gitignored; requires `E2E_DB_URL`)
   instead of logging in per test. If an existing server is reused, blank the
   Upstash vars yourself.
+- **E2E login rate limits:** auth defaults are 5 attempts/10m per email,
+  10/10m per IP, and 5/15m per user; a full seeded E2E run logs in ~5 times
+  and would hit the lockout on the first Playwright retry. Seeded E2E workflow
+  server steps set `E2E_AUTH_RATE_LIMIT_MAX`, `E2E_AUTH_IP_RATE_LIMIT_MAX`, and
+  `E2E_LOGIN_USER_RATE_LIMIT_MAX=1000` (the Playwright-managed local
+  `webServer` defaults to the same values). Production defaults are unchanged
+  and `VERCEL_ENV=production` ignores the overrides; never set them on Vercel.
+  For a manually started local E2E server, pass the same env vars explicitly.
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.

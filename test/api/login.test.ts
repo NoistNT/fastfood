@@ -9,6 +9,7 @@ vi.mock('@/lib/rate-limit', () => ({
     limit: vi.fn(),
   },
   createUserRateLimiter: vi.fn(),
+  loginUserRateLimitMax: 5,
 }));
 vi.mock('@/lib/sanitize');
 vi.mock('@/lib/api-response');
