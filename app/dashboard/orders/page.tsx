@@ -3,6 +3,7 @@ import { findAll } from '@/modules/orders/actions/actions';
 import { listDeliveryDrivers } from '@/modules/orders/queries';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
+import { getNow } from '@/lib/clock';
 import { resolveOrdersDay } from '@/modules/orders/day';
 
 interface Props {
@@ -35,6 +36,7 @@ export default async function Page({ searchParams }: Props) {
       initialStatus={status}
       initialSource={source}
       initialAttention={attention}
+      now={getNow().toISOString()}
     />
   );
 }

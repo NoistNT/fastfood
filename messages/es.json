@@ -576,7 +576,14 @@
           "missing_fee": "Falta costo",
           "unassigned_driver": "Sin repartidor"
         },
-        "removeAttentionFilter": "Quitar filtro de atención"
+        "removeAttentionFilter": "Quitar filtro de atención",
+        "finishedToday": "{count, plural, one {Finalizados (#)} other {Finalizados (#)}}",
+        "noActiveOrders": "No hay pedidos activos ahora.",
+        "oldestWaiting": "Más antiguo esperando {age}",
+        "laneEmpty": "Sin pedidos",
+        "ageMinutes": "{minutes} min",
+        "ageHours": "{hours} h",
+        "ageHoursMinutes": "{hours} h {minutes} min"
       },
       "loading": {
         "dashboard": "Cargando panel",
