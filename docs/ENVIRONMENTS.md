@@ -212,9 +212,12 @@ type/breaking labels only).
 
 UI PRs verify visual baselines against the deterministic fixed visual clock
 (`VISUAL_FIXED_NOW` in `e2e/environment.ts`; never change it without updating
-baselines) and showcase demo mode (`NEXT_PUBLIC_DEMO_MODE=true` renders the
-demo banner above `<main>`; the committed baselines include it). Next inlines
-`NEXT_PUBLIC_*` into client bundles at build time, so the visual workflow sets
+baselines), the bundled Inter/JetBrains Mono fonts (Tailwind `@theme inline`
+font tokens resolve the `next/font` variables applied on `<body>`), and showcase
+demo mode (`NEXT_PUBLIC_DEMO_MODE=true` renders the demo banner above `<main>`
+and login quick-fill; the committed baselines include them), so local
+fixed-clock and CI renders match. Next inlines `NEXT_PUBLIC_*` into client
+bundles at build time, so the visual workflow sets
 `NEXT_PUBLIC_DEMO_MODE=true` at job level for both `pnpm build` and the
 server. When a local worktree lacks a seeded `development` database (or you
 want CI to verify the baselines), push the branch and dispatch the manual
