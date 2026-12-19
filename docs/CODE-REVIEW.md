@@ -247,8 +247,8 @@ real shipped-or-caught bug; check the file, not the intent.
   (`e2e/environment.ts`): fixed visual clock (`VISUAL_FIXED_NOW`), test-server
   env (`createE2EServerEnv`: blank Upstash + `E2E_*` auth limit overrides with
   the `VERCEL_ENV=production` guard preserved), and the seeded-DB gate
-  (`isE2EDatabaseEnabled`). `playwright.config.ts` `webServer.env`, visual
-  specs, `scripts/visual-reset.ts`, and CI's `scripts/start-e2e-server.ts`
+  (`isE2EDatabaseEnabled`). `playwright.config.ts` `webServer.env`, E2E
+  specs/auth setup, `scripts/visual-reset.ts`, and CI's `scripts/start-e2e-server.ts`
   consume it — never duplicate the timestamp literal, rate-limit env blocks,
   or DB skip predicates in package scripts/workflows; CI starts the server via
   `pnpm exec tsx scripts/start-e2e-server.ts` (`--visual` for visuals).

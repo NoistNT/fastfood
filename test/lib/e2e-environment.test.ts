@@ -6,6 +6,7 @@ import {
   isE2EDatabaseEnabled,
   isVisualTestRun,
   resolveVisualFixedNow,
+  shouldUseVisualFixedClock,
   VISUAL_FIXED_NOW,
 } from '@/e2e/environment';
 
@@ -122,6 +123,23 @@ describe('E2E environment contract', () => {
         isVisualTestRun(['node', 'playwright', 'test', '--project=visual', '--project=chromium'])
       ).toBe(false);
       expect(isVisualTestRun(['node', 'playwright', 'test'])).toBe(false);
+    });
+  });
+
+  describe('shouldUseVisualFixedClock', () => {
+    it('enables the fixed clock for visual runs or explicit VISUAL_FIXED_NOW', () => {
+      expect(
+        shouldUseVisualFixedClock({}, ['node', 'playwright', 'test', '--project=visual'])
+      ).toBe(true);
+      expect(shouldUseVisualFixedClock({ VISUAL_FIXED_NOW: '2026-01-15T15:00:00.000Z' }, [])).toBe(
+        true
+      );
+    });
+
+    it('stays off for non-visual runs without VISUAL_FIXED_NOW', () => {
+      expect(
+        shouldUseVisualFixedClock({}, ['node', 'playwright', 'test', '--project=chromium'])
+      ).toBe(false);
     });
   });
 });

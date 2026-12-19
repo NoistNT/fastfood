@@ -1,8 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { createE2EServerEnv, isVisualTestRun } from '@/e2e/environment';
-
-const visualFixedClock = isVisualTestRun() || Boolean(process.env.VISUAL_FIXED_NOW);
+import { createE2EServerEnv, shouldUseVisualFixedClock } from '@/e2e/environment';
 
 export default defineConfig({
   testDir: './e2e',
@@ -72,6 +70,6 @@ export default defineConfig({
     // Test-only server env comes from e2e/environment.ts: blank Upstash keeps
     // the in-memory limiter deterministic, and explicit auth overrides keep
     // login-heavy specs/retries under the lockout (production guard preserved).
-    env: createE2EServerEnv({ visual: visualFixedClock }),
+    env: createE2EServerEnv({ visual: shouldUseVisualFixedClock() }),
   },
 });

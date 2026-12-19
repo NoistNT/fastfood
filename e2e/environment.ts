@@ -90,3 +90,10 @@ export function isVisualTestRun(argv: readonly string[] = process.argv): boolean
   }
   return projects.length > 0 && projects.every((project) => project === 'visual');
 }
+
+export function shouldUseVisualFixedClock(
+  env: Env = process.env,
+  argv: readonly string[] = process.argv
+): boolean {
+  return isVisualTestRun(argv) || Boolean(env.VISUAL_FIXED_NOW);
+}
