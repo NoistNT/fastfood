@@ -89,7 +89,7 @@ merging a PR.
   focus, and Escape/Tab focus handling stays with Radix primitives — never add
   global document Escape/Tab handlers (#224).
 - E2E keyboard dismissal waits for dialog focus/listener readiness
-  (`e2e/helpers/dialogs.ts` `closeDialogWithEscape`) before pressing Escape:
+  (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`) before pressing Escape:
   Radix mounts its focus scope and DismissableLayer Escape listener in passive
   effects, so never race them or delete keyboard coverage.
 - Native selects render through the shared `Select` primitive

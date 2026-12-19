@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { signIn } from '@/e2e/helpers/auth';
-import { closeDialogWithEscape } from '@/e2e/helpers/dialogs';
+import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Staff operations journey', () => {
@@ -102,7 +102,7 @@ test.describe('Staff operations journey', () => {
         .click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText('Bob Brown').first()).toBeVisible();
-      await closeDialogWithEscape(page, dialog);
+      await closeLayerWithEscape(page, dialog);
 
       await card
         .getByRole('button', { name: msg('Features.dashboard.table.row.actions.preparing') })
@@ -278,9 +278,7 @@ test.describe('Staff operations journey', () => {
     });
     await chooseDay.focus();
     await chooseDay.press('Enter');
-    await expect(page.locator('[data-slot="calendar"]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('[data-slot="calendar"]')).toHaveCount(0);
+    await closeLayerWithEscape(page, page.locator('[data-slot="calendar"]'));
 
     const listView = page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') });
     await listView.focus();
@@ -298,7 +296,7 @@ test.describe('Staff operations journey', () => {
     await addFee.focus();
     await addFee.press('Enter');
     const dialog = page.getByRole('dialog');
-    await closeDialogWithEscape(page, dialog);
+    await closeLayerWithEscape(page, dialog);
 
     await page.goto('/dashboard/orders/new');
     const customerSearch = page.getByRole('combobox', {

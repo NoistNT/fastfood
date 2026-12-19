@@ -175,7 +175,7 @@ real shipped-or-caught bug; check the file, not the intent.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix dialogs with
-  `closeDialogWithEscape` (`e2e/helpers/dialogs.ts`); keep seed data names,
+  `closeLayerWithEscape` (`e2e/helpers/dialogs.ts`); keep seed data names,
   credentials, and option values as literals — the Vitest guard rejects
   hard-coded exact catalog copies that drift when copy changes (use
   `msgRegex` for interpolated/regex labels) — #224
@@ -186,7 +186,7 @@ real shipped-or-caught bug; check the file, not the intent.
   env config with production defaults unchanged and ignored when
   `VERCEL_ENV=production` — never add hidden bypasses/backdoors — #231.
 - E2E keyboard dismissal waits for dialog focus/listener readiness
-  (`closeDialogWithEscape`) before pressing Escape: Radix mounts its focus
+  (`closeLayerWithEscape`) before pressing Escape: Radix mounts its focus
   scope and DismissableLayer Escape listener in passive effects — never race
   them or delete keyboard coverage — #231.
 - Exports in a `'use server'` file are publicly callable server actions: grep
