@@ -6,11 +6,16 @@ import { getSession } from '@/lib/auth/session';
 import { resolveOrdersDay } from '@/modules/orders/day';
 
 interface Props {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{
+    date?: string;
+    status?: string;
+    source?: string;
+    attention?: string;
+  }>;
 }
 
 export default async function Page({ searchParams }: Props) {
-  const { date } = await searchParams;
+  const { date, status, source, attention } = await searchParams;
   const { selectedDay, todayKey, window } = resolveOrdersDay(date);
 
   const [orders, drivers, session] = await Promise.all([
@@ -21,11 +26,15 @@ export default async function Page({ searchParams }: Props) {
 
   return (
     <OrdersDashboard
+      key={`${selectedDay}:${status ?? ''}:${source ?? ''}:${attention ?? ''}`}
       orders={orders}
       drivers={drivers}
       isAdmin={hasAdminRole(session?.roles)}
       selectedDay={selectedDay}
       todayKey={todayKey}
+      initialStatus={status}
+      initialSource={source}
+      initialAttention={attention}
     />
   );
 }

@@ -31,6 +31,9 @@ const mockUser: UserWithRoles = {
 function mockSummaryQueries({
   today = [] as unknown[],
   statuses = [] as unknown[],
+  active = [] as unknown[],
+  attention = [] as unknown[],
+  lowStock = [] as unknown[],
   recent = [] as unknown[],
 } = {}) {
   mockDb.select
@@ -41,7 +44,28 @@ function mockSummaryQueries({
     } as never)
     .mockReturnValueOnce({
       from: vi.fn().mockReturnValue({
-        groupBy: vi.fn().mockResolvedValue(statuses),
+        where: vi.fn().mockReturnValue({
+          groupBy: vi.fn().mockResolvedValue(statuses),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          orderBy: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue(active),
+          }),
+        }),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue(attention),
+      }),
+    } as never)
+    .mockReturnValueOnce({
+      from: vi.fn().mockReturnValue({
+        where: vi.fn().mockResolvedValue(lowStock),
       }),
     } as never)
     .mockReturnValueOnce({
@@ -128,9 +152,20 @@ describe('/api/dashboard/summary', () => {
         { id: 'order-2', total: '15.50', status: 'pending', createdAt: new Date() },
       ];
 
+      const mockActiveQueue = [
+        {
+          id: 'order-2',
+          status: 'pending',
+          createdAt: new Date(),
+          contactName: 'Jane Smith',
+        },
+      ];
       mockSummaryQueries({
         today: mockTodayStats,
         statuses: mockStatusCounts,
+        active: mockActiveQueue,
+        attention: [{ missingFee: '1', unassignedDriver: '2' }],
+        lowStock: [{ count: '3' }],
         recent: mockRecentOrders,
       });
 
@@ -144,6 +179,8 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        activeQueue: mockActiveQueue,
+        needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
         recentOrders: [
           {
             id: 'order-1',
@@ -174,6 +211,8 @@ describe('/api/dashboard/summary', () => {
         pending: 0,
         preparing: 0,
         ready: 0,
+        activeQueue: [],
+        needsAttention: { missingFee: 0, unassignedDriver: 0, lowStock: 0 },
         recentOrders: [],
       });
     });

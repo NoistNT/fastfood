@@ -3,7 +3,7 @@ import type { RecentOrderSummary } from '@/modules/dashboard/summary-queries';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { formatDate } from '@/lib/dates';
+import { formatDate, toBusinessDateKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
@@ -27,7 +27,7 @@ export async function RecentOrders({ orders }: RecentOrdersProps) {
         >
           <div className="min-w-0 space-y-1">
             <Link
-              href="/dashboard/orders"
+              href={`/dashboard/orders?date=${toBusinessDateKey(new Date(order.createdAt))}`}
               className="font-mono text-sm font-medium hover:underline"
             >
               #{order.id.slice(0, 8).toUpperCase()}

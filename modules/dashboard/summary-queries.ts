@@ -1,10 +1,10 @@
-import { and, count, desc, gte, lt, ne } from 'drizzle-orm';
+import { and, asc, count, desc, gte, inArray, lt, lte, ne, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
-import { orders } from '@/db/schema';
+import { inventory, orders } from '@/db/schema';
 import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
-import { ORDER_STATUS } from '@/modules/orders/types';
+import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 export interface RecentOrderSummary {
   id: string;
@@ -13,13 +13,34 @@ export interface RecentOrderSummary {
   createdAt: Date;
 }
 
+export interface ActiveQueueOrder {
+  id: string;
+  status: OrderStatus;
+  createdAt: Date;
+  contactName: string;
+}
+
+export interface DashboardAttention {
+  missingFee: number;
+  unassignedDriver: number;
+  lowStock: number;
+}
+
 export interface DashboardSummary {
   ordersToday: number;
   pending: number;
   preparing: number;
   ready: number;
+  activeQueue: ActiveQueueOrder[];
+  needsAttention: DashboardAttention;
   recentOrders: RecentOrderSummary[];
 }
+
+const ACTIVE_STATUSES = [ORDER_STATUS.PENDING, ORDER_STATUS.PREPARING, ORDER_STATUS.READY] as const;
+const ACTIVE_STATUS_SQL = sql.join(
+  ACTIVE_STATUSES.map((status) => sql.raw(`'${status}'`)),
+  sql`, `
+);
 
 /**
  * Operational snapshot for the dashboard home; admin-only revenue and
@@ -27,16 +48,13 @@ export interface DashboardSummary {
  */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
   const today = businessDayWindow(getNow());
-  const [todayStats] = await db
-    .select({ ordersToday: count() })
-    .from(orders)
-    .where(
-      and(
-        gte(orders.createdAt, today.start),
-        lt(orders.createdAt, today.end),
-        ne(orders.status, ORDER_STATUS.CANCELLED)
-      )
-    );
+  const todayFilter = and(
+    gte(orders.createdAt, today.start),
+    lt(orders.createdAt, today.end),
+    ne(orders.status, ORDER_STATUS.CANCELLED)
+  );
+
+  const [todayStats] = await db.select({ ordersToday: count() }).from(orders).where(todayFilter);
 
   const statusCounts = await db
     .select({
@@ -44,10 +62,36 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
       count: count(),
     })
     .from(orders)
+    .where(todayFilter)
     .groupBy(orders.status);
 
   const countStatus = (status: string) =>
     Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
+
+  const activeQueue = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      createdAt: orders.createdAt,
+      contactName: orders.contactName,
+    })
+    .from(orders)
+    .where(and(todayFilter, inArray(orders.status, [...ACTIVE_STATUSES])))
+    .orderBy(asc(orders.createdAt))
+    .limit(4);
+
+  const [attentionRow] = await db
+    .select({
+      missingFee: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveryFee} IS NULL)`,
+      unassignedDriver: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveredById} IS NULL)`,
+    })
+    .from(orders)
+    .where(todayFilter);
+
+  const [lowStockRow] = await db
+    .select({ count: count() })
+    .from(inventory)
+    .where(lte(inventory.quantity, inventory.minThreshold));
 
   const recentOrdersData = await db
     .select({
@@ -70,6 +114,12 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     pending: countStatus(ORDER_STATUS.PENDING),
     preparing: countStatus(ORDER_STATUS.PREPARING),
     ready: countStatus(ORDER_STATUS.READY),
+    activeQueue,
+    needsAttention: {
+      missingFee: Number(attentionRow?.missingFee ?? 0),
+      unassignedDriver: Number(attentionRow?.unassignedDriver ?? 0),
+      lowStock: Number(lowStockRow?.count ?? 0),
+    },
     recentOrders,
   };
 }

@@ -17,6 +17,7 @@ interface OrdersDayNavProps {
   selectedDay: string;
   todayKey: string;
   isAdmin: boolean;
+  filterQuery?: string;
 }
 
 function keyToLocalDate(key: string): Date {
@@ -24,7 +25,12 @@ function keyToLocalDate(key: string): Date {
   return new Date(year, month - 1, day, 12);
 }
 
-export function OrdersDayNav({ selectedDay, todayKey, isAdmin }: OrdersDayNavProps) {
+export function OrdersDayNav({
+  selectedDay,
+  todayKey,
+  isAdmin,
+  filterQuery = '',
+}: OrdersDayNavProps) {
   const t = useTranslations('Features.dashboard.orders');
   const locale = useLocale();
   const router = useRouter();
@@ -45,9 +51,9 @@ export function OrdersDayNav({ selectedDay, todayKey, isAdmin }: OrdersDayNavPro
   const goToDay = (dayKey: string | null) => {
     if (!dayKey) return;
     setOpen(false);
-    router.push(dayKey === todayKey ? '/dashboard/orders' : `/dashboard/orders?date=${dayKey}`, {
-      scroll: false,
-    });
+    const base = dayKey === todayKey ? '/dashboard/orders' : `/dashboard/orders?date=${dayKey}`;
+    const suffix = filterQuery ? `${base.includes('?') ? '&' : '?'}${filterQuery}` : '';
+    router.push(`${base}${suffix}`, { scroll: false });
   };
 
   return (

@@ -1,13 +1,15 @@
 import Link from 'next/link';
-import { ClipboardList, Package, Plus, Users } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
 import { getSession } from '@/lib/auth/session';
-import { hasAdminRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
+import { isDeliveryOnlyRole } from '@/lib/auth/roles';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
 import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
+import { ActiveQueue } from '@/modules/dashboard/components/active-queue';
+import { NeedsAttention } from '@/modules/dashboard/components/needs-attention';
 import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
 import { DeliveryDashboard } from '@/modules/dashboard/components/delivery-dashboard';
 import { findDriverOrders } from '@/modules/orders/queries';
@@ -24,7 +26,6 @@ export default async function DashboardOverview() {
     getTranslations('Features.dashboard.orders'),
     getDashboardSummary(),
   ]);
-  const isAdmin = hasAdminRole(session?.roles);
 
   return (
     <div className="space-y-6">
@@ -47,81 +48,21 @@ export default async function DashboardOverview() {
       <OverviewCards summary={summary} />
 
       <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>{t('recentOrders.title')}</CardTitle>
-            <CardDescription>{t('recentOrders.description')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RecentOrders orders={summary.recentOrders} />
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t('quickActions.title')}</CardTitle>
-            <CardDescription>{t('quickActions.description')}</CardDescription>
-          </CardHeader>
-          <CardContent className="-mx-2 space-y-1">
-            <Link
-              href="/dashboard/orders"
-              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <ClipboardList
-                  className="size-4"
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{t('quickActions.orders.title')}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {t('quickActions.orders.description')}
-                </span>
-              </span>
-            </Link>
-            {isAdmin && (
-              <Link
-                href="/dashboard/customers"
-                className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Users
-                    className="size-4"
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">
-                    {t('quickActions.customers.title')}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {t('quickActions.customers.description')}
-                  </span>
-                </span>
-              </Link>
-            )}
-            <Link
-              href="/dashboard/products"
-              className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-accent"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Package
-                  className="size-4"
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">
-                  {t('quickActions.products.title')}
-                </span>
-                <span className="block text-xs text-muted-foreground">
-                  {t('quickActions.products.description')}
-                </span>
-              </span>
-            </Link>
-          </CardContent>
-        </Card>
+        <div className="space-y-6 lg:col-span-3">
+          <ActiveQueue orders={summary.activeQueue} />
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('recentOrders.title')}</CardTitle>
+              <CardDescription>{t('recentOrders.description')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RecentOrders orders={summary.recentOrders} />
+            </CardContent>
+          </Card>
+        </div>
+        <div className="lg:col-span-2">
+          <NeedsAttention attention={summary.needsAttention} />
+        </div>
       </div>
     </div>
   );

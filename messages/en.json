@@ -75,6 +75,28 @@
           "preparing": "Preparing",
           "ready": "Ready",
           "loadFailed": "Could not load dashboard data."
+        },
+        "queue": {
+          "title": "Today's queue",
+          "description": "Counts reset with the business day. Pick a status to filter the board."
+        },
+        "activeQueue": {
+          "title": "Today's active queue",
+          "description": "Oldest waiting tickets first.",
+          "empty": "No active orders right now.",
+          "oldest": "Oldest",
+          "openBoard": "Open board"
+        },
+        "needsAttention": {
+          "title": "Needs attention",
+          "description": "Today's orders and stock that need a decision.",
+          "missingFee": "Missing delivery fee",
+          "missingFeeHint": "Delivery orders waiting for a fee before they can be marked ready.",
+          "unassignedDriver": "Unassigned driver",
+          "unassignedDriverHint": "Active deliveries without a driver assigned.",
+          "lowStock": "Low stock items",
+          "lowStockHint": "Ingredients at or below their minimum threshold.",
+          "allClear": "Nothing needs attention right now."
         }
       },
       "reports": {
@@ -549,7 +571,12 @@
         "cancelConfirmTitle": "Cancel this order?",
         "cancelConfirmDescription": "Cancel {name}'s order? This cannot be undone.",
         "cancelKeep": "Keep order",
-        "orderHistoryLoading": "Loading order history"
+        "orderHistoryLoading": "Loading order history",
+        "attention": {
+          "missing_fee": "Missing fee",
+          "unassigned_driver": "Unassigned driver"
+        },
+        "removeAttentionFilter": "Remove attention filter"
       },
       "loading": {
         "dashboard": "Loading dashboard",
