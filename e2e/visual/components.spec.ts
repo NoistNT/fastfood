@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { msg } from '@/e2e/helpers/i18n';
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
+  await page.clock.setFixedTime(VISUAL_FIXED_NOW);
 });
 
 test.describe('Login Visual Regression', () => {
@@ -23,7 +24,7 @@ test.describe('Login Visual Regression', () => {
 test.describe('Component Visual Regression', () => {
   // /components-test is behind the operations sign-in, so screenshots need the
   // seeded database. Run with E2E_DB_URL against a seeded server.
-  test.skip(!process.env.E2E_DB_URL, 'Requires seeded database (E2E_DB_URL)');
+  test.skip(!isE2EDatabaseEnabled('explicit'), 'Requires seeded database (E2E_DB_URL)');
 
   test('loading skeletons fixture matches baselines', async ({ page }) => {
     const expectSectionBaseline = async (heading: string, name: string) => {

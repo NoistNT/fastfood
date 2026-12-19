@@ -1,15 +1,16 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 
 test.describe('Dashboard Visual Regression', () => {
   // Authenticated dashboard screenshots need the seeded database, same as the
   // staff operations journey. Run with E2E_DB_URL against a seeded server.
-  test.skip(!process.env.E2E_DB_URL, 'Requires seeded database (E2E_DB_URL)');
+  test.skip(!isE2EDatabaseEnabled('explicit'), 'Requires seeded database (E2E_DB_URL)');
 
   test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime('2026-01-15T15:00:00.000Z');
+    await page.clock.setFixedTime(VISUAL_FIXED_NOW);
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/dashboard');
     await expect(

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 
+import { isE2EDatabaseEnabled } from '@/e2e/environment';
 import { signIn } from '@/e2e/helpers/auth';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
@@ -7,10 +8,7 @@ import { msg, msgRegex } from '@/e2e/helpers/i18n';
 test.describe('Staff operations journey', () => {
   // Requires a real (seeded) database. Skipped by default in CI; set
   // E2E_DB_URL to run it against a seeded database (e.g. the dedicated CI job).
-  test.skip(
-    (!!process.env.CI || !!process.env.PLAYWRIGHT_CI) && !process.env.E2E_DB_URL,
-    'Requires database connectivity - skipped in CI'
-  );
+  test.skip(!isE2EDatabaseEnabled(), 'Requires database connectivity - skipped in CI');
 
   test('staff signs in, takes an order, and moves it forward', async ({ page }) => {
     const customerName = `Walk-in ${Date.now()}`;

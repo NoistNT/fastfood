@@ -7,6 +7,7 @@
  */
 import { neon } from '@neondatabase/serverless';
 
+import { resolveVisualFixedNow } from '@/e2e/environment';
 import { applySeed, MINIMAL_SEED_FILES } from '@/scripts/seed-runner';
 import { logTargetHost } from '@/scripts/sql-apply';
 
@@ -15,14 +16,7 @@ if (!dbUrl) {
   throw new Error('DB_URL is not set — refusing to run without an explicit target');
 }
 
-const fixedNowRaw = process.env.VISUAL_FIXED_NOW?.trim();
-if (!fixedNowRaw) {
-  throw new Error('VISUAL_FIXED_NOW is not set — refusing to seed a no-fixed-clock database');
-}
-const fixedNow = new Date(fixedNowRaw);
-if (Number.isNaN(fixedNow.getTime())) {
-  throw new Error(`VISUAL_FIXED_NOW is not a valid date: ${fixedNowRaw}`);
-}
+const fixedNow = new Date(resolveVisualFixedNow());
 
 logTargetHost('visual-reset', dbUrl);
 const sql = neon(dbUrl);
