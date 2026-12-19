@@ -128,6 +128,29 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
+  it('renders the item product picker with the shared select primitive', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+
+    const itemSelect = screen.getAllByRole('combobox').at(-1);
+    expect(itemSelect).toHaveAttribute('data-slot', 'select');
+    expect(itemSelect).toHaveClass(
+      'h-9',
+      'flex-1',
+      'rounded-md',
+      'border',
+      'border-input',
+      'bg-background',
+      'px-3',
+      'text-sm',
+      'outline-none',
+      'focus-visible:border-ring',
+      'focus-visible:ring-[3px]',
+      'focus-visible:ring-ring/50',
+      'disabled:opacity-50'
+    );
+  });
+
   it('shows customer contact details in search results', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;

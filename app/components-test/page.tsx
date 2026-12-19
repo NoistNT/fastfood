@@ -14,6 +14,7 @@ import {
 import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
+import { Select } from '@/modules/core/ui/select';
 import { Textarea } from '@/modules/core/ui/textarea';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
@@ -202,6 +203,16 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             id="ct-notes"
             placeholder="Order notes"
           />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ct-select">Select</Label>
+          <Select
+            id="ct-select"
+            defaultValue="option-one"
+          >
+            <option value="option-one">Option one</option>
+            <option value="option-two">Option two</option>
+          </Select>
         </div>
         <div className="flex items-center gap-2">
           <Checkbox id="ct-check" />

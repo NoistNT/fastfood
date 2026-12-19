@@ -1,6 +1,6 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -197,6 +197,45 @@ describe('OrdersDashboard', () => {
         .getAllByRole('link', { name: /newOrder/ })
         .every((link) => link.getAttribute('href') === '/dashboard/orders/new')
     ).toBe(true);
+  });
+
+  it('renders the shared select primitive with responsive full width on mobile', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderDashboard([makeView('o1')]);
+    const desktopStatus = screen.getByLabelText('Features.dashboard.orders.statusFilter');
+    expect(desktopStatus).toHaveAttribute('data-slot', 'select');
+    expect(desktopStatus).toHaveClass(
+      'h-9',
+      'rounded-md',
+      'border',
+      'border-input',
+      'bg-background',
+      'px-3',
+      'text-sm',
+      'outline-none',
+      'focus-visible:border-ring',
+      'focus-visible:ring-[3px]',
+      'focus-visible:ring-ring/50',
+      'disabled:opacity-50'
+    );
+    expect(desktopStatus).not.toHaveClass('w-full');
+    unmount();
+
+    Object.defineProperty(window, 'matchMedia', {
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+      configurable: true,
+    });
+    renderDashboard([makeView('o1')]);
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.filters' }));
+    const sheet = await screen.findByRole('dialog');
+    const mobileStatus = within(sheet).getByLabelText('Features.dashboard.orders.statusFilter');
+    expect(mobileStatus).toHaveAttribute('data-slot', 'select');
+    expect(mobileStatus).toHaveClass('w-full');
   });
 });
 

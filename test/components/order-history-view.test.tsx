@@ -79,10 +79,24 @@ describe('OrderHistoryView', () => {
     );
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
-    await user.selectOptions(
-      screen.getByLabelText('Features.dashboard.orderHistory.statusFilter'),
-      'completed'
+    const statusSelect = screen.getByLabelText('Features.dashboard.orderHistory.statusFilter');
+    expect(statusSelect).toHaveAttribute('data-slot', 'select');
+    expect(statusSelect).toHaveClass(
+      'h-9',
+      'w-full',
+      'rounded-md',
+      'border',
+      'border-input',
+      'bg-background',
+      'px-3',
+      'text-sm',
+      'outline-none',
+      'focus-visible:border-ring',
+      'focus-visible:ring-[3px]',
+      'focus-visible:ring-ring/50',
+      'disabled:opacity-50'
     );
+    await user.selectOptions(statusSelect, 'completed');
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.orderHistory.apply' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
