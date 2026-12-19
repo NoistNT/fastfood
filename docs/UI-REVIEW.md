@@ -36,7 +36,7 @@ system rules. Run it against every UI diff before merging a PR.
   verify below `md` as well as desktop (emulation is enough, devices optional).
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
   `max-h-[85dvh]`, header/title) so board and history match; keep each screen's
-  filter controls domain-specific.
+  filter controls domain-specific — #227.
 
 ### 3. Accessibility — usable by everyone
 
