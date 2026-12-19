@@ -81,6 +81,11 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   for release PRs (`dev`→`main`); delete feature branches after merge — only
   `dev` and `main` persist. `dev` integrates; pushing to `main` is a production
   release
+- PR labels are automated: area labels from changed paths
+  (`.github/labeler.yml`) and type/`breaking` labels from Conventional Commit
+  titles/bodies (`docs` → `documentation`; Dependabot → `dependencies` only);
+  the repository Actions policy must keep `pull_request_target` allowed for
+  `.github/workflows/labeler.yml` — see [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) §5
 - Stacked PRs: base follow-up PRs on `dev` after the parent merges (or be ready
   to recreate the PR) — deleting a base feature branch auto-closes child PRs
 - Scan diffs for credentials; never commit `.env*`, tokens, or real connection strings;
@@ -188,7 +193,8 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`.opencode/plugins/<name>/index.ts`** local OpenCode V2 plugins — plural only
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads (pass initial data to client
-  islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
+  islands via module read helpers — `queries.ts`, or a feature catalog module
+  such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
 - Money: `numeric(10,2)` strings end-to-end, display via `formatMoney`
   (`lib/money.ts`); server-side totals (`computeOrderTotal` cents-based /

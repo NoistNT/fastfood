@@ -1,10 +1,8 @@
 import type { NextRequest } from 'next/server';
 
 import { getTranslations } from 'next-intl/server';
-import { eq } from 'drizzle-orm';
 
-import { db } from '@/db/drizzle';
-import { products } from '@/db/schema';
+import { archiveProduct } from '@/modules/products/catalog';
 import { requireAdmin } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
@@ -44,13 +42,8 @@ export async function DELETE(
     }
     productId = parsedId;
 
-    // Soft delete by setting unavailable
-    const updated = await db
-      .update(products)
-      .set({ available: false })
-      .where(eq(products.id, productId))
-      .returning({ id: products.id });
-    if (updated.length === 0) {
+    const result = await archiveProduct(productId);
+    if (!result.ok) {
       return apiError(ERROR_CODES.NOT_FOUND, 'Product not found', { status: 404 });
     }
 
