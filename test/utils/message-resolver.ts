@@ -1,4 +1,9 @@
 import en from '@/messages/en.json';
+import es from '@/messages/es.json';
+
+const catalogs = { en, es } as const;
+
+export type TestLocale = keyof typeof catalogs;
 
 function readPath(root: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((node, segment) => {
@@ -9,14 +14,15 @@ function readPath(root: unknown, path: string): unknown {
   }, root);
 }
 
-/** Resolves a dotted namespace/key against the canonical English catalog for component tests. */
+/** Resolves a dotted namespace/key against a shipped catalog for component tests. */
 export function resolveTestMessage(
   namespace: string,
   key: string,
-  values?: Record<string, string | number>
+  values?: Record<string, string | number>,
+  locale: TestLocale = 'en'
 ): string {
   const full = `${namespace}.${key}`;
-  const value = readPath(en, full);
+  const value = readPath(catalogs[locale], full);
   if (typeof value !== 'string') return full;
   return Object.entries(values ?? {}).reduce(
     (text, [name, replacement]) => text.replace(`{${name}}`, String(replacement)),
@@ -24,7 +30,11 @@ export function resolveTestMessage(
   );
 }
 
+export function createTestTranslatorForLocale(locale: TestLocale) {
+  return (namespace: string) => (key: string, values?: Record<string, string | number>) =>
+    resolveTestMessage(namespace, key, values, locale);
+}
+
 export function createTestTranslator(namespace: string) {
-  return (key: string, values?: Record<string, string | number>) =>
-    resolveTestMessage(namespace, key, values);
+  return createTestTranslatorForLocale('en')(namespace);
 }

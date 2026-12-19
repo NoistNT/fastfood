@@ -8,6 +8,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
 import {
   CHART_PLOT_HEIGHT,
   CHART_TOOLTIP_CONTENT_STYLE,
@@ -28,7 +29,7 @@ interface OrdersStatusChartProps {
 export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
-  const tStatus = useTranslations('Features.dashboard.table.row.status');
+  const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const instructionsId = useId();
   const model = buildStatusChartModel(statusData);
@@ -55,8 +56,10 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
     maximumFractionDigits: 0,
   });
   const formatShare = (share: number) => percentFormatter.format(share / 100);
+  const statusLabel = (item: (typeof model)[number]) =>
+    item.known ? tRow(ORDER_STATUS_PRESENTATION[item.status].labelKey) : item.status;
   const chartData = model.map((item) => ({
-    name: item.known ? tStatus(item.status) : item.status,
+    name: statusLabel(item),
     value: item.count,
     color: item.color,
   }));
@@ -148,7 +151,7 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
         <tbody>
           {model.map((item) => (
             <tr key={item.status}>
-              <th scope="row">{item.known ? tStatus(item.status) : item.status}</th>
+              <th scope="row">{statusLabel(item)}</th>
               <td>{item.count}</td>
               <td>{formatShare(item.share)}</td>
             </tr>

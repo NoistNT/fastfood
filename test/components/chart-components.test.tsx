@@ -34,6 +34,10 @@ import {
   STATUS_CHART_COLORS,
 } from '@/modules/dashboard/status-data';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import {
+  ORDER_STATUS_PRESENTATION,
+  ORDER_STATUS_WORKFLOW,
+} from '@/modules/orders/status-presentation';
 import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
 
 describe('chart presentation primitives', () => {
@@ -172,6 +176,33 @@ describe('status chart model', () => {
       expect(STATUS_CHART_COLORS[status]).toBe(`hsl(var(--${token}))`);
       unmount();
     }
+  });
+
+  it('shares workflow order, labels, badge variants, and chart colors from one presentation map', () => {
+    expect([...ORDER_STATUS_WORKFLOW]).toEqual(Object.values(ORDER_STATUS));
+    for (const status of ORDER_STATUS_WORKFLOW) {
+      const presentation = ORDER_STATUS_PRESENTATION[status];
+      expect(presentation.status).toBe(status);
+      expect(presentation.labelKey).toBe(`status.${status}`);
+      expect(presentation.toneClass).toBe(`text-${presentation.tone}`);
+      expect(presentation.chartColor).toBe(`hsl(var(--${presentation.tone}))`);
+      expect(STATUS_CHART_COLORS[status]).toBe(presentation.chartColor);
+
+      const { container, unmount } = render(<OrderStatusBadge status={status} />);
+      const badge = container.querySelector('[data-slot="badge"]');
+      expect(badge).toHaveClass(presentation.toneClass);
+      expect(badge).toHaveTextContent(`Features.dashboard.table.row.${presentation.labelKey}`);
+      unmount();
+    }
+  });
+
+  it('keeps chart model payloads serializable', () => {
+    const model = buildStatusChartModel([
+      { status: ORDER_STATUS.PENDING, count: 1 },
+      { status: ORDER_STATUS.READY, count: 2 },
+    ]);
+
+    expect(JSON.parse(JSON.stringify(model))).toEqual(model);
   });
 
   it('shares workflow normalization with the charts API', () => {

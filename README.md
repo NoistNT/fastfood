@@ -143,7 +143,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ├── i18n/                         # Locale detection / request config
 ├── scripts/                      # Ops scripts + sql/ canonical DB reset & seed
 ├── test/ e2e/                    # Vitest by type · Playwright (+ e2e/visual/)
-├── public/                       # Static assets (icons, manifest)
+├── public/                       # Static assets (logo)
 ├── docs/                         # FORK, ENVIRONMENTS, CODE-REVIEW, UI-REVIEW
 ├── GLOSSARY.md                   # Canonical domain vocabulary
 │

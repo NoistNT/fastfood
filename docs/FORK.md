@@ -106,10 +106,13 @@ neither. The `ON CONFLICT` guard makes the step safely re-runnable.)
 ### 6. Rebrand checklist
 
 - `messages/en.json` + `messages/es.json`: `Components.sidebar` brand labels,
-  login copy, and any shop-specific strings
-- `app/layout.tsx`: metadata `title`/`template`
-- Assets: `public/logo.svg`, `app/icon.svg`, `public/manifest.json`
-  (`name`, `short_name`)
+  login copy, `Metadata` title/template/description/manifest copy, and any
+  shop-specific strings
+- `app/layout.tsx` + `app/manifest.ts`: localized metadata and manifest route
+  (served at `/manifest.webmanifest` and excluded from the auth proxy)
+- `lib/app-metadata.ts`: manifest theme colors and icon list
+- Assets: `public/logo.svg`, `app/icon.svg`, `app/apple-icon.png`,
+  `app/favicon.ico`
 - `NEXT_PUBLIC_CURRENCY` already set in step 2.
 
 ### 7. Smoke test before handover

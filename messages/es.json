@@ -1148,5 +1148,82 @@
     "edit": "Editar",
     "viewOrderHistory": "Ver historial de pedidos",
     "totalOrders": "Pedidos totales: {count}"
+  },
+  "ComponentsTest": {
+    "title": "Página de prueba visual de componentes",
+    "sections": {
+      "buttons": "Botones",
+      "badges": "Insignias de estado",
+      "orderBadges": "Insignias de pedidos",
+      "card": "Tarjeta",
+      "forms": "Controles de formulario",
+      "misc": "Varios"
+    },
+    "buttons": {
+      "default": "Predeterminado",
+      "destructive": "Destructivo",
+      "outline": "Contorno",
+      "secondary": "Secundario",
+      "ghost": "Fantasma",
+      "link": "Enlace",
+      "disabled": "Deshabilitado"
+    },
+    "badges": {
+      "default": "Predeterminado",
+      "secondary": "Secundario",
+      "destructive": "Destructivo",
+      "outline": "Contorno",
+      "success": "Éxito",
+      "warning": "Advertencia",
+      "info": "Información"
+    },
+    "card": {
+      "title": "Título de tarjeta",
+      "description": "Descripción de tarjeta con texto de apoyo.",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar"
+    },
+    "forms": {
+      "email": "Correo electrónico",
+      "emailPlaceholder": "nombre@ejemplo.com",
+      "notes": "Notas",
+      "notesPlaceholder": "Notas del pedido",
+      "select": "Seleccionar",
+      "optionOne": "Opción uno",
+      "optionTwo": "Opción dos",
+      "checkboxOption": "Opción de casilla",
+      "switchSetting": "Ajuste de interruptor"
+    },
+    "misc": {
+      "notifications": "Notificaciones",
+      "avatarFallback": "FF"
+    },
+    "skeletons": {
+      "title": "Esqueletos de carga de ejemplo",
+      "sections": {
+        "dashboardOverview": "Resumen del panel",
+        "ordersBoard": "Tablero de pedidos",
+        "orderHistory": "Historial de pedidos",
+        "deliveryBoard": "Tablero de entregas",
+        "newOrderIntake": "Nuevo pedido",
+        "products": "Productos",
+        "inventory": "Inventario",
+        "customers": "Clientes",
+        "customerDetail": "Detalle del cliente",
+        "staff": "Personal",
+        "reports": "Reportes"
+      }
+    }
+  },
+  "Metadata": {
+    "title": "FastFood Operaciones",
+    "titleTemplate": "%s | FastFood Operaciones",
+    "description": "Panel interno de operaciones para pedidos, cocina e inventario.",
+    "appleWebAppTitle": "FastFood Operaciones",
+    "manifest": {
+      "name": "FastFood Operaciones",
+      "shortName": "FastFood",
+      "description": "Panel interno de operaciones para pedidos, cocina e inventario."
+    }
   }
 }

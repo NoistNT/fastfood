@@ -1,23 +1,15 @@
 'use client';
 
+import type { OrderStatus } from '@/modules/orders/types';
+
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/modules/core/ui/badge';
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
-
-const statusVariants: Record<
-  OrderStatus,
-  'warning' | 'info' | 'default' | 'success' | 'destructive'
-> = {
-  [ORDER_STATUS.PENDING]: 'warning',
-  [ORDER_STATUS.PREPARING]: 'info',
-  [ORDER_STATUS.READY]: 'default',
-  [ORDER_STATUS.COMPLETED]: 'success',
-  [ORDER_STATUS.CANCELLED]: 'destructive',
-};
+import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const t = useTranslations('Features.dashboard.table.row');
+  const presentation = ORDER_STATUS_PRESENTATION[status];
 
-  return <Badge variant={statusVariants[status]}>{t(`status.${status}`)}</Badge>;
+  return <Badge variant={presentation.badgeVariant}>{t(presentation.labelKey)}</Badge>;
 }
