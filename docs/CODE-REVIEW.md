@@ -79,6 +79,12 @@ real shipped-or-caught bug; check the file, not the intent.
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
   revenue/status/forecast) and log via `logError()` — #230
+- Catalog/read queries propagate DB failures to the page error boundary or a
+  generic route 500 envelope instead of catching and returning `[]`/empty
+  data; product reads/writes stay in `modules/products/catalog.ts`, pages and
+  `GET /api/products` share the `listProducts` projection (timestamps + links),
+  and route handlers are thin auth/CSRF/envelope adapters over domain write
+  results — product catalog module
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
