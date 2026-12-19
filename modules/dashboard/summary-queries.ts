@@ -54,9 +54,9 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     ne(orders.status, ORDER_STATUS.CANCELLED)
   );
 
-  const [todayStats] = await db.select({ ordersToday: count() }).from(orders).where(todayFilter);
+  const todayQuery = db.select({ ordersToday: count() }).from(orders).where(todayFilter);
 
-  const statusCounts = await db
+  const statusQuery = db
     .select({
       status: orders.status,
       count: count(),
@@ -65,10 +65,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     .where(todayFilter)
     .groupBy(orders.status);
 
-  const countStatus = (status: string) =>
-    Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
-
-  const activeQueue = await db
+  const activeQueueQuery = db
     .select({
       id: orders.id,
       status: orders.status,
@@ -80,7 +77,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     .orderBy(asc(orders.createdAt))
     .limit(4);
 
-  const [attentionRow] = await db
+  const attentionQuery = db
     .select({
       missingFee: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveryFee} IS NULL)`,
       unassignedDriver: sql<number>`count(*) FILTER (WHERE ${orders.orderType} = 'delivery' AND ${orders.status} IN (${ACTIVE_STATUS_SQL}) AND ${orders.deliveredById} IS NULL)`,
@@ -88,12 +85,12 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     .from(orders)
     .where(todayFilter);
 
-  const [lowStockRow] = await db
+  const lowStockQuery = db
     .select({ count: count() })
     .from(inventory)
     .where(lte(inventory.quantity, inventory.minThreshold));
 
-  const recentOrdersData = await db
+  const recentOrdersQuery = db
     .select({
       id: orders.id,
       total: orders.total,
@@ -103,6 +100,19 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     .from(orders)
     .orderBy(desc(orders.createdAt))
     .limit(5);
+
+  const [[todayStats], statusCounts, activeQueue, [attentionRow], [lowStockRow], recentOrdersData] =
+    await Promise.all([
+      todayQuery,
+      statusQuery,
+      activeQueueQuery,
+      attentionQuery,
+      lowStockQuery,
+      recentOrdersQuery,
+    ]);
+
+  const countStatus = (status: string) =>
+    Number(statusCounts.find((row) => row.status === status)?.count ?? 0);
 
   const recentOrders = recentOrdersData.map((order) => ({
     ...order,
