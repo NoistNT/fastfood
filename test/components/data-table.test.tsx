@@ -145,29 +145,52 @@ describe('shared directory table', () => {
 
   it('renders localized product visibility labels from column metadata', async () => {
     const user = userEvent.setup();
-    const columns = createProductColumns(vi.fn(), tableTranslator(es));
+    const tTable = tableTranslator(es);
+    const columns = createProductColumns(vi.fn(), tTable);
     render(<ToolbarHarness columns={columns} />);
 
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
     expect(
-      await screen.findByRole('menuitemcheckbox', { name: 'Descripción' })
+      await screen.findByRole('menuitemcheckbox', { name: tTable('columns.description') })
     ).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Ingredientes' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Estado' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: tTable('columns.ingredients') })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: tTable('columns.status') })
+    ).toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'description' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'ingredients' })).not.toBeInTheDocument();
   });
 
   it('renders localized customer visibility labels from column metadata', async () => {
     const user = userEvent.setup();
-    const columns = createCustomerColumns(dashboardTranslator(es), tableTranslator(es));
+    const tTable = tableTranslator(es);
+    const tDashboard = dashboardTranslator(es);
+    const columns = createCustomerColumns(tDashboard, tTable);
     render(<ToolbarHarness columns={columns} />);
 
     await user.click(screen.getByRole('button', { name: 'Common.table.columnsToggle' }));
-    expect(await screen.findByRole('menuitemcheckbox', { name: 'Nombre' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Teléfono' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Dirección' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Notas' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('menuitemcheckbox', {
+        name: tDashboard('customers.table.columns.name'),
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: tDashboard('customers.table.columns.phone'),
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: tDashboard('customers.table.columns.address'),
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitemcheckbox', {
+        name: tDashboard('customers.table.columns.notes'),
+      })
+    ).toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'phoneNumber' })).not.toBeInTheDocument();
   });
 
