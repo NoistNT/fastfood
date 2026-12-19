@@ -28,7 +28,14 @@ real shipped-or-caught bug; check the file, not the intent.
   (`deleted_at IS NULL`) and fresh roles from the database before any guard,
   page, or proxy decision — stale JWT roles and deactivated accounts never
   authorize (Next 16 `proxy` runs on the Node runtime so it shares this check;
-  audit C1).
+  audit C1). `getSession()` memoizes its resolution per app request behind the
+  unchanged interface (`React.cache` for render passes + a WeakMap keyed by the
+  request-scoped `headers()` store with cookie-value invalidation for route
+  handlers/server actions, including the Server Action → render handoff) so
+  layouts, pages, guards, and CSRF verification share one liveness query — never
+  key a module-level cache by token/user id (would leak deactivated accounts
+  across requests), and keep `proxy.ts` as its own single check per protected
+  request.
 - Session cookies use one options helper everywhere (login, refresh, logout):
   `httpOnly`, `secure` in production, `sameSite: 'strict'`, `path: '/'`, with
   logout clearing using the same attributes.
@@ -72,6 +79,12 @@ real shipped-or-caught bug; check the file, not the intent.
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
   revenue/status/forecast) and log via `logError()` — #230
+- Catalog/read queries propagate DB failures to the page error boundary or a
+  generic route 500 envelope instead of catching and returning `[]`/empty
+  data; product reads/writes stay in `modules/products/catalog.ts`, pages and
+  `GET /api/products` share the `listProducts` projection (timestamps + links),
+  and route handlers are thin auth/CSRF/envelope adapters over domain write
+  results — product catalog module
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)

@@ -7,15 +7,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => {
   process.env.SESSION_SECRET = 'test-session-secret-that-is-long-enough-32';
   const cookieStore = { get: vi.fn() };
+  // Fresh request-store object identities per simulated request; a Server
+  // Action -> render handoff swaps only the cookies() store.
+  let requestCookieStore = { get: cookieStore.get };
+  let requestHeaders = {};
   return {
     cookieStore,
-    cookies: vi.fn(async () => cookieStore),
+    cookies: vi.fn(async () => requestCookieStore),
+    headers: vi.fn(async () => requestHeaders),
+    newRequest() {
+      requestCookieStore = { get: cookieStore.get };
+      requestHeaders = {};
+    },
+    rotateCookieStore() {
+      requestCookieStore = { get: cookieStore.get };
+    },
     dbSelect: vi.fn(),
   };
 });
 
 vi.mock('next/headers', () => ({
   cookies: mocks.cookies,
+  headers: mocks.headers,
 }));
 
 vi.mock('@/db/drizzle', () => ({
@@ -25,6 +38,7 @@ vi.mock('@/db/drizzle', () => ({
 import { encrypt } from '@/lib/auth/session';
 import { requireAdmin, requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
 import { findActiveUserWithRoles } from '@/lib/auth/liveness';
+import { generateCSRFToken, verifyCSRFToken } from '@/lib/csrf';
 
 const safeUser: SafeUser = {
   id: 'u1',
@@ -44,6 +58,7 @@ function staleTokenUser(...roleNames: string[]): UserWithRoles {
 }
 
 async function signInWithToken(...roleNames: string[]) {
+  mocks.newRequest();
   const token = await encrypt({
     user: staleTokenUser(...roleNames),
     expires: new Date(Date.now() + 60_000),
@@ -136,6 +151,8 @@ describe('findActiveUserWithRoles', () => {
 describe('requireOperationalRole', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.newRequest();
+    mocks.cookieStore.get.mockReturnValue(undefined);
   });
 
   it('rejects anonymous callers as unauthorized without querying the DB', async () => {
@@ -213,11 +230,50 @@ describe('requireOperationalRole', () => {
 
     await expect(requireAdmin()).resolves.toEqual({ ok: false, reason: 'forbidden' });
   });
+
+  it('shares one liveness query across guards and CSRF verification in one request', async () => {
+    await signInWithToken('admin');
+    mockDbUser(true, ['admin']);
+
+    const csrfToken = await generateCSRFToken();
+    expect((await requireAdmin()).ok).toBe(true);
+    expect((await requireOperationalRole()).ok).toBe(true);
+    await expect(verifyCSRFToken(csrfToken)).resolves.toBe(true);
+
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one liveness query across an action guard and its follow-up render', async () => {
+    await signInWithToken('admin');
+    mockDbUser(true, ['admin']);
+
+    expect((await requireAdmin()).ok).toBe(true);
+    mocks.rotateCookieStore();
+    expect((await requireOperationalRole()).ok).toBe(true);
+
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-checks liveness on the next request after a role change', async () => {
+    await signInWithToken('admin');
+    mockDbUser(true, ['admin']);
+    expect((await requireAdmin()).ok).toBe(true);
+    expect((await requireOperationalRole()).ok).toBe(true);
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(1);
+
+    mocks.newRequest();
+    mockDbUser(true, ['staff']);
+
+    await expect(requireAdmin()).resolves.toEqual({ ok: false, reason: 'forbidden' });
+    expect(mocks.dbSelect).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('requireDeliveryRole', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.newRequest();
+    mocks.cookieStore.get.mockReturnValue(undefined);
   });
 
   it('rejects anonymous callers as unauthorized', async () => {

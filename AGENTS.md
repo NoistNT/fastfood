@@ -81,6 +81,11 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   for release PRs (`dev`→`main`); delete feature branches after merge — only
   `dev` and `main` persist. `dev` integrates; pushing to `main` is a production
   release
+- PR labels are automated: area labels from changed paths
+  (`.github/labeler.yml`) and type/`breaking` labels from Conventional Commit
+  titles/bodies (`docs` → `documentation`; Dependabot → `dependencies` only);
+  the repository Actions policy must keep `pull_request_target` allowed for
+  `.github/workflows/labeler.yml` — see [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) §5
 - Stacked PRs: base follow-up PRs on `dev` after the parent merges (or be ready
   to recreate the PR) — deleting a base feature branch auto-closes child PRs
 - Scan diffs for credentials; never commit `.env*`, tokens, or real connection strings;
@@ -180,14 +185,15 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   check → `db.batch` an unguarded transition; write-path checklist in
   [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Data integrity
 - Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
-- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry) with DB-backed liveness (`getSession()` re-verifies active user and fresh roles via `lib/auth/liveness.ts`; Next 16 Node-runtime `proxy.ts` shares this check); cookie/session rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
+- **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry) with DB-backed liveness (`getSession()` re-verifies active user and fresh roles via `lib/auth/liveness.ts` and memoizes once per request across layouts/pages/guards/CSRF; Next 16 Node-runtime `proxy.ts` makes its own single check); cookie/session rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
 - **`types/`** shared types · **`messages/`** en.json + es.json
 - **`.opencode/plugins/<name>/index.ts`** local OpenCode V2 plugins — plural only
   (`.opencode/plugin/` is the V1 path); auto-discovered by the server
 - Data fetching: Server Components for reads (pass initial data to client
-  islands via module `queries.ts` helpers); TanStack `use-dashboard-charts`
+  islands via module read helpers — `queries.ts`, or a feature catalog module
+  such as `modules/products/catalog.ts`); TanStack `use-dashboard-charts`
   only for charts/mutations
 - **Client API transport:** client reads/writes go through
   `modules/core/lib/api-client.ts` (`requestJson` for safe reads and

@@ -127,6 +127,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 │   ├── customers/ staff/         #   Customer contacts + staff accounts
 │   ├── dashboard/                #   Console UI + server queries (orders, inventory)
 │   ├── <feature>/queries.ts      #   Server read helpers passed to client islands
+│   ├── products/catalog.ts       #   Deep catalog module (product reads + writes)
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
@@ -169,7 +170,9 @@ styling stays uniform.
 - JWT session cookie (`jose`, HS256, 1-day expiry) via `lib/auth/session.ts` —
   httpOnly/strict/path-scoped and `secure` in production; `getSession()`
   re-verifies the active account and current roles from the database so
-  deactivated or demoted accounts lose access immediately
+  deactivated or demoted accounts lose access immediately, memoizing that
+  resolution once per request so layouts, pages, guards, and CSRF checks share
+  one liveness query
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
@@ -217,9 +220,14 @@ styling stays uniform.
   and read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
 - Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
-  an operational role; product mutations remain ADMIN-only. Money inputs are
-  bounded to `numeric(10,2)` and manual stock adjustments accept non-zero whole
-  numbers within ±1,000,000, written atomically with the stock ledger.
+  an operational role; product mutations remain ADMIN-only. Catalog reads and
+  writes live in `modules/products/catalog.ts`: pages and `GET /api/products`
+  share one `listProducts` projection (including `createdAt`/`updatedAt` and
+  ingredient links), read outages propagate to the error boundary/500 envelope
+  instead of an empty catalog, and write domain results map to the existing
+  route statuses/envelopes. Money inputs are bounded to `numeric(10,2)` and
+  manual stock adjustments accept non-zero whole numbers within ±1,000,000,
+  written atomically with the stock ledger.
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header), fetched
@@ -255,16 +263,16 @@ login through `e2e/helpers/auth.ts`, guarded by
 
 ### Workflows
 
-| Workflow                | Purpose                                                      |
-| ----------------------- | ------------------------------------------------------------ |
-| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E                      |
-| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`                        |
-| `vercel-production.yml` | Quality gates + Lighthouse perf audit + deploy to production |
-| `monitoring.yml`        | Health check every 30 min + email alert                      |
-| `security.yml`          | `pnpm audit` on push/PR to `dev`/`main` + weekly             |
-| `visual-regression.yml` | Manual visual regression against seeded `ci-e2e` DB          |
-| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch                |
-| `labeler.yml`           | Path-based PR area labels                                    |
+| Workflow                | Purpose                                                       |
+| ----------------------- | ------------------------------------------------------------- |
+| `ci.yml`                | Lint, i18n sync, unit tests, build, E2E                       |
+| `vercel-preview.yml`    | Deploy previews on PR / push-to-`dev`                         |
+| `vercel-production.yml` | Quality gates + Lighthouse perf audit + deploy to production  |
+| `monitoring.yml`        | Health check every 30 min + email alert                       |
+| `security.yml`          | `pnpm audit` on push/PR to `dev`/`main` + weekly              |
+| `visual-regression.yml` | Manual visual regression against seeded `ci-e2e` DB           |
+| `demo-reseed.yml`       | 6-hourly showcase DB reseed + manual dispatch                 |
+| `labeler.yml`           | Automatic PR area + type labels (Dependabot → `dependencies`) |
 
 ### Deployment (Vercel)
 
