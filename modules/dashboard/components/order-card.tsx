@@ -4,10 +4,8 @@ import type { DeliveryDriverOption } from '@/modules/orders/queries';
 
 import { memo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Eye, Loader2, MessageSquareText, MoreHorizontal, Phone, Store, X } from 'lucide-react';
 
-import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
@@ -18,19 +16,17 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
-import {
-  OrderDetailsDialog,
-  type OrderDetailsPatch,
-} from '@/modules/orders/components/order-details-dialog';
+import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { updateStatus } from '@/modules/orders/actions/actions';
-import { canCancel, getNextStatusRequirements, toOrderDetailsData } from '@/modules/orders/helpers';
+import { canCancel } from '@/modules/orders/helpers';
+import { getNextStepBlockers } from '@/modules/orders/requirements';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
   type DashboardOrderView,
-  type OrderStatus,
+  type OrderDetailsPatch,
 } from '@/modules/orders/types';
+import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
 const sourceIcons = {
   [ORDER_SOURCE.PHONE]: Phone,
@@ -59,40 +55,23 @@ export const OrderCard = memo(function OrderCard({
   const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
   const tPaymentMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
   const locale = useLocale();
-  const router = useRouter();
-  const [isUpdating, setIsUpdating] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
 
   const status = order.status;
   const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
-  const { nextStatus, needsFee, needsDriver } = getNextStatusRequirements(order);
+  const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
   const isList = layout === 'list';
 
-  const quickChange = async (newStatus: OrderStatus): Promise<boolean> => {
-    try {
-      setIsUpdating(true);
-      await updateStatus(order.id, newStatus);
-      onUpdated(order.id, { status: newStatus });
-      router.refresh();
-      return true;
-    } catch (error) {
-      toast({
-        title: t('updateFailed'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  const quickChange = (newStatus: typeof order.status): Promise<boolean> =>
+    changeStatus(order.id, newStatus, t('updateFailed'));
 
   const getNextAction = () => {
-    if (needsFee) {
+    if (feeBlocksNextStep) {
       return { label: tRow('actions.addDeliveryFee'), onClick: () => setDetailsOpen(true) };
     }
-    if (needsDriver) {
+    if (driverBlocksNextStep) {
       return { label: tRow('actions.assignDriver'), onClick: () => setDetailsOpen(true) };
     }
     if (!nextStatus) return null;
@@ -231,11 +210,9 @@ export const OrderCard = memo(function OrderCard({
     <OrderDetailsDialog
       open={detailsOpen}
       onOpenChange={setDetailsOpen}
-      order={toOrderDetailsData(view)}
-      items={items}
+      view={view}
+      mode="manage"
       drivers={drivers}
-      statusHistory={order.statusHistory}
-      paymentHistory={order.paymentHistory ?? []}
       onUpdated={onUpdated}
     />
   );

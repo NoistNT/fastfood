@@ -1,13 +1,17 @@
 'use client';
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
+import type {
+  DashboardOrderView,
+  OrderDetailsPatch,
+  OrderStatus,
+  PaymentStatus,
+} from '@/modules/orders/types';
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Loader2, ShoppingBag } from 'lucide-react';
 
-import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
@@ -18,14 +22,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/modules/core/ui/dialog';
-import {
-  assignDeliveryDriver,
-  updateDeliveryFee,
-  updatePaymentStatus,
-  updateStatus,
-} from '@/modules/orders/actions/actions';
 import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
 import { OrderDetailsContact } from '@/modules/orders/components/order-details-contact';
 import { OrderDetailsDeliveryControls } from '@/modules/orders/components/order-details-delivery-controls';
@@ -35,160 +32,88 @@ import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-b
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import {
   canCancel,
-  getNextStatusRequirements,
   isTerminalStatus,
   mergeOrderActivity,
+  toOrderDetailsData,
 } from '@/modules/orders/helpers';
-import {
-  ORDER_STATUS,
-  ORDER_TYPE,
-  PAYMENT_STATUS,
-  type OrderDetailsData,
-  type OrderDetailsPatch,
-  type OrderPaymentHistoryView,
-  type OrderProductView,
-  type OrderStatus,
-  type OrderStatusHistoryView,
-  type PaymentStatus,
-} from '@/modules/orders/types';
-
-export type { OrderDetailsData, OrderDetailsPatch } from '@/modules/orders/types';
+import { getNextStepBlockers } from '@/modules/orders/requirements';
+import { ORDER_STATUS, ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
+import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
 interface Props {
-  order: OrderDetailsData;
-  items: OrderProductView[];
-  drivers: DeliveryDriverOption[];
-  statusHistory: OrderStatusHistoryView[];
-  paymentHistory: OrderPaymentHistoryView[];
-  onUpdated: (id: string, patch: OrderDetailsPatch) => void;
-  children?: React.ReactNode;
+  view: DashboardOrderView;
+  mode: 'manage' | 'readOnly';
+  drivers?: DeliveryDriverOption[];
+  onUpdated?: (id: string, patch: OrderDetailsPatch) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  readOnly?: boolean;
 }
 
 export function OrderDetailsDialog({
-  order,
-  items,
-  drivers,
-  statusHistory,
-  paymentHistory,
+  view,
+  mode,
+  drivers = [],
   onUpdated,
-  children,
   open,
   onOpenChange,
-  readOnly = false,
 }: Props) {
   const t = useTranslations('Features.dashboard.details');
   const tOrders = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
-  const router = useRouter();
+  const readOnly = mode === 'readOnly';
+  const order = toOrderDetailsData(view);
+  const { items, order: orderView } = view;
   const status: OrderStatus = order.status;
   const paymentStatus: PaymentStatus = order.paymentStatus;
   const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
   const isTerminal = isTerminalStatus(status);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [isFeeSaving, setIsFeeSaving] = useState(false);
-  const [isDriverSaving, setIsDriverSaving] = useState(false);
   const [feeInput, setFeeInput] = useState(order.deliveryFee ?? '');
   const [cancelOpen, setCancelOpen] = useState(false);
+  const {
+    isUpdating,
+    isFeeSaving,
+    isDriverSaving,
+    busy,
+    changeStatus: runChangeStatus,
+    togglePayment: runTogglePayment,
+    saveDeliveryFee: runSaveDeliveryFee,
+    changeDriver: runChangeDriver,
+  } = useOrderMutations({ drivers, onUpdated });
 
-  const { nextStatus, needsFee, needsDriver } = getNextStatusRequirements(order);
+  const { nextStatus, feeBlocksNextStep, driverBlocksNextStep, blocked } =
+    getNextStepBlockers(order);
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
-  const nextStatusBlocked = needsFee || needsDriver;
-  const nextStatusBlockedReason = needsFee
+  const nextStatusBlockedReason = feeBlocksNextStep
     ? t('deliveryFeeHint')
-    : needsDriver
+    : driverBlocksNextStep
       ? t('deliveryDriverHint')
       : undefined;
 
-  const activity = mergeOrderActivity(statusHistory, paymentHistory);
-  const busy = isUpdating || isFeeSaving || isDriverSaving;
+  const activity = mergeOrderActivity(orderView.statusHistory, orderView.paymentHistory ?? []);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && busy) return;
     onOpenChange?.(nextOpen);
   };
 
-  const changeStatus = async (newStatus: OrderStatus): Promise<boolean> => {
-    try {
-      setIsUpdating(true);
-      await updateStatus(order.id, newStatus);
-      onUpdated(order.id, { status: newStatus });
-      router.refresh();
-      return true;
-    } catch (error) {
-      toast({
-        title: t('errors.updateStatus'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-      return false;
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  const changeStatus = (newStatus: OrderStatus): Promise<boolean> =>
+    runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
 
   const confirmCancel = async () => {
     const ok = await changeStatus(ORDER_STATUS.CANCELLED);
     if (ok) setCancelOpen(false);
   };
 
-  const togglePayment = async () => {
-    const nextPayment =
-      paymentStatus === PAYMENT_STATUS.PAID ? PAYMENT_STATUS.UNPAID : PAYMENT_STATUS.PAID;
-    try {
-      setIsUpdating(true);
-      await updatePaymentStatus(order.id, nextPayment);
-      onUpdated(order.id, { paymentStatus: nextPayment });
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('errors.updatePayment'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
+  const togglePayment = () => runTogglePayment(order.id, paymentStatus, t('errors.updatePayment'));
 
   const saveDeliveryFee = async () => {
-    try {
-      setIsFeeSaving(true);
-      const result = await updateDeliveryFee(order.id, feeInput.trim() || null);
-      setFeeInput(result.deliveryFee ?? '');
-      onUpdated(order.id, { deliveryFee: result.deliveryFee, total: result.total });
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('errors.updateDeliveryFee'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsFeeSaving(false);
-    }
+    const result = await runSaveDeliveryFee(order.id, feeInput, t('errors.updateDeliveryFee'));
+    if (result) setFeeInput(result.deliveryFee ?? '');
   };
 
-  const changeDriver = async (driverId: string) => {
-    try {
-      setIsDriverSaving(true);
-      await assignDeliveryDriver(order.id, driverId || null);
-      const driver = drivers.find((candidate) => candidate.id === driverId) ?? null;
-      onUpdated(order.id, { deliveredBy: driver ? { id: driver.id, name: driver.name } : null });
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('errors.updateDriver'),
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsDriverSaving(false);
-    }
-  };
+  const changeDriver = (driverId: string) =>
+    runChangeDriver(order.id, driverId, t('errors.updateDriver'));
 
   return (
     <>
@@ -196,7 +121,6 @@ export function OrderDetailsDialog({
         open={open}
         onOpenChange={handleOpenChange}
       >
-        {children && <DialogTrigger asChild>{children}</DialogTrigger>}
         <DialogContent
           className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onKeyDown={(e) => {
@@ -304,7 +228,7 @@ export function OrderDetailsDialog({
                     type="button"
                     size="sm"
                     onClick={() => void changeStatus(nextStatus)}
-                    disabled={busy || nextStatusBlocked}
+                    disabled={busy || blocked}
                     title={nextStatusBlockedReason}
                   >
                     {isUpdating && (

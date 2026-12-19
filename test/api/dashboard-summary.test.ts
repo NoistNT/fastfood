@@ -11,6 +11,9 @@ import { GET as getSummary } from '@/app/api/dashboard/summary/route';
 import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
+import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
+import { ORDER_TYPE } from '@/modules/orders/types';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
 const mockApiSuccess = vi.mocked(apiSuccess);
@@ -217,6 +220,24 @@ describe('/api/dashboard/summary', () => {
           },
         ],
       });
+    });
+
+    it('builds attention counts from the shared order attention predicates', async () => {
+      mockSummaryQueries();
+
+      await getSummary();
+
+      const selection = mockDb.select.mock.calls[3]?.[0] as {
+        missingFee: unknown;
+        unassignedDriver: unknown;
+      };
+      const feeSql = sqlWalk(selection.missingFee);
+      const driverSql = sqlWalk(selection.unassignedDriver);
+      const expectedValues = [ORDER_TYPE.DELIVERY, ...ACTIVE_ORDER_STATUSES];
+      expect(feeSql.values).toEqual(expect.arrayContaining(expectedValues));
+      expect(driverSql.values).toEqual(expect.arrayContaining(expectedValues));
+      expect(feeSql.text).toContain('delivery_fee');
+      expect(driverSql.text).toContain('delivered_by_id');
     });
 
     it('should handle empty results gracefully', async () => {

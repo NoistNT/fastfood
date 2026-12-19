@@ -1,18 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
+import { sqlWalk } from '@/test/utils/sql-helpers';
 import {
+  NEXT_STATUS,
+  TERMINAL_ORDER_STATUSES,
   canTransition,
-  getNextStatusRequirements,
   isTerminalStatus,
   isValidStatus,
   mergeOrderActivity,
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
 import {
+  ACTIVE_ORDER_STATUSES,
+  DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
+  DELIVERY_FEE_REQUIRED_NEXT_STATUSES,
+  deliveryDriverRequiredForStatus,
+  deliveryFeeRequiredForStatus,
+  getNextStepBlockers,
+  getOrderAttention,
+  isActiveOrderStatus,
+} from '@/modules/orders/requirements';
+import {
+  activeOrderStatusSql,
+  missingDeliveryDriverAttentionSql,
+  missingDeliveryFeeAttentionSql,
+} from '@/modules/orders/requirements-sql';
+import {
   ORDER_STATUS,
   ORDER_TYPE,
   type DashboardOrderView,
   type OrderPaymentHistoryView,
+  type OrderStatus,
   type OrderStatusHistoryView,
 } from '@/modules/orders/types';
 
@@ -84,7 +102,7 @@ describe('isTerminalStatus', () => {
   });
 });
 
-describe('getNextStatusRequirements', () => {
+describe('getNextStepBlockers', () => {
   const base = {
     status: ORDER_STATUS.PENDING,
     orderType: ORDER_TYPE.DELIVERY,
@@ -94,71 +112,78 @@ describe('getNextStatusRequirements', () => {
 
   it('only advances pickup orders without fee or driver requirements', () => {
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         orderType: ORDER_TYPE.PICKUP,
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.PREPARING,
-      needsFee: false,
-      needsDriver: false,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
     });
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         status: ORDER_STATUS.READY,
         orderType: ORDER_TYPE.PICKUP,
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.COMPLETED,
-      needsFee: false,
-      needsDriver: false,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
     });
   });
 
   it('requires a delivery fee only when ready or completed is next', () => {
-    expect(getNextStatusRequirements({ ...base, status: ORDER_STATUS.PENDING })).toEqual({
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.PENDING })).toEqual({
       nextStatus: ORDER_STATUS.PREPARING,
-      needsFee: false,
-      needsDriver: false,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
     });
-    expect(getNextStatusRequirements({ ...base, status: ORDER_STATUS.PREPARING })).toEqual({
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.PREPARING })).toEqual({
       nextStatus: ORDER_STATUS.READY,
-      needsFee: true,
-      needsDriver: false,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: false,
+      blocked: true,
     });
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         status: ORDER_STATUS.PREPARING,
         deliveryFee: '0.00',
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.READY,
-      needsFee: false,
-      needsDriver: false,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
     });
   });
 
   it('requires both fee and driver before completing a delivery order', () => {
-    expect(getNextStatusRequirements({ ...base, status: ORDER_STATUS.READY })).toEqual({
+    expect(getNextStepBlockers({ ...base, status: ORDER_STATUS.READY })).toEqual({
       nextStatus: ORDER_STATUS.COMPLETED,
-      needsFee: true,
-      needsDriver: true,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: true,
+      blocked: true,
     });
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         status: ORDER_STATUS.READY,
         deliveryFee: '3.50',
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.COMPLETED,
-      needsFee: false,
-      needsDriver: true,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: true,
+      blocked: true,
     });
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         status: ORDER_STATUS.READY,
         deliveryFee: '3.50',
@@ -166,30 +191,153 @@ describe('getNextStatusRequirements', () => {
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.COMPLETED,
-      needsFee: false,
-      needsDriver: false,
+      feeBlocksNextStep: false,
+      driverBlocksNextStep: false,
+      blocked: false,
     });
     expect(
-      getNextStatusRequirements({
+      getNextStepBlockers({
         ...base,
         status: ORDER_STATUS.READY,
         deliveredBy: { id: 'd1', name: 'Dana' },
       })
     ).toEqual({
       nextStatus: ORDER_STATUS.COMPLETED,
-      needsFee: true,
-      needsDriver: false,
+      feeBlocksNextStep: true,
+      driverBlocksNextStep: false,
+      blocked: true,
     });
   });
 
-  it('clears requirements on terminal orders', () => {
+  it('clears blockers on terminal orders', () => {
     for (const status of [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]) {
-      expect(getNextStatusRequirements({ ...base, status })).toEqual({
+      expect(getNextStepBlockers({ ...base, status })).toEqual({
         nextStatus: undefined,
-        needsFee: false,
-        needsDriver: false,
+        feeBlocksNextStep: false,
+        driverBlocksNextStep: false,
+        blocked: false,
       });
     }
+  });
+});
+
+describe('getOrderAttention', () => {
+  const base = {
+    status: ORDER_STATUS.PENDING,
+    orderType: ORDER_TYPE.DELIVERY,
+    deliveryFee: null,
+    deliveredBy: null,
+  };
+
+  it('flags non-terminal delivery orders missing fee or driver early', () => {
+    for (const status of ACTIVE_ORDER_STATUSES) {
+      expect(getOrderAttention({ ...base, status })).toEqual({
+        missingFee: true,
+        missingDriver: true,
+      });
+    }
+    expect(
+      getOrderAttention({
+        ...base,
+        status: ORDER_STATUS.PENDING,
+        deliveryFee: '0.00',
+      })
+    ).toEqual({ missingFee: false, missingDriver: true });
+    expect(
+      getOrderAttention({
+        ...base,
+        status: ORDER_STATUS.PENDING,
+        deliveredBy: { id: 'd1', name: 'Dana' },
+      })
+    ).toEqual({ missingFee: true, missingDriver: false });
+  });
+
+  it('keeps attention separate from next-step blockers', () => {
+    const pending = { ...base, status: ORDER_STATUS.PENDING };
+    expect(getOrderAttention(pending)).toEqual({ missingFee: true, missingDriver: true });
+    expect(getNextStepBlockers(pending).blocked).toBe(false);
+  });
+
+  it('never flags pickup or terminal orders', () => {
+    expect(getOrderAttention({ ...base, orderType: ORDER_TYPE.PICKUP })).toEqual({
+      missingFee: false,
+      missingDriver: false,
+    });
+    for (const status of [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]) {
+      expect(getOrderAttention({ ...base, status })).toEqual({
+        missingFee: false,
+        missingDriver: false,
+      });
+    }
+  });
+});
+
+describe('order requirement SQL parity', () => {
+  const allStatuses = Object.values(ORDER_STATUS);
+
+  it('keeps active statuses equal to non-terminal statuses', () => {
+    const nonTerminal = allStatuses.filter((status) => !isTerminalStatus(status));
+    expect([...ACTIVE_ORDER_STATUSES]).toEqual(nonTerminal);
+    expect([...TERMINAL_ORDER_STATUSES]).toEqual(allStatuses.filter(isTerminalStatus));
+    for (const status of allStatuses) {
+      expect(isActiveOrderStatus(status)).toBe(!isTerminalStatus(status));
+    }
+  });
+
+  it('derives the active status SQL list from the shared active statuses', () => {
+    const { text, values } = sqlWalk(activeOrderStatusSql());
+    const joined = `${text} ${values.join(' ')}`;
+    for (const status of ACTIVE_ORDER_STATUSES) {
+      expect(joined).toContain(status);
+      expect(values).toContain(status);
+    }
+    for (const status of allStatuses.filter((candidate) => isTerminalStatus(candidate))) {
+      expect(joined).not.toContain(status);
+      expect(values).not.toContain(status);
+    }
+  });
+
+  it('mirrors missing fee and driver attention predicates in SQL', () => {
+    const feeSql = sqlWalk(missingDeliveryFeeAttentionSql());
+    const driverSql = sqlWalk(missingDeliveryDriverAttentionSql());
+
+    for (const sql of [feeSql, driverSql]) {
+      const joined = `${sql.text} ${sql.values.join(' ')}`;
+      expect(joined).toContain(ORDER_TYPE.DELIVERY);
+      expect(joined).toContain('status');
+      expect(joined).toContain('IN');
+      for (const status of ACTIVE_ORDER_STATUSES) {
+        expect(joined).toContain(status);
+      }
+    }
+    expect(feeSql.text).toContain('delivery_fee');
+    expect(feeSql.text).toContain('IS NULL');
+    expect(driverSql.text).toContain('delivered_by_id');
+    expect(driverSql.text).toContain('IS NULL');
+  });
+
+  it('keeps blocking status sets and descriptors aligned with transitions', () => {
+    const expectedFee = new Set<OrderStatus>([ORDER_STATUS.READY, ORDER_STATUS.COMPLETED]);
+    const expectedDriver = new Set<OrderStatus>([ORDER_STATUS.COMPLETED]);
+    for (const status of allStatuses) {
+      expect(deliveryFeeRequiredForStatus(status)).toBe(expectedFee.has(status));
+      expect(deliveryDriverRequiredForStatus(status)).toBe(expectedDriver.has(status));
+
+      const nextStatus = NEXT_STATUS[status];
+      const blockers = getNextStepBlockers({
+        status,
+        orderType: ORDER_TYPE.DELIVERY,
+        deliveryFee: null,
+        deliveredBy: null,
+      });
+      expect(blockers.nextStatus).toBe(nextStatus);
+      expect(blockers.feeBlocksNextStep).toBe(nextStatus ? expectedFee.has(nextStatus) : false);
+      expect(blockers.driverBlocksNextStep).toBe(
+        nextStatus ? expectedDriver.has(nextStatus) : false
+      );
+    }
+    expect(new Set(DELIVERY_FEE_REQUIRED_NEXT_STATUSES)).toEqual(expectedFee);
+    expect(new Set(DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES)).toEqual(expectedDriver);
   });
 });
 

@@ -20,11 +20,7 @@ import {
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
-import {
-  OrderDetailsDialog,
-  type OrderDetailsPatch,
-} from '@/modules/orders/components/order-details-dialog';
-import { toOrderDetailsData } from '@/modules/orders/helpers';
+import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 
 interface OrderHistoryTableProps {
   orders: DashboardOrderView[];
@@ -38,22 +34,16 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
   const selected = selectedId
     ? (orders.find((view) => view.order.id === selectedId) ?? null)
     : null;
-  const noopUpdate = (_id: string, _patch: OrderDetailsPatch) => {};
 
   const detailsDialog = selected && (
     <OrderDetailsDialog
       key={selected.order.id}
       open
-      readOnly
+      mode="readOnly"
+      view={selected}
       onOpenChange={(open) => {
         if (!open) setSelectedId(null);
       }}
-      order={toOrderDetailsData(selected)}
-      items={selected.items}
-      drivers={[]}
-      statusHistory={selected.order.statusHistory}
-      paymentHistory={selected.order.paymentHistory ?? []}
-      onUpdated={noopUpdate}
     />
   );
 

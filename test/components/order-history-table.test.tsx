@@ -23,6 +23,7 @@ vi.mock('@/modules/orders/actions/actions', () => ({
   updatePaymentStatus: vi.fn(),
   updateDeliveryFee: vi.fn(),
   assignDeliveryDriver: vi.fn(),
+  markOrderDelivered: vi.fn(),
 }));
 
 import { OrderHistoryTable } from '@/modules/dashboard/components/order-history-table';

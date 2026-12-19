@@ -21,6 +21,10 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 }));
 
 vi.mock('@/modules/orders/actions/actions', () => ({
+  updateStatus: vi.fn(),
+  updatePaymentStatus: vi.fn(),
+  updateDeliveryFee: vi.fn(),
+  assignDeliveryDriver: vi.fn(),
   markOrderDelivered: vi.fn(),
 }));
 

@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
+import { getOrderAttention } from '@/modules/orders/requirements';
 
 interface OrderDetailsDeliveryControlsProps {
   order: OrderDetailsData;
@@ -32,6 +33,8 @@ export function OrderDetailsDeliveryControls({
   isDriverSaving,
 }: OrderDetailsDeliveryControlsProps) {
   const t = useTranslations('Features.dashboard.details');
+  // Hints are early attention cues, not transition blockers (see GLOSSARY).
+  const attention = getOrderAttention(order);
 
   return (
     <div className="space-y-3 rounded-xl border p-3">
@@ -95,7 +98,7 @@ export function OrderDetailsDeliveryControls({
           </Select>
         </div>
       </div>
-      {order.deliveryFee === null && (
+      {attention.missingFee && (
         <p
           role="status"
           className="text-xs text-warning"
@@ -103,7 +106,7 @@ export function OrderDetailsDeliveryControls({
           {t('deliveryFeeHint')}
         </p>
       )}
-      {order.deliveryFee !== null && !order.deliveredBy && (
+      {!attention.missingFee && attention.missingDriver && (
         <p
           role="status"
           className="text-xs text-warning"
