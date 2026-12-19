@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/modules/core/ui/table';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
@@ -35,6 +36,22 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
     ? (orders.find((view) => view.order.id === selectedId) ?? null)
     : null;
 
+  const deliveryFeeDetail = (order: DashboardOrderView['order']) => {
+    const feeBreakdown = getDeliveryFeeBreakdown(order);
+    if (!feeBreakdown.showDelivery) return null;
+    return (
+      <>
+        {' · '}
+        {tRow('deliveryFee')}{' '}
+        {order.deliveryFee !== null
+          ? formatMoney(order.deliveryFee)
+          : feeBreakdown.deliveryFeePending
+            ? tRow('deliveryFeePending')
+            : '—'}
+      </>
+    );
+  };
+
   const detailsDialog = selected && (
     <OrderDetailsDialog
       key={selected.order.id}
@@ -49,8 +66,9 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="hidden md:block">
+      <div className="hidden xl:block">
         <Table>
+          {/* Card rows below xl keep every column/action reachable on tablets and phones. */}
           <TableHeader>
             <TableRow>
               <TableHead>{t('columns.order')}</TableHead>
@@ -60,7 +78,9 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
               <TableHead>{t('columns.payment')}</TableHead>
               <TableHead>{t('columns.driver')}</TableHead>
               <TableHead className="text-right">{t('columns.total')}</TableHead>
-              <TableHead className="w-12" />
+              <TableHead className="w-12 text-right">
+                <span className="sr-only">{t('columns.actions')}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -75,7 +95,12 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   </p>
                 </TableCell>
                 <TableCell>
-                  <p className="font-medium">{order.contactName || t('unnamedCustomer')}</p>
+                  <p
+                    className="font-medium"
+                    title={order.contactName || undefined}
+                  >
+                    {order.contactName || t('unnamedCustomer')}
+                  </p>
                   {order.contactPhone && (
                     <p className="font-mono text-xs text-muted-foreground">{order.contactPhone}</p>
                   )}
@@ -111,11 +136,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                   {order.orderType === 'delivery' && (
                     <p className="font-mono text-xs text-muted-foreground">
                       {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                      {' · '}
-                      {tRow('deliveryFee')}{' '}
-                      {order.deliveryFee !== null
-                        ? formatMoney(order.deliveryFee)
-                        : tRow('deliveryFeePending')}
+                      {deliveryFeeDetail(order)}
                     </p>
                   )}
                 </TableCell>
@@ -139,7 +160,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
         </Table>
       </div>
 
-      <ul className="divide-y md:hidden">
+      <ul className="divide-y xl:hidden">
         {orders.map(({ order }) => (
           <li
             key={order.id}
@@ -147,7 +168,12 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-medium">{order.contactName || t('unnamedCustomer')}</p>
+                <p
+                  className="truncate font-medium"
+                  title={order.contactName || undefined}
+                >
+                  {order.contactName || t('unnamedCustomer')}
+                </p>
                 <p className="font-mono text-xs text-muted-foreground">
                   #{order.id.slice(0, 8).toUpperCase()} ·{' '}
                   {formatDateTime(order.createdAt, { locale, month: 'short' })}
@@ -173,11 +199,7 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
                 {order.orderType === 'delivery' && (
                   <p className="font-mono">
                     {tRow('foodTotal')} {formatMoney(order.subtotal)}
-                    {' · '}
-                    {tRow('deliveryFee')}{' '}
-                    {order.deliveryFee !== null
-                      ? formatMoney(order.deliveryFee)
-                      : tRow('deliveryFeePending')}
+                    {deliveryFeeDetail(order)}
                   </p>
                 )}
               </div>

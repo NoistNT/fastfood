@@ -48,8 +48,9 @@ test.describe('Admin operations flows', () => {
     await ordersSheet
       .getByLabel(msg('Features.dashboard.orders.statusFilter'))
       .selectOption('completed');
+    await ordersSheet.getByRole('button', { name: msg('Features.dashboard.orders.apply') }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(/status=completed/);
-    await closeLayerWithEscape(page, ordersSheet);
 
     await page.goto('/dashboard/reports?period=1w');
     await expect(
@@ -386,9 +387,6 @@ test.describe('Admin operations flows', () => {
       await expect(
         page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
       ).toBeVisible();
-      await page
-        .getByRole('button', { name: msgRegex('Features.dashboard.orders.selectDay') })
-        .click();
       await page.getByRole('link', { name: msg('Features.dashboard.orders.historyLink') }).click();
       await page.waitForURL('**/dashboard/orders/history', { timeout: 10000 });
       await expect(

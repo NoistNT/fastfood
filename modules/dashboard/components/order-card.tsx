@@ -4,7 +4,7 @@ import type { DeliveryDriverOption } from '@/modules/orders/queries';
 
 import { memo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Eye, Loader2, MessageSquareText, MoreHorizontal, Phone, Store, X } from 'lucide-react';
+import { Eye, Loader2, MoreHorizontal, X } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
@@ -18,28 +18,24 @@ import {
 import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { canCancel } from '@/modules/orders/helpers';
+import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
+import { canCancel, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { getNextStepBlockers } from '@/modules/orders/requirements';
 import {
-  ORDER_SOURCE,
   ORDER_STATUS,
   type DashboardOrderView,
   type OrderDetailsPatch,
 } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
-const sourceIcons = {
-  [ORDER_SOURCE.PHONE]: Phone,
-  [ORDER_SOURCE.TEXT]: MessageSquareText,
-  [ORDER_SOURCE.WALK_IN]: Store,
-  [ORDER_SOURCE.OTHER]: MoreHorizontal,
-} as const;
-
 interface Props {
   view: DashboardOrderView;
   drivers?: DeliveryDriverOption[];
   layout?: 'grid' | 'list';
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
+  ageLabel?: string;
+  detailsOpen: boolean;
+  onDetailsOpenChange: (orderId: string, open: boolean) => void;
 }
 
 export const OrderCard = memo(function OrderCard({
@@ -47,22 +43,24 @@ export const OrderCard = memo(function OrderCard({
   drivers = [],
   layout = 'grid',
   onUpdated,
+  ageLabel,
+  detailsOpen,
+  onDetailsOpenChange,
 }: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
-  const tSource = useTranslations('Features.dashboard.table.row.source');
   const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
   const tPaymentMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
   const locale = useLocale();
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'cancel' | 'complete' | null>(null);
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
+  const setDetailsOpen = (open: boolean) => onDetailsOpenChange(order.id, open);
 
   const status = order.status;
-  const SourceIcon = sourceIcons[order.source] ?? MoreHorizontal;
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
   const isList = layout === 'list';
+  const deliveryFeeBreakdown = getDeliveryFeeBreakdown(order);
 
   const quickChange = (newStatus: typeof order.status): Promise<boolean> =>
     changeStatus(order.id, newStatus, t('updateFailed'));
@@ -75,45 +73,47 @@ export const OrderCard = memo(function OrderCard({
       return { label: tRow('actions.assignDriver'), onClick: () => setDetailsOpen(true) };
     }
     if (!nextStatus) return null;
+    if (nextStatus === ORDER_STATUS.COMPLETED) {
+      return { label: tRow(`actions.${nextStatus}`), onClick: () => setConfirmAction('complete') };
+    }
     return { label: tRow(`actions.${nextStatus}`), onClick: () => void quickChange(nextStatus) };
   };
   const nextAction = getNextAction();
 
   const customerName = order.contactName ? order.contactName : t('unnamedCustomer');
 
-  const sourceIcon = (
-    <span
-      role="img"
-      aria-label={tSource(order.source)}
-      title={tSource(order.source)}
-      className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
-    >
-      <SourceIcon
-        className="size-3.5"
-        aria-hidden="true"
-      />
-    </span>
-  );
+  const sourceChip = <OrderSourceBadge source={order.source} />;
 
   const heading = (
-    <div className="flex min-w-0 items-center gap-2.5">
-      {sourceIcon}
-      <h2 className="min-w-0 truncate text-[15px] font-semibold leading-tight">{customerName}</h2>
+    <div className="flex min-w-0 items-center gap-2">
+      {sourceChip}
+      <h2
+        className="min-w-0 truncate text-[15px] font-semibold leading-tight"
+        title={order.contactName || undefined}
+      >
+        {customerName}
+      </h2>
     </div>
   );
 
   const timestamp = (
-    <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+    <p className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
       <span className="whitespace-nowrap">
         {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
       </span>
-      <span
-        className="mx-1"
-        aria-hidden="true"
-      >
-        ·
-      </span>
-      <span className="whitespace-nowrap">#{order.id.slice(0, 6).toUpperCase()}</span>
+      <span aria-hidden="true">·</span>
+      <span className="whitespace-nowrap">#{order.id.slice(0, 8).toUpperCase()}</span>
+      {ageLabel && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span
+            className="whitespace-nowrap"
+            aria-label={t('elapsedAge', { age: ageLabel })}
+          >
+            {ageLabel}
+          </span>
+        </>
+      )}
     </p>
   );
 
@@ -143,9 +143,21 @@ export const OrderCard = memo(function OrderCard({
   );
 
   const paymentLine = (
-    <p className="text-xs text-muted-foreground">
-      {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-muted-foreground">
+        {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
+      </p>
+      <OrderTypeBadge orderType={order.orderType} />
+    </div>
+  );
+
+  const phoneLink = order.contactPhone && (
+    <a
+      href={`tel:${order.contactPhone}`}
+      className="inline-flex min-h-11 items-center font-mono text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+    >
+      {order.contactPhone}
+    </a>
   );
 
   const actions = (
@@ -153,6 +165,7 @@ export const OrderCard = memo(function OrderCard({
       {nextAction && (
         <Button
           type="button"
+          variant="outline"
           size="sm"
           disabled={isUpdating}
           onClick={nextAction.onClick}
@@ -192,7 +205,7 @@ export const OrderCard = memo(function OrderCard({
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               disabled={isUpdating}
-              onSelect={() => setCancelOpen(true)}
+              onSelect={() => setConfirmAction('cancel')}
             >
               <X
                 className="size-4"
@@ -217,15 +230,23 @@ export const OrderCard = memo(function OrderCard({
     />
   );
 
-  const cancelDialog = (
+  const isCompleting = confirmAction === 'complete';
+  const confirmDialog = (
     <ConfirmationDialog
-      open={cancelOpen}
-      onOpenChange={setCancelOpen}
-      title={t('cancelConfirmTitle')}
-      description={t('cancelConfirmDescription', { name: customerName })}
-      onConfirm={() => quickChange(ORDER_STATUS.CANCELLED)}
-      cancelText={t('cancelKeep')}
-      confirmText={tRow('actions.cancelled')}
+      open={confirmAction !== null}
+      onOpenChange={(open) => {
+        if (!open) setConfirmAction(null);
+      }}
+      title={isCompleting ? t('completeConfirmTitle') : t('cancelConfirmTitle')}
+      description={
+        isCompleting
+          ? t('completeConfirmDescription', { name: customerName })
+          : t('cancelConfirmDescription', { name: customerName })
+      }
+      onConfirm={() => quickChange(isCompleting ? ORDER_STATUS.COMPLETED : ORDER_STATUS.CANCELLED)}
+      cancelText={isCompleting ? t('completeCancel') : t('cancelKeep')}
+      confirmText={isCompleting ? tRow('actions.completed') : tRow('actions.cancelled')}
+      confirmVariant={isCompleting ? 'default' : 'destructive'}
     />
   );
 
@@ -243,6 +264,7 @@ export const OrderCard = memo(function OrderCard({
             </div>
             {timestamp}
             <div className="mt-1.5">{paymentLine}</div>
+            {phoneLink && <div className="mt-0.5">{phoneLink}</div>}
           </div>
           <div className="min-w-0 flex-1">
             {itemsBox}
@@ -257,11 +279,13 @@ export const OrderCard = memo(function OrderCard({
               deliveryFee={order.deliveryFee}
               total={order.total}
               actions={actions}
+              showDelivery={deliveryFeeBreakdown.showDelivery}
+              deliveryFeePending={deliveryFeeBreakdown.deliveryFeePending}
             />
           </div>
         </div>
         {dialog}
-        {cancelDialog}
+        {confirmDialog}
       </article>
     );
   }
@@ -277,6 +301,7 @@ export const OrderCard = memo(function OrderCard({
           <OrderStatusBadge status={status} />
         </div>
         {timestamp}
+        {phoneLink && <div className="mt-0.5">{phoneLink}</div>}
         <div className="mt-4">{itemsBox}</div>
         {notesBlock}
         <div className="mt-3">{paymentLine}</div>
@@ -290,10 +315,12 @@ export const OrderCard = memo(function OrderCard({
           deliveryFee={order.deliveryFee}
           total={order.total}
           actions={actions}
+          showDelivery={deliveryFeeBreakdown.showDelivery}
+          deliveryFeePending={deliveryFeeBreakdown.deliveryFeePending}
         />
       </div>
       {dialog}
-      {cancelDialog}
+      {confirmDialog}
     </article>
   );
 });

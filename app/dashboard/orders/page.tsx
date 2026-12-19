@@ -12,11 +12,12 @@ interface Props {
     status?: string;
     source?: string;
     attention?: string;
+    order?: string;
   }>;
 }
 
 export default async function Page({ searchParams }: Props) {
-  const { date, status, source, attention } = await searchParams;
+  const { date, status, source, attention, order } = await searchParams;
   const { selectedDay, todayKey, window } = resolveOrdersDay(date);
 
   const [orders, drivers, session] = await Promise.all([
@@ -27,7 +28,6 @@ export default async function Page({ searchParams }: Props) {
 
   return (
     <OrdersDashboard
-      key={`${selectedDay}:${status ?? ''}:${source ?? ''}:${attention ?? ''}`}
       orders={orders}
       drivers={drivers}
       isAdmin={hasAdminRole(session?.roles)}
@@ -36,6 +36,7 @@ export default async function Page({ searchParams }: Props) {
       initialStatus={status}
       initialSource={source}
       initialAttention={attention}
+      initialOrderId={typeof order === 'string' && order.length > 0 ? order : undefined}
       now={getNow().toISOString()}
     />
   );

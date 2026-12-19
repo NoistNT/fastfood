@@ -203,23 +203,33 @@ opener, and toasts are localized live regions with accessible close controls.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
-  prev/next/Today and a calendar picker for any day up to today, and a persisted grid/list
-  view switch; admins can open Order history from the calendar popover. Board
-  cards lead with a source-icon chip, customer, and status, show items in a
-  soft callout box, and use a contextual primary action (`Add delivery fee` /
-  `Assign driver` opens details when a delivery fee or driver blocks the next
-  step) beside total + breakdown in the footer. Below `lg`, the board
-  keeps search visible and moves filters into a mobile Filters sheet; order
-  details opens full-screen on small screens, focuses the non-mutating title,
-  uses explicit dirty saves for fee and driver with inline fee validation and
-  removal confirmation, and keeps cancel in a mobile overflow menu. No online
-  payment processing is integrated.
+  prev/next/Today and a calendar picker for any day up to today, and a persisted
+  grid/list view switch; admins can open Order history from the Orders header or
+  the calendar popover. Grid, list, and sub-`lg` views share the same Pending /
+  Preparing / Ready status lanes with counts, oldest-waiting timers, and a
+  Finished section split into completed/cancelled counts; cards lead with a
+  source chip, customer, type chip, and status, show items in a soft callout
+  box (pickup orders omit the delivery-fee row and cancelled deliveries never
+  show a pending fee), and use a contextual outline next action beside total +
+  breakdown in the footer (`Add delivery fee` / `Assign driver` opens the
+  details dialog when a fee or driver blocks the next step). `?order=<id>`
+  deep-links a
+  card's details. Filters (including attention) use a draft + Apply model with
+  removable active chips and a mobile Filters sheet; board search survives day
+  navigation. Order details opens full-screen on small screens, focuses the
+  non-mutating title, uses explicit dirty saves for fee and driver with inline
+  fee validation and removal confirmation, and keeps cancel in a mobile
+  overflow menu. No online payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
   delivered after a confirmation step). Status and payment changes keep
-  actor-attributed history; cancellations, staff role/status changes, and
-  delivery completion require explicit confirmation.
+  actor-attributed history; cancellations, terminal card completion, staff
+  role/status changes, and delivery completion require explicit confirmation.
+  The delivery board sorts ready deliveries first, labels completion time from
+  status history, separates customer payment from driver earnings, groups
+  completed deliveries by day, and shows auto-refresh status with manual
+  refresh.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
   are ADMIN-only; customers are contacts/order history and staff accounts live
   in `users`. Customers, Staff, Products (`/dashboard/products`), and Inventory
@@ -256,9 +266,11 @@ opener, and toasts are localized live regions with accessible close controls.
   semantic status colors and largest-remainder shares, and report errors surface
   one shared retry immediately. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
-  search/date/status/channel/payment/driver filters (collapsed into a Filters
-  sheet on small screens), pagination, per-driver completed-delivery fee totals,
-  and read-only details with a combined chronological status/payment activity
+  search/date/status/channel/payment/driver filters (draft + Apply with active
+  chips, date-range validation, and a Filters sheet on small screens),
+  URL-persisted non-PII filters/page, visible search submit, card rows below
+  `xl`, pagination, scoped per-driver completed-delivery fee totals, and
+  read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
 - Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
   an operational role; product mutations remain ADMIN-only. Catalog reads and

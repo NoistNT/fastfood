@@ -7,6 +7,7 @@ import {
   canTransition,
   isTerminalStatus,
   isValidStatus,
+  getLatestStatusTimestamp,
   mergeOrderActivity,
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
@@ -498,5 +499,34 @@ describe('mergeOrderActivity', () => {
     expect(activity).toHaveLength(1);
     expect(activity[0].id).toBe(`ready-${createdAt.getTime()}`);
     expect(activity[0].createdAt).toEqual(createdAt);
+  });
+});
+
+describe('getLatestStatusTimestamp', () => {
+  it('returns the latest timestamp for a status and null when absent', () => {
+    const statusHistory = [
+      {
+        id: 'h1',
+        orderId: 'o1',
+        status: ORDER_STATUS.COMPLETED,
+        changedById: 'u1',
+        createdAt: new Date('2026-12-16T10:00:00Z'),
+        updatedAt: new Date('2026-12-16T10:00:00Z'),
+        changedBy: null,
+      },
+      {
+        id: 'h2',
+        orderId: 'o1',
+        status: ORDER_STATUS.COMPLETED,
+        changedById: 'u1',
+        createdAt: new Date('2026-12-16T10:30:00Z'),
+        updatedAt: new Date('2026-12-16T10:30:00Z'),
+        changedBy: null,
+      },
+    ];
+    expect(getLatestStatusTimestamp(statusHistory, ORDER_STATUS.COMPLETED)).toEqual(
+      new Date('2026-12-16T10:30:00Z')
+    );
+    expect(getLatestStatusTimestamp(statusHistory, ORDER_STATUS.CANCELLED)).toBeNull();
   });
 });
