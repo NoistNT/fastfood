@@ -49,9 +49,11 @@ function lookupMessage(locale: MessageLocale, key: MessageKey): string {
   return current;
 }
 
+const PLACEHOLDER_PATTERN = /\{([^}]+)\}/g;
+
 function interpolate(template: string, values?: Record<string, string | number>): string {
   if (!values) return template;
-  return template.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+  return template.replace(PLACEHOLDER_PATTERN, (placeholder, name: string) =>
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : placeholder
   );
 }
@@ -82,7 +84,8 @@ function escapeRegExp(value: string): string {
 export function msgRegex(key: MessageKey, locale: MessageLocale = 'en'): RegExp {
   const template = lookupMessage(locale, key);
   const pattern = template
-    .split(/\{[^}]+\}/)
+    .replace(PLACEHOLDER_PATTERN, '\u0000')
+    .split('\u0000')
     .map(escapeRegExp)
     .join('.+');
   return new RegExp(`^${pattern}`);

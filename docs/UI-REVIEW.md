@@ -88,10 +88,11 @@ merging a PR.
   ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
   focus, and Escape/Tab focus handling stays with Radix primitives — never add
   global document Escape/Tab handlers (#224).
-- E2E keyboard dismissal waits for dialog focus/listener readiness
-  (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`) before pressing Escape:
-  Radix mounts its focus scope and DismissableLayer Escape listener in passive
-  effects, so never race them or delete keyboard coverage.
+- E2E keyboard dismissal waits for Radix overlay focus/listener readiness
+  (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`, dialogs/menus/popovers)
+  before pressing Escape: Radix mounts its focus scope and DismissableLayer
+  Escape listener in passive effects, so never race them or delete keyboard
+  coverage — #231.
 - Native selects render through the shared `Select` primitive
   (`@/modules/core/ui/select`) so focus rings, disabled opacity, and
   coarse-pointer 44px styling stay uniform; never hand-roll select classes —

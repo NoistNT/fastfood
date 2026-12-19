@@ -5,6 +5,10 @@ describe('rate-limit in-memory fallback', () => {
     vi.resetModules();
     vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
     vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+    vi.stubEnv('E2E_AUTH_RATE_LIMIT_MAX', '');
+    vi.stubEnv('E2E_AUTH_IP_RATE_LIMIT_MAX', '');
+    vi.stubEnv('E2E_LOGIN_USER_RATE_LIMIT_MAX', '');
+    vi.stubEnv('VERCEL_ENV', '');
   });
 
   afterEach(() => {
