@@ -1,30 +1,33 @@
 import type { NextRequest } from 'next/server';
+import type { ProductWithIngredients } from '@/modules/products/types';
 
 import { z } from 'zod';
 import { getTranslations } from 'next-intl/server';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
-import { validateIngredientIds } from '@/app/api/products/_lib/validate';
+import { createProductSchema, validateIngredientIds } from '@/modules/products/validation';
 import { db } from '@/db/drizzle';
 import { products, productIngredients, ingredients } from '@/db/schema';
-import { requireAdmin } from '@/lib/auth/guards';
+import { requireAdmin, requireOperationalRole } from '@/lib/auth/guards';
 import { verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { sanitizeText } from '@/lib/sanitize';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { parseJsonBody } from '@/lib/validation';
+import { isForeignKeyViolation } from '@/lib/db-errors';
 
-const createProductSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
-  price: z.string().refine((val) => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
-    message: 'Price must be a valid positive number',
-  }),
-  available: z.boolean().optional().default(true),
-  ingredientIds: z.array(z.number().int().positive()).optional(),
-});
-
+/** GET /api/products — operational product catalog read (staff/admin). */
 export async function GET() {
   try {
+    const guard = await requireOperationalRole();
+    if (!guard.ok) {
+      return apiError(
+        guard.reason === 'forbidden' ? ERROR_CODES.FORBIDDEN : ERROR_CODES.UNAUTHORIZED,
+        guard.reason === 'forbidden' ? 'Forbidden' : 'Authentication required',
+        { status: guard.reason === 'forbidden' ? 403 : 401 }
+      );
+    }
+
     const productsData = await db
       .select({
         id: products.id,
@@ -41,7 +44,7 @@ export async function GET() {
       .orderBy(products.name);
 
     // Group by product
-    const productMap = new Map();
+    const productMap = new Map<number, Omit<ProductWithIngredients, 'createdAt' | 'updatedAt'>>();
     productsData.forEach((item) => {
       if (!productMap.has(item.id)) {
         productMap.set(item.id, {
@@ -54,7 +57,7 @@ export async function GET() {
           ingredientIds: item.ingredientId ? [item.ingredientId] : [],
         });
       } else {
-        const existing = productMap.get(item.id);
+        const existing = productMap.get(item.id)!;
         if (item.ingredients) {
           existing.ingredients.push(item.ingredients);
         }
@@ -94,7 +97,10 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    const body = await request.json();
+    const body = await parseJsonBody(request);
+    if (body === null) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
+    }
     const parsed = createProductSchema.parse(body);
 
     const ingredientIds =
@@ -105,30 +111,46 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
-    const [product] = await db
-      .insert(products)
-      .values({
-        name: sanitizeText(parsed.name),
-        description: parsed.description ? sanitizeText(parsed.description) : null,
-        price: parsed.price,
-        available: parsed.available,
-      })
-      .returning({ id: products.id });
-
-    if (ingredientIds.length > 0) {
-      await db.insert(productIngredients).values(
-        ingredientIds.map((ingredientId: number) => ({
-          productId: product.id,
-          ingredientId,
-        }))
-      );
+    const linkCte =
+      ingredientIds.length > 0
+        ? sql`,
+          new_links AS (
+            INSERT INTO ${productIngredients} (product_id, ingredient_id)
+            SELECT new_product.id, v.ingredient_id
+            FROM new_product
+            CROSS JOIN (VALUES ${sql.join(
+              ingredientIds.map((ingredientId) => sql`(${ingredientId})`),
+              sql`, `
+            )}) AS v(ingredient_id)
+            RETURNING product_id
+          )`
+        : sql``;
+    const result = await db.execute(sql`
+      WITH new_product AS (
+        INSERT INTO ${products} (name, description, price, available)
+        VALUES (
+          ${sanitizeText(parsed.name)},
+          ${parsed.description ? sanitizeText(parsed.description) : null},
+          ${parsed.price},
+          ${parsed.available}
+        )
+        RETURNING ${products.id} AS id
+      )${linkCte}
+      SELECT id FROM new_product
+    `);
+    const created = result.rows[0] as { id: number } | undefined;
+    if (!created) {
+      return apiError(ERROR_CODES.INTERNAL_ERROR, t('createFailed'), { status: 500 });
     }
 
-    return apiSuccess({ product }, { status: 201 });
+    return apiSuccess({ product: { id: created.id } }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       const firstError = error.issues[0];
       return apiError(ERROR_CODES.VALIDATION_ERROR, firstError.message, { status: 400 });
+    }
+    if (isForeignKeyViolation(error)) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, t('invalidIngredients'), { status: 400 });
     }
 
     console.error('Create product error:', error);

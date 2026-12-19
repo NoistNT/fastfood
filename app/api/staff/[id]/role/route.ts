@@ -7,12 +7,8 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { errorMessage, logError } from '@/lib/log-error';
-import {
-  countActiveAdmins,
-  findStaffAccount,
-  replaceStaffRole,
-  StaffRoleNotFoundError,
-} from '@/modules/staff/staff';
+import { parseJsonBody } from '@/lib/validation';
+import { findStaffAccount, replaceStaffRole, StaffRoleNotFoundError } from '@/modules/staff/staff';
 
 const roleSchema = z.object({ roleName: z.enum(['admin', 'staff', 'delivery']) });
 
@@ -38,10 +34,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     const staffId = z.uuid('Invalid staff ID').parse(id);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const body = await parseJsonBody(request);
+    if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
     const { roleName } = roleSchema.parse(body);
@@ -51,20 +45,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
     }
 
-    if (target.role === 'admin' && roleName !== 'admin') {
-      if (target.id === guard.user.id) {
+    const result = await replaceStaffRole({ staffId, roleName, actorId: guard.user.id });
+    if (!result.ok) {
+      if (result.reason === 'not_found') {
+        return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
+      }
+      if (result.reason === 'self_demotion') {
         return apiError(ERROR_CODES.VALIDATION_ERROR, 'You cannot demote your own admin account', {
           status: 400,
         });
       }
-      if (target.active && (await countActiveAdmins()) <= 1) {
-        return apiError(ERROR_CODES.VALIDATION_ERROR, 'At least one active admin is required', {
-          status: 400,
-        });
-      }
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'At least one active admin is required', {
+        status: 400,
+      });
     }
-
-    await replaceStaffRole(staffId, roleName);
 
     return apiSuccess({ staff: { ...target, role: roleName } });
   } catch (error) {

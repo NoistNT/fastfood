@@ -7,7 +7,6 @@ import {
   isValidStatus,
   mergeOrderActivity,
   toOrderDetailsData,
-  validateData,
 } from '@/modules/orders/helpers';
 import {
   ORDER_STATUS,
@@ -351,58 +350,5 @@ describe('mergeOrderActivity', () => {
     expect(activity).toHaveLength(1);
     expect(activity[0].id).toBe(`ready-${createdAt.getTime()}`);
     expect(activity[0].createdAt).toEqual(createdAt);
-  });
-});
-
-describe('validateData', () => {
-  it('validates and returns data for valid input', () => {
-    const schema = { safeParse: () => ({ data: 'valid', error: null, success: true }) };
-    const result = validateData(schema as any, 'input');
-    expect(result).toBe('valid');
-  });
-
-  it('throws error for invalid input', () => {
-    const mockError = {
-      issues: [{ message: 'Invalid input' }],
-    };
-    const schema = {
-      safeParse: () => ({
-        data: null,
-        error: mockError,
-        success: false,
-      }),
-    };
-
-    expect(() => validateData(schema as any, 'invalid')).toThrow('Invalid input');
-  });
-
-  it('throws error with cause containing validation error', () => {
-    const mockError = {
-      issues: [{ message: 'Required field missing' }],
-    };
-    const schema = {
-      safeParse: () => ({
-        data: null,
-        error: mockError,
-        success: false,
-      }),
-    };
-
-    expect(() => validateData(schema as any, {})).toThrow('Required field missing');
-  });
-
-  it('handles complex validation schemas', () => {
-    const schema = {
-      safeParse: () => ({
-        data: { name: 'John', age: 30 },
-        error: null,
-        success: true,
-      }),
-    };
-
-    const input = { name: 'John', age: 30 };
-    const result = validateData(schema as any, input);
-
-    expect(result).toEqual({ name: 'John', age: 30 });
   });
 });

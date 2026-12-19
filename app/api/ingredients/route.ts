@@ -11,6 +11,7 @@ import { isUniqueViolation } from '@/lib/db-errors';
 import { errorMessage, logError } from '@/lib/log-error';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { isValidMoney, MAX_INT4, parseJsonBody } from '@/lib/validation';
 
 export async function GET(_request: NextRequest) {
   try {
@@ -42,18 +43,16 @@ export async function GET(_request: NextRequest) {
 const createIngredientSchema = z.object({
   name: z.string().trim().min(1).max(120),
   unit: z.string().trim().min(1).max(20),
-  price: z.string().regex(/^\d+(\.\d{1,2})?$/, {
-    message: 'Price must be a valid non-negative number',
-  }),
-  minThreshold: z.number().int().min(0).default(10),
+  price: z
+    .string()
+    .trim()
+    .refine(isValidMoney, { message: 'Price must be a valid non-negative number' }),
+  minThreshold: z.number().int().min(0).max(MAX_INT4).default(10),
 });
 
 /**
  * POST /api/ingredients — adds an ingredient to the catalog along with its
- * inventory row (quantity 0). The ingredient id is a serial sequence the
- * client cannot pre-generate, so the two writes cannot share one batch:
- * if the inventory insert fails, the orphan ingredient is deleted again
- * and the request answers 500. ADMIN only.
+ * inventory row (quantity 0) in one atomic statement. ADMIN only.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -73,10 +72,8 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const body = await parseJsonBody(request);
+    if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
     const input = createIngredientSchema.parse(body);

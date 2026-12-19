@@ -15,6 +15,14 @@ export const optionalCustomerPhone = z.preprocess(
   z.string().trim().max(40).optional().nullable()
 );
 
+/** Inline new-customer payload shared by customer creation and order intake. */
+export const newCustomerSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  phoneNumber: optionalCustomerPhone,
+  address: optionalCustomerText,
+  notes: optionalCustomerText,
+});
+
 export function duplicateCustomerError(existing: CustomerRecord) {
   return apiError(
     ERROR_CODES.VALIDATION_ERROR,
@@ -24,12 +32,4 @@ export function duplicateCustomerError(existing: CustomerRecord) {
       details: { existingCustomerId: existing.id, customer: existing },
     }
   );
-}
-
-export async function parseJsonBody(request: Request): Promise<unknown | null> {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
 }

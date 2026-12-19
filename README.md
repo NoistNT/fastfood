@@ -213,6 +213,10 @@ visual-regression fixture.
   sheet on small screens), pagination, per-driver completed-delivery fee totals,
   and read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
+- Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
+  an operational role; product mutations remain ADMIN-only. Money inputs are
+  bounded to `numeric(10,2)` and manual stock adjustments accept non-zero whole
+  numbers within ±1,000,000, written atomically with the stock ledger.
 - CSRF token for state-changing API calls (`x-csrf-token` header)
 - Input sanitization (`lib/sanitize.ts`), rate limiting (Upstash Redis with
   in-memory fallback)

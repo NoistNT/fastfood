@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { eq, desc } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
 import { inventoryAlerts, inventory, ingredients } from '@/db/schema';
@@ -8,6 +9,9 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { parseJsonBody } from '@/lib/validation';
+
+const resolveAlertSchema = z.object({ alertId: z.uuid('Invalid alert ID') });
 
 export async function GET() {
   try {
@@ -62,12 +66,11 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    const body = await request.json();
-    const { alertId } = body;
-
-    if (!alertId) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Alert ID is required', { status: 400 });
+    const body = await parseJsonBody(request);
+    if (body === null) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
+    const { alertId } = resolveAlertSchema.parse(body);
 
     const result = await db
       .update(inventoryAlerts)
@@ -83,6 +86,9 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess({ alertId, resolved: true });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, error.issues[0].message, { status: 400 });
+    }
     console.error('Failed to resolve alert:', error);
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to resolve alert', { status: 500 });
   }

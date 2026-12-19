@@ -31,6 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
+import { isValidPositiveMoney } from '@/lib/validation';
 import { useCSRFToken } from '@/modules/core/hooks/use-csrf-token';
 import { toast } from '@/modules/core/hooks/use-toast';
 
@@ -61,7 +62,7 @@ export function ProductFormDialog({
     price: z
       .string()
       .min(1, t('priceInvalid'))
-      .refine((val) => parseFloat(val) > 0, { message: t('priceInvalid') }),
+      .refine((val) => isValidPositiveMoney(val), { message: t('priceInvalid') }),
     description: z.string().optional(),
     available: z.boolean(),
     ingredientIds: z.array(z.number()),

@@ -7,12 +7,12 @@ import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { errorMessage, logError } from '@/lib/log-error';
+import { parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError, updateCustomer } from '@/modules/customers/customers';
 import {
   duplicateCustomerError,
   optionalCustomerPhone,
   optionalCustomerText,
-  parseJsonBody,
 } from '@/modules/customers/validation';
 
 const editCustomerSchema = z
