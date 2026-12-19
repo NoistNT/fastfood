@@ -5,7 +5,9 @@ const selectWheres: unknown[] = [];
 let insertValues: unknown = null;
 let insertError: unknown = null;
 let insertReturning: unknown[] = [];
+let updateTable: unknown = null;
 let updateValues: unknown = null;
+let updateWhere: unknown = null;
 let updateReturning: unknown[] = [];
 
 vi.mock('@/db/drizzle', () => ({
@@ -38,20 +40,26 @@ vi.mock('@/db/drizzle', () => ({
         };
       },
     }),
-    update: () => ({
+    update: (table: unknown) => ({
       set: (values: unknown) => {
+        updateTable = table;
         updateValues = values;
         return {
-          where: () => ({
-            returning: async () => updateReturning,
-          }),
+          where: (where: unknown) => {
+            updateWhere = where;
+            return {
+              returning: async () => updateReturning,
+            };
+          },
         };
       },
     }),
   },
 }));
 
+import { customers } from '@/db/schema';
 import {
+  archiveCustomer,
   createCustomer,
   DuplicateCustomerPhoneError,
   escapeLikePattern,
@@ -76,7 +84,9 @@ describe('customers service', () => {
     insertValues = null;
     insertError = null;
     insertReturning = [];
+    updateTable = null;
     updateValues = null;
+    updateWhere = null;
     updateReturning = [];
   });
 
@@ -176,5 +186,26 @@ describe('customers service', () => {
       address: null,
       notes: null,
     });
+  });
+
+  it('soft-deletes a live customer by id', async () => {
+    updateReturning = [{ id: 'c1' }];
+
+    await expect(archiveCustomer('c1')).resolves.toBe(true);
+
+    expect(updateTable).toBe(customers);
+    expect(updateValues).toMatchObject({
+      deletedAt: expect.any(Date),
+      updatedAt: expect.any(Date),
+    });
+    const whereSql = sqlWalk(updateWhere);
+    expect(whereSql.text).toContain('deleted_at');
+    expect(whereSql.values).toContain('c1');
+  });
+
+  it('returns false when archiving a missing or already deleted customer', async () => {
+    updateReturning = [];
+
+    await expect(archiveCustomer('missing')).resolves.toBe(false);
   });
 });

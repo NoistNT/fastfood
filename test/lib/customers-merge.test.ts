@@ -1,23 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const selectQueues: unknown[][] = [];
+const selectCalls: SelectCall[] = [];
+const batchedStatements: unknown[][] = [];
+
 interface SelectCall {
   table?: unknown;
   where?: unknown;
   limit?: number;
-}
-
-const selectQueues: unknown[][] = [];
-const selectCalls: SelectCall[] = [];
-const batchedStatements: unknown[][] = [];
-const updateStatements: UpdateStatement[] = [];
-let updateReturningRows: unknown[] = [];
-
-interface UpdateStatement {
-  table?: unknown;
-  op?: string;
-  values?: Record<string, unknown>;
-  where?: unknown[];
-  returning?: unknown;
 }
 
 function makeSelectBuilder(rows: unknown[]) {
@@ -46,42 +36,13 @@ function makeSelectBuilder(rows: unknown[]) {
 }
 
 function makeUpdateStatement(table: unknown) {
-  const buildStatement = (values: Record<string, unknown>, where: unknown[]) => {
-    const statement: UpdateStatement = {
-      table,
-      op: 'update',
-      values,
-      where,
-    };
-    Object.assign(statement, {
-      then: (resolve: unknown, reject: unknown) =>
-        Promise.resolve(updateReturningRows).then(
-          resolve as (value: unknown) => unknown,
-          reject as (reason: unknown) => unknown
-        ),
-    });
-    return statement;
-  };
-
   return {
     set: (values: Record<string, unknown>) => ({
       where: (...where: unknown[]) => {
-        const statement = buildStatement(values, where);
-        updateStatements.push(statement);
-        Object.assign(statement, {
-          returning: (...returning: unknown[]) => {
-            const returned = { ...statement, returning };
-            updateStatements[updateStatements.length - 1] = returned;
-            return Object.assign(returned, {
-              then: (resolve: unknown, reject: unknown) =>
-                Promise.resolve(updateReturningRows).then(
-                  resolve as (value: unknown) => unknown,
-                  reject as (reason: unknown) => unknown
-                ),
-            });
-          },
+        const statement = { table, op: 'update', values, where };
+        return Object.assign(statement, {
+          returning: (...returning: unknown[]) => ({ ...statement, returning }),
         });
-        return statement;
       },
     }),
   };
@@ -112,7 +73,6 @@ vi.mock('@/db/drizzle', () => ({
 
 import { customers, orders } from '@/db/schema';
 import {
-  archiveCustomer,
   CustomerMergeSelfError,
   mergeCustomers,
   previewCustomerMerge,
@@ -137,14 +97,12 @@ const loserRow = {
   notes: 'Portón verde',
 };
 
-describe('customers merge lifecycle', () => {
+describe('customers merge module', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     selectQueues.length = 0;
     selectCalls.length = 0;
     batchedStatements.length = 0;
-    updateStatements.length = 0;
-    updateReturningRows = [];
     loserIdForBatch = LOSER_ID;
     batchReturning.mockImplementation(async (statements: unknown[]) =>
       statements.map((_, index) => {
@@ -320,28 +278,6 @@ describe('customers merge lifecycle', () => {
       );
 
       await expect(mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID })).resolves.toBeNull();
-    });
-  });
-
-  describe('archiveCustomer', () => {
-    it('soft-deletes a live customer by id', async () => {
-      updateReturningRows = [{ id: WINNER_ID }];
-
-      await expect(archiveCustomer(WINNER_ID)).resolves.toBe(true);
-
-      const statement = updateStatements.at(-1);
-      expect(statement).toMatchObject({ table: customers, op: 'update' });
-      expect(statement?.values?.deletedAt).toBeInstanceOf(Date);
-      expect(statement?.values?.updatedAt).toBeInstanceOf(Date);
-      const whereSql = sqlWalk(statement?.where?.[0]);
-      expect(whereSql.text).toContain('deleted_at');
-      expect(whereSql.values).toContain(WINNER_ID);
-    });
-
-    it('returns false when the customer is missing or already deleted', async () => {
-      updateReturningRows = [];
-
-      await expect(archiveCustomer(WINNER_ID)).resolves.toBe(false);
     });
   });
 });

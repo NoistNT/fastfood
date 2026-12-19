@@ -6,6 +6,7 @@ import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
 import { customerColumns } from '@/modules/customers/customers';
 
+/** Backwards-compatible alias for directory rows with timestamps. */
 export type CustomerListItem = CustomerRow;
 
 export interface CustomerRecentOrder {

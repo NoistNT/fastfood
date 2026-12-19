@@ -1,4 +1,4 @@
-import type { CustomerMergePreview, CustomerMergeResult } from '@/modules/customers/customers';
+import type * as CustomersModule from '@/modules/customers/customers';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
@@ -11,15 +11,10 @@ vi.mock('@/lib/csrf', () => ({
   verifyCSRFToken: vi.fn(),
 }));
 vi.mock('@/lib/api-response');
-vi.mock('@/modules/customers/customers', () => {
-  class CustomerMergeSelfError extends Error {
-    constructor() {
-      super('Cannot merge a customer into themselves');
-      this.name = 'CustomerMergeSelfError';
-    }
-  }
+vi.mock('@/modules/customers/customers', async (importOriginal) => {
+  const actual = await importOriginal<typeof CustomersModule>();
   return {
-    CustomerMergeSelfError,
+    ...actual,
     previewCustomerMerge: vi.fn(),
     mergeCustomers: vi.fn(),
   };
@@ -112,7 +107,7 @@ describe('/api/customers/merge', () => {
     });
 
     it('previews orders moving and empty contact fields being filled', async () => {
-      const preview: CustomerMergePreview = {
+      const preview: CustomersModule.CustomerMergePreview = {
         winner: { id: WINNER_ID, name: 'Ana Real' },
         loser: { id: LOSER_ID, name: 'Ana Dupe' },
         ordersMoving: 2,
@@ -168,7 +163,7 @@ describe('/api/customers/merge', () => {
     });
 
     it('moves orders, fills contact fields, and retires the loser', async () => {
-      const merged: CustomerMergeResult = {
+      const merged: CustomersModule.CustomerMergeResult = {
         winnerId: WINNER_ID,
         loserId: LOSER_ID,
         ordersMoved: 2,

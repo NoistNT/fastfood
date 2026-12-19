@@ -6,6 +6,7 @@ export interface CustomerRecord {
   notes: string | null;
 }
 
+/** Backwards-compatible alias for the customer directory contract. */
 export type DirectoryCustomer = CustomerRecord;
 
 export interface CustomerRow extends CustomerRecord {
