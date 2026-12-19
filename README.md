@@ -181,7 +181,9 @@ styling stays uniform.
   and delivery accounts (drivers see only their own assigned delivery board),
   other dashboard surfaces need operational roles, and `reports`, `customers`,
   and `staff` need ADMIN.
-- Staff register orders from phone/text/walk-in with server-computed totals.
+- Staff register orders from phone/text/walk-in with server-computed totals;
+  each order item stores its intake-time unit price snapshot so later product
+  price edits never rewrite historical subtotals or totals.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
@@ -225,12 +227,14 @@ styling stays uniform.
   share one `listProducts` projection (including `createdAt`/`updatedAt` and
   ingredient links), read outages propagate to the error boundary/500 envelope
   instead of an empty catalog, and write domain results map to the existing
-  route statuses/envelopes. Money inputs are bounded to `numeric(10,2)` and
-  manual stock adjustments accept non-zero whole numbers within ±1,000,000,
-  written atomically with the stock ledger. Order intake deducts all linked
+  route statuses/envelopes. Order intake, pricing, preview, and earnings
+  arithmetic share `lib/money.ts` (bounded to `numeric(10,2)` and computed in
+  integer cents without float fallbacks). Order intake deducts all linked
   ingredients in one atomic stock-ledger statement (aggregated per ingredient;
   an ingredient short on stock is left untouched and logged as a shortfall
-  while the order is still accepted).
+  while the order is still accepted), and manual stock adjustments accept
+  non-zero whole numbers within ±1,000,000, written atomically with the stock
+  ledger.
 - Customer lookup (`POST /api/customers/search`) sends free-text search terms
   in a JSON body so PII never appears in URLs or access logs
 - CSRF token for state-changing API calls (`x-csrf-token` header), fetched

@@ -12,7 +12,8 @@ vi.mock('@/db/drizzle', () => ({
   },
 }));
 
-import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
+import { InvalidMoneyError } from '@/lib/money';
+import { calculateOrderTotal, computeOrderTotal, priceOrderItems } from '@/modules/orders/pricing';
 
 describe('computeOrderTotal', () => {
   beforeEach(() => {
@@ -68,5 +69,37 @@ describe('computeOrderTotal', () => {
     catalogRows.mockResolvedValue([{ id: 1, price: '0.10', available: true }]);
 
     await expect(computeOrderTotal([{ productId: 1, quantity: 3 }])).resolves.toBe('0.30');
+  });
+
+  it('rejects malformed catalog prices and subtotals beyond the column bound', async () => {
+    catalogRows.mockResolvedValue([{ id: 1, price: 'not-money', available: true }]);
+    await expect(priceOrderItems([{ productId: 1, quantity: 1 }])).rejects.toBeInstanceOf(
+      InvalidMoneyError
+    );
+
+    catalogRows.mockResolvedValue([{ id: 1, price: '99999999.99', available: true }]);
+    await expect(priceOrderItems([{ productId: 1, quantity: 2 }])).rejects.toBeInstanceOf(
+      InvalidMoneyError
+    );
+  });
+
+  it('returns normalized catalog unit-price snapshots alongside the subtotal', async () => {
+    catalogRows.mockResolvedValue([
+      { id: 1, price: '10.5', available: true },
+      { id: 2, price: '2', available: true },
+    ]);
+
+    await expect(
+      priceOrderItems([
+        { productId: 1, quantity: 2 },
+        { productId: 2, quantity: 3 },
+      ])
+    ).resolves.toEqual({
+      subtotal: '27.00',
+      items: [
+        { productId: 1, quantity: 2, unitPrice: '10.50' },
+        { productId: 2, quantity: 3, unitPrice: '2.00' },
+      ],
+    });
   });
 });

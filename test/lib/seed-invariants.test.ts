@@ -11,6 +11,7 @@ const cleanCounts = {
   assignedDriverNotActiveDelivery: 0,
   paymentHistoryMismatch: 0,
   statusHistoryMismatch: 0,
+  orderSubtotalMismatch: 0,
 };
 
 function fakeSql(rows: unknown[]) {
@@ -30,11 +31,12 @@ describe('assertSeedInvariants', () => {
         ...cleanCounts,
         pickupMissingZeroFee: 2,
         paymentHistoryMismatch: 1,
+        orderSubtotalMismatch: 3,
       },
     ]);
 
     await expect(assertSeedInvariants(sql)).rejects.toThrow(
-      'Seed invariant check failed: pickupMissingZeroFee=2, paymentHistoryMismatch=1'
+      'Seed invariant check failed: pickupMissingZeroFee=2, paymentHistoryMismatch=1, orderSubtotalMismatch=3'
     );
   });
 

@@ -64,10 +64,20 @@ real shipped-or-caught bug; check the file, not the intent.
   prefixes, `parseInt` truncates — #81; request/body page and filter params
   reject trailing garbage like `3abc` — #198)
 - Numeric validators reused across API/form/action share one helper bounded
-  to the DB column precision (`lib/validation.ts` `MONEY_PATTERN`/
-  `isValidMoney`/`moneyToCents` for `numeric(10,2)`: max 8 integer digits +
-  2 decimals; delivery fee/products/ingredients delegate to it — #198,
-  #228)
+  to the DB column precision (`lib/money.ts` `MONEY_PATTERN`/`isValidMoney`/
+  `moneyToCents` for `numeric(10,2)`: max 8 integer digits + 2 decimals;
+  `lib/validation.ts` and delivery-fee validation re-export it; delivery
+  fee/products/ingredients delegate to it — #198, #228)
+- Order money uses persisted unit prices: `order_item.unit_price` is
+  snapshotted at intake (the migration backfills pre-snapshot rows from the
+  current catalog price as an approximation, leaving historical
+  `orders.subtotal` untouched), read paths select it (never live
+  `products.price`) and compute line subtotals in integer cents; for
+  snapshot-era orders/seed data, `sum(items) == orders.subtotal` is asserted by
+  mapper tests and the seed invariant guard. Intake/pricing/fee/line-total and
+  driver-earnings arithmetic goes through `lib/money.ts` (`lineSubtotal`/
+  `sumMoney`/`orderTotal`/`normalizeMoney`; strict throw on malformed amounts,
+  no `parseFloat` fallbacks on these paths); `formatMoney` is display-only
 - Malformed JSON bodies answer 400, never 500? (#81) — includes login and
   password-reset routes.
 - Password reset tokens are consumed atomically in one data-modifying CTE

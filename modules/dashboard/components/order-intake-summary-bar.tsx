@@ -10,9 +10,9 @@ import { Button } from '@/modules/core/ui/button';
 
 interface OrderIntakeSummaryBarProps {
   variant: 'inline' | 'sticky';
-  estimatedTotal: number;
-  estimatedSubtotal: number;
-  estimatedDeliveryFee: number;
+  estimatedTotal: string;
+  estimatedSubtotal: string;
+  estimatedDeliveryFee: string;
   hasValidDeliveryFee: boolean;
   orderType: OrderIntakeFormValues['orderType'];
   isSaving: boolean;

@@ -140,6 +140,8 @@ CREATE TABLE public.order_item (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "order_id" uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
   "product_id" integer NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  -- Price snapshot at intake — later edits to products.price never rewrite history.
+  "unit_price" numeric(10,2) NOT NULL,
   "quantity" integer NOT NULL
 );
 

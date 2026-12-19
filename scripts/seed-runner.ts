@@ -15,6 +15,7 @@ export interface SeedInvariantCounts {
   assignedDriverNotActiveDelivery: number;
   paymentHistoryMismatch: number;
   statusHistoryMismatch: number;
+  orderSubtotalMismatch: number;
 }
 
 const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
@@ -24,6 +25,7 @@ const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
   'assignedDriverNotActiveDelivery',
   'paymentHistoryMismatch',
   'statusHistoryMismatch',
+  'orderSubtotalMismatch',
 ];
 
 const INVARIANT_COUNTS_SELECT = `
@@ -75,7 +77,16 @@ const INVARIANT_COUNTS_SELECT = `
         LIMIT 1
       ) last_status ON true
       WHERE last_status.status IS DISTINCT FROM o.status
-    ) AS "statusHistoryMismatch"
+    ) AS "statusHistoryMismatch",
+    (
+      SELECT count(*)::int FROM public.orders o
+      LEFT JOIN (
+        SELECT order_id, sum(unit_price * quantity) AS computed
+        FROM public.order_item
+        GROUP BY order_id
+      ) items ON items.order_id = o.id
+      WHERE o.subtotal <> coalesce(items.computed, 0)
+    ) AS "orderSubtotalMismatch"
 `;
 
 // Same counts evaluated inside the reset transaction; RAISE aborts the whole
@@ -89,12 +100,14 @@ BEGIN
   IF (
     c."completedDeliveryMissingDriverOrFee" + c."readyDeliveryMissingFee" +
     c."pickupMissingZeroFee" + c."assignedDriverNotActiveDelivery" +
-    c."paymentHistoryMismatch" + c."statusHistoryMismatch"
+    c."paymentHistoryMismatch" + c."statusHistoryMismatch" +
+    c."orderSubtotalMismatch"
   ) > 0 THEN
-    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%',
+    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%, orderSubtotalMismatch=%',
       c."completedDeliveryMissingDriverOrFee", c."readyDeliveryMissingFee",
       c."pickupMissingZeroFee", c."assignedDriverNotActiveDelivery",
-      c."paymentHistoryMismatch", c."statusHistoryMismatch";
+      c."paymentHistoryMismatch", c."statusHistoryMismatch",
+      c."orderSubtotalMismatch";
   END IF;
 END $$;
 `;

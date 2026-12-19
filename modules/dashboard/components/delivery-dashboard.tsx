@@ -7,7 +7,7 @@ import { Clock, Loader2, MapPin, Phone, Truck } from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, sumMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
@@ -17,16 +17,6 @@ import { ORDER_STATUS, type DashboardOrderView, type OrderStatus } from '@/modul
 
 interface DeliveryDashboardProps {
   orders: DashboardOrderView[];
-}
-
-function toCents(value: string | null) {
-  if (!value) return 0;
-  const parsed = parseFloat(value);
-  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0;
-}
-
-function formatCents(cents: number) {
-  return formatMoney((cents / 100).toFixed(2));
 }
 
 const POLL_INTERVAL_MS = 15_000;
@@ -58,8 +48,8 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
     () => orders.filter(({ order }) => order.status === ORDER_STATUS.COMPLETED),
     [orders]
   );
-  const totalEarnedCents = useMemo(
-    () => completed.reduce((sum, { order }) => sum + toCents(order.deliveryFee), 0),
+  const totalEarned = useMemo(
+    () => sumMoney(completed.map(({ order }) => order.deliveryFee)),
     [completed]
   );
 
@@ -231,7 +221,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
           <p className="mt-1 font-mono text-xl font-semibold text-success">
-            {formatCents(totalEarnedCents)}
+            {formatMoney(totalEarned)}
           </p>
         </div>
       </div>
