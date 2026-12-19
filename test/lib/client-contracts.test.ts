@@ -108,7 +108,7 @@ describe('client contracts', () => {
     expect(parseDuplicateCustomer(null)).toBeUndefined();
   });
 
-  it('validates product list payloads from the GET projection without timestamps', () => {
+  it('validates product catalog item payloads', () => {
     const product = {
       id: 1,
       name: 'Burger',

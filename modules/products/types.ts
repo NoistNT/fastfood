@@ -7,7 +7,7 @@ export type ProductWithIngredients = Product & {
   ingredientIds: number[];
 };
 
-/** Catalog projection returned by GET /api/products (no timestamps). */
+/** Client catalog item projection (timestamps are not required by the product UI). */
 export type ProductCatalogItem = Omit<ProductWithIngredients, 'createdAt' | 'updatedAt'>;
 
 export interface IngredientOption {
