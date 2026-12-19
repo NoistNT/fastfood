@@ -4,7 +4,7 @@ import type { ColumnVisibilityState, PaginationState, SortingState } from '@tans
 import type { CustomerRow } from '@/modules/dashboard/components/customers-columns';
 import type { DirectoryCustomer } from '@/modules/dashboard/components/customer-form-dialog';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -106,17 +106,20 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     setDialogOpen(true);
   };
 
-  const handleEditCustomer = (customer: CustomerRow) => {
+  const handleEditCustomer = useCallback((customer: CustomerRow) => {
     setEditingCustomer(toDirectoryCustomer(customer));
     setDialogOpen(true);
-  };
+  }, []);
 
-  const handleMergeCustomer = (customer: CustomerRow) => {
+  const handleMergeCustomer = useCallback((customer: CustomerRow) => {
     setMergingCustomer(toDirectoryCustomer(customer));
     setMergeOpen(true);
-  };
+  }, []);
 
-  const columns = createColumns(t, tTable, handleEditCustomer, handleMergeCustomer);
+  const columns = useMemo(
+    () => createColumns(t, tTable, handleEditCustomer, handleMergeCustomer),
+    [t, tTable, handleEditCustomer, handleMergeCustomer]
+  );
 
   const table = useTable({
     features: dataTableFeatures,
@@ -132,7 +135,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     onPaginationChange: setPagination,
   });
 
-  const columnLabels = getCustomerColumnLabels(t);
+  const columnLabels = useMemo(() => getCustomerColumnLabels(t), [t]);
   const pageRows = table.getRowModel().rows;
   const pageCount = Math.max(table.getPageCount(), 1);
 

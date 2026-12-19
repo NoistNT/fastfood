@@ -144,6 +144,11 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Single-caller UI shells expose only props real callers use; dead options
+  (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
+  with the cleanup, and shared form controls stay on one primitive class
+  grammar (`modules/core/ui/select` etc.) — never duplicate Tailwind class
+  strings across pages/dialogs.
 - Module-level Intl formatter/timezone caches key every output-affecting
   option and env value (locale, timeZone, formatted fields, currency,
   fraction digits) so env stubs and option variants never read stale output

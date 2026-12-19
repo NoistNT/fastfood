@@ -21,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/modules/core/ui/table';
-import { Input } from '@/modules/core/ui/input';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -34,17 +33,13 @@ import { dataTableFeatures } from '@/modules/core/components/data-table-features
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[];
   data: TData[];
-  searchColumn?: string;
   onExportCSV?: () => void;
-  onExportPDF?: () => void;
 }
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
-  searchColumn,
   onExportCSV,
-  onExportPDF,
 }: DataTableProps<TData>) {
   const t = useTranslations('Common.table');
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -68,15 +63,6 @@ export function DataTable<TData extends RowData>({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 py-4">
-        {searchColumn && table.getColumn(searchColumn) && (
-          <Input
-            placeholder={t('filterPlaceholder', { column: searchColumn })}
-            aria-label={t('filterPlaceholder', { column: searchColumn })}
-            value={(table.getColumn(searchColumn)?.getFilterValue() as string) ?? ''}
-            onChange={(event) => table.getColumn(searchColumn)?.setFilterValue(event.target.value)}
-            className="max-w-sm"
-          />
-        )}
         <div className="ml-auto flex gap-2">
           {onExportCSV && (
             <Button
@@ -85,15 +71,6 @@ export function DataTable<TData extends RowData>({
               onClick={onExportCSV}
             >
               {t('exportCsv')}
-            </Button>
-          )}
-          {onExportPDF && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onExportPDF}
-            >
-              {t('exportPdf')}
             </Button>
           )}
           <DropdownMenu>
