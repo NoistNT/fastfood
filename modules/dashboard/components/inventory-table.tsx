@@ -51,7 +51,6 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<InventoryItem | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [search, setSearch] = useState('');
 
   const items: InventoryTableItem[] = useMemo(
@@ -91,25 +90,23 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     exportToCSV(filteredItems, 'inventory.csv');
   };
 
-  const handleDelete = async () => {
-    if (!deletingItem) return;
-    setIsDeleting(true);
+  const handleDelete = async (): Promise<boolean> => {
+    if (!deletingItem) return false;
     try {
       await mutateJson(`/api/ingredients/${deletingItem.ingredientId}`, {
         method: 'DELETE',
         fallbackErrorMessage: t('inventoryTable.deleteIngredient.failed'),
       });
       toast({ title: t('toast.deleted') });
-      setDeletingItem(null);
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('inventoryTable.deleteIngredient.failed'),
         description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
-    } finally {
-      setIsDeleting(false);
+      return false;
     }
   };
 
@@ -356,8 +353,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
         })}
         confirmText={t('inventoryTable.deleteIngredient.confirm')}
         cancelText={t('inventoryTable.deleteIngredient.cancel')}
-        onConfirm={() => void handleDelete()}
-        isLoading={isDeleting}
+        onConfirm={handleDelete}
       />
     </Card>
   );

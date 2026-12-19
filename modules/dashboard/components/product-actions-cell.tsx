@@ -22,10 +22,8 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
   const common = useTranslations('Common');
   const t = useTranslations('Features.dashboard.products');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleArchive = async () => {
-    setIsDeleting(true);
+  const handleArchive = async (): Promise<boolean> => {
     try {
       await mutateJson(`/api/products/${product.id}/delete`, {
         method: 'DELETE',
@@ -33,16 +31,15 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
       });
 
       toast({ title: t('archive.success') });
-      setConfirmOpen(false);
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('archive.failed'),
         description: error instanceof Error ? error.message : t('archive.failed'),
         variant: 'destructive',
       });
-    } finally {
-      setIsDeleting(false);
+      return false;
     }
   };
 
@@ -58,7 +55,6 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
         </Button>
         <Button
           onClick={() => setConfirmOpen(true)}
-          disabled={isDeleting}
           variant="destructive-soft"
           size="sm"
         >
@@ -74,7 +70,6 @@ export function ProductActionsCell({ product, onEdit }: ProductActionsCellProps)
         confirmText={t('archive.confirm')}
         cancelText={t('archive.cancel')}
         onConfirm={handleArchive}
-        isLoading={isDeleting}
       />
     </>
   );

@@ -275,13 +275,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
         }}
         title={t('confirmDeliveredTitle')}
         description={t('confirmDeliveredDescription')}
-        onConfirm={() => {
-          if (!confirmOrderId) return;
-          void markDelivered(confirmOrderId).then((ok) => {
-            if (ok) setConfirmOrderId(null);
-          });
-        }}
-        isLoading={deliveringId !== null}
+        onConfirm={() => (confirmOrderId ? markDelivered(confirmOrderId) : false)}
         cancelText={t('confirmDeliveredCancel')}
         confirmText={t('markDelivered')}
         confirmVariant="default"

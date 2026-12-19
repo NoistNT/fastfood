@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { z } from 'zod';
 
@@ -33,6 +32,7 @@ import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface AdjustStockDialogProps {
   item: InventoryItem | null;
@@ -43,7 +43,11 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   const t = useTranslations('Features.dashboard.inventory.inventoryTable.adjust');
   const tToast = useTranslations('Features.dashboard.inventory.toast');
   const router = useRouter();
-  const [isSaving, setIsSaving] = useState(false);
+  const {
+    isPending: isSaving,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange);
 
   const schema = z.object({
     type: z.enum(MANUAL_INVENTORY_MOVEMENT_TYPES),
@@ -69,40 +73,39 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
   });
 
   const handleOpenChange = (next: boolean) => {
-    if (!next && isSaving) return;
+    if (!guardOpenChange(next)) return;
     if (!next) form.reset();
-    onOpenChange(next);
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
     if (!item) return;
-    setIsSaving(true);
-    try {
-      const amount = Math.abs(Number(values.quantity));
-      const delta =
-        values.type === 'out' ? -amount : values.type === 'in' ? amount : Number(values.quantity);
-      await mutateJson('/api/inventory', {
-        json: {
-          inventoryId: item.id,
-          quantity: delta,
-          type: values.type,
-          ...(values.reason?.trim() ? { reason: values.reason.trim() } : {}),
-        },
-        fallbackErrorMessage: t('failed'),
-      });
-      toast({ title: tToast('adjusted') });
-      form.reset();
-      onOpenChange(false);
-      router.refresh();
-    } catch (error) {
-      toast({
-        title: t('failed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    await run(async () => {
+      try {
+        const amount = Math.abs(Number(values.quantity));
+        const delta =
+          values.type === 'out' ? -amount : values.type === 'in' ? amount : Number(values.quantity);
+        await mutateJson('/api/inventory', {
+          json: {
+            inventoryId: item.id,
+            quantity: delta,
+            type: values.type,
+            ...(values.reason?.trim() ? { reason: values.reason.trim() } : {}),
+          },
+          fallbackErrorMessage: t('failed'),
+        });
+        toast({ title: tToast('adjusted') });
+        form.reset();
+        router.refresh();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('failed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
+      }
+    });
   });
 
   return (

@@ -30,26 +30,23 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
   const common = useTranslations('Common');
   const tToast = useTranslations('Features.dashboard.customers.toast');
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDelete = async () => {
-    setIsDeleting(true);
+  const handleDelete = async (): Promise<boolean> => {
     try {
       await mutateJson(`/api/customers/${customer.id}/delete`, {
         fallbackErrorMessage: t('deleteFailed'),
       });
 
       toast({ title: tToast('deleted') });
-      setConfirmOpen(false);
       router.refresh();
+      return true;
     } catch (error) {
       toast({
         title: t('deleteFailed'),
         description: error instanceof Error ? error.message : undefined,
         variant: 'destructive',
       });
-    } finally {
-      setIsDeleting(false);
+      return false;
     }
   };
 
@@ -103,8 +100,7 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
         description={t('delete.description', { name: customer.name })}
         confirmText={t('delete.confirm')}
         cancelText={t('delete.cancel')}
-        onConfirm={() => void handleDelete()}
-        isLoading={isDeleting}
+        onConfirm={handleDelete}
       />
     </>
   );

@@ -1,6 +1,6 @@
 import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,5 +84,49 @@ describe('AdjustStockDialog', () => {
     expect(body).toMatchObject({ inventoryId: 'inv-1', quantity: -2, type: 'out' });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('blocks dismissal while saving and stays open after a failed save', async () => {
+    const user = userEvent.setup();
+    let resolveRequest!: (value: unknown) => void;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/csrf') {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ success: true, data: { csrf_token: 'token' } }),
+        });
+      }
+      return new Promise((resolve) => {
+        resolveRequest = resolve;
+      });
+    }) as never;
+    const onOpenChange = vi.fn();
+
+    render(
+      <AdjustStockDialog
+        item={item}
+        onOpenChange={onOpenChange}
+      />
+    );
+
+    await user.type(await screen.findByLabelText('quantity'), '2');
+    await user.click(screen.getByRole('button', { name: 'save' }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    resolveRequest(
+      Promise.resolve({
+        ok: false,
+        json: () => Promise.resolve({ error: { message: 'Nope' } }),
+      })
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'save' })).toBeEnabled());
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

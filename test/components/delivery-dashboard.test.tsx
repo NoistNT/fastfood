@@ -159,5 +159,11 @@ describe('DeliveryDashboard', () => {
       expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
     );
     expect(refreshMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Features.dashboard.delivery.markDelivered',
+      })
+    ).toBeEnabled();
   });
 });

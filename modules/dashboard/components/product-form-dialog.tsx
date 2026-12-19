@@ -34,6 +34,7 @@ import {
 import { isValidPositiveMoney } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface ProductFormDialogProps {
   open: boolean;
@@ -53,7 +54,7 @@ export function ProductFormDialog({
   const t = useTranslations('Features.dashboard.products.form');
   const tProducts = useTranslations('Features.dashboard.products');
   const tToast = useTranslations('Features.dashboard.products.toast');
-  const [isSaving, setIsSaving] = useState(false);
+  const { isPending: isSaving, run, handleOpenChange } = useDialogAction(onOpenChange);
   const [ingredientSearch, setIngredientSearch] = useState('');
 
   const formSchema = z.object({
@@ -80,13 +81,6 @@ export function ProductFormDialog({
     },
   });
 
-  const handleOpenChange = (next: boolean) => {
-    // A pending save owns this session: ignore dismissals until it
-    // settles, otherwise a late resolve would close a reopened form.
-    if (!next && isSaving) return;
-    onOpenChange(next);
-  };
-
   const toggleIngredient = (id: number, checked: boolean) => {
     const current = form.getValues('ingredientIds');
     form.setValue(
@@ -97,36 +91,36 @@ export function ProductFormDialog({
   };
 
   const handleSubmit = form.handleSubmit(async (values: FormValues) => {
-    setIsSaving(true);
-    try {
-      const url = product ? `/api/products/${product.id}` : '/api/products';
-      const method = product ? 'PATCH' : 'POST';
+    await run(async () => {
+      try {
+        const url = product ? `/api/products/${product.id}` : '/api/products';
+        const method = product ? 'PATCH' : 'POST';
 
-      await mutateJson(url, {
-        method,
-        json: {
-          name: values.name,
-          description: values.description,
-          price: values.price,
-          available: values.available,
-          ingredientIds: values.ingredientIds,
-        },
-        fallbackErrorMessage: t('saveFailed'),
-      });
+        await mutateJson(url, {
+          method,
+          json: {
+            name: values.name,
+            description: values.description,
+            price: values.price,
+            available: values.available,
+            ingredientIds: values.ingredientIds,
+          },
+          fallbackErrorMessage: t('saveFailed'),
+        });
 
-      toast({ title: product ? tToast('updated') : tToast('created') });
+        toast({ title: product ? tToast('updated') : tToast('created') });
 
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
-    }
+        onSuccess();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('saveFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
+      }
+    });
   });
 
   return (

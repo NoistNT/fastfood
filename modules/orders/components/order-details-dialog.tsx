@@ -39,6 +39,7 @@ import {
 import { getNextStepBlockers } from '@/modules/orders/requirements';
 import { ORDER_STATUS, ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface Props {
   view: DashboardOrderView;
@@ -92,18 +93,12 @@ export function OrderDetailsDialog({
 
   const activity = mergeOrderActivity(orderView.statusHistory, orderView.paymentHistory ?? []);
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && busy) return;
-    onOpenChange?.(nextOpen);
-  };
+  const { handleOpenChange } = useDialogAction((nextOpen) => onOpenChange?.(nextOpen), {
+    isBusy: busy,
+  });
 
   const changeStatus = (newStatus: OrderStatus): Promise<boolean> =>
     runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
-
-  const confirmCancel = async () => {
-    const ok = await changeStatus(ORDER_STATUS.CANCELLED);
-    if (ok) setCancelOpen(false);
-  };
 
   const togglePayment = () => runTogglePayment(order.id, paymentStatus, t('errors.updatePayment'));
 
@@ -252,8 +247,7 @@ export function OrderDetailsDialog({
         description={tOrders('cancelConfirmDescription', {
           name: order.contactName || tOrders('unnamedCustomer'),
         })}
-        onConfirm={() => void confirmCancel()}
-        isLoading={isUpdating}
+        onConfirm={() => changeStatus(ORDER_STATUS.CANCELLED)}
         cancelText={tOrders('cancelKeep')}
         confirmText={tRow('actions.cancelled')}
       />

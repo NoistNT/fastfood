@@ -23,6 +23,7 @@ import {
   type CustomerMergePreview,
 } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
+import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
 interface CustomerMergeDialogProps {
   open: boolean;
@@ -50,7 +51,11 @@ export function CustomerMergeDialog({
   const [winner, setWinner] = useState<CustomerRecord | null>(null);
   const [preview, setPreview] = useState<CustomerMergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
-  const [isMerging, setIsMerging] = useState(false);
+  const {
+    isPending: isMerging,
+    run,
+    handleOpenChange: guardOpenChange,
+  } = useDialogAction(onOpenChange, { isBusy: loadingPreview });
   const previewRequestIdRef = useRef(0);
   const previewAbortRef = useRef<AbortController | null>(null);
 
@@ -100,10 +105,8 @@ export function CustomerMergeDialog({
       setWinner(null);
       setPreview(null);
       setLoadingPreview(false);
-    } else if (isMerging || loadingPreview) {
-      return;
     }
-    onOpenChange(next);
+    guardOpenChange(next);
   };
 
   const handleQueryChange = (value: string) => {
@@ -155,25 +158,25 @@ export function CustomerMergeDialog({
   };
 
   const handleMerge = async () => {
-    if (!loser || !winner) return;
-    setIsMerging(true);
-    try {
-      await mutateJson('/api/customers/merge', {
-        json: { winnerId: winner.id, loserId: loser.id },
-        fallbackErrorMessage: t('mergeFailed'),
-      });
-      toast({ title: tToast('merged') });
-      onSuccess();
-      onOpenChange(false);
-    } catch (error) {
-      toast({
-        title: t('mergeFailed'),
-        description: error instanceof Error ? error.message : undefined,
-        variant: 'destructive',
-      });
-    } finally {
-      setIsMerging(false);
-    }
+    if (!loser || !winner) return false;
+    return run(async () => {
+      try {
+        await mutateJson('/api/customers/merge', {
+          json: { winnerId: winner.id, loserId: loser.id },
+          fallbackErrorMessage: t('mergeFailed'),
+        });
+        toast({ title: tToast('merged') });
+        onSuccess();
+        return true;
+      } catch (error) {
+        toast({
+          title: t('mergeFailed'),
+          description: error instanceof Error ? error.message : undefined,
+          variant: 'destructive',
+        });
+        return false;
+      }
+    });
   };
 
   return (
