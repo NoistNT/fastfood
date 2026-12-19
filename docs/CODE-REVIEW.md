@@ -220,6 +220,12 @@ real shipped-or-caught bug; check the file, not the intent.
   (dialogs, menus, popovers via `closeLayerWithEscape`) before pressing Escape:
   Radix mounts its focus scope and DismissableLayer Escape listener in passive
   effects — never race them or delete keyboard coverage — #231.
+- Customer lifecycle rules live in `modules/customers/customers.ts`: one
+  `CustomerRecord`/live projection shared with directory queries, duplicate-phone
+  conflicts carrying the live customer, merge preview/execute (`FOR UPDATE` +
+  guarded order move/retire/COALESCE fill batch), and soft delete. Customer
+  routes stay thin guard/CSRF/parse/module-call/error-map adapters — never raw
+  customer SQL or a second live-customer projection — #236.
 - Exports in a `'use server'` file are publicly callable server actions: grep
   for production callers and never export unguarded helpers (e.g. cache
   revalidation); test-only helpers live in tests, not production modules —
