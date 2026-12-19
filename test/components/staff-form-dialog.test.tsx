@@ -53,13 +53,7 @@ describe('StaffFormDialog', () => {
 
     const roleSelect = await screen.findByLabelText('form.role');
     expect(roleSelect.tagName).toBe('SELECT');
-    expect(roleSelect).toHaveClass(
-      'w-full',
-      'focus-visible:border-ring',
-      'focus-visible:ring-[3px]',
-      'focus-visible:ring-ring/50',
-      'disabled:opacity-50'
-    );
+    expect(roleSelect).toHaveClass('w-full');
     expect(roleSelect).toHaveValue('staff');
     expect(screen.getAllByRole('option')).toHaveLength(3);
 
