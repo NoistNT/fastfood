@@ -445,7 +445,7 @@ describe('archiveProduct', () => {
     vi.resetAllMocks();
   });
 
-  it('soft-deletes by marking the product unavailable', async () => {
+  it('archives by marking the product unavailable', async () => {
     const returning = vi.fn().mockResolvedValue([{ id: 1 }]);
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({

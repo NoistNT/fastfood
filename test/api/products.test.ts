@@ -544,7 +544,7 @@ describe('/api/products', () => {
       expect(mockArchiveProduct).toHaveBeenCalledWith(1);
     });
 
-    it('should soft delete product successfully', async () => {
+    it('should archive product successfully', async () => {
       const params = Promise.resolve({ id: '1' });
 
       const response = await deleteProduct({} as NextRequest, { params });

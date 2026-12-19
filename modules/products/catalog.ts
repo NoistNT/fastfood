@@ -37,15 +37,17 @@ export type ProductDetail = Pick<Product, 'id' | 'name' | 'description' | 'price
   ingredients: { id: number; name: string }[];
 };
 
-export type ProductCreateError =
+export type ProductInputError =
   { code: 'validation'; message: string } | { code: 'invalid_ingredients' };
 
-export type ProductWriteError = ProductCreateError | { code: 'not_found' };
+export type ProductWriteError = ProductInputError | { code: 'not_found' };
 
 export type ProductWriteResult = { ok: true } | { ok: false; error: ProductWriteError };
 
 export type CreateProductResult =
-  { ok: true; product: { id: number } } | { ok: false; error: ProductCreateError };
+  { ok: true; product: { id: number } } | { ok: false; error: ProductInputError };
+
+export type ProductArchiveResult = { ok: true } | { ok: false; error: { code: 'not_found' } };
 
 function validationFailure(error: z.ZodError): {
   ok: false;
@@ -69,6 +71,13 @@ function invalidIngredientsFailure(): {
 
 function notFoundFailure(): { ok: false; error: { code: 'not_found' } } {
   return { ok: false, error: { code: 'not_found' } };
+}
+
+function ingredientLinkValues(ingredientIds: number[]): SQL {
+  return sql.join(
+    ingredientIds.map((ingredientId) => sql`(${ingredientId})`),
+    sql`, `
+  );
 }
 
 /**
@@ -205,10 +214,7 @@ export async function createProduct(input: unknown): Promise<CreateProductResult
             INSERT INTO ${productIngredients} (product_id, ingredient_id)
             SELECT new_product.id, v.ingredient_id
             FROM new_product
-            CROSS JOIN (VALUES ${sql.join(
-              ingredientIds.map((ingredientId) => sql`(${ingredientId})`),
-              sql`, `
-            )}) AS v(ingredient_id)
+            CROSS JOIN (VALUES ${ingredientLinkValues(ingredientIds)}) AS v(ingredient_id)
             RETURNING product_id
           )`
         : sql``;
@@ -292,10 +298,7 @@ export async function updateProduct(
               INSERT INTO ${productIngredients} (product_id, ingredient_id)
               SELECT updated.id, v.ingredient_id
               FROM updated
-              CROSS JOIN (VALUES ${sql.join(
-                ingredientIds.map((ingredientId) => sql`(${ingredientId})`),
-                sql`, `
-              )}) AS v(ingredient_id)
+              CROSS JOIN (VALUES ${ingredientLinkValues(ingredientIds)}) AS v(ingredient_id)
               RETURNING product_id
             )`
           : sql``;
@@ -340,8 +343,8 @@ export async function updateProduct(
   }
 }
 
-/** Archives a product by making it unavailable (soft delete); never hard-deletes. */
-export async function archiveProduct(productId: number): Promise<ProductWriteResult> {
+/** Archives a product by marking it unavailable; never hard-deletes. */
+export async function archiveProduct(productId: number): Promise<ProductArchiveResult> {
   const updated = await db
     .update(products)
     .set({ available: false })

@@ -127,6 +127,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 │   ├── customers/ staff/         #   Customer contacts + staff accounts
 │   ├── dashboard/                #   Console UI + server queries (orders, inventory)
 │   ├── <feature>/queries.ts      #   Server read helpers passed to client islands
+│   ├── products/catalog.ts       #   Deep catalog module (product reads + writes)
 │   └── <feature>/actions/        #   Server actions colocated per feature
 │
 ├── db/                           # Drizzle schema (single file) + client (Neon)
