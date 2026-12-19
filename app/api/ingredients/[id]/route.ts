@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { ingredients, inventory, productIngredients } from '@/db/schema';
@@ -10,18 +10,17 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { isValidMoney, MAX_INT4, parseJsonBody, parsePositiveIntId } from '@/lib/validation';
 
 const updateIngredientSchema = z.object({
   name: z.string().trim().min(1).max(120),
   unit: z.string().trim().min(1).max(20),
-  price: z.string().regex(/^\d+(\.\d{1,2})?$/),
-  minThreshold: z.number().int().min(0).optional(),
+  price: z
+    .string()
+    .trim()
+    .refine(isValidMoney, { message: 'Price must be a valid non-negative number' }),
+  minThreshold: z.number().int().min(0).max(MAX_INT4).optional(),
 });
-
-function parseId(value: string): number | null {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 async function guardRequest(request: NextRequest) {
   const guard = await requireAdmin();
@@ -46,36 +45,43 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     const denied = await guardRequest(request);
     if (denied) return denied;
 
-    const id = parseId((await context.params).id);
+    const id = parsePositiveIntId((await context.params).id);
     if (!id)
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid ingredient id', { status: 400 });
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const body = await parseJsonBody(request);
+    if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
     const input = updateIngredientSchema.parse(body);
 
-    await db
-      .update(ingredients)
-      .set({
-        name: input.name,
-        unit: input.unit,
-        price: input.price,
-        updatedAt: new Date(),
-      })
-      .where(eq(ingredients.id, id));
-
-    await db
-      .update(inventory)
-      .set({
-        ...(input.minThreshold !== undefined ? { minThreshold: input.minThreshold } : {}),
-        unit: input.unit,
-        updatedAt: new Date(),
-      })
-      .where(eq(inventory.ingredientId, id));
+    const thresholdSet =
+      input.minThreshold !== undefined ? sql`, min_threshold = ${input.minThreshold}` : sql``;
+    const result = await db.execute(sql`
+      WITH updated_ingredient AS (
+        UPDATE ${ingredients}
+        SET name = ${input.name},
+            unit = ${input.unit},
+            price = ${input.price},
+            updated_at = now()
+        WHERE ${ingredients.id} = ${id}
+        RETURNING ${ingredients.id} AS id
+      ),
+      updated_inventory AS (
+        UPDATE ${inventory}
+        SET unit = ${input.unit},
+            updated_at = now()${thresholdSet}
+        WHERE ${inventory.ingredientId} IN (SELECT id FROM updated_ingredient)
+        RETURNING ${inventory.id}
+      )
+      SELECT
+        (SELECT id FROM updated_ingredient) AS id,
+        EXISTS (SELECT 1 FROM updated_inventory) AS inventory_updated
+    `);
+    const row = result.rows[0] as { id: number | null } | undefined;
+    if (row?.id === null || row?.id === undefined) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
+    }
 
     return apiSuccess({ id });
   } catch (error) {
@@ -97,25 +103,43 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     const denied = await guardRequest(request);
     if (denied) return denied;
 
-    const id = parseId((await context.params).id);
+    const id = parsePositiveIntId((await context.params).id);
     if (!id)
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Invalid ingredient id', { status: 400 });
 
-    const linked = await db
-      .select({ productId: productIngredients.productId })
-      .from(productIngredients)
-      .where(eq(productIngredients.ingredientId, id))
-      .limit(1);
-    if (linked.length > 0) {
+    const result = await db.execute(sql`
+      WITH target AS (
+        SELECT ${ingredients.id} AS id
+        FROM ${ingredients}
+        WHERE ${ingredients.id} = ${id}
+      ),
+      deleted AS (
+        DELETE FROM ${ingredients}
+        WHERE ${ingredients.id} IN (SELECT id FROM target)
+          AND NOT EXISTS (
+            SELECT 1
+            FROM ${productIngredients}
+            WHERE ${productIngredients.ingredientId} = ${id}
+          )
+        RETURNING ${ingredients.id} AS id
+      )
+      SELECT
+        (SELECT id FROM deleted) AS deleted_id,
+        EXISTS (SELECT 1 FROM target) AS ingredient_exists
+    `);
+    const row = result.rows[0] as
+      { deleted_id: number | null; ingredient_exists: boolean } | undefined;
+    if (row?.deleted_id !== null && row?.deleted_id !== undefined) {
+      return apiSuccess({ id, deleted: true });
+    }
+    if (row?.ingredient_exists) {
       return apiError(
         ERROR_CODES.VALIDATION_ERROR,
         'Ingredient is used by a product and cannot be deleted',
         { status: 400 }
       );
     }
-
-    await db.delete(ingredients).where(eq(ingredients.id, id));
-    return apiSuccess({ id, deleted: true });
+    return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
   } catch (error) {
     console.error('Failed to delete ingredient:', error);
     return apiError(ERROR_CODES.INTERNAL_ERROR, 'Failed to delete ingredient', { status: 500 });

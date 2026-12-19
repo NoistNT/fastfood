@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { roles, userRoles, users } from '@/db/schema';
@@ -27,6 +27,16 @@ export class StaffRoleNotFoundError extends Error {
     this.name = 'StaffRoleNotFoundError';
   }
 }
+
+export type StaffRoleChangeFailure = 'not_found' | 'self_demotion' | 'last_admin';
+export type StaffStatusChangeFailure = 'not_found' | 'self_deactivation' | 'last_admin';
+export type StaffWriteResult<Failure extends string> =
+  { ok: true } | { ok: false; reason: Failure };
+
+// Serializes admin-guard mutations inside the same `db.batch` transaction so
+// two concurrent demotions/deactivations cannot both see two active admins.
+const STAFF_GUARD_LOCK_NAMESPACE = 4271;
+const STAFF_GUARD_LOCK_KEY = 20261219;
 
 function groupStaffRows(
   rows: {
@@ -111,18 +121,6 @@ export async function getRoleId(roleName: string): Promise<number> {
   return role.id;
 }
 
-/** Counts live admins so the last admin cannot be demoted or deactivated. */
-export async function countActiveAdmins(): Promise<number> {
-  const [row] = await db
-    .select({ value: count() })
-    .from(users)
-    .innerJoin(userRoles, eq(users.id, userRoles.userId))
-    .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(and(eq(roles.name, 'admin'), isNull(users.deletedAt)));
-
-  return Number(row?.value ?? 0);
-}
-
 /**
  * Adds a staff account without a password (it receives a setup link) and
  * assigns one operational role. Email uniqueness is case-insensitive.
@@ -174,17 +172,148 @@ export async function createStaff(input: {
   };
 }
 
-export async function replaceStaffRole(userId: string, roleName: string): Promise<void> {
-  const roleId = await getRoleId(roleName);
-  await db.batch([
-    db.delete(userRoles).where(eq(userRoles.userId, userId)),
-    db.insert(userRoles).values({ userId, roleId }),
-  ]);
+interface StaffGuardResultRow {
+  status: string;
 }
 
-export async function setStaffActive(userId: string, active: boolean): Promise<void> {
-  await db
-    .update(users)
-    .set({ deletedAt: active ? null : new Date(), updatedAt: new Date() })
-    .where(eq(users.id, userId));
+interface BatchExecuteResult {
+  rows: StaffGuardResultRow[];
+}
+
+function guardStatus(result: unknown): string {
+  const rows = (result as BatchExecuteResult | undefined)?.rows;
+  return rows?.[0]?.status ?? 'not_found';
+}
+
+/**
+ * Replaces a staff account's role with the self-demotion and last-active-admin
+ * invariants evaluated inside the same transaction as the write (advisory lock
+ * + guarded statement, since neon-http has no interactive transactions).
+ */
+export async function replaceStaffRole(input: {
+  staffId: string;
+  roleName: string;
+  actorId: string;
+}): Promise<StaffWriteResult<StaffRoleChangeFailure>> {
+  const roleId = await getRoleId(input.roleName);
+  const results = await db.batch([
+    db.execute(
+      sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
+    ),
+    db.execute(sql`
+      WITH target AS (
+        SELECT ${users.id} AS id,
+               (${users.deletedAt} IS NULL) AS active,
+               EXISTS (
+                 SELECT 1
+                 FROM ${userRoles}
+                 INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+                 WHERE ${userRoles.userId} = ${users.id}
+                   AND ${roles.name} = 'admin'
+               ) AS is_admin
+        FROM ${users}
+        WHERE ${users.id} = ${input.staffId}
+      ),
+      guard AS (
+        SELECT t.id,
+          CASE
+            WHEN t.is_admin AND ${input.roleName} <> 'admin' AND t.id = ${input.actorId}
+              THEN 'self_demotion'
+            WHEN t.is_admin AND ${input.roleName} <> 'admin' AND t.active
+              AND (
+                SELECT count(*)
+                FROM ${users} u2
+                INNER JOIN ${userRoles} ur2 ON ur2.user_id = u2.id
+                INNER JOIN ${roles} r2 ON r2.id = ur2.role_id
+                WHERE r2.name = 'admin' AND u2.deleted_at IS NULL
+              ) <= 1
+              THEN 'last_admin'
+            ELSE 'ok'
+          END AS status
+        FROM target t
+      ),
+      removed AS (
+        DELETE FROM ${userRoles}
+        WHERE ${userRoles.userId} IN (SELECT id FROM guard WHERE status = 'ok')
+          AND ${userRoles.roleId} <> ${roleId}
+        RETURNING ${userRoles.userId}
+      ),
+      inserted AS (
+        INSERT INTO ${userRoles} (user_id, role_id)
+        SELECT id, ${roleId} FROM guard WHERE status = 'ok'
+        ON CONFLICT (user_id, role_id) DO NOTHING
+        RETURNING user_id
+      )
+      SELECT COALESCE((SELECT status FROM guard LIMIT 1), 'not_found') AS status
+    `),
+  ]);
+
+  const status = guardStatus(results[1]);
+  if (status !== 'ok') {
+    return { ok: false, reason: status as StaffRoleChangeFailure };
+  }
+  return { ok: true };
+}
+
+/**
+ * Activates or deactivates staff with the self-deactivation and
+ * last-active-admin invariants evaluated atomically with the update.
+ */
+export async function setStaffActive(input: {
+  staffId: string;
+  active: boolean;
+  actorId: string;
+}): Promise<StaffWriteResult<StaffStatusChangeFailure>> {
+  const results = await db.batch([
+    db.execute(
+      sql`SELECT pg_advisory_xact_lock(${STAFF_GUARD_LOCK_NAMESPACE}, ${STAFF_GUARD_LOCK_KEY})`
+    ),
+    db.execute(sql`
+      WITH target AS (
+        SELECT ${users.id} AS id,
+               (${users.deletedAt} IS NULL) AS active,
+               EXISTS (
+                 SELECT 1
+                 FROM ${userRoles}
+                 INNER JOIN ${roles} ON ${roles.id} = ${userRoles.roleId}
+                 WHERE ${userRoles.userId} = ${users.id}
+                   AND ${roles.name} = 'admin'
+               ) AS is_admin
+        FROM ${users}
+        WHERE ${users.id} = ${input.staffId}
+      ),
+      guard AS (
+        SELECT t.id,
+          CASE
+            WHEN NOT ${input.active} AND t.id = ${input.actorId}
+              THEN 'self_deactivation'
+            WHEN NOT ${input.active} AND t.is_admin AND t.active
+              AND (
+                SELECT count(*)
+                FROM ${users} u2
+                INNER JOIN ${userRoles} ur2 ON ur2.user_id = u2.id
+                INNER JOIN ${roles} r2 ON r2.id = ur2.role_id
+                WHERE r2.name = 'admin' AND u2.deleted_at IS NULL
+              ) <= 1
+              THEN 'last_admin'
+            ELSE 'ok'
+          END AS status
+        FROM target t
+      ),
+      updated AS (
+        UPDATE ${users}
+        SET deleted_at = CASE WHEN ${input.active} THEN NULL ELSE now() END,
+            updated_at = now()
+        WHERE ${users.id} IN (SELECT id FROM guard WHERE status = 'ok')
+        RETURNING ${users.id}
+      )
+      SELECT COALESCE((SELECT status FROM guard LIMIT 1), 'not_found') AS status
+    `),
+  ]);
+
+  const status = guardStatus(results[1]);
+  if (status !== 'ok') {
+    return { ok: false, reason: status as StaffStatusChangeFailure };
+  }
+  return { ok: true };
 }

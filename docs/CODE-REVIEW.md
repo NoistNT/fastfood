@@ -11,6 +11,9 @@ real shipped-or-caught bug; check the file, not the intent.
   need operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
+- Route bodies parse through the shared `parseJsonBody` (malformed JSON → 400,
+  never 500) and numeric path ids use strict positive-int parsing bounded to
+  int4 (`parsePositiveIntId`; `"1abc"`/`"1.5"` → 400) — write-path integrity
 - Rate-limit key from a trusted source (`getClientIp()`, never raw
   `x-forwarded-for` — #60)? Auth endpoints layer IP + normalized account keys
   so spraying many accounts and targeting one account are both limited.
@@ -34,8 +37,10 @@ real shipped-or-caught bug; check the file, not the intent.
   prefixes, `parseInt` truncates — #81; request/body page and filter params
   reject trailing garbage like `3abc` — #198)
 - Numeric validators reused across API/form/action share one helper bounded
-  to the DB column precision (e.g. `modules/orders/delivery-fee.ts` for
-  `numeric(10,2)` — #198)
+  to the DB column precision (`lib/validation.ts` `MONEY_PATTERN`/
+  `isValidMoney`/`moneyToCents` for `numeric(10,2)`: max 8 integer digits +
+  2 decimals; delivery fee/products/ingredients delegate to it — #198,
+  write-path integrity)
 - Malformed JSON bodies answer 400, never 500? (#81)
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
@@ -67,6 +72,18 @@ real shipped-or-caught bug; check the file, not the intent.
   `UPDATE … RETURNING`; liveness predicate in the UPDATE; single
   data-modifying CTE pattern from `lib/inventory-management.ts` → `deductStock`
   when neon-http has no interactive transactions — #40, #76, #198)
+- Multi-table writes on neon-http are one data-modifying CTE (product +
+  ingredient links, ingredient + inventory, inventory + movement) or a
+  verified `db.batch()` transaction; cross-row invariants (staff last-admin/
+  self guards, customer-merge liveness) run under an advisory lock or write-time
+  live predicates plus affected-row checks, never after an unguarded pre-read —
+  write-path integrity
+- Stock adjustments clamp atomically (`GREATEST(0, quantity + delta)`) and the
+  movement/response record the actually applied delta, not the requested one —
+  write-path integrity
+- Order completion/delivery CTEs embed active delivery-driver liveness and
+  catalog pricing rejects unavailable products server-side (direct API callers
+  cannot bypass UI filters) — write-path integrity
 - Destructive scripts: run atomically when the driver supports transactions,
   else ensure idempotent re-runnability (demo reseed — #79)
 - Unique constraints: pre-check → 400 path AND race catch?
@@ -110,5 +127,9 @@ real shipped-or-caught bug; check the file, not the intent.
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+- Exports in a `'use server'` file are publicly callable server actions: grep
+  for production callers and never export unguarded helpers (e.g. cache
+  revalidation); test-only helpers live in tests, not production modules —
+  write-path integrity
 - Procedure (AGENTS.md enforcement gate): verdict table organized by the
   five lenses above; fix valid-only; one-line skip reasons.

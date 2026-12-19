@@ -8,6 +8,7 @@ import { requireOperationalRole } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
+import { parseJsonBody } from '@/lib/validation';
 
 export async function GET() {
   try {
@@ -62,10 +63,13 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    const body = await request.json();
-    const { alertId } = body;
+    const body = await parseJsonBody(request);
+    if (body === null) {
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
+    }
+    const { alertId } = body as { alertId?: unknown };
 
-    if (!alertId) {
+    if (!alertId || typeof alertId !== 'string') {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Alert ID is required', { status: 400 });
     }
 

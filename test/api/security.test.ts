@@ -37,12 +37,7 @@ vi.mock('@/lib/rate-limit', () => ({
 
 // Import after mocks
 import { createUserRateLimiter, authRateLimit } from '@/lib/rate-limit';
-import {
-  generateCSRFToken,
-  verifyCSRFToken,
-  getCSRFTokenFromRequest,
-  createCSRFMiddleware,
-} from '@/lib/csrf';
+import { generateCSRFToken, verifyCSRFToken, getCSRFTokenFromRequest } from '@/lib/csrf';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getSession } from '@/lib/auth/session';
 
@@ -187,51 +182,6 @@ describe('API Security Testing', () => {
 
         const token = await getCSRFTokenFromRequest(request);
         expect(token).toBe(null);
-      });
-    });
-
-    describe('createCSRFMiddleware', () => {
-      it('allows GET requests without CSRF token', async () => {
-        const middleware = createCSRFMiddleware();
-        const request = new Request('http://test.com', { method: 'GET' });
-
-        const result = await middleware(request);
-        expect(result).toBe(null); // null means continue
-      });
-
-      it('allows HEAD and OPTIONS requests', async () => {
-        const middleware = createCSRFMiddleware();
-
-        const headRequest = new Request('http://test.com', { method: 'HEAD' });
-        const optionsRequest = new Request('http://test.com', { method: 'OPTIONS' });
-
-        expect(await middleware(headRequest)).toBe(null);
-        expect(await middleware(optionsRequest)).toBe(null);
-      });
-
-      it('blocks POST requests without CSRF token', async () => {
-        const middleware = createCSRFMiddleware();
-        const request = new Request('http://test.com', { method: 'POST' });
-
-        const result = await middleware(request);
-        expect(result).toBeInstanceOf(Response);
-        expect(result?.status).toBe(403);
-      });
-
-      it('blocks requests with invalid CSRF token', async () => {
-        const middleware = createCSRFMiddleware();
-        const request = new Request('http://test.com', {
-          method: 'POST',
-          headers: { 'x-csrf-token': 'invalid-token' },
-        });
-
-        // Mock verification to return false
-        const originalTokens = await import('csrf');
-        originalTokens.default.prototype.verify = vi.fn().mockReturnValue(false);
-
-        const result = await middleware(request);
-        expect(result).toBeInstanceOf(Response);
-        expect(result?.status).toBe(403);
       });
     });
   });

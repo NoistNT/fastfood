@@ -165,6 +165,20 @@ describe('/api/inventory/alerts', () => {
       expect(result.error.code).toBe('UNAUTHORIZED');
     });
 
+    it('should return 400 for malformed JSON bodies', async () => {
+      const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
+        method: 'POST',
+        body: 'not-json',
+      });
+
+      const response = await resolveAlert(request);
+      const result = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(mockDb.update).not.toHaveBeenCalled();
+    });
+
     it('should validate required fields', async () => {
       const request = new NextRequest('http://localhost:3000/api/inventory/alerts', {
         method: 'POST',

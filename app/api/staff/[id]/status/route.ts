@@ -6,7 +6,8 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { errorMessage, logError } from '@/lib/log-error';
-import { countActiveAdmins, findStaffAccount, setStaffActive } from '@/modules/staff/staff';
+import { parseJsonBody } from '@/lib/validation';
+import { findStaffAccount, setStaffActive } from '@/modules/staff/staff';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const statusSchema = z.object({ active: z.boolean() });
@@ -33,10 +34,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     const staffId = z.uuid('Invalid staff ID').parse(id);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    const body = await parseJsonBody(request);
+    if (body === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
     const { active } = statusSchema.parse(body);
@@ -46,20 +45,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
     }
 
-    if (!active) {
-      if (target.id === guard.user.id) {
+    const result = await setStaffActive({ staffId, active, actorId: guard.user.id });
+    if (!result.ok) {
+      if (result.reason === 'not_found') {
+        return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
+      }
+      if (result.reason === 'self_deactivation') {
         return apiError(ERROR_CODES.VALIDATION_ERROR, 'You cannot deactivate your own account', {
           status: 400,
         });
       }
-      if (target.role === 'admin' && target.active && (await countActiveAdmins()) <= 1) {
-        return apiError(ERROR_CODES.VALIDATION_ERROR, 'At least one active admin is required', {
-          status: 400,
-        });
-      }
+      return apiError(ERROR_CODES.VALIDATION_ERROR, 'At least one active admin is required', {
+        status: 400,
+      });
     }
-
-    await setStaffActive(staffId, active);
 
     return apiSuccess({ staff: { ...target, active } });
   } catch (error) {

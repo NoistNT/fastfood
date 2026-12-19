@@ -10,7 +10,9 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { normalizePhoneNumber } from '@/lib/phone';
+import { parseJsonBody } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
+import { newCustomerSchema } from '@/modules/customers/validation';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
@@ -18,22 +20,7 @@ import {
 } from '@/modules/orders/actions/intake';
 import { DELIVERY_FEE_PATTERN } from '@/modules/orders/delivery-fee';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
-
-const newCustomerSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  phoneNumber: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(40).optional().nullable()
-  ),
-  address: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(500).optional().nullable()
-  ),
-  notes: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-    z.string().trim().max(500).optional().nullable()
-  ),
-});
+import { requiresPhone } from '@/modules/orders/validation';
 
 export const intakeOrderSchema = z
   .object({
@@ -86,10 +73,7 @@ export const intakeOrderSchema = z
         path: ['customer'],
       });
     }
-    const needsPhone =
-      value.source === ORDER_SOURCE.PHONE ||
-      value.source === ORDER_SOURCE.TEXT ||
-      value.orderType === ORDER_TYPE.DELIVERY;
+    const needsPhone = requiresPhone(value.source, value.orderType);
     if (value.customer && needsPhone && !normalizePhoneNumber(value.customer.phoneNumber)) {
       ctx.addIssue({
         code: 'custom',
@@ -128,10 +112,8 @@ export async function POST(request: NextRequest) {
       return apiError(ERROR_CODES.CSRF_INVALID, 'Invalid CSRF token', { status: 403 });
     }
 
-    let payload: unknown;
-    try {
-      payload = await request.json();
-    } catch {
+    const payload = await parseJsonBody(request);
+    if (payload === null) {
       return apiError(ERROR_CODES.VALIDATION_ERROR, 'Malformed JSON body', { status: 400 });
     }
 

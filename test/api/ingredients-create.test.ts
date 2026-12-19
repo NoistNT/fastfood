@@ -126,6 +126,15 @@ describe('POST /api/ingredients', () => {
     expect(mockDbExecute).not.toHaveBeenCalled();
   });
 
+  it('returns 400 for prices beyond numeric(10,2) precision', async () => {
+    const response = await createIngredient(
+      postRequest({ name: 'Tomato', unit: 'kg', price: '999999999.99' })
+    );
+
+    expect(response.status).toBe(400);
+    expect(mockDbExecute).not.toHaveBeenCalled();
+  });
+
   it('returns 400 for non-finite prices', async () => {
     const response = await createIngredient(
       postRequest({ name: 'Tomato', unit: 'kg', price: 'Infinity' })

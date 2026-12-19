@@ -92,7 +92,7 @@ function mockActiveDriver(rows: unknown[]) {
 function sqlValues(query: unknown): unknown[] {
   const values: unknown[] = [];
   const walk = (node: unknown) => {
-    if (!node) return;
+    if (node === undefined || node === null) return;
     if (typeof node === 'string' || typeof node === 'number') {
       values.push(node);
       return;
@@ -109,6 +109,40 @@ function sqlValues(query: unknown): unknown[] {
   };
   walk(query);
   return values;
+}
+
+function sqlText(query: unknown): string {
+  const parts: string[] = [];
+  const walk = (node: unknown) => {
+    if (node === undefined || node === null) return;
+    if (typeof node === 'string') {
+      parts.push(node);
+      return;
+    }
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (typeof node === 'object') {
+      const record = node as Record<string, unknown>;
+      if ('queryChunks' in record) {
+        walk(record.queryChunks);
+        return;
+      }
+      const nameSymbol = Symbol.for('drizzle:Name');
+      if (nameSymbol in record && typeof record[nameSymbol] === 'string') {
+        parts.push(record[nameSymbol]);
+      }
+      if (typeof record.name === 'string') parts.push(record.name);
+      if (Array.isArray(record.value)) {
+        record.value.forEach((entry) => {
+          if (typeof entry === 'string') parts.push(entry);
+        });
+      }
+    }
+  };
+  walk(query);
+  return parts.join(' ');
 }
 
 describe('delivery order actions', () => {
@@ -182,8 +216,12 @@ describe('delivery order actions', () => {
 
     await expect(updateStatus('o1', 'completed')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
+    const completionSql = sqlText(executeMock.mock.calls[0][0]);
+    expect(completionSql).toContain('EXISTS');
+    expect(completionSql).toContain('deleted_at');
+    expect(completionSql).toContain('roles');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 
@@ -278,8 +316,12 @@ describe('delivery order actions', () => {
 
     await expect(markOrderDelivered('o1')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
-      expect.arrayContaining(['completed', 'o1', 'u1'])
+      expect.arrayContaining(['completed', 'o1', 'u1', 'delivery'])
     );
+    const deliverySql = sqlText(executeMock.mock.calls[0][0]);
+    expect(deliverySql).toContain('EXISTS');
+    expect(deliverySql).toContain('deleted_at');
+    expect(deliverySql).toContain('roles');
     expect(updateTagMock).toHaveBeenCalledWith('orders');
   });
 

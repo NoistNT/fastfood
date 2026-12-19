@@ -18,8 +18,8 @@ describe('computeOrderTotal', () => {
   beforeEach(() => {
     catalogRows.mockReset();
     catalogRows.mockResolvedValue([
-      { id: 1, price: '10.50' },
-      { id: 2, price: '2.00' },
+      { id: 1, price: '10.50', available: true },
+      { id: 2, price: '2.00', available: true },
     ]);
   });
 
@@ -51,5 +51,22 @@ describe('computeOrderTotal', () => {
     await expect(computeOrderTotal([{ productId: 99, quantity: 1 }])).rejects.toThrow(
       /Invalid product IDs/
     );
+  });
+
+  it('rejects unavailable products', async () => {
+    catalogRows.mockResolvedValue([
+      { id: 1, price: '10.50', available: true },
+      { id: 2, price: '2.00', available: false },
+    ]);
+
+    await expect(computeOrderTotal([{ productId: 2, quantity: 1 }])).rejects.toThrow(
+      /Invalid product IDs: 2/
+    );
+  });
+
+  it('computes the subtotal in integer cents without float drift', async () => {
+    catalogRows.mockResolvedValue([{ id: 1, price: '0.10', available: true }]);
+
+    await expect(computeOrderTotal([{ productId: 1, quantity: 3 }])).resolves.toBe('0.30');
   });
 });

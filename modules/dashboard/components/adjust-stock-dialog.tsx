@@ -48,9 +48,13 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
     quantity: z
       .string()
       .trim()
-      .refine((value) => Number(value) !== 0 && Number.isFinite(Number(value)), {
-        message: t('quantityInvalid'),
-      }),
+      .refine(
+        (value) => {
+          const amount = Number(value);
+          return Number.isInteger(amount) && amount !== 0 && Math.abs(amount) <= 1_000_000;
+        },
+        { message: t('quantityInvalid') }
+      ),
     reason: z.string().trim().max(200).optional(),
   });
   type FormValues = z.infer<typeof schema>;
@@ -156,7 +160,8 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                     <Input
                       id="adjust-quantity"
                       type="number"
-                      step="any"
+                      step="1"
+                      inputMode="numeric"
                       {...field}
                     />
                   </FormControl>

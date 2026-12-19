@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { inventory, productIngredients, inventoryMovements, orderItem } from '@/db/schema';
@@ -34,17 +34,29 @@ export async function deductInventoryForOrder(orderId: string): Promise<DeductIn
 
     const shortfalls: InventoryShortfall[] = [];
 
-    for (const item of orderItems) {
-      // Get ingredients for this product
-      const productIngredientsList = await db
-        .select({
-          ingredientId: productIngredients.ingredientId,
-        })
-        .from(productIngredients)
-        .where(eq(productIngredients.productId, item.productId));
+    // Prefetch all product→ingredient links in one query instead of one query
+    // per order item; the per-ingredient deduction stays one atomic CTE each.
+    const productIds = Array.from(new Set(orderItems.map((item) => item.productId)));
+    const links =
+      productIds.length > 0
+        ? await db
+            .select({
+              productId: productIngredients.productId,
+              ingredientId: productIngredients.ingredientId,
+            })
+            .from(productIngredients)
+            .where(inArray(productIngredients.productId, productIds))
+        : [];
+    const ingredientsByProduct = new Map<number, number[]>();
+    for (const link of links) {
+      const list = ingredientsByProduct.get(link.productId) ?? [];
+      list.push(link.ingredientId);
+      ingredientsByProduct.set(link.productId, list);
+    }
 
+    for (const item of orderItems) {
       // Deduct inventory for each ingredient (1 unit per ingredient per product)
-      for (const { ingredientId } of productIngredientsList) {
+      for (const ingredientId of ingredientsByProduct.get(item.productId) ?? []) {
         const shortfall = await deductStock(
           ingredientId,
           item.quantity,

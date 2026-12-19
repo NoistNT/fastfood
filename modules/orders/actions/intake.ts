@@ -9,7 +9,6 @@ import {
 } from '@/modules/customers/customers';
 import { calculateOrderTotal, computeOrderTotal } from '@/modules/orders/pricing';
 import {
-  ORDER_SOURCE,
   ORDER_STATUS,
   ORDER_TYPE,
   type OrderSource,
@@ -17,6 +16,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from '@/modules/orders/types';
+import { requiresPhone } from '@/modules/orders/validation';
 
 export interface IntakePersonInput extends CustomerInput {
   name: string;
@@ -70,14 +70,6 @@ export class CustomerNotFoundError extends Error {
   }
 }
 
-function requiresPhone(source: OrderSource, orderType: OrderType): boolean {
-  return (
-    source === ORDER_SOURCE.PHONE ||
-    source === ORDER_SOURCE.TEXT ||
-    orderType === ORDER_TYPE.DELIVERY
-  );
-}
-
 async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
@@ -106,8 +98,10 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
  * immutable contact snapshot, and records the kitchen status history.
  */
 export async function createIntakeOrder(input: IntakeOrderInput): Promise<IntakeOrderResult> {
-  const customer = await resolveCustomer(input);
+  // Validate catalog items before any customer write so a bad/unavailable
+  // product cannot leave an orphan inline customer behind.
   const subtotal = await computeOrderTotal(input.items);
+  const customer = await resolveCustomer(input);
   const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
   const feeInput = input.deliveryFee?.trim();
   const deliveryFee = !isDelivery ? '0.00' : feeInput && feeInput.length > 0 ? feeInput : null;

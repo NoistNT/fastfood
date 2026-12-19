@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { z } from 'zod';
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, isNull, sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
@@ -9,7 +9,7 @@ import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { errorMessage, logError } from '@/lib/log-error';
-import { parseJsonBody } from '@/modules/customers/validation';
+import { parseJsonBody } from '@/lib/validation';
 import { checkDemoMutationLimit } from '@/lib/demo-guard';
 
 const mergeIdsSchema = z.object({
@@ -165,21 +165,40 @@ export async function POST(request: NextRequest) {
     if (fieldsFilling.includes('address')) fillPatch.address = loser.address;
     if (fieldsFilling.includes('notes')) fillPatch.notes = loser.notes;
 
-    await db.batch([
-      db.update(orders).set({ customerId: winnerId }).where(eq(orders.customerId, loserId)),
+    // Every statement re-checks both contacts are still live inside the
+    // atomic batch, so a concurrent merge/delete cannot move orders or fill
+    // fields from an already-retired contact.
+    const winnerLive = sql`EXISTS (
+      SELECT 1 FROM ${customers} AS winner
+      WHERE winner.id = ${winnerId} AND winner.deleted_at IS NULL
+    )`;
+    const loserLive = sql`EXISTS (
+      SELECT 1 FROM ${customers} AS loser
+      WHERE loser.id = ${loserId} AND loser.deleted_at IS NULL
+    )`;
+    const batchResults = await db.batch([
+      db
+        .update(orders)
+        .set({ customerId: winnerId })
+        .where(and(eq(orders.customerId, loserId), winnerLive, loserLive)),
       ...(fieldsFilling.length > 0
         ? [
             db
               .update(customers)
               .set({ ...fillPatch, updatedAt: new Date() })
-              .where(eq(customers.id, winnerId)),
+              .where(and(eq(customers.id, winnerId), isNull(customers.deletedAt), loserLive)),
           ]
         : []),
       db
         .update(customers)
         .set({ deletedAt: new Date(), updatedAt: new Date() })
-        .where(eq(customers.id, loserId)),
+        .where(and(eq(customers.id, loserId), isNull(customers.deletedAt), winnerLive))
+        .returning({ id: customers.id }),
     ]);
+    const retiredLoser = batchResults[batchResults.length - 1] as { id: string }[];
+    if (!retiredLoser || retiredLoser.length === 0) {
+      return apiError(ERROR_CODES.NOT_FOUND, 'Customer not found', { status: 404 });
+    }
 
     return apiSuccess({
       merged: {
