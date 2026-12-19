@@ -143,11 +143,10 @@ components:
     rounded: '{rounded.xl}'
     padding: '1.25rem'
   order-source-chip:
-    backgroundColor: 'hsl(var(--primary) / 0.10)'
-    textColor: 'hsl(var(--primary))'
-    rounded: '{rounded.lg}'
-    width: '1.75rem'
-    height: '1.75rem'
+    backgroundColor: 'hsl(var(--muted) / 0.20)'
+    textColor: 'hsl(var(--muted-foreground))'
+    rounded: '{rounded.md}'
+    padding: '0.125rem 0.5rem'
 ---
 
 # Design System: FastFood Operations
@@ -256,7 +255,7 @@ Elevation is border-first and flat at rest. Hairline borders, white/card surface
 
 ## Shapes
 
-The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, source-icon chips, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px buttons, inputs, badges, dropdowns, and segmented controls (`rounded-md`), and 8px menu items and small affordances (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, and avatars.
+The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, source/type chips, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px buttons, inputs, badges, dropdowns, and segmented controls (`rounded-md`), and 8px menu items and small affordances (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, and avatars.
 
 Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, pending delivery-fee boxes, chart placeholders, and drop zones. Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
 
@@ -272,7 +271,7 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 **Cards** — border-first white (dark charcoal) surfaces with a hairline border, `rounded-lg` in the primitive (dashboard panels consistently use the same 12px radius via `rounded-xl`), and a 200ms color transition. The base Card pads header/content/footer at `p-6`; dashboard cards and stat tiles use `p-3`–`p-5` for tighter density. Hover states on interactive cards only deepen the border (`hover:border-border/80`), never add lift. Headers pair a small icon at `size-4` in a semantic color with a compact title.
 
-**Order card** — the signature operational component. Header: a 28px rounded source-icon chip (`bg-primary/10 text-primary`) beside the customer name (`15px` semibold, truncated) with one status chip on the right. Under it: `11px` mono timestamp and six-character order ID in muted ink. Items sit in a soft tonal callout (`rounded-lg bg-secondary/70 px-3 py-2.5`, `13px` text) with mono quantities; notes use a muted `border-l-2` rule; payment renders as a quiet `12px` muted line. Grid cards use `p-4 sm:p-5` so mobile density tightens while desktop keeps the 20px pad. The footer is separated by `border-t pt-3`: total in `20px` mono semibold with a compact Food/Delivery breakdown (`11px` muted) on the left, and the contextual primary next step plus an outline icon-sm `⋯` menu on the right. Grid cards stretch footers to equal height; list rows put header/payment, items/notes, and footer side-by-side above `lg` and stack below.
+**Order card** — the signature operational component. Header: a labelled `OrderSourceBadge` chip (secondary tint, `size-3` icon + source label) beside the customer name (`15px` semibold, truncated with a title tooltip) with one status chip on the right. Under it: a wrapping `11px` mono row with timestamp, eight-character order ID, and optional elapsed age in muted ink, plus a tappable mono phone link. Items sit in a soft tonal callout (`rounded-lg bg-secondary/70 px-3 py-2.5`, `13px` text) with mono quantities; notes use a muted `border-l-2` rule; payment renders as a quiet `12px` muted line paired with an `OrderTypeBadge` chip. Grid cards use `p-4 sm:p-5` so mobile density tightens while desktop keeps the 20px pad. The footer is separated by `border-t pt-3`: total in `20px` mono semibold with a compact Food/Delivery breakdown (`11px` muted; pickup omits the delivery row and cancelled deliveries never show a pending fee) on the left, and the contextual outline next step plus an outline icon-sm `⋯` menu on the right. Grid cards stretch footers to equal height; list rows put header/payment, items/notes, and footer side-by-side above `lg` and stack below.
 
 **Inputs and form controls** — `h-9` fields with `rounded-md`, a 1px input-boundary border, `px-3 py-1`, a transparent light-mode fill (`dark:bg-input/30` in dark mode), `shadow-xs`, `text-base` on small screens stepping down to `text-sm` at `md`, and visible `focus-visible` treatments: border shifts to ring color plus a 3px `ring-ring/50` halo. Invalid fields switch to destructive border and ring; disabled controls drop to 50% opacity. Checkboxes are 16px with a 4px radius and primary fill when checked; switches use a pill track; labels and helper text stay `text-sm`/`text-xs` in muted ink. Selects and textareas reuse the same height, border, and focus grammar; coarse pointers step inputs/selects to the 44px touch height.
 
@@ -293,7 +292,7 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 - **Do** carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.
 - **Do** use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.
 - **Do** keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.
-- **Do** use lucide-react icons only, typically at `size-4` (chips use `size-3`, the order-card source chip `size-3.5`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.
+- **Do** use lucide-react icons only, typically at `size-4` (chips use `size-3`, the order-card source chip `size-3`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.
 
 ### Don't:
 

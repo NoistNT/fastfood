@@ -29,6 +29,8 @@ vi.mock('@/modules/dashboard/components/orders-day-nav', () => ({
   OrdersDayNav: () => <div data-testid="orders-day-nav" />,
 }));
 
+import { toast } from '@/modules/core/hooks/use-toast';
+import { updateStatus } from '@/modules/orders/actions/actions';
 import OrdersDashboard from '@/modules/dashboard/components/orders-dashboard';
 
 function makeView(id: string, status: OrderStatus = 'pending'): DashboardOrderView {
@@ -89,12 +91,32 @@ const storage = vi.hoisted(() => {
   };
 });
 
+const sessionStore = vi.hoisted(() => {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
+    clear: () => values.clear(),
+  };
+});
+
 describe('OrdersDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storage.clear();
+    sessionStore.clear();
+    window.history.replaceState(null, '', '/');
     Object.defineProperty(window, 'localStorage', {
       value: storage,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'sessionStorage', {
+      value: sessionStore,
       configurable: true,
     });
     Object.defineProperty(window, 'matchMedia', {
@@ -224,6 +246,263 @@ describe('OrdersDashboard', () => {
     const mobileStatus = within(sheet).getByLabelText('Features.dashboard.orders.statusFilter');
     expect(mobileStatus).toHaveAttribute('data-slot', 'select');
     expect(mobileStatus).toHaveClass('w-full');
+  });
+  it('renders status lanes with counts, oldest waiting, and Finished split counts in grid, list, and sub-lg', async () => {
+    const user = userEvent.setup();
+    const pending = makeView('pending-1', 'pending');
+    pending.order.createdAt = new Date('2026-12-20T10:00:00Z');
+    pending.order.contactName = 'Pending One';
+    const preparing = makeView('preparing-1', 'preparing');
+    preparing.order.createdAt = new Date('2026-12-20T11:00:00Z');
+    preparing.order.contactName = 'Preparing One';
+    const ready = makeView('ready-1', 'ready');
+    ready.order.createdAt = new Date('2026-12-20T11:30:00Z');
+    ready.order.contactName = 'Ready One';
+    const completed = makeView('completed-1', 'completed');
+    completed.order.createdAt = new Date('2026-12-20T09:00:00Z');
+    completed.order.contactName = 'Completed One';
+    const cancelled = makeView('cancelled-1', 'cancelled');
+    cancelled.order.createdAt = new Date('2026-12-20T09:30:00Z');
+    cancelled.order.contactName = 'Cancelled One';
+    const orders = [pending, preparing, ready, completed, cancelled];
+    const names = orders.map((view) => view.order.contactName);
+
+    const { unmount } = renderDashboard(orders);
+    for (const status of ['pending', 'preparing', 'ready']) {
+      const lane = screen.getByRole('region', {
+        name: `Features.dashboard.table.row.status.${status}`,
+      });
+      expect(lane).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/Features\.dashboard\.orders\.oldestWaiting/)).toHaveLength(3);
+    expect(screen.getByText(/Features\.dashboard\.orders\.finishedCounts/)).toHaveTextContent(
+      '"total":2,"completed":1,"cancelled":1'
+    );
+    expect(screen.getByText(/Features\.dashboard\.orders\.oldestFinished/)).toBeInTheDocument();
+    for (const name of names) expect(screen.getByText(name)).toBeInTheDocument();
+    expect(document.querySelectorAll('article')).toHaveLength(5);
+
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.viewList' }));
+    for (const status of ['pending', 'preparing', 'ready']) {
+      expect(
+        screen.getByRole('region', { name: `Features.dashboard.table.row.status.${status}` })
+      ).toBeInTheDocument();
+    }
+    expect(document.querySelectorAll('article[data-layout="list"]')).toHaveLength(5);
+    for (const name of names) expect(screen.getByText(name)).toBeInTheDocument();
+
+    unmount();
+    Object.defineProperty(window, 'matchMedia', {
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+      configurable: true,
+    });
+    renderDashboard(orders);
+    for (const status of ['pending', 'preparing', 'ready']) {
+      expect(
+        screen.getByRole('region', { name: `Features.dashboard.table.row.status.${status}` })
+      ).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/Features\.dashboard\.orders\.oldestWaiting/)).toHaveLength(3);
+    expect(document.querySelectorAll('article[data-layout="list"]')).toHaveLength(5);
+    for (const name of names) expect(screen.getByText(name)).toBeInTheDocument();
+  });
+
+  it('toasts successful status changes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStatus).mockResolvedValueOnce({ success: true });
+    renderDashboard([makeView('o1')]);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining('Features.dashboard.orders.statusUpdated'),
+        })
+      )
+    );
+  });
+
+  it('opens details from ?order=<id> and keeps the URL query in sync on open and close', async () => {
+    const user = userEvent.setup();
+    const replaceStateSpy = vi.spyOn(window.history, 'replaceState');
+    const replaceState = replaceStateSpy.getMockImplementation();
+    replaceStateSpy.mockImplementation(() => undefined);
+    const first = makeView('order-1');
+    first.order.contactName = 'Jane Smith';
+    const second = makeView('order-2');
+    second.order.contactName = 'Alice Delivery';
+
+    const { unmount } = render(
+      <OrdersDashboard
+        orders={[first, second]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        initialOrderId="order-2"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    unmount();
+
+    renderDashboard([first, second]);
+    await user.click(
+      screen.getAllByRole('button', { name: /Features\.dashboard\.orders\.orderActionsFor/ })[1]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(
+      null,
+      '',
+      expect.stringContaining('order=order-2')
+    );
+    await user.click(screen.getByRole('button', { name: 'Components.common.close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(null, '', '/dashboard/orders');
+    if (replaceState) replaceStateSpy.mockImplementation(replaceState);
+    replaceStateSpy.mockRestore();
+  });
+
+  it('closes client-opened details on day navigation and absent deep-link ids', async () => {
+    const user = userEvent.setup();
+    const first = makeView('order-1');
+    first.order.contactName = 'Jane Smith';
+    const second = makeView('order-2');
+    second.order.contactName = 'Alice Delivery';
+    const { rerender } = renderDashboard([first, second], '2026-12-20');
+
+    await user.click(
+      screen.getAllByRole('button', { name: /Features\.dashboard\.orders\.orderActionsFor/ })[1]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    );
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+
+    rerender(
+      <OrdersDashboard
+        orders={[first, second]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-19"
+        todayKey="2026-12-20"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    rerender(
+      <OrdersDashboard
+        orders={[first, second]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    rerender(
+      <OrdersDashboard
+        orders={[first, second]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        initialOrderId="missing-order"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain('order=');
+  });
+
+  it('applies draft filters from the toolbar and attention select with active chips', async () => {
+    const user = userEvent.setup();
+    const replaceStateSpy = vi
+      .spyOn(window.history, 'replaceState')
+      .mockImplementation(() => undefined);
+    const pickup = makeView('pickup-1', 'preparing');
+    pickup.order.contactName = 'Pickup Order';
+    const delivery = makeView('delivery-1', 'preparing');
+    delivery.order.contactName = 'Missing Fee Order';
+    delivery.order.orderType = 'delivery';
+    delivery.order.deliveryFee = null;
+    renderDashboard([pickup, delivery]);
+
+    expect(screen.getByText('Pickup Order')).toBeInTheDocument();
+    expect(screen.getByText('Missing Fee Order')).toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByLabelText('Features.dashboard.orders.statusFilter'),
+      'preparing'
+    );
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+
+    await user.selectOptions(
+      screen.getByLabelText('Features.dashboard.orders.attentionFilter'),
+      'missing_fee'
+    );
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.apply' }));
+    expect(replaceStateSpy).toHaveBeenCalledWith(
+      null,
+      '',
+      expect.stringContaining('attention=missing_fee')
+    );
+    expect(screen.getByText('Missing Fee Order')).toBeInTheDocument();
+    expect(screen.queryByText('Pickup Order')).not.toBeInTheDocument();
+    const removeChip = screen.getByRole('button', {
+      name: 'Features.dashboard.orders.removeFilter:{"filter":"Features.dashboard.orders.attention.missing_fee"}',
+    });
+    expect(removeChip).toBeInTheDocument();
+    await user.click(removeChip);
+    expect(screen.getByText('Pickup Order')).toBeInTheDocument();
+    expect(screen.getByText('Missing Fee Order')).toBeInTheDocument();
+    replaceStateSpy.mockRestore();
+  });
+
+  it('keeps the board search term when navigating to another day', async () => {
+    const user = userEvent.setup();
+    const first = makeView('order-1');
+    first.order.contactName = 'Jane Smith';
+    const second = makeView('order-2');
+    second.order.contactName = 'Alice Delivery';
+    const { rerender } = renderDashboard([first, second], '2026-12-20');
+
+    const search = screen.getByRole('searchbox', {
+      name: 'Features.dashboard.orders.searchPlaceholder',
+    });
+    await user.type(search, 'Alice');
+    expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+
+    rerender(
+      <OrdersDashboard
+        orders={[first, second]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-19"
+        todayKey="2026-12-20"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+    expect(
+      screen.getByRole('searchbox', {
+        name: 'Features.dashboard.orders.searchPlaceholder',
+      })
+    ).toHaveValue('Alice');
+    expect(screen.getByText('Alice Delivery')).toBeInTheDocument();
+    expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
   });
 });
 
