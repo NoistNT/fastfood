@@ -10,6 +10,7 @@ import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent } from '@/modules/core/ui/card';
 import {
   OverviewCardHeader,
+  OverviewEmptyState,
   OverviewList,
   OverviewListRow,
 } from '@/modules/dashboard/components/overview-section';
@@ -59,22 +60,24 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
       />
       <CardContent className="pt-0">
         {rows.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <OverviewEmptyState
+            icon={
               <CheckCircle2
                 className="size-4 shrink-0 text-success"
                 aria-hidden="true"
               />
-              <p>{t('allClear')}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-            >
-              <Link href="/dashboard/orders">{t('openBoard')}</Link>
-            </Button>
-          </div>
+            }
+            message={t('allClear')}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+              >
+                <Link href="/dashboard/orders">{t('openBoard')}</Link>
+              </Button>
+            }
+          />
         ) : (
           <OverviewList>
             {rows.map((row) => (

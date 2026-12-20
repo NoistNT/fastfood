@@ -7,7 +7,11 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
-import { OverviewList, OverviewListRow } from '@/modules/dashboard/components/overview-section';
+import {
+  OverviewEmptyState,
+  OverviewList,
+  OverviewListRow,
+} from '@/modules/dashboard/components/overview-section';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
 
@@ -23,16 +27,18 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
 
   if (orders.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">{t('empty')}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          asChild
-        >
-          <Link href="/dashboard/orders/new">{tOrders('newOrder')}</Link>
-        </Button>
-      </div>
+      <OverviewEmptyState
+        message={t('empty')}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            asChild
+          >
+            <Link href="/dashboard/orders/new">{tOrders('newOrder')}</Link>
+          </Button>
+        }
+      />
     );
   }
 

@@ -63,7 +63,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
             <Link
               key={counter.key}
               href={counter.href}
-              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg border bg-background p-3 transition-colors hover:bg-accent hover:text-accent-foreground md:grid-cols-[minmax(0,1fr)_auto_auto] md:px-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-3"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent hover:text-accent-foreground md:grid-cols-[minmax(0,1fr)_auto_auto] md:px-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-3"
             >
               <span className="col-start-1 row-start-1 text-xs font-medium text-muted-foreground md:col-span-3 lg:col-span-1">
                 {counter.label}

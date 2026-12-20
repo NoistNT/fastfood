@@ -12,6 +12,7 @@ import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent } from '@/modules/core/ui/card';
 import {
   OverviewCardHeader,
+  OverviewEmptyState,
   OverviewList,
   OverviewListRow,
 } from '@/modules/dashboard/components/overview-section';
@@ -49,16 +50,18 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
       />
       <CardContent className="pt-0">
         {orders.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">{t('empty')}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-            >
-              <Link href="/dashboard/orders/new">{tOrders('newOrder')}</Link>
-            </Button>
-          </div>
+          <OverviewEmptyState
+            message={t('empty')}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+              >
+                <Link href="/dashboard/orders/new">{tOrders('newOrder')}</Link>
+              </Button>
+            }
+          />
         ) : (
           <>
             <OverviewList>

@@ -44,10 +44,32 @@ export function OverviewListRow({ href, children }: OverviewListRowProps) {
     <li className="first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-accent">
       <Link
         href={href}
-        className="flex items-center justify-between gap-3 px-3 py-2.5"
+        className="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5"
       >
         {children}
       </Link>
     </li>
+  );
+}
+
+interface OverviewEmptyStateProps {
+  message: string;
+  action: ReactNode;
+  icon?: ReactNode;
+}
+
+export function OverviewEmptyState({ message, action, icon }: OverviewEmptyStateProps) {
+  return (
+    <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+      {icon ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          {icon}
+          <p>{message}</p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{message}</p>
+      )}
+      {action}
+    </div>
   );
 }
