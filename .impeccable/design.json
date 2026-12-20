@@ -655,6 +655,14 @@
       "description": "Primary-tinted active row with quiet muted idle rows in the narrow collapsible rail.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Orders</a><a class=\"ds-nav-item ds-nav-item--idle\" href=\"#\">Products</a></nav>",
       "css": ".ds-nav { display: flex; flex-direction: column; gap: 0.25rem; width: 14rem; padding: 0.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); }\n.ds-nav-item { display: flex; align-items: center; gap: 0.75rem; min-height: 2.25rem; padding: 0.5rem 1rem; border-radius: 0.75rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; text-decoration: none; transition: background-color 0.2s ease, color 0.2s ease; }\n.ds-nav-item:hover { color: hsl(var(--primary)); }\n.ds-nav-item--idle { background: transparent; color: hsl(var(--muted-foreground)); }\n.ds-nav-item--idle:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }\n.ds-nav-item:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Link Tile",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Link-rendered tinted status chip used as a full-width dashboard overview footer tile; built-in Badge asChild variants in a two-column grid with a size-3 icon, separate larger mono count, min-h-9, compact mobile padding stepping up at sm, and a 44px coarse-pointer target.",
+      "html": "<a class=\"ds-status-link-tile\" href=\"/dashboard/orders?status=completed\">Completed <span>1</span></a>",
+      "css": ".ds-status-link-tile { display: inline-flex; align-items: center; gap: 0.125rem; width: 100%; min-height: 2.25rem; padding: 0.375rem 0.25rem; border: 1px solid hsl(var(--success) / 0.4); border-radius: 0.625rem; background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font-family: \"JetBrains Mono\", ui-monospace, monospace; font-size: 0.75rem; font-weight: 500; }\n@media (min-width: 640px) { .ds-status-link-tile { gap: 0.25rem; padding: 0.375rem 0.5rem; } }\n@media (pointer: coarse) { .ds-status-link-tile { min-height: 2.75rem; } }"
     }
   ],
   "narrative": {
