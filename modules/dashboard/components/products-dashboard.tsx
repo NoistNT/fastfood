@@ -20,8 +20,7 @@ import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
-import { createColumns } from '@/modules/dashboard/components/products-columns';
-import { formatMoney } from '@/lib/money';
+import { createColumns, formatProductPrice } from '@/modules/dashboard/components/products-columns';
 import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
 import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -118,44 +117,27 @@ export function ProductsDashboard({
     );
   }, [products, search]);
 
-  const handleExportProductsCSV = () => {
-    exportDirectoryCSV({
-      rows: filteredProducts,
-      filename: 'products.csv',
-      columns: [
-        { header: tTable('columns.name'), value: (product) => product.name },
-        { header: tTable('columns.description'), value: (product) => product.description },
-        {
-          header: tTable('columns.price'),
-          value: (product) => formatMoney(product.price, { locale }),
-        },
-        {
-          header: tTable('columns.ingredients'),
-          value: (product) => product.ingredients.join(', '),
-        },
-        {
-          header: tTable('columns.status'),
-          value: (product) =>
-            tCommon(
-              product.available ? 'status.products.available' : 'status.products.unavailable'
-            ),
-        },
-      ],
-    });
-  };
-
   const columns = useMemo(
     () =>
       createColumns({
         tTable,
+        tCommon,
         locale,
         canManage,
         onEdit: handleEditProduct,
         onArchived: handleArchived,
       }),
-    [tTable, locale, canManage, handleEditProduct, handleArchived]
+    [tTable, tCommon, locale, canManage, handleEditProduct, handleArchived]
   );
   const table = useDirectoryTable({ columns, data: filteredProducts });
+
+  const handleExportProductsCSV = () => {
+    exportDirectoryCSV({
+      rows: filteredProducts,
+      filename: 'products.csv',
+      columns,
+    });
+  };
 
   const clearSearch = () => {
     setSearch('');
@@ -275,7 +257,7 @@ export function ProductsDashboard({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-sm font-semibold">
-                {formatMoney(product.price, { locale })}
+                {formatProductPrice(product, locale)}
               </span>
               <ProductIngredients ingredients={product.ingredients} />
             </div>

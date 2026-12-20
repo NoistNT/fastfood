@@ -444,26 +444,27 @@ export function DirectoryTableSurface<TData extends RowData>({
   );
 }
 
-export interface DirectoryCSVColumn<T> {
-  header: string;
-  value: (row: T) => string | number | null | undefined;
-}
-
-export function exportDirectoryCSV<T>({
+export function exportDirectoryCSV<TData extends RowData>({
   rows,
   filename,
   columns,
 }: {
-  rows: T[];
+  rows: TData[];
   filename: string;
-  columns: DirectoryCSVColumn<T>[];
+  columns: DataTableColumnDef<TData>[];
 }) {
   if (rows.length === 0) return;
 
-  const headers = columns.map((column) => column.header);
+  const exportColumns = columns.flatMap((column) => {
+    const { exportValue, label } = column.meta;
+    if (!exportValue) return [];
+    return [{ header: label, value: exportValue }];
+  });
+
+  const headers = exportColumns.map((column) => column.header);
   const mappedRows = rows.map((row) => {
     const record: Record<string, string> = {};
-    for (const column of columns) {
+    for (const column of exportColumns) {
       const value = column.value(row);
       record[column.header] = value === null || value === undefined ? '' : String(value);
     }

@@ -16,10 +16,14 @@ import {
 } from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
 import { Badge } from '@/modules/core/ui/badge';
-import { formatDate } from '@/lib/dates';
 import { StaffAddButton } from '@/modules/dashboard/components/staff-add-button';
 import { StaffRowActions } from '@/modules/dashboard/components/staff-row-actions';
-import { createColumns, StaffRoleBadge } from '@/modules/dashboard/components/staff-columns';
+import {
+  createColumns,
+  formatStaffLastLogin,
+  getStaffActiveLabel,
+  StaffRoleBadge,
+} from '@/modules/dashboard/components/staff-columns';
 import { getStaffRoleLabel } from '@/modules/dashboard/components/staff-role';
 
 interface StaffDirectoryProps {
@@ -70,23 +74,7 @@ export function StaffDirectory({ initialStaff, currentUserId }: StaffDirectoryPr
     exportDirectoryCSV({
       rows: filteredStaff,
       filename: 'staff.csv',
-      columns: [
-        { header: t('columns.name'), value: (member) => member.name },
-        { header: t('columns.email'), value: (member) => member.email },
-        {
-          header: t('columns.role'),
-          value: (member) => (member.role ? getStaffRoleLabel(t, member.role) : ''),
-        },
-        {
-          header: t('columns.active'),
-          value: (member) => (member.active ? t('active') : t('inactive')),
-        },
-        {
-          header: t('columns.lastLogin'),
-          value: (member) =>
-            member.lastLoginAt ? formatDate(new Date(member.lastLoginAt), { locale }) : t('never'),
-        },
-      ],
+      columns,
     });
   };
 
@@ -168,14 +156,11 @@ export function StaffDirectory({ initialStaff, currentUserId }: StaffDirectoryPr
             <div className="flex flex-wrap items-center gap-2">
               <StaffRoleBadge role={member.role} />
               <Badge variant={member.active ? 'success' : 'secondary'}>
-                {member.active ? t('active') : t('inactive')}
+                {getStaffActiveLabel(t, member)}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              {t('columns.lastLogin')}:{' '}
-              {member.lastLoginAt
-                ? formatDate(new Date(member.lastLoginAt), { locale })
-                : t('never')}
+              {t('columns.lastLogin')}: {formatStaffLastLogin(member, t, locale)}
             </p>
           </>
         )}

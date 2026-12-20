@@ -283,15 +283,19 @@ real shipped-or-caught bug; check the file, not the intent.
   payload; per-row quantity validation stays localized and focuses the first
   invalid field with an announced error count.
 - Directory tables share one localized table module
-  (`modules/core/components/data-table.tsx` + `data-table-row-actions.tsx`):
-  column defs use `DataTableColumnDef` with required translated `meta.label`
-  values so visibility menus only list labeled columns (never raw column IDs),
-  and TanStack wiring/registered `sortFns`, toolbar/search/export, pagination,
-  accessible `aria-sort`/captions, dashed empty states, shared row-action kebab
-  (icons, destructive last), and `exportDirectoryCSV` mapped to localized
-  user-facing headers/values (never raw IDs/keys/timestamps) live in the shared
-  hook/chrome — Customers, Staff, Products, and Inventory consume it instead of
-  re-implementing table state per screen. Desktop tables start at `xl` with
+  (`modules/core/components/data-table.tsx` + `data-table-features.ts` +
+  `data-table-row-actions.tsx`): column defs use `DataTableColumnDef` with
+  required translated `meta.label` values so visibility menus only list
+  labeled columns (never raw column IDs) and optional `meta.exportValue`
+  projections so `exportDirectoryCSV` derives localized user-facing
+  headers/values in column order from the same column definitions (never raw
+  IDs/keys/timestamps; columns without an export projection, such as actions,
+  are skipped), and TanStack wiring/registered `sortFns`,
+  toolbar/search/export, pagination, accessible `aria-sort`/captions, dashed
+  empty states, and the shared row-action kebab (icons, destructive last) live
+  in the shared hook/chrome — Customers, Staff, Products, and Inventory consume
+  it instead of re-implementing table state or CSV mappings per screen. Desktop
+  tables start at `xl` with
   compact card rows below `xl` so 768–1024px never clip actions; action columns
   set `enableHiding: false` with an sr-only header. Products derives `canManage`
   from the server session (staff read-only; mutations stay admin-guarded) and

@@ -1,10 +1,18 @@
 import type { RowData } from '@tanstack/react-table';
 import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
+import type * as UtilsModule from '@/lib/utils';
 
 import { useMemo, useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { exportCSVMock } = vi.hoisted(() => ({ exportCSVMock: vi.fn() }));
+
+vi.mock('@/lib/utils', async (importOriginal) => {
+  const actual = await importOriginal<typeof UtilsModule>();
+  return { ...actual, exportToCSV: exportCSVMock };
+});
 
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
@@ -18,6 +26,7 @@ import {
   DirectoryTableGrid,
   DirectoryTablePagination,
   DirectoryTableToolbar,
+  exportDirectoryCSV,
   useDirectoryTable,
 } from '@/modules/core/components/data-table';
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
@@ -42,6 +51,10 @@ function dashboardTranslator(source: Messages) {
 
 function tableTranslator(source: Messages) {
   return (key: string) => translate(source.Common.table, key);
+}
+
+function commonTranslator(source: Messages) {
+  return (key: string) => translate(source.Common, key);
 }
 
 function ToolbarHarness<TData extends RowData>({
@@ -130,6 +143,7 @@ describe('shared directory table', () => {
   ])('maps product and customer columns to localized %s visibility labels', (_, messages) => {
     const productColumns = createProductColumns({
       tTable: tableTranslator(messages),
+      tCommon: commonTranslator(messages),
       locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
@@ -161,6 +175,7 @@ describe('shared directory table', () => {
     const tTable = tableTranslator(es);
     const columns = createProductColumns({
       tTable,
+      tCommon: commonTranslator(es),
       locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
@@ -276,6 +291,7 @@ describe('shared directory table', () => {
     const tTable = tableTranslator(en);
     const columns = createProductColumns({
       tTable,
+      tCommon: commonTranslator(en),
       locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
@@ -290,5 +306,115 @@ describe('shared directory table', () => {
     expect(
       screen.queryByRole('menuitemcheckbox', { name: tTable('columns.actions') })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('directory CSV export', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('derives export headers and values from column metadata export projections', () => {
+    type ExportRow = {
+      id: string;
+      name: string;
+      note: string | null;
+      quantity: number;
+      active: boolean;
+    };
+    const columns: DataTableColumnDef<ExportRow>[] = [
+      {
+        accessorKey: 'name',
+        meta: {
+          label: 'Customer name',
+          exportValue: (row) => row.name,
+        },
+        header: 'Customer name',
+        cell: ({ row }) => row.getValue('name'),
+      },
+      {
+        accessorKey: 'note',
+        meta: {
+          label: 'Note',
+          exportValue: (row) => row.note,
+        },
+        header: 'Note',
+        cell: ({ row }) => row.getValue('note'),
+      },
+      {
+        accessorKey: 'quantity',
+        meta: {
+          label: 'Quantity',
+          exportValue: (row) => row.quantity,
+        },
+        header: 'Quantity',
+        cell: ({ row }) => row.getValue('quantity'),
+      },
+      {
+        accessorKey: 'active',
+        meta: {
+          label: 'Status',
+          exportValue: (row) => (row.active ? 'Active' : 'Inactive'),
+        },
+        header: 'Status',
+        cell: ({ row }) => (row.getValue('active') ? 'Active' : 'Inactive'),
+      },
+      {
+        id: 'actions',
+        enableHiding: false,
+        enableSorting: false,
+        meta: { label: 'Actions' },
+        header: () => null,
+        cell: () => null,
+      },
+    ];
+
+    exportDirectoryCSV({
+      rows: [
+        { id: '1', name: 'Ana, "The Boss"', note: null, quantity: 3, active: true },
+        { id: '2', name: 'Beto', note: 'Call first', quantity: 0, active: false },
+      ],
+      filename: 'customers.csv',
+      columns,
+    });
+
+    expect(exportCSVMock).toHaveBeenCalledWith(
+      [
+        {
+          'Customer name': 'Ana, "The Boss"',
+          'Note': '',
+          'Quantity': '3',
+          'Status': 'Active',
+        },
+        {
+          'Customer name': 'Beto',
+          'Note': 'Call first',
+          'Quantity': '0',
+          'Status': 'Inactive',
+        },
+      ],
+      'customers.csv',
+      ['Customer name', 'Note', 'Quantity', 'Status']
+    );
+  });
+
+  it('skips CSV output when there are no rows', () => {
+    exportDirectoryCSV({
+      rows: [],
+      filename: 'empty.csv',
+      columns: [
+        {
+          accessorKey: 'name',
+          meta: {
+            label: 'Name',
+            exportValue: (row) => row.name,
+          },
+          header: 'Name',
+          cell: ({ row }) => row.getValue('name'),
+        },
+      ] satisfies DataTableColumnDef<{ name: string }>[],
+    });
+
+    expect(exportCSVMock).not.toHaveBeenCalled();
   });
 });

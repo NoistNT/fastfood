@@ -22,13 +22,13 @@ import {
 } from '@/modules/core/components/data-table';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { hasAdminRole } from '@/lib/auth/roles';
-import { formatDate } from '@/lib/dates';
 import { getStockStatus } from '@/lib/inventory-status';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
 import { IngredientFormDialog } from '@/modules/dashboard/components/ingredient-form-dialog';
 import {
   createColumns,
+  formatInventoryLastUpdated,
   inventoryStatusLabel,
   inventoryStatusVariant,
 } from '@/modules/dashboard/components/inventory-columns';
@@ -169,29 +169,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     exportDirectoryCSV({
       rows: filteredItems,
       filename: 'inventory.csv',
-      columns: [
-        {
-          header: t('inventoryTable.columns.ingredient'),
-          value: (item) => item.ingredientName,
-        },
-        {
-          header: t('inventoryTable.columns.currentStock'),
-          value: (item) => item.quantity,
-        },
-        {
-          header: t('inventoryTable.columns.minThreshold'),
-          value: (item) => item.minThreshold,
-        },
-        { header: t('inventoryTable.columns.unit'), value: (item) => item.unit },
-        {
-          header: t('inventoryTable.columns.status'),
-          value: (item) => inventoryStatusLabel(t, item.status),
-        },
-        {
-          header: t('inventoryTable.columns.lastUpdated'),
-          value: (item) => formatDate(new Date(item.lastUpdated), { locale }),
-        },
-      ],
+      columns,
     });
   };
 
@@ -278,7 +256,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
                 <p className="font-medium">{item.ingredientName}</p>
                 <p className="text-xs text-muted-foreground">
                   {t('inventoryTable.columns.lastUpdated')}:{' '}
-                  {formatDate(new Date(item.lastUpdated), { locale })}
+                  {formatInventoryLastUpdated(item, locale)}
                 </p>
               </div>
               <div className="flex items-center gap-1">
