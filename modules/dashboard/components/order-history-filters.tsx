@@ -12,11 +12,6 @@ import { ORDER_SOURCE, ORDER_STATUS, PAYMENT_STATUS } from '@/modules/orders/typ
 
 const inputLabelClass = 'flex flex-col gap-1 text-xs text-muted-foreground';
 
-/** Date-range validation shared by desktop filters and the mobile sheet. */
-export function isInvalidDateRange(filters: Pick<OrderHistoryFilters, 'from' | 'to'>): boolean {
-  return Boolean(filters.from && filters.to && filters.from > filters.to);
-}
-
 interface OrderHistoryFilterSelectsProps {
   draft: OrderHistoryFilters;
   drivers: OrderHistoryDriverOption[];
@@ -112,14 +107,19 @@ export function OrderHistoryFilterSelects({
   );
 }
 
+/** Date-range invalid state is derived by the order-history controller. */
 interface OrderHistoryDateInputsProps {
   draft: OrderHistoryFilters;
+  invalid: boolean;
   patchDraft: (patch: Partial<OrderHistoryFilters>) => void;
 }
 
-export function OrderHistoryDateInputs({ draft, patchDraft }: OrderHistoryDateInputsProps) {
+export function OrderHistoryDateInputs({
+  draft,
+  invalid,
+  patchDraft,
+}: OrderHistoryDateInputsProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
-  const invalid = isInvalidDateRange(draft);
   const errorId = useId();
 
   return (
