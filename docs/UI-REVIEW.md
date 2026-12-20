@@ -190,7 +190,11 @@ merging a PR.
    (`e2e/helpers/visual.ts` → `[data-app-scroll]`), never `<main>`; landmark or
    scroll-wrapper changes require updating the visual specs and refreshing the
    committed baselines, with the spec/helper/layout contract guarded by
-   `test/lib/visual-capture-guard.test.ts`. The local fixed-clock reset path and
+   `test/lib/visual-capture-guard.test.ts`. Route paths, readiness contracts,
+   and baseline names per viewport/locale live in the `visualRoutes` catalogue
+   in `e2e/helpers/visual.ts`; visual specs iterate it instead of duplicating
+   waits or names (`test/lib/visual-route-catalogue.test.ts`). The local
+   fixed-clock reset path and
    manual `visual-regression.yml` dispatch (when the local worktree lacks a
    seeded DB) are detailed in [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual
    verification. Commit intended baseline updates, revert the rest.

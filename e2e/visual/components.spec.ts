@@ -2,7 +2,13 @@ import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { msg } from '@/e2e/helpers/i18n';
-import { appFrame } from '@/e2e/helpers/visual';
+import {
+  appFrame,
+  baselineFor,
+  gotoVisualRoute,
+  visualRoutes,
+  waitForRouteReady,
+} from '@/e2e/helpers/visual';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -15,10 +21,9 @@ test.describe('Login Visual Regression', () => {
 
   test('login page matches baseline', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/login');
-    await page.waitForLoadState('domcontentloaded');
+    await gotoVisualRoute(page, visualRoutes.login);
 
-    await expect(appFrame(page)).toHaveScreenshot('login-page.png');
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.login, 'desktop'));
   });
 });
 
@@ -37,12 +42,10 @@ test.describe('Component Visual Regression', () => {
     };
 
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/components-test?fixture=skeletons');
-    await page.waitForLoadState('domcontentloaded');
-    await expect(
-      page.getByRole('heading', { name: msg('ComponentsTest.skeletons.title') })
-    ).toBeVisible();
-    await expect(appFrame(page)).toHaveScreenshot('components-skeletons.png');
+    await gotoVisualRoute(page, visualRoutes.componentsSkeletons);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsSkeletons, 'desktop')
+    );
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers.png'
@@ -58,8 +61,10 @@ test.describe('Component Visual Regression', () => {
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await expect(appFrame(page)).toHaveScreenshot('components-skeletons-mobile.png');
+    await waitForRouteReady(page, visualRoutes.componentsSkeletons);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsSkeletons, 'mobile')
+    );
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers-mobile.png'
@@ -76,13 +81,16 @@ test.describe('Component Visual Regression', () => {
 
   test('responsive design - tablet and mobile', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/components-test');
-    await page.waitForLoadState('domcontentloaded');
-    await expect(appFrame(page)).toHaveScreenshot('components-tablet.png');
+    await gotoVisualRoute(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'tablet')
+    );
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await expect(appFrame(page)).toHaveScreenshot('components-mobile.png');
+    await waitForRouteReady(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'mobile')
+    );
   });
 });
