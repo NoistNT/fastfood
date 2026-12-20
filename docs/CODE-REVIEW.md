@@ -59,8 +59,8 @@ real shipped-or-caught bug; check the file, not the intent.
 - Login/session responses and JWT payloads use the `SafeUser` projection —
   `passwordHash` never leaves the server. Account lookups, fresh-role loading,
   credential verification, and `SafeUser` shaping live in `lib/auth/identity.ts`
-  (login, session liveness, reset requests, staff paths) — never duplicate role
-  joins or strip hashes outside it.
+  (login, session liveness, reset requests, staff paths) — never duplicate
+  account lookups, auth role loading, or hash stripping outside it.
 - No PII in URLs, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60; same-device local drafts are
   governed by the Privacy rule — #88)

@@ -189,7 +189,6 @@ describe('findAccountStatusById', () => {
     dbState.rows = [identityRow({ id: 'staff-1', email: 'sam@example.com', deletedAt: null })];
 
     await expect(findAccountStatusById('staff-1')).resolves.toEqual({
-      id: 'staff-1',
       email: 'sam@example.com',
       active: true,
     });

@@ -31,15 +31,7 @@ const roleSelection = {
   roleDescription: roles.description,
 };
 
-function projectSafeUser(user: {
-  id: string;
-  name: string;
-  email: string | null;
-  lastLoginAt: Date | null;
-  deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-}): SafeUser {
+function projectSafeUser(user: SafeUser): SafeUser {
   return {
     id: user.id,
     name: user.name,
@@ -136,7 +128,6 @@ export async function findActiveAccountIdByEmail(email: string): Promise<string 
 }
 
 export interface AccountStatus {
-  readonly id: string;
   readonly email: string | null;
   readonly active: boolean;
 }
@@ -153,7 +144,7 @@ export async function findAccountStatusById(userId: string): Promise<AccountStat
     .where(eq(users.id, userId))
     .limit(1);
   if (!account) return null;
-  return { id: account.id, email: account.email, active: account.deletedAt === null };
+  return { email: account.email, active: account.deletedAt === null };
 }
 
 /** Case-insensitive email uniqueness across active and deactivated accounts. */

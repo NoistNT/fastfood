@@ -273,13 +273,12 @@ describe('/api/auth/login', () => {
       expect(mockAuthRateLimit.limit).toHaveBeenCalledWith('admin@example.com');
     });
 
-    it('keeps passwords opaque and only sanitizes the email', async () => {
+    it('keeps passwords opaque and normalizes only the email lookup', async () => {
       const account = makeAccount();
       mockFindActiveLoginAccountByEmail.mockResolvedValue(account);
       mockLogin.mockResolvedValue(undefined);
-      mockSanitizeInput.mockImplementation((input, type) =>
-        type === 'email' ? input.toLowerCase().trim() : input
-      );
+      // Sanitization is mocked to trim only so the real normalizeEmail must lowercase.
+      mockSanitizeInput.mockImplementation((input) => input.trim());
 
       const request = new NextRequest('http://localhost:3000/api/auth/login', {
         method: 'POST',
