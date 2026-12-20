@@ -87,7 +87,7 @@ export default function OrdersDashboard({
     oldestFinishedAge,
     formatAge,
     updateDraftFilters,
-    updateSearch,
+    setSearch,
     setFiltersOpen,
     setViewMode,
     applyDraftFilters,
@@ -378,7 +378,7 @@ export default function OrdersDashboard({
             <Input
               type="search"
               value={search}
-              onChange={(event) => updateSearch(event.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
               placeholder={isDesktop ? t('searchPlaceholder') : t('searchPlaceholderShort')}
               aria-label={t('searchPlaceholder')}
               className="pl-8"

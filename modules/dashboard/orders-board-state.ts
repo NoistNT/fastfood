@@ -85,7 +85,7 @@ export interface OrdersBoardState {
   oldestFinishedAge: string | null;
   formatAge: (createdAt: Date) => string;
   updateDraftFilters: (patch: Partial<OrdersBoardFilters>) => void;
-  updateSearch: (value: string) => void;
+  setSearch: (value: string) => void;
   setFiltersOpen: (open: boolean) => void;
   setViewMode: (mode: OrdersBoardViewMode) => void;
   applyDraftFilters: () => void;
@@ -106,20 +106,15 @@ function isViewMode(value: string): value is OrdersBoardViewMode {
   return value === 'grid' || value === 'list';
 }
 
-function parseStatusFilter(value?: string): OrdersBoardStatusFilter {
-  return value && (Object.values(ORDER_STATUS) as string[]).includes(value)
-    ? (value as OrdersBoardStatusFilter)
-    : 'all';
-}
-
-function parseSourceFilter(value?: string): OrdersBoardSourceFilter {
-  return value && (Object.values(ORDER_SOURCE) as string[]).includes(value)
-    ? (value as OrdersBoardSourceFilter)
-    : 'all';
+function parseEnumFilter<T extends string>(
+  value: string | undefined,
+  allowed: readonly T[]
+): T | 'all' {
+  return value && (allowed as readonly string[]).includes(value) ? (value as T) : 'all';
 }
 
 function parseAttentionFilter(value?: string): OrdersBoardAttentionFilter {
-  return value === 'missing_fee' || value === 'unassigned_driver' ? value : 'all';
+  return parseEnumFilter(value, ['missing_fee', 'unassigned_driver'] as const);
 }
 
 function sameFilters(a: OrdersBoardFilters, b: OrdersBoardFilters) {
@@ -189,8 +184,8 @@ export function useOrdersBoardState({
   const filtersPropKey = `${initialStatus ?? ''}|${initialSource ?? ''}|${initialAttention ?? ''}`;
   const initialFilters = useMemo<OrdersBoardFilters>(
     () => ({
-      status: parseStatusFilter(initialStatus),
-      source: parseSourceFilter(initialSource),
+      status: parseEnumFilter(initialStatus, Object.values(ORDER_STATUS)),
+      source: parseEnumFilter(initialSource, Object.values(ORDER_SOURCE)),
       attention: parseAttentionFilter(initialAttention),
     }),
     [initialStatus, initialSource, initialAttention]
@@ -204,6 +199,9 @@ export function useOrdersBoardState({
     filtersState.key === filtersPropKey
       ? filtersState
       : { key: filtersPropKey, draft: initialFilters, active: initialFilters };
+  if (filtersState.key !== filtersPropKey) {
+    setFiltersState(effectiveFilters);
+  }
   const draftFilters = effectiveFilters.draft;
   const activeFilters = effectiveFilters.active;
 
@@ -363,10 +361,6 @@ export function useOrdersBoardState({
     [filtersPropKey, initialFilters]
   );
 
-  const updateSearch = useCallback((value: string) => {
-    setSearch(value);
-  }, []);
-
   const applyDraftFilters = useCallback(() => {
     if (!filtersDirty) return;
     setFiltersState({ key: filtersPropKey, draft: draftFilters, active: draftFilters });
@@ -504,7 +498,7 @@ export function useOrdersBoardState({
     oldestFinishedAge,
     formatAge,
     updateDraftFilters,
-    updateSearch,
+    setSearch,
     setFiltersOpen,
     setViewMode,
     applyDraftFilters,

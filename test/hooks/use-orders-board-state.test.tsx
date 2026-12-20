@@ -145,7 +145,7 @@ describe('useOrdersBoardState', () => {
     expect(result.current.filtersDirty).toBe(false);
     expect(window.location.search).toBe('?status=ready&attention=missing_fee');
 
-    act(() => result.current.updateSearch('Alice'));
+    act(() => result.current.setSearch('Alice'));
     act(() => result.current.clearFilters());
     expect(result.current.draftFilters).toEqual({
       status: 'all',
@@ -253,13 +253,13 @@ describe('useOrdersBoardState', () => {
     act(() => result.current.clearFilters());
     expect(result.current.filteredOrders).toHaveLength(2);
 
-    act(() => result.current.updateSearch('+54 9 11 3333-3333'));
+    act(() => result.current.setSearch('+54 9 11 3333-3333'));
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['pickup-1']);
 
-    act(() => result.current.updateSearch('ring'));
+    act(() => result.current.setSearch('ring'));
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['delivery-1']);
 
-    act(() => result.current.updateSearch('PICKUP-1'));
+    act(() => result.current.setSearch('PICKUP-1'));
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['pickup-1']);
 
     act(() =>
@@ -268,7 +268,7 @@ describe('useOrdersBoardState', () => {
       })
     );
     act(() => result.current.applyDraftFilters());
-    act(() => result.current.updateSearch(''));
+    act(() => result.current.setSearch(''));
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['delivery-1']);
   });
 
@@ -284,7 +284,7 @@ describe('useOrdersBoardState', () => {
     );
 
     expect(result.current.detailsOrderId).toBe('order-1');
-    act(() => result.current.updateSearch('Alice'));
+    act(() => result.current.setSearch('Alice'));
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['order-2']);
     expect(result.current.detailsOrderId).toBeNull();
 
@@ -307,10 +307,10 @@ describe('useOrdersBoardState', () => {
     act(() => result.current.handleDetailsOpenChange('order-2', true));
     expect(result.current.detailsOrderId).toBe('order-2');
 
-    act(() => result.current.updateSearch('Jane'));
+    act(() => result.current.setSearch('Jane'));
     expect(result.current.detailsOrderId).toBeNull();
 
-    act(() => result.current.updateSearch(''));
+    act(() => result.current.setSearch(''));
     expect(result.current.detailsOrderId).toBeNull();
   });
 
@@ -402,7 +402,7 @@ describe('useOrdersBoardState', () => {
       { initialProps: makeOptions() }
     );
 
-    act(() => result.current.updateSearch('Alice'));
+    act(() => result.current.setSearch('Alice'));
     rerender(makeOptions({ initialStatus: 'ready', initialSource: 'walk_in' }));
     expect(result.current.draftFilters).toEqual({
       status: 'ready',
@@ -415,6 +415,24 @@ describe('useOrdersBoardState', () => {
       attention: 'all',
     });
     expect(result.current.search).toBe('Alice');
+  });
+
+  it('resets URL filter props on each transition including a return to the prior query', () => {
+    const { result, rerender } = renderHook(
+      (options: OrdersBoardStateOptions) => useOrdersBoardState(options),
+      { initialProps: makeOptions({ initialStatus: 'pending' }) }
+    );
+
+    act(() => result.current.updateDraftFilters({ status: 'ready' }));
+    act(() => result.current.applyDraftFilters());
+    expect(result.current.activeFilters.status).toBe('ready');
+
+    rerender(makeOptions({ initialStatus: 'preparing' }));
+    expect(result.current.activeFilters.status).toBe('preparing');
+
+    rerender(makeOptions({ initialStatus: 'pending' }));
+    expect(result.current.activeFilters.status).toBe('pending');
+    expect(result.current.draftFilters.status).toBe('pending');
   });
 
   it('persists the grid/list view preference', () => {
