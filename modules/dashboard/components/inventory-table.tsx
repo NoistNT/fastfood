@@ -1,6 +1,6 @@
 'use client';
 
-import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+import type { InventoryItem } from '@/modules/products/ingredients';
 import type { InventoryTableItem } from '@/modules/dashboard/components/inventory-columns';
 
 import { useLocale, useTranslations } from 'next-intl';

@@ -4,7 +4,6 @@ vi.mock('@/lib/csrf');
 vi.mock('@/lib/api-response');
 vi.mock('@/modules/products/catalog', () => ({
   listProducts: vi.fn(),
-  listIngredientOptions: vi.fn(),
   getProductById: vi.fn(),
   createProduct: vi.fn(),
   updateProduct: vi.fn(),

@@ -10,7 +10,6 @@ import {
   createProduct,
   createProductSchema,
   getProductById,
-  listIngredientOptions,
   listProducts,
   updateProduct,
   updateProductSchema,
@@ -157,28 +156,6 @@ describe('product catalog reads', () => {
     } as any);
 
     await expect(listProducts()).rejects.toThrow('catalog unavailable');
-  });
-
-  it('lists ingredient options ordered by name', async () => {
-    const options = [
-      { id: 1, name: 'Beef', unit: 'g' },
-      { id: 2, name: 'Bun', unit: 'unit' },
-    ];
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue(options) }),
-    } as any);
-
-    await expect(listIngredientOptions()).resolves.toEqual(options);
-  });
-
-  it('propagates ingredient option read failures instead of returning an empty list', async () => {
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        orderBy: vi.fn().mockRejectedValue(new Error('ingredients unavailable')),
-      }),
-    } as any);
-
-    await expect(listIngredientOptions()).rejects.toThrow('ingredients unavailable');
   });
 
   it('returns a single product with its linked ingredients', async () => {

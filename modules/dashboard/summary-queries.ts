@@ -4,7 +4,7 @@ import { db } from '@/db/drizzle';
 import { inventory, orders } from '@/db/schema';
 import { getNow } from '@/lib/clock';
 import { businessDayWindow } from '@/lib/dates';
-import { stockNeedsAttentionSql } from '@/modules/dashboard/inventory-queries';
+import { stockNeedsAttentionSql } from '@/modules/products/ingredients';
 import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
 import {
   missingDeliveryDriverAttentionSql,
