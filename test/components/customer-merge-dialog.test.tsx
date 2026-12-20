@@ -272,4 +272,75 @@ describe('CustomerMergeDialog', () => {
     unmount();
     expect(signal?.aborted).toBe(true);
   });
+
+  it('sends the raw search query body', async () => {
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/customers/search')) {
+        return jsonResponse({ data: { customers: [candidate] } });
+      }
+      return jsonResponse({ success: true, data: {} });
+    }) as never;
+
+    render(
+      <CustomerMergeDialog
+        open
+        onOpenChange={vi.fn()}
+        loser={loser}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByPlaceholderText('searchPlaceholder'), {
+      target: { value: ' Ana ' },
+    });
+    expect(await screen.findByText('Ana Real')).toBeInTheDocument();
+    const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
+      String(url).startsWith('/api/customers/search')
+    );
+    expect(searchCall?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ query: ' Ana ' }),
+    });
+  });
+
+  it('keeps previous candidates visible while a new search is pending', async () => {
+    let resolveSecond!: (value: unknown) => void;
+    let searchCalls = 0;
+    global.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith('/api/customers/search')) {
+        searchCalls += 1;
+        if (searchCalls === 1) {
+          return jsonResponse({ data: { customers: [candidate] } });
+        }
+        return new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return jsonResponse({ success: true, data: {} });
+    }) as never;
+
+    render(
+      <CustomerMergeDialog
+        open
+        onOpenChange={vi.fn()}
+        loser={loser}
+        onSuccess={vi.fn()}
+      />
+    );
+
+    const input = await screen.findByPlaceholderText('searchPlaceholder');
+    fireEvent.change(input, { target: { value: 'Ana' } });
+    expect(await screen.findByText('Ana Real')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'Beto' } });
+    await waitFor(() => expect(searchCalls).toBe(2), { timeout: 1500 });
+    expect(screen.getByText('Ana Real')).toBeInTheDocument();
+    expect(screen.getByText('searching')).toBeInTheDocument();
+
+    resolveSecond(jsonResponse({ data: { customers: [] } }));
+    await waitFor(() => expect(screen.queryByText('Ana Real')).not.toBeInTheDocument());
+    expect(await screen.findByText('noMatches')).toBeInTheDocument();
+  });
 });

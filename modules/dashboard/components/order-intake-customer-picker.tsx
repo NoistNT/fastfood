@@ -36,7 +36,6 @@ export function OrderIntakeCustomerPicker({
   const {
     query,
     visibleResults,
-    showSearching,
     searchActive,
     isSearching,
     searchError,
@@ -94,13 +93,13 @@ export function OrderIntakeCustomerPicker({
               {String(nameError)}
             </p>
           )}
-          {showSearching && <p className="text-sm text-muted-foreground">{t('searching')}</p>}
+          {isSearching && <p className="text-sm text-muted-foreground">{t('searching')}</p>}
           <p
             role="status"
             aria-live="polite"
             className="sr-only"
           >
-            {showSearching
+            {isSearching
               ? t('searching')
               : !searchError && searchActive && !isSearching
                 ? t('resultsCount', { count: visibleResults.length })

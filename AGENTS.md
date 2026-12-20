@@ -219,15 +219,20 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   overview summary excludes cancelled orders from today's total, reports
   completed/cancelled separately, and polls through `OverviewLive` while the
   tab is visible.
+- **Customer search lookup:** `modules/dashboard/customer-search-request.ts`
+  owns the shared client lookup lifecycle (`useCustomerSearch`: 2-char trimmed
+  minimum, 300ms debounce, abort/stale-response guard, loading/error/retry,
+  POST JSON request, optional consumer result hook), consumed by both
+  `CustomerMergeDialog` and `modules/dashboard/intake-customer.ts`.
 - **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
-  lookup/selection state (debounced/abortable POST search, exact-phone
-  auto-selection, active keyboard index, search-vs-create mode, selected customer,
-  create-draft/clear form projection, shared delivery-address prefill helper);
-  the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
-  customer/final mode for submission. Search failures surface inline with Retry
-  (never the empty-results/create CTA), Enter with open results selects the
-  active/first match, and a same-tab sessionStorage draft with a dirty unload
-  guard stays local until submit. `requiresPhone`
+  selection state (exact-phone auto-selection, active keyboard index,
+  search-vs-create mode, selected customer, create-draft/clear form projection,
+  shared delivery-address prefill helper); the picker renders controls/ARIA
+  only and `OrderIntakeForm` reads the selected customer/final mode for
+  submission. Search failures surface inline with Retry (never the
+  empty-results/create CTA), Enter with open results selects the active/first
+  match, and a same-tab sessionStorage draft with a dirty unload guard stays
+  local until submit. `requiresPhone`
   (`modules/orders/validation.ts`) is the single phone-requirement predicate for
   intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through
