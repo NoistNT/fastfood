@@ -259,7 +259,12 @@ Local fixed-clock path (requires `.env.development` with a `development`
    managed production `next start` (the visual project invocation enables the
    fixed server clock; `e2e/environment.ts` owns the shared timestamp);
    `E2E_DB_URL` enables `e2e/auth.setup.ts` and the seeded/auth visual specs
-   (they skip without it). Commit only intended `.ts-snapshots` changes.
+   (they skip without it). Copy/format changes can stay under Playwright's
+   `maxDiffPixels` tolerance and leave a stale baseline passing; for affected
+   copy/format refreshes delete the affected snapshot files before running
+   `pnpm test:visual` (which passes `--update-snapshots`) so they regenerate,
+   then inspect the changed images. Commit only intended `.ts-snapshots`
+   changes.
 4. Restore local showcase data afterward with `pnpm db:reset`.
 
 ---
