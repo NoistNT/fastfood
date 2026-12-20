@@ -1128,7 +1128,7 @@
     },
     "toast": {
       "provider": "Notifications",
-      "viewport": "Notifications ({hotkey})",
+      "viewport": "Notifications ('{hotkey}')",
       "close": "Dismiss notification"
     },
     "form": {
