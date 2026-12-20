@@ -1109,7 +1109,7 @@
     },
     "toast": {
       "provider": "Notificaciones",
-      "viewport": "Notificaciones ({hotkey})",
+      "viewport": "Notificaciones ('{hotkey}')",
       "close": "Cerrar notificación"
     },
     "form": {
