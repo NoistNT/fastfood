@@ -1,10 +1,7 @@
 import { Plugin } from '@opencode/plugin';
 
-const EDIT_TOOLS = new Set(['edit', 'write']);
 const SHELL_TOOLS = new Set(['shell', 'bash']);
 const LINT_PATTERN = /pnpm\s+lint/;
-const GATE_REMINDER =
-  '\n\n> ⚠️ Quality gate: run `pnpm lint` (ESLint + tsc) and `pnpm test:run` before finishing this task.';
 
 function lintVerdict(output: string): string {
   const tail = output.slice(-4000);
@@ -51,10 +48,6 @@ export default Plugin.define({
     await ctx.tool.hook('execute.after', (event) => {
       try {
         if (event.status !== 'completed') return;
-        if (EDIT_TOOLS.has(event.tool)) {
-          appendText(event.result, GATE_REMINDER);
-          return;
-        }
         const command = String((event.input as { command?: string } | undefined)?.command ?? '');
         if (SHELL_TOOLS.has(event.tool) && LINT_PATTERN.test(command)) {
           const verdict = lintVerdict(resultText(event.result));
