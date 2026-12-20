@@ -1,6 +1,6 @@
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,7 +72,7 @@ describe('dashboard overview components', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reconciles today totals with completed and cancelled links', () => {
+  it('reconciles today totals with completed and cancelled status links', () => {
     render(<OverviewCards summary={makeSummary()} />);
 
     const completed = screen.getByRole('link', {
@@ -82,22 +82,59 @@ describe('dashboard overview components', () => {
       name: /Features\.dashboard\.overview\.cards\.cancelled/,
     });
     expect(completed).toHaveAttribute('href', '/dashboard/orders?status=completed');
-    expect(completed).toHaveTextContent(':6');
+    expect(completed).toHaveAttribute('data-slot', 'badge');
+    expect(completed).toHaveTextContent('Features.dashboard.overview.cards.completed');
+    expect(within(completed).getByText('6')).toHaveClass('font-mono');
+    expect(completed).toHaveAccessibleName(expect.stringContaining('6'));
+    expect(completed).toHaveClass('text-success');
     expect(cancelled).toHaveAttribute('href', '/dashboard/orders?status=cancelled');
-    expect(cancelled).toHaveTextContent(':1');
+    expect(cancelled).toHaveTextContent('Features.dashboard.overview.cards.cancelled');
+    expect(within(cancelled).getByText('1')).toHaveClass('font-mono');
+    expect(cancelled).toHaveAccessibleName(expect.stringContaining('1'));
+    expect(cancelled).toHaveClass('text-destructive');
     expect(
       screen.getByRole('link', {
         name: /Features\.dashboard\.overview\.cards\.pending/,
       })
     ).toHaveAttribute('href', '/dashboard/orders?status=pending');
     // Today's non-cancelled total reconciles with pending + preparing + ready + completed.
-    expect(screen.getByText('12')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    for (const [key, value] of [
+      ['ordersToday', '12'],
+      ['pending', '2'],
+      ['preparing', '3'],
+      ['ready', '1'],
+    ] as const) {
+      const counter = screen.getByRole('link', {
+        name: new RegExp(`Features\\.dashboard\\.overview\\.cards\\.${key}`),
+      });
+      expect(within(counter).getByText(value)).toBeInTheDocument();
+    }
   });
 
-  it('links active queue rows to their specific order and reports truncation', () => {
+  it('opens queue count details from the title info popover with keyboard and Escape', async () => {
+    const user = userEvent.setup();
+    render(<OverviewCards summary={makeSummary()} />);
+
+    const infoLabel = 'Features.dashboard.overview.queue.infoLabel';
+    const trigger = screen.getByRole('button', { name: infoLabel });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    trigger.focus();
+    await user.keyboard('{Enter}');
+
+    const dialog = await screen.findByRole('dialog', { name: infoLabel });
+    expect(
+      within(dialog).getByText('Features.dashboard.overview.queue.details')
+    ).toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+  });
+
+  it('links active queue rows to their specific order and reports truncation with one board link', () => {
     render(
       <ActiveQueue
         orders={makeSummary().activeQueue}
@@ -112,11 +149,77 @@ describe('dashboard overview components', () => {
     expect(
       screen.getByText('Features.dashboard.overview.activeQueue.showingOldest:1|10')
     ).toBeInTheDocument();
+    const boardLinks = screen.getAllByRole('link', {
+      name: 'Features.dashboard.overview.activeQueue.openBoard',
+    });
+    expect(boardLinks).toHaveLength(1);
+    expect(boardLinks[0]).toHaveAttribute('href', '/dashboard/orders');
+  });
+
+  it('keeps one right-aligned board link and no truncation line when the queue is complete', () => {
+    render(
+      <ActiveQueue
+        orders={makeSummary().activeQueue}
+        total={1}
+      />
+    );
+
     expect(
-      screen.getByRole('link', {
-        name: 'Features.dashboard.overview.activeQueue.viewAll',
-      })
-    ).toHaveAttribute('href', '/dashboard/orders');
+      screen.queryByText('Features.dashboard.overview.activeQueue.showingOldest:1|1')
+    ).not.toBeInTheDocument();
+    const boardLinks = screen.getAllByRole('link', {
+      name: 'Features.dashboard.overview.activeQueue.openBoard',
+    });
+    expect(boardLinks).toHaveLength(1);
+    expect(boardLinks[0]).toHaveAttribute('href', '/dashboard/orders');
+    expect(boardLinks[0]).toHaveClass('ml-auto');
+  });
+
+  it('places the Oldest badge in the right metadata group for only the first queue row', () => {
+    render(
+      <ActiveQueue
+        orders={[
+          ...makeSummary().activeQueue,
+          {
+            id: 'order-444444',
+            status: 'ready',
+            createdAt,
+            contactName: 'Sam Rivera',
+          },
+        ]}
+        total={2}
+      />
+    );
+
+    const oldestKey = 'Features.dashboard.overview.activeQueue.oldest';
+    const oldestBadges = screen.getAllByText(oldestKey);
+    expect(oldestBadges).toHaveLength(1);
+
+    const firstRow = screen.getByRole('link', { name: /Jane Smith/ });
+    const secondRow = screen.getByRole('link', { name: /Sam Rivera/ });
+    const oldestBadge = within(firstRow).getByText(oldestKey);
+    const metadata = oldestBadge.parentElement;
+    expect(metadata).toHaveClass(
+      'flex',
+      'shrink-0',
+      'flex-col-reverse',
+      'items-end',
+      'gap-1.5',
+      'sm:flex-row',
+      'sm:items-center',
+      'sm:gap-2'
+    );
+    expect(
+      within(metadata as HTMLElement).getByText('Features.dashboard.table.row.status.pending')
+    ).toBeInTheDocument();
+
+    const customerName = within(firstRow).getByText('Jane Smith');
+    expect(customerName).toHaveClass('truncate');
+    expect(customerName.closest('p')).not.toContainElement(oldestBadge);
+    expect(firstRow).toHaveAccessibleName(/Features\.dashboard\.overview\.activeQueue\.oldest/);
+    expect(secondRow).not.toHaveAccessibleName(
+      /Features\.dashboard\.overview\.activeQueue\.oldest/
+    );
   });
 
   it('shows an empty active queue with a new-order CTA', () => {
@@ -131,6 +234,11 @@ describe('dashboard overview components', () => {
     expect(
       screen.getByRole('link', { name: 'Features.dashboard.orders.newOrder' })
     ).toHaveAttribute('href', '/dashboard/orders/new');
+    expect(
+      screen.queryByRole('link', {
+        name: 'Features.dashboard.overview.activeQueue.openBoard',
+      })
+    ).not.toBeInTheDocument();
   });
 
   it('links recent orders with customer context and order type instead of a repeated date', () => {
@@ -159,6 +267,19 @@ describe('dashboard overview components', () => {
     expect(
       screen.getByRole('link', { name: /Features\.dashboard\.overview\.needsAttention\.lowStock/ })
     ).toHaveAttribute('href', '/dashboard/inventory');
+  });
+
+  it('opens needs attention details from the title info popover', async () => {
+    const user = userEvent.setup();
+    render(<NeedsAttention attention={{ missingFee: 1, unassignedDriver: 0, lowStock: 0 }} />);
+
+    const infoLabel = 'Features.dashboard.overview.needsAttention.infoLabel';
+    await user.click(screen.getByRole('button', { name: infoLabel }));
+
+    const dialog = await screen.findByRole('dialog', { name: infoLabel });
+    expect(
+      within(dialog).getByText('Features.dashboard.overview.needsAttention.details')
+    ).toBeInTheDocument();
   });
 
   it('offers an open-board CTA when nothing needs attention', () => {
@@ -198,12 +319,19 @@ describe('dashboard overview components', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    render(
+    const { container } = render(
       <OverviewLive
         initialSummary={makeSummary()}
         initialUpdatedAt="2026-01-15T10:00:00.000Z"
       />
     );
+
+    const updatedTime = container.querySelector('time');
+    expect(updatedTime).toHaveAttribute('dateTime', '2026-01-15T10:00:00.000Z');
+    expect(updatedTime).toHaveTextContent('Features.dashboard.overview.refresh.updatedAt');
+    expect(updatedTime).toHaveClass('tabular-nums');
+    expect(updatedTime?.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
+    expect(updatedTime?.previousElementSibling).toHaveClass('size-3.5');
 
     await user.click(
       screen.getByRole('button', { name: /Features\.dashboard\.overview\.refresh\.refresh/ })
@@ -244,9 +372,13 @@ describe('dashboard overview components', () => {
       screen.getByRole('button', { name: /Features\.dashboard\.overview\.refresh\.refresh/ })
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Features.dashboard.overview.refresh.failed'
-    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Features.dashboard.overview.refresh.failed');
+    expect(
+      within(alert).getByRole('button', {
+        name: 'Features.dashboard.overview.refresh.retry',
+      })
+    ).toBeInTheDocument();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 

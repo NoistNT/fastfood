@@ -54,34 +54,19 @@
           "description": "Últimos pedidos de todos los días.",
           "empty": "Todavía no hay pedidos."
         },
-        "quickActions": {
-          "title": "Acciones rápidas",
-          "description": "Ir a otras secciones",
-          "orders": {
-            "title": "Pedidos",
-            "description": "Gestionar pedidos de clientes"
-          },
-          "customers": {
-            "title": "Clientes",
-            "description": "Ver datos de clientes"
-          },
-          "products": {
-            "title": "Productos",
-            "description": "Gestionar productos"
-          }
-        },
         "cards": {
           "ordersToday": "Pedidos de hoy",
           "pending": "Pendientes",
           "preparing": "En preparación",
           "ready": "Listos",
-          "loadFailed": "No se pudieron cargar los datos del panel.",
-          "completed": "Completados hoy: {count}",
-          "cancelled": "Cancelados hoy: {count}"
+          "completed": "Completados",
+          "cancelled": "Cancelados"
         },
         "queue": {
           "title": "Cola de hoy",
-          "description": "Los contadores se reinician con el día laboral; los pedidos cancelados no cuentan para los pedidos de hoy y se muestran aparte abajo. Elegí un estado para filtrar el tablero."
+          "description": "Tocá un estado para filtrar.",
+          "details": "Los contadores se reinician con el día laboral; los pedidos cancelados no cuentan para los pedidos de hoy y se muestran aparte abajo.",
+          "infoLabel": "Acerca de los contadores de la cola de hoy"
         },
         "activeQueue": {
           "title": "Cola activa de hoy",
@@ -89,12 +74,11 @@
           "empty": "No hay pedidos activos ahora.",
           "oldest": "Más antiguo",
           "openBoard": "Abrir tablero",
-          "showingOldest": "Mostrando {shown} de {total} pedidos más antiguos",
-          "viewAll": "Ver todos"
+          "showingOldest": "Mostrando {shown} de {total} pedidos más antiguos"
         },
         "needsAttention": {
           "title": "Requiere atención",
-          "description": "Pedidos de hoy sin cancelar e insumos con stock bajo que necesitan una decisión.",
+          "description": "Pedidos e insumos que requieren decisión.",
           "missingFee": "Falta costo de envío",
           "missingFeeHint": "Pedidos de envío esperando que se cargue el costo antes de marcarlos listos.",
           "unassignedDriver": "Sin repartidor asignado",
@@ -102,7 +86,9 @@
           "lowStock": "Insumos con stock bajo",
           "lowStockHint": "Todos los insumos del inventario que están en su mínimo o por debajo.",
           "allClear": "Nada requiere atención ahora.",
-          "openBoard": "Abrir tablero"
+          "openBoard": "Abrir tablero",
+          "details": "Pedidos de hoy sin cancelar e insumos con stock bajo que necesitan una decisión.",
+          "infoLabel": "Acerca de lo que requiere atención"
         },
         "refresh": {
           "updatedAt": "Actualizado {time}",

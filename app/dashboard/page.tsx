@@ -25,13 +25,15 @@ export default async function DashboardOverview() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{t('title')}</h1>
-          <p className="text-muted-foreground">{t('description')}</p>
-        </div>
-        <Button asChild>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+        <h1 className="col-start-1 row-start-1 min-w-0 text-3xl font-bold tracking-tight">
+          {t('title')}
+        </h1>
+        <Button
+          asChild
+          className="col-start-2 row-start-1 self-start sm:row-span-2 sm:self-end"
+        >
           <Link href="/dashboard/orders/new">
             <Plus
               className="size-4"
@@ -40,6 +42,9 @@ export default async function DashboardOverview() {
             {tOrders('newOrder')}
           </Link>
         </Button>
+        <p className="col-span-2 col-start-1 row-start-2 min-w-0 text-muted-foreground sm:col-span-1">
+          {t('description')}
+        </p>
       </div>
 
       <OverviewLive

@@ -4,10 +4,24 @@ import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  PackageCheck,
+  UtensilsCrossed,
+  XCircle,
+} from 'lucide-react';
 
+import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent } from '@/modules/core/ui/card';
-import { OverviewCardHeader } from '@/modules/dashboard/components/overview-section';
+import {
+  OverviewCardHeader,
+  OverviewInfoPopover,
+} from '@/modules/dashboard/components/overview-section';
+import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
+import { ORDER_STATUS } from '@/modules/orders/types';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
@@ -51,11 +65,35 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
     },
   ];
 
+  const statusLinks = [
+    {
+      key: 'completed',
+      href: '/dashboard/orders?status=completed',
+      label: t('cards.completed'),
+      count: summary.completedToday,
+      icon: CheckCircle2,
+      badgeVariant: ORDER_STATUS_PRESENTATION[ORDER_STATUS.COMPLETED].badgeVariant,
+    },
+    {
+      key: 'cancelled',
+      href: '/dashboard/orders?status=cancelled',
+      label: t('cards.cancelled'),
+      count: summary.cancelledToday,
+      icon: XCircle,
+      badgeVariant: ORDER_STATUS_PRESENTATION[ORDER_STATUS.CANCELLED].badgeVariant,
+    },
+  ] as const;
+
   return (
     <Card>
       <OverviewCardHeader
         title={t('queue.title')}
         description={t('queue.description')}
+        titleAccessory={
+          <OverviewInfoPopover label={t('queue.infoLabel')}>
+            {t('queue.details')}
+          </OverviewInfoPopover>
+        }
       />
       <CardContent className="pt-0">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -82,19 +120,26 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
             </Link>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
-          <Link
-            href="/dashboard/orders?status=completed"
-            className="rounded-sm hover:text-foreground hover:underline"
-          >
-            {t('cards.completed', { count: summary.completedToday })}
-          </Link>
-          <Link
-            href="/dashboard/orders?status=cancelled"
-            className="rounded-sm hover:text-foreground hover:underline"
-          >
-            {t('cards.cancelled', { count: summary.cancelledToday })}
-          </Link>
+        <div className="mt-3 grid grid-cols-2 gap-1.5 border-t pt-3 sm:gap-2">
+          {statusLinks.map((statusLink) => (
+            <Badge
+              key={statusLink.key}
+              variant={statusLink.badgeVariant}
+              asChild
+              className="flex min-h-9 w-full min-w-0 items-center justify-start gap-0.5 px-1 py-1.5 sm:gap-1 sm:px-2"
+            >
+              <Link href={statusLink.href}>
+                <statusLink.icon
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 truncate">{statusLink.label}</span>{' '}
+                <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                  {statusLink.count}
+                </span>
+              </Link>
+            </Badge>
+          ))}
         </div>
       </CardContent>
     </Card>
