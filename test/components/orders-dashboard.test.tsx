@@ -472,6 +472,30 @@ describe('OrdersDashboard', () => {
     replaceStateSpy.mockRestore();
   });
 
+  it('preserves existing history state while syncing filter URLs', async () => {
+    const user = userEvent.setup();
+    const routerState = { marker: 'router' };
+    window.history.replaceState(routerState, '', '/dashboard/orders');
+    const replaceStateSpy = vi
+      .spyOn(window.history, 'replaceState')
+      .mockImplementation(() => undefined);
+    renderDashboard([makeView('order-1')]);
+
+    await user.selectOptions(
+      screen.getByLabelText('Features.dashboard.orders.statusFilter'),
+      'preparing'
+    );
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.apply' }));
+
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(
+      routerState,
+      '',
+      '/dashboard/orders?status=preparing'
+    );
+    replaceStateSpy.mockRestore();
+    window.history.replaceState(null, '', '/dashboard/orders');
+  });
+
   it('keeps the board search term when navigating to another day', async () => {
     const user = userEvent.setup();
     const first = makeView('order-1');

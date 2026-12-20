@@ -52,6 +52,30 @@ describe('OrdersDayNav', () => {
     expect(screen.queryByRole('button', { name: 'today' })).not.toBeInTheDocument();
   });
 
+  it('preserves the active board filter query when navigating days', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrdersDayNav
+        selectedDay="2026-12-19"
+        todayKey="2026-12-20"
+        isAdmin={false}
+        filters={{ status: 'preparing', source: 'all', attention: 'missing_fee' }}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'previousDay' }));
+    expect(pushMock).toHaveBeenLastCalledWith(
+      '/dashboard/orders?date=2026-12-18&status=preparing&attention=missing_fee',
+      { scroll: false }
+    );
+
+    await user.click(screen.getByRole('button', { name: 'today' }));
+    expect(pushMock).toHaveBeenLastCalledWith(
+      '/dashboard/orders?status=preparing&attention=missing_fee',
+      { scroll: false }
+    );
+  });
+
   it('offers a Today shortcut to the canonical orders route', async () => {
     const user = userEvent.setup();
     render(
