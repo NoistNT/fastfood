@@ -38,7 +38,6 @@ export interface OrderHistoryState {
   isLoading: boolean;
   error: string | null;
   invalidDateRange: boolean;
-  dirty: boolean;
   applyDisabled: boolean;
   clearDisabled: boolean;
   hasFilters: boolean;
@@ -316,7 +315,6 @@ export function useOrderHistoryState({
     isLoading,
     error,
     invalidDateRange,
-    dirty,
     applyDisabled,
     clearDisabled,
     hasFilters,

@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { buildOrderHistoryQuery } from '@/modules/dashboard/order-history-state';
 import { OrderHistoryView } from '@/modules/dashboard/components/order-history-view';
 
 vi.mock('next-intl', () => ({
@@ -241,23 +240,7 @@ describe('OrderHistoryView', () => {
     unmount();
     expect(capturedSignal?.aborted).toBe(true);
   });
-  it('persists non-PII filters/page in the URL and keeps free-text search out of URLs', async () => {
-    expect(
-      buildOrderHistoryQuery({
-        q: 'Alice',
-        status: 'completed',
-        source: 'phone',
-        paymentStatus: 'paid',
-        driverId: '550e8400-e29b-41d4-a716-446655440001',
-        from: '2026-12-01',
-        to: '2026-12-18',
-        page: 3,
-      })
-    ).toBe(
-      '?status=completed&source=phone&paymentStatus=paid&driverId=550e8400-e29b-41d4-a716-446655440001&from=2026-12-01&to=2026-12-18&page=3'
-    );
-    expect(buildOrderHistoryQuery({ q: 'Alice', page: 1 })).toBe('');
-
+  it('persists non-PII filters and page in the URL while keeping free-text search out of URLs', async () => {
     const user = userEvent.setup();
     const replaceStateSpy = vi
       .spyOn(window.history, 'replaceState')

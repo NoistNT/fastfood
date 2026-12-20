@@ -5,6 +5,7 @@ import type { OrderHistoryStateOptions } from '@/modules/dashboard/order-history
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred } from '@/test/utils/deferred';
 import {
   buildOrderHistoryQuery,
   useOrderHistoryState,
@@ -70,15 +71,7 @@ interface DeferredResponse {
   json: () => Promise<unknown>;
 }
 
-function deferredResponse() {
-  let resolve!: (value: DeferredResponse) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<DeferredResponse>((promiseResolve, promiseReject) => {
-    resolve = promiseResolve;
-    reject = promiseReject;
-  });
-  return { promise, resolve, reject };
-}
+const deferredResponse = () => deferred<DeferredResponse>();
 
 function resultResponse(result: OrderHistoryResult): DeferredResponse {
   return {
@@ -115,7 +108,7 @@ describe('useOrderHistoryState', () => {
     global.fetch = vi.fn().mockResolvedValue(resultResponse(initialResult));
   });
 
-  it('derives draft validation, dirty state, active chips, and disabled controls', () => {
+  it('derives draft validation, active chips, and disabled controls', () => {
     const { result } = renderHook(() =>
       useOrderHistoryState(
         makeOptions({
@@ -138,7 +131,6 @@ describe('useOrderHistoryState', () => {
       page: 1,
     });
     expect(result.current.invalidDateRange).toBe(false);
-    expect(result.current.dirty).toBe(false);
     expect(result.current.hasFilters).toBe(true);
     expect(result.current.activeFilterCount).toBe(3);
     expect(result.current.activeChips).toEqual([
@@ -160,7 +152,6 @@ describe('useOrderHistoryState', () => {
     act(() => result.current.patchDraft({ q: '  Ana  ', from: '2026-12-18', to: '2026-12-01' }));
     expect(result.current.draft.q).toBe('  Ana  ');
     expect(result.current.invalidDateRange).toBe(true);
-    expect(result.current.dirty).toBe(true);
     expect(result.current.applyDisabled).toBe(true);
 
     act(() => result.current.patchDraft({ to: '2026-12-31' }));
@@ -175,7 +166,6 @@ describe('useOrderHistoryState', () => {
     expect(result.current.activeFilterCount).toBe(0);
     expect(result.current.activeChips).toEqual([]);
     expect(result.current.invalidDateRange).toBe(false);
-    expect(result.current.dirty).toBe(false);
     expect(result.current.applyDisabled).toBe(true);
     expect(result.current.clearDisabled).toBe(true);
   });
@@ -238,7 +228,6 @@ describe('useOrderHistoryState', () => {
     expect(result.current.draft).toEqual({ q: 'Alice', status: 'completed', page: 1 });
     expect(result.current.filtersOpen).toBe(false);
     expect(result.current.isLoading).toBe(false);
-    expect(result.current.dirty).toBe(false);
     expect(result.current.applyDisabled).toBe(true);
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       { orderHistorySearch: 'Alice' },
