@@ -1,6 +1,5 @@
 import type { UserWithRoles } from '@/types/auth';
 
-import { revalidateTag } from 'next/cache';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,11 +12,7 @@ vi.mock('@/lib/csrf', () => ({
   verifyCSRFToken: vi.fn(),
 }));
 
-vi.mock('@/lib/inventory-management', () => ({
-  deductInventoryForOrder: vi.fn(),
-}));
-
-vi.mock('@/modules/orders/actions/intake', () => ({
+vi.mock('@/modules/orders/writes', () => ({
   createIntakeOrder: vi.fn(),
   CustomerNotFoundError: class CustomerNotFoundError extends Error {},
   CustomerPhoneRequiredError: class CustomerPhoneRequiredError extends Error {},
@@ -35,10 +30,6 @@ vi.mock('@/modules/customers/customers', () => {
   return { DuplicateCustomerPhoneError };
 });
 
-vi.mock('next/cache', () => ({
-  revalidateTag: vi.fn(),
-}));
-
 vi.mock('next-intl/server', () => ({
   getTranslations: vi.fn(() => Promise.resolve((key: string) => key)),
 }));
@@ -46,18 +37,15 @@ vi.mock('next-intl/server', () => ({
 import { getSession } from '@/lib/auth/session';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { InvalidMoneyError } from '@/lib/money';
-import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
-import { createIntakeOrder, CustomerPhoneRequiredError } from '@/modules/orders/actions/intake';
+import { createIntakeOrder, CustomerPhoneRequiredError } from '@/modules/orders/writes';
 import { POST } from '@/app/api/dashboard/orders/route';
 
 const getSessionMock = vi.mocked(getSession);
 const getCSRFMock = vi.mocked(getCSRFTokenFromRequest);
 const verifyCSRFPass = vi.mocked(verifyCSRFToken);
 const createIntakeOrderMock = vi.mocked(createIntakeOrder);
-const deductInventoryMock = vi.mocked(deductInventoryForOrder);
-const revalidateTagMock = vi.mocked(revalidateTag);
 
 function sessionWith(...roleNames: string[]): UserWithRoles {
   return {
@@ -107,7 +95,6 @@ describe('POST /api/dashboard/orders', () => {
     vi.clearAllMocks();
     getCSRFMock.mockResolvedValue('token');
     verifyCSRFPass.mockResolvedValue(true);
-    deductInventoryMock.mockResolvedValue({ applied: [], shortfalls: [] });
   });
 
   it('requires authentication', async () => {
@@ -196,7 +183,7 @@ describe('POST /api/dashboard/orders', () => {
     expect(createIntakeOrderMock).not.toHaveBeenCalled();
   });
 
-  it('creates the order for a selected customer and applies inventory best-effort', async () => {
+  it('creates the order for a selected customer and returns 201', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
 
@@ -232,8 +219,6 @@ describe('POST /api/dashboard/orders', () => {
         takenById: 'u1',
       })
     );
-    expect(deductInventoryMock).toHaveBeenCalledWith(createdResult.id);
-    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('passes new customer details for explicit inline creation', async () => {
@@ -300,43 +285,6 @@ describe('POST /api/dashboard/orders', () => {
 
     expect(response.status).toBe(400);
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
-  });
-
-  it('still answers 201 when inventory bookkeeping explodes and logs the order id', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    getSessionMock.mockResolvedValue(sessionWith('admin'));
-    createIntakeOrderMock.mockResolvedValue(createdResult);
-    deductInventoryMock.mockRejectedValue(new Error('inventory down'));
-
-    const response = await POST(requestWith(validBody()));
-
-    expect(response.status).toBe(201);
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[orders] Inventory deduction failed for transcribed order',
-      expect.objectContaining({ orderId: createdResult.id, errorName: 'Error' })
-    );
-    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('inventory down');
-    errorSpy.mockRestore();
-  });
-
-  it('still answers 201 and logs a shortfall event when deduction reports shortfalls', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    getSessionMock.mockResolvedValue(sessionWith('staff'));
-    createIntakeOrderMock.mockResolvedValue(createdResult);
-    deductInventoryMock.mockResolvedValue({
-      applied: [],
-      shortfalls: [{ ingredientId: 7, requested: 2, available: 0 }],
-    });
-
-    const response = await POST(requestWith(validBody()));
-
-    expect(response.status).toBe(201);
-    expect(deductInventoryMock).toHaveBeenCalledWith(createdResult.id);
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[orders] Order transcribed with insufficient inventory',
-      expect.objectContaining({ orderId: createdResult.id, shortfallCount: 1 })
-    );
-    errorSpy.mockRestore();
   });
 
   it('rejects malformed JSON bodies as validation errors', async () => {

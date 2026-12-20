@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db/drizzle', () => ({
@@ -13,22 +14,34 @@ vi.mock('@/modules/customers/customers', () => ({
   createCustomer: vi.fn(),
 }));
 
+vi.mock('@/lib/inventory-management', () => ({
+  deductInventoryForOrder: vi.fn().mockResolvedValue({ applied: [], shortfalls: [] }),
+}));
+
+vi.mock('next/cache', () => ({
+  revalidateTag: vi.fn(),
+  unstable_cache: (fn: unknown) => fn,
+}));
+
 import { db } from '@/db/drizzle';
 import { orderItem, orders } from '@/db/schema';
+import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import { createCustomer, findCustomerById } from '@/modules/customers/customers';
+import { mapOrder } from '@/modules/orders/mappers';
+import { priceOrderItems } from '@/modules/orders/pricing';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
   type IntakeOrderInput,
-} from '@/modules/orders/actions/intake';
-import { mapOrder } from '@/modules/orders/mappers';
-import { priceOrderItems } from '@/modules/orders/pricing';
+} from '@/modules/orders/writes';
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);
 const createCustomerMock = vi.mocked(createCustomer);
+const deductInventoryMock = vi.mocked(deductInventoryForOrder);
+const revalidateTagMock = vi.mocked(revalidateTag);
 
 const customer = {
   id: 'c1',
@@ -406,5 +419,46 @@ describe('createIntakeOrder', () => {
       )
     ).rejects.toThrow(/Invalid product IDs: 2/);
     expect(createCustomerMock).not.toHaveBeenCalled();
+  });
+
+  it('expires the orders tag and deducts stock after intake', async () => {
+    mockAtomicWrites();
+
+    const result = await createIntakeOrder(intakeInput());
+
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
+    expect(deductInventoryMock).toHaveBeenCalledWith(result.id);
+  });
+
+  it('logs intake shortfalls while still returning the created order', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockAtomicWrites();
+    deductInventoryMock.mockResolvedValueOnce({
+      applied: [],
+      shortfalls: [{ ingredientId: 7, requested: 2, available: 0 }],
+    });
+
+    const result = await createIntakeOrder(intakeInput());
+
+    expect(result.id).toBeTruthy();
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[orders] Order transcribed with insufficient inventory',
+      expect.objectContaining({ orderId: result.id, shortfallCount: 1 })
+    );
+    errorSpy.mockRestore();
+  });
+
+  it('logs intake inventory failures without failing the created order', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockAtomicWrites();
+    deductInventoryMock.mockRejectedValueOnce(new Error('inventory down'));
+
+    await expect(createIntakeOrder(intakeInput())).resolves.toMatchObject({ customerId: 'c1' });
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[orders] Inventory deduction failed for transcribed order',
+      expect.objectContaining({ errorName: 'Error' })
+    );
+    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('inventory down');
+    errorSpy.mockRestore();
   });
 });

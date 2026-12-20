@@ -1,11 +1,16 @@
-import { and, asc, desc, eq, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, ne, type SQL } from 'drizzle-orm';
+import { unstable_cache as cache } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 
 import { db } from '@/db/drizzle';
 import { orders, roles, userRoles, users } from '@/db/schema';
 import { USER_ROLES } from '@/types/auth';
 import { hasDeliveryRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
+import { businessDayWindow } from '@/lib/dates';
+import { isDemoMode } from '@/lib/demo';
 import { mapOrder } from '@/modules/orders/mappers';
+import { assertOperationalOrderAccess } from '@/modules/orders/operational-guard';
 import { orderWith } from '@/modules/orders/order-query';
 import { ORDER_STATUS, ORDER_TYPE, type DashboardOrderView } from '@/modules/orders/types';
 
@@ -61,4 +66,44 @@ export async function findDriverOrders(): Promise<DashboardOrderView[]> {
   });
 
   return rows.map(mapOrder);
+}
+
+async function queryOrders(options: { where?: SQL; limit?: number; offset?: number }) {
+  return db.query.orders.findMany({
+    where: options.where,
+    with: orderWith,
+    orderBy: desc(orders.createdAt),
+    limit: options.limit,
+    offset: options.offset,
+  });
+}
+
+async function loadOrders(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
+  // Business-day window as UTC instants (exclusive end); server-local
+  // setHours would bucket late-evening orders into the next day.
+  const dayWindow = date ? businessDayWindow(date) : undefined;
+  const where = dayWindow
+    ? and(gte(orders.createdAt, dayWindow.start), lt(orders.createdAt, dayWindow.end))
+    : undefined;
+
+  const allOrders = await queryOrders({ where, limit });
+  return allOrders.map(mapOrder);
+}
+
+const cachedFindAll = cache(loadOrders, ['orders-findAll'], {
+  tags: ['orders'],
+  revalidate: 30,
+});
+
+export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
+  await assertOperationalOrderAccess();
+  const t = await getTranslations('Features.orders.errors');
+  try {
+    // External demo reseeds write to the DB directly and cannot invalidate
+    // this process's cache tag, so the public showcase always reads live.
+    if (isDemoMode()) return await loadOrders(date, limit);
+    return await cachedFindAll(date, limit);
+  } catch (_error) {
+    throw new Error(t('noOrders'));
+  }
 }
