@@ -1,14 +1,12 @@
 import type { Page } from '@playwright/test';
 import type { MessageKey } from '@/e2e/helpers/i18n';
 
-import { expect } from '@playwright/test';
-
 import { msg } from '@/e2e/helpers/i18n';
 
-export type VisualViewport = 'desktop' | 'tablet' | 'mobile';
-export type VisualLocale = 'en' | 'es';
+type VisualViewport = 'desktop' | 'tablet' | 'mobile';
+type VisualLocale = 'en' | 'es';
 
-export type ReadinessCheck =
+type ReadinessCheck =
   | { kind: 'main' }
   | { kind: 'domcontentloaded' }
   | {
@@ -217,10 +215,16 @@ export async function waitForRouteReady(
         name: msg(check.messageKey, undefined, locale),
       });
       const filtered = check.filterVisible ? locator.filter({ visible: true }) : locator;
-      await expect(check.first ? filtered.first() : filtered).toBeVisible({ timeout: 10000 });
+      await (check.first ? filtered.first() : filtered).waitFor({
+        state: 'visible',
+        timeout: 10000,
+      });
     } else {
       const locator = page.getByText(msg(check.messageKey, undefined, locale));
-      await expect(check.first ? locator.first() : locator).toBeVisible({ timeout: 10000 });
+      await (check.first ? locator.first() : locator).waitFor({
+        state: 'visible',
+        timeout: 10000,
+      });
     }
   }
 }

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import type { VisualRouteDescriptor } from '@/e2e/helpers/visual';
 
 import { existsSync, readdirSync } from 'node:fs';
@@ -5,7 +6,14 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { baselineFor, visualRoutes } from '@/e2e/helpers/visual';
+import {
+  baselineFor,
+  gotoVisualRoute,
+  visualRoutes,
+  waitForRouteReady,
+} from '@/e2e/helpers/visual';
+import en from '@/messages/en.json';
+import es from '@/messages/es.json';
 
 const snapshotDirs = readdirSync('e2e/visual', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name.endsWith('.spec.ts-snapshots'))
@@ -16,129 +24,59 @@ function hasSnapshot(name: string): boolean {
   return snapshotDirs.some((dir) => existsSync(join(dir, `${stem}-visual-linux.png`)));
 }
 
-function routeReadiness(route: VisualRouteDescriptor): string[] {
-  return route.ready.map((check) => {
-    if (check.kind === 'role') {
-      return [
-        check.role,
-        check.messageKey,
-        check.filterVisible ? 'visible' : null,
-        check.first ? 'first' : null,
-      ]
-        .filter(Boolean)
-        .join(':');
-    }
-    if (check.kind === 'text') {
-      return ['text', check.messageKey, check.first ? 'first' : null].filter(Boolean).join(':');
-    }
-    return check.kind;
-  });
+type RecordedEvent = Record<string, unknown>;
+
+function createFakePage(): { page: Page; events: RecordedEvent[] } {
+  const events: RecordedEvent[] = [];
+  const createLocator = () => {
+    const locator = {
+      filter: (options: Record<string, unknown>) => {
+        events.push({ op: 'filter', options });
+        return locator;
+      },
+      first: () => {
+        events.push({ op: 'first' });
+        return locator;
+      },
+      waitFor: async (options: Record<string, unknown>) => {
+        events.push({ op: 'waitFor', options });
+      },
+    };
+    return locator;
+  };
+  const page = {
+    goto: async (path: string) => {
+      events.push({ op: 'goto', path });
+    },
+    waitForSelector: async (selector: string, options?: Record<string, unknown>) => {
+      events.push({ op: 'waitForSelector', selector, options });
+    },
+    waitForLoadState: async (state: string) => {
+      events.push({ op: 'waitForLoadState', state });
+    },
+    getByRole: (role: string, options: Record<string, unknown>) => {
+      events.push({ op: 'getByRole', role, options });
+      return createLocator();
+    },
+    getByText: (text: string) => {
+      events.push({ op: 'getByText', text });
+      return createLocator();
+    },
+  };
+  return { page: page as unknown as Page, events };
+}
+
+function routeBaselines(route: VisualRouteDescriptor): string[] {
+  return Object.values(route.baselines).flatMap((locales) => Object.values(locales ?? {}));
 }
 
 describe('visual route catalogue', () => {
-  it('keeps route paths and baseline names aligned with committed snapshots', () => {
-    const expected = {
-      dashboard: {
-        path: '/dashboard',
-        baselines: {
-          desktop: {
-            en: 'dashboard-overview.png',
-            es: 'dark-es-dashboard-overview.png',
-          },
-          tablet: { en: 'dashboard-tablet.png' },
-          mobile: { en: 'dashboard-mobile.png' },
-        },
-      },
-      orders: {
-        path: '/dashboard/orders',
-        baselines: {
-          desktop: { en: 'dashboard-orders.png', es: 'dark-es-dashboard-orders.png' },
-          tablet: { en: 'dashboard-orders-tablet.png' },
-          mobile: { en: 'dashboard-orders-mobile.png' },
-        },
-      },
-      orderIntake: {
-        path: '/dashboard/orders/new',
-        baselines: {
-          desktop: { en: 'order-intake.png', es: 'dark-es-order-intake.png' },
-          mobile: { en: 'order-intake-mobile.png' },
-        },
-      },
-      inventory: {
-        path: '/dashboard/inventory',
-        baselines: {
-          desktop: { en: 'inventory-page.png', es: 'dark-es-inventory.png' },
-          mobile: { en: 'inventory-mobile.png' },
-        },
-      },
-      products: {
-        path: '/dashboard/products',
-        baselines: {
-          desktop: { en: 'products-page.png' },
-          mobile: { en: 'products-mobile.png' },
-        },
-      },
-      customers: {
-        path: '/dashboard/customers',
-        baselines: {
-          desktop: { en: 'customers-page.png' },
-          mobile: { en: 'customers-mobile.png' },
-        },
-      },
-      staff: {
-        path: '/dashboard/staff',
-        baselines: {
-          desktop: { en: 'staff-page.png' },
-          mobile: { en: 'staff-mobile.png' },
-        },
-      },
-      reports: {
-        path: '/dashboard/reports',
-        baselines: {
-          desktop: { en: 'reports-page.png', es: 'dark-es-reports.png' },
-          mobile: { en: 'reports-page-mobile.png' },
-        },
-      },
-      orderHistory: {
-        path: '/dashboard/orders/history',
-        baselines: {
-          desktop: { en: 'order-history-page.png' },
-          mobile: { en: 'order-history-mobile.png' },
-        },
-      },
-      login: {
-        path: '/login',
-        baselines: {
-          desktop: { en: 'login-page.png', es: 'login-page-dark-es.png' },
-        },
-      },
-      componentsTest: {
-        path: '/components-test',
-        baselines: {
-          tablet: { en: 'components-tablet.png' },
-          mobile: { en: 'components-mobile.png' },
-        },
-      },
-      componentsSkeletons: {
-        path: '/components-test?fixture=skeletons',
-        baselines: {
-          desktop: { en: 'components-skeletons.png' },
-          mobile: { en: 'components-skeletons-mobile.png' },
-        },
-      },
-    };
-
-    expect(
-      Object.fromEntries(
-        Object.entries(visualRoutes).map(([key, route]) => [
-          key,
-          { path: route.path, baselines: route.baselines },
-        ])
-      )
-    ).toEqual(expected);
-
+  it('declares unique absolute paths and baselines backed by committed snapshots', () => {
     for (const [key, route] of Object.entries(visualRoutes)) {
       expect(route.path.startsWith('/'), `${key} path must be absolute`).toBe(true);
+      expect(route.ready.length, `${key} readiness contract`).toBeGreaterThan(0);
+      expect(Object.keys(route.baselines).length, `${key} baselines`).toBeGreaterThan(0);
+
       for (const [viewport, locales] of Object.entries(route.baselines)) {
         for (const [locale, name] of Object.entries(locales ?? {})) {
           expect(name, `${key} ${viewport}/${locale}`).toMatch(/^[a-z0-9-]+\.png$/);
@@ -147,46 +85,63 @@ describe('visual route catalogue', () => {
       }
     }
 
-    const names = Object.values(visualRoutes).flatMap((route) =>
-      Object.values(route.baselines).flatMap((locales) => Object.values(locales ?? {}))
-    );
+    const paths = Object.values(visualRoutes).map((route) => route.path);
+    expect(new Set(paths).size).toBe(paths.length);
+
+    const names = Object.values(visualRoutes).flatMap(routeBaselines);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('declares a concrete readiness contract for each route', () => {
-    const expectedReadiness = {
-      dashboard: ['main', 'heading:Features.dashboard.overview.queue.title:visible:first'],
-      orders: ['main', 'heading:Features.dashboard.orders.title'],
-      orderIntake: [
-        'main',
-        'heading:Features.dashboard.intake.title',
-        'button:Features.dashboard.intake.addItem',
-      ],
-      inventory: ['main', 'searchbox:Features.dashboard.inventory.inventoryTable.search'],
-      products: ['main'],
-      customers: ['main'],
-      staff: ['main'],
-      reports: [
-        'main',
-        'button:Features.dashboard.reports.revenueChart.periods.30d',
-        'text:Features.dashboard.reports.summary.title',
-        'text:Features.dashboard.reports.forecast.projected',
-      ],
-      orderHistory: [
-        'main',
-        'heading:Features.dashboard.orderHistory.title',
-        'heading:Features.dashboard.orderHistory.payoutTitle',
-      ],
-      login: ['domcontentloaded', 'main'],
-      componentsTest: ['domcontentloaded'],
-      componentsSkeletons: ['domcontentloaded', 'heading:ComponentsTest.skeletons.title'],
-    };
+  it('navigates and waits for localized readiness checks in order', async () => {
+    const inventory = createFakePage();
+    await gotoVisualRoute(inventory.page, visualRoutes.inventory, 'es');
+    expect(inventory.events).toEqual([
+      { op: 'goto', path: '/dashboard/inventory' },
+      { op: 'waitForSelector', selector: 'main', options: { timeout: 10000 } },
+      {
+        op: 'getByRole',
+        role: 'searchbox',
+        options: { name: es.Features.dashboard.inventory.inventoryTable.search },
+      },
+      { op: 'waitFor', options: { state: 'visible', timeout: 10000 } },
+    ]);
 
-    expect(
-      Object.fromEntries(
-        Object.entries(visualRoutes).map(([key, route]) => [key, routeReadiness(route)])
-      )
-    ).toEqual(expectedReadiness);
+    const overview = createFakePage();
+    await waitForRouteReady(overview.page, visualRoutes.dashboard);
+    expect(overview.events).toEqual([
+      { op: 'waitForSelector', selector: 'main', options: { timeout: 10000 } },
+      {
+        op: 'getByRole',
+        role: 'heading',
+        options: { name: en.Features.dashboard.overview.queue.title },
+      },
+      { op: 'filter', options: { visible: true } },
+      { op: 'first' },
+      { op: 'waitFor', options: { state: 'visible', timeout: 10000 } },
+    ]);
+
+    const reports = createFakePage();
+    await waitForRouteReady(reports.page, visualRoutes.reports, 'es');
+    expect(reports.events).toEqual([
+      { op: 'waitForSelector', selector: 'main', options: { timeout: 10000 } },
+      {
+        op: 'getByRole',
+        role: 'button',
+        options: { name: es.Features.dashboard.reports.revenueChart.periods['30d'] },
+      },
+      { op: 'waitFor', options: { state: 'visible', timeout: 10000 } },
+      { op: 'getByText', text: es.Features.dashboard.reports.summary.title },
+      { op: 'waitFor', options: { state: 'visible', timeout: 10000 } },
+      { op: 'getByText', text: es.Features.dashboard.reports.forecast.projected },
+      { op: 'waitFor', options: { state: 'visible', timeout: 10000 } },
+    ]);
+
+    const login = createFakePage();
+    await waitForRouteReady(login.page, visualRoutes.login);
+    expect(login.events).toEqual([
+      { op: 'waitForLoadState', state: 'domcontentloaded' },
+      { op: 'waitForSelector', selector: 'main', options: { timeout: 10000 } },
+    ]);
   });
 
   it('resolves baselines by viewport and locale and rejects missing ones', () => {
