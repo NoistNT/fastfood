@@ -13,18 +13,27 @@ vi.mock('@/modules/customers/customers', () => ({
   createCustomer: vi.fn(),
 }));
 
+vi.mock('@/lib/inventory-management', () => ({
+  deductInventoryForOrder: vi.fn().mockResolvedValue({ applied: [], shortfalls: [] }),
+}));
+
+vi.mock('next/cache', () => ({
+  revalidateTag: vi.fn(),
+  unstable_cache: (fn: unknown) => fn,
+}));
+
 import { db } from '@/db/drizzle';
 import { orderItem, orders } from '@/db/schema';
 import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import { createCustomer, findCustomerById } from '@/modules/customers/customers';
+import { mapOrder } from '@/modules/orders/mappers';
+import { priceOrderItems } from '@/modules/orders/pricing';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
   type IntakeOrderInput,
-} from '@/modules/orders/actions/intake';
-import { mapOrder } from '@/modules/orders/mappers';
-import { priceOrderItems } from '@/modules/orders/pricing';
+} from '@/modules/orders/writes';
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);

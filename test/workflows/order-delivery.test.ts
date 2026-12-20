@@ -1,7 +1,7 @@
 import type { UserWithRoles } from '@/types/auth';
 import type { Mock } from 'vitest';
 
-import { updateTag } from 'next/cache';
+import { revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db/drizzle', () => ({
@@ -22,7 +22,7 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('next/cache', () => ({
-  updateTag: vi.fn(),
+  revalidateTag: vi.fn(),
   unstable_cache: (fn: unknown) => fn,
 }));
 
@@ -46,7 +46,7 @@ const dbMock = vi.mocked(db);
 const findFirstMock = db.query.orders.findFirst as unknown as Mock;
 const executeMock = db.execute as unknown as Mock;
 const getSessionMock = vi.mocked(getSession);
-const updateTagMock = vi.mocked(updateTag);
+const revalidateTagMock = vi.mocked(revalidateTag);
 
 function sessionWith(...roleNames: string[]): UserWithRoles {
   return {
@@ -147,7 +147,7 @@ describe('delivery order actions', () => {
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
       expect.arrayContaining(['ready', 'o1', 'u1'])
     );
-    expect(updateTagMock).toHaveBeenCalledWith('orders');
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('requires a delivery driver before completing a delivery order', async () => {
@@ -203,7 +203,7 @@ describe('delivery order actions', () => {
     expect(completionSql).toContain('deleted_at');
     expect(completionSql).toContain('roles');
     expect(completionSql).toContain('delivery_fee');
-    expect(updateTagMock).toHaveBeenCalledWith('orders');
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('reports an invalid transition when the atomic update matches no row', async () => {
@@ -231,7 +231,7 @@ describe('delivery order actions', () => {
     );
 
     await expect(assignDeliveryDriver('o1', null)).resolves.toEqual({ success: true });
-    expect(updateTagMock).toHaveBeenCalledWith('orders');
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('rejects assignment changes on terminal orders', async () => {
@@ -305,7 +305,7 @@ describe('delivery order actions', () => {
     expect(deliverySql).toContain('EXISTS');
     expect(deliverySql).toContain('deleted_at');
     expect(deliverySql).toContain('roles');
-    expect(updateTagMock).toHaveBeenCalledWith('orders');
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('updates delivery fee and returns recalculated total for open delivery orders', async () => {
@@ -374,7 +374,7 @@ describe('delivery order actions', () => {
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
       expect.arrayContaining(['paid', 'o1', 'u1'])
     );
-    expect(updateTagMock).toHaveBeenCalledWith('orders');
+    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
   it('returns orderNotFound when the payment update matches no row', async () => {

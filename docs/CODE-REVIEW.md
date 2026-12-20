@@ -191,9 +191,12 @@ real shipped-or-caught bug; check the file, not the intent.
   (`stockNeedsAttentionSql()` in `modules/dashboard/inventory-queries.ts`,
   shared by alerts and dashboard attention): inventory stats split `out` from
   `low`, while alerts/attention count both at/below threshold — #235
-- Order completion/delivery CTEs embed active delivery-driver liveness and
-  catalog pricing rejects unavailable products server-side (direct API callers
-  cannot bypass UI filters) — #228
+- Order writes go through `modules/orders/writes.ts` (order creation,
+  status/payment/fee/driver mutations): guarded CTEs embed active
+  delivery-driver liveness, the `orders` cache tag is expired in the module,
+  and post-intake stock deduction is best-effort there; server actions and the
+  intake route stay thin adapters, and catalog pricing rejects unavailable
+  products server-side (direct API callers cannot bypass UI filters) — #228
 - Destructive scripts: run atomically when the driver supports transactions,
   else ensure idempotent re-runnability (demo reseed — #79)
 - Unique constraints: pre-check → 400 path AND race catch?

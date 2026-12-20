@@ -30,7 +30,7 @@ vi.mock('next/cache', () => ({
 
 import { db } from '@/db/drizzle';
 import { getSession } from '@/lib/auth/session';
-import { findAll } from '@/modules/orders/actions/actions';
+import { findAll } from '@/modules/orders/queries';
 
 const findManyMock = vi.mocked(db.query.orders.findMany);
 const getSessionMock = vi.mocked(getSession);
