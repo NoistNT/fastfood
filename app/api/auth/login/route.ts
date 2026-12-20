@@ -1,8 +1,7 @@
 import type { NextRequest } from 'next/server';
-import type { UserWithRoles } from '@/types/auth';
 
 import { z } from 'zod';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import {
   authIpRateLimit,
@@ -10,10 +9,10 @@ import {
   createUserRateLimiter,
   loginUserRateLimitMax,
 } from '@/lib/rate-limit';
+import { findActiveIdentityByEmail, normalizeEmail } from '@/lib/auth/identity';
 import { login } from '@/lib/auth/session';
-import { verifyPassword } from '@/lib/auth/password';
 import { db } from '@/db/drizzle';
-import { users, userRoles, roles } from '@/db/schema';
+import { users } from '@/db/schema';
 import { sanitizeInput } from '@/lib/sanitize';
 import { getClientIp } from '@/lib/request-ip';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
@@ -60,7 +59,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = normalizeEmail(email);
     const { success: emailSuccess } = await authRateLimit.limit(normalizedEmail);
     if (!emailSuccess) {
       return apiError(
@@ -71,16 +70,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Find active user by email (case-insensitive); deactivated staff cannot sign in.
-    const userResult = await db
-      .select()
-      .from(users)
-      .where(and(sql`lower(${users.email}) = ${normalizedEmail}`, isNull(users.deletedAt)))
-      .limit(1);
-    if (userResult.length === 0) {
+    const identity = await findActiveIdentityByEmail(normalizedEmail);
+    if (!identity) {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
     }
-
-    const user = userResult[0];
+    const user = identity.user;
 
     // Additional user-based rate limiting for failed attempts
     const userLimiter = createUserRateLimiter(user.id, loginUserRateLimitMax, '15 m');
@@ -94,34 +88,16 @@ export async function POST(request: NextRequest) {
       );
     }
     // Record-only people have no credentials and can never log in
-    if (!user.passwordHash) {
+    if (!(await identity.verifyPassword(password))) {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
     }
-    const passwordValid = await verifyPassword(password, user.passwordHash);
-
-    if (!passwordValid) {
-      return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
-    }
-
-    // Get user roles
-    const userRoleResults = await db
-      .select()
-      .from(userRoles)
-      .innerJoin(roles, eq(userRoles.roleId, roles.id))
-      .where(eq(userRoles.userId, user.id));
-
-    const rolesData = userRoleResults.map((r) => r.roles);
 
     // Update lastLoginAt
     await db.update(users).set({ lastLoginAt: getNow() }).where(eq(users.id, user.id));
 
-    // Prepare client/session-safe user data (never expose the password hash)
-    const { passwordHash: _passwordHash, ...safeUser } = user;
-    const userWithRoles: UserWithRoles = { ...safeUser, roles: rolesData };
+    await login(user);
 
-    await login(userWithRoles);
-
-    return apiSuccess({ user: userWithRoles });
+    return apiSuccess({ user });
   } catch (error) {
     return routeError(error, {
       scope: 'auth',

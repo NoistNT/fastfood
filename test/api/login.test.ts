@@ -1,6 +1,10 @@
 // Mock dependencies before imports
+const identityMocks = vi.hoisted(() => ({
+  findActiveIdentityByEmail: vi.fn(),
+  normalizeEmail: (email: string) => email.trim().toLowerCase(),
+}));
+vi.mock('@/lib/auth/identity', () => identityMocks);
 vi.mock('@/lib/auth/session');
-vi.mock('@/lib/auth/password');
 vi.mock('@/lib/rate-limit', () => ({
   authRateLimit: {
     limit: vi.fn(),
@@ -15,21 +19,22 @@ vi.mock('@/lib/sanitize');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
-import type { User, UserWithRoles } from '@/types/auth';
+import type { AccountIdentity } from '@/lib/auth/identity';
+import type { UserWithRoles } from '@/types/auth';
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 import { POST as login } from '@/app/api/auth/login/route';
 import { login as loginFn } from '@/lib/auth/session';
-import { verifyPassword } from '@/lib/auth/password';
+import { findActiveIdentityByEmail } from '@/lib/auth/identity';
 import { authRateLimit, authIpRateLimit, createUserRateLimiter } from '@/lib/rate-limit';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
 
 const mockLogin = vi.mocked(loginFn);
-const mockVerifyPassword = vi.mocked(verifyPassword);
+const mockFindActiveIdentityByEmail = vi.mocked(findActiveIdentityByEmail);
 const mockAuthRateLimit = vi.mocked(authRateLimit);
 const mockAuthIpRateLimit = vi.mocked(authIpRateLimit);
 const mockCreateUserRateLimiter = vi.mocked(createUserRateLimiter);
@@ -38,29 +43,28 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
-const dbUser: User = {
+const roles = [{ id: 1, name: 'admin', description: 'Administrator' }];
+
+const mockUser: UserWithRoles = {
   id: '550e8400-e29b-41d4-a716-446655440000',
   email: 'admin@example.com',
   name: 'Admin User',
-  passwordHash: 'hashed-password',
   lastLoginAt: null,
   deletedAt: null,
   createdAt: new Date(),
   updatedAt: new Date(),
-};
-
-const roles = [{ id: 1, name: 'admin', description: 'Administrator' }];
-
-const mockUser: UserWithRoles = {
-  id: dbUser.id,
-  email: dbUser.email,
-  name: dbUser.name,
-  lastLoginAt: dbUser.lastLoginAt,
-  deletedAt: dbUser.deletedAt,
-  createdAt: dbUser.createdAt,
-  updatedAt: dbUser.updatedAt,
   roles,
 };
+
+function makeIdentity(
+  user: UserWithRoles = mockUser
+): AccountIdentity & { verifyPassword: ReturnType<typeof vi.fn> } {
+  return {
+    user,
+    active: true,
+    verifyPassword: vi.fn().mockResolvedValue(true),
+  };
+}
 
 describe('/api/auth/login', () => {
   beforeEach(() => {
@@ -121,18 +125,9 @@ describe('/api/auth/login', () => {
       }),
     } as any);
 
-    // Mock database operations
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([dbUser]),
-        }),
-        innerJoin: vi.fn().mockReturnValue({
-          where: vi.fn().mockResolvedValue([{ roles: roles[0] }]),
-        }),
-      }),
-    } as any);
+    mockFindActiveIdentityByEmail.mockResolvedValue(makeIdentity());
 
+    // Mock database operations
     mockDb.update.mockReturnValue({
       set: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue(undefined),
@@ -142,13 +137,7 @@ describe('/api/auth/login', () => {
 
   describe('POST /api/auth/login', () => {
     it('should return 401 for invalid email', async () => {
-      mockDb.select.mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([]), // No user found
-          }),
-        }),
-      } as any);
+      mockFindActiveIdentityByEmail.mockResolvedValue(null);
 
       const request = new NextRequest('http://localhost:3000/api/auth/login', {
         method: 'POST',
@@ -164,10 +153,13 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(401);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('UNAUTHORIZED');
+      expect(mockFindActiveIdentityByEmail).toHaveBeenCalledWith('invalid@example.com');
     });
 
     it('should return 401 for invalid password', async () => {
-      mockVerifyPassword.mockResolvedValue(false);
+      const identity = makeIdentity();
+      identity.verifyPassword.mockResolvedValue(false);
+      mockFindActiveIdentityByEmail.mockResolvedValue(identity);
 
       const request = new NextRequest('http://localhost:3000/api/auth/login', {
         method: 'POST',
@@ -183,10 +175,10 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(401);
       expect(result.success).toBe(false);
       expect(result.error.code).toBe('UNAUTHORIZED');
+      expect(identity.verifyPassword).toHaveBeenCalledWith('wrongpassword');
     });
 
     it('should login successfully', async () => {
-      mockVerifyPassword.mockResolvedValue(true);
       mockLogin.mockResolvedValue(undefined);
 
       const request = new NextRequest('http://localhost:3000/api/auth/login', {
@@ -273,7 +265,8 @@ describe('/api/auth/login', () => {
     });
 
     it('keeps passwords opaque and only sanitizes the email', async () => {
-      mockVerifyPassword.mockResolvedValue(true);
+      const identity = makeIdentity();
+      mockFindActiveIdentityByEmail.mockResolvedValue(identity);
       mockLogin.mockResolvedValue(undefined);
       mockSanitizeInput.mockImplementation((input, type) =>
         type === 'email' ? input.toLowerCase().trim() : input
@@ -292,7 +285,8 @@ describe('/api/auth/login', () => {
       expect(response.status).toBe(200);
       expect(mockSanitizeInput).toHaveBeenCalledWith(' Admin@Example.com ', 'email');
       expect(mockSanitizeInput).not.toHaveBeenCalledWith(expect.anything(), 'text');
-      expect(mockVerifyPassword).toHaveBeenCalledWith(' Pass  word1 ', 'hashed-password');
+      expect(mockFindActiveIdentityByEmail).toHaveBeenCalledWith('admin@example.com');
+      expect(identity.verifyPassword).toHaveBeenCalledWith(' Pass  word1 ');
     });
 
     it('returns 400 for malformed JSON bodies', async () => {
@@ -306,7 +300,7 @@ describe('/api/auth/login', () => {
 
       expect(response.status).toBe(400);
       expect(result.error.code).toBe('VALIDATION_ERROR');
-      expect(mockVerifyPassword).not.toHaveBeenCalled();
+      expect(mockFindActiveIdentityByEmail).not.toHaveBeenCalled();
     });
 
     it('returns 400 for non-object JSON bodies', async () => {

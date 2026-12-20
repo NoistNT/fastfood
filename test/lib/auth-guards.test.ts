@@ -37,7 +37,6 @@ vi.mock('@/db/drizzle', () => ({
 
 import { encrypt } from '@/lib/auth/session';
 import { requireAdmin, requireDeliveryRole, requireOperationalRole } from '@/lib/auth/guards';
-import { findActiveUserWithRoles } from '@/lib/auth/liveness';
 import { generateCSRFToken, verifyCSRFToken } from '@/lib/csrf';
 
 const safeUser: SafeUser = {
@@ -84,69 +83,6 @@ function mockDbUser(active: boolean, roleNames: string[] = []) {
   mocks.dbSelect.mockReturnValue({ from });
   return where;
 }
-
-function collectSqlText(node: unknown): string[] {
-  const out: string[] = [];
-  const seen = new Set<unknown>();
-  const walk = (value: unknown) => {
-    if (typeof value === 'string') {
-      out.push(value);
-      return;
-    }
-    if (!value || typeof value !== 'object' || seen.has(value)) return;
-    seen.add(value);
-    if (Array.isArray(value)) {
-      value.forEach(walk);
-      return;
-    }
-    const record = value as Record<string, unknown>;
-    if (Array.isArray(record.queryChunks)) walk(record.queryChunks);
-    if ('value' in record) walk(record.value);
-    if (typeof record.name === 'string') out.push(record.name);
-  };
-  walk(node);
-  return out;
-}
-
-describe('findActiveUserWithRoles', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('filters deactivated accounts and keeps passwordHash out of the projection', async () => {
-    const where = mockDbUser(true, ['admin', 'staff']);
-
-    const result = await findActiveUserWithRoles('u1');
-
-    const selection = mocks.dbSelect.mock.calls[0][0] as Record<string, unknown>;
-    expect(selection).not.toHaveProperty('passwordHash');
-    expect(selection).toMatchObject({ id: expect.anything(), roleName: expect.anything() });
-
-    const sqlText = collectSqlText(where.mock.calls[0][0]);
-    expect(sqlText).toContain('deleted_at');
-    expect(sqlText.some((chunk) => chunk.includes('is null'))).toBe(true);
-
-    expect(result).toEqual({
-      ...safeUser,
-      roles: [
-        { id: 1, name: 'admin', description: null },
-        { id: 2, name: 'staff', description: null },
-      ],
-    });
-    expect(result).not.toHaveProperty('passwordHash');
-  });
-
-  it('returns null when the active-user query matches nothing', async () => {
-    mockDbUser(false);
-    await expect(findActiveUserWithRoles('u1')).resolves.toBeNull();
-  });
-
-  it('returns an active user with no roles as an empty role array', async () => {
-    mockDbUser(true, []);
-    const result = await findActiveUserWithRoles('u1');
-    expect(result).toEqual({ ...safeUser, roles: [] });
-  });
-});
 
 describe('requireOperationalRole', () => {
   beforeEach(() => {

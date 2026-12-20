@@ -9,6 +9,8 @@ vi.mock('@/lib/sanitize');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
+import type { User } from '@/types/auth';
+
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import { POST as requestPasswordReset } from '@/app/api/auth/password-reset/request/route';
@@ -25,11 +27,41 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
+const baseAccountRow: User & {
+  roleId: number | null;
+  roleName: string | null;
+  roleDescription: string | null;
+} = {
+  id: 'user-1',
+  name: 'User',
+  email: 'user@example.com',
+  passwordHash: 'stored-hash',
+  lastLoginAt: null,
+  deletedAt: null,
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  roleId: null,
+  roleName: null,
+  roleDescription: null,
+};
+
+function identityRow(overrides: Partial<typeof baseAccountRow> = {}) {
+  return { ...baseAccountRow, ...overrides };
+}
+
 function mockUserLookup(rows: unknown[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
-  const where = vi.fn().mockReturnValue({ limit });
-  const from = vi.fn().mockReturnValue({ where });
-  mockDb.select.mockReturnValue({ from } as any);
+  const builder: Record<string, unknown> = {};
+  const where = vi.fn((clause: unknown) => {
+    builder.lastWhere = clause;
+    return builder;
+  });
+  builder.from = vi.fn(() => builder);
+  builder.leftJoin = vi.fn(() => builder);
+  builder.where = where;
+  builder.limit = vi.fn(() => builder);
+  builder.then = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
+    Promise.resolve(rows).then(resolve, reject);
+  mockDb.select.mockReturnValue(builder as any);
   return where;
 }
 
@@ -111,8 +143,7 @@ describe('/api/auth/password-reset/request', () => {
 
   describe('POST /api/auth/password-reset/request', () => {
     it('should send reset email for existing user', async () => {
-      const mockUser = { id: 'user-1', email: 'user@example.com' };
-      mockUserLookup([mockUser]);
+      mockUserLookup([identityRow({ id: 'user-1', email: 'user@example.com' })]);
 
       const response = await requestPasswordReset(
         new Request('http://localhost:3000/api/auth/password-reset/request', {
@@ -136,7 +167,7 @@ describe('/api/auth/password-reset/request', () => {
     });
 
     it('looks up users case-insensitively via lower(email) like login', async () => {
-      const where = mockUserLookup([{ id: 'user-1', email: 'Mixed@Example.com' }]);
+      const where = mockUserLookup([identityRow({ id: 'user-1', email: 'Mixed@Example.com' })]);
 
       const response = await requestPasswordReset(
         new Request('http://localhost:3000/api/auth/password-reset/request', {

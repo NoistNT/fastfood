@@ -1,3 +1,5 @@
+import type { User } from '@/types/auth';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const selectQueues: unknown[][] = [];
@@ -14,11 +16,16 @@ vi.mock('@/db/drizzle', () => ({
       const rows = selectQueues.shift() ?? [];
       const builder: Record<string, unknown> = {};
       builder.from = () => builder;
+      builder.leftJoin = () => builder;
       builder.where = (where: unknown) => {
         selectWheres.push(where);
         return builder;
       };
       builder.limit = async () => rows;
+      builder.then = (
+        resolve: (value: unknown[]) => unknown,
+        reject: (reason: unknown) => unknown
+      ) => Promise.resolve(rows).then(resolve, reject);
       return builder;
     },
     insert: () => ({
@@ -53,6 +60,28 @@ import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockHashPassword = vi.mocked(hashPassword);
 const mockSendPasswordResetEmail = vi.mocked(sendPasswordResetEmail);
+
+const baseAccountRow: User & {
+  roleId: number | null;
+  roleName: string | null;
+  roleDescription: string | null;
+} = {
+  id: 'user-1',
+  name: 'Sam',
+  email: 'sam@example.com',
+  passwordHash: 'stored-hash',
+  lastLoginAt: null,
+  deletedAt: null,
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  roleId: null,
+  roleName: null,
+  roleDescription: null,
+};
+
+function identityRow(overrides: Partial<typeof baseAccountRow> = {}) {
+  return { ...baseAccountRow, ...overrides };
+}
 
 describe('password reset link tokens', () => {
   beforeEach(() => {
@@ -116,7 +145,7 @@ describe('password reset link tokens', () => {
 
   describe('requestPasswordReset', () => {
     it('issues a one-hour reset token for an active user and emails the ready link', async () => {
-      selectQueues.push([{ id: 'user-1' }]);
+      selectQueues.push([identityRow({ id: 'user-1' })]);
 
       await requestPasswordReset(' Mixed@Example.com ');
 
@@ -164,7 +193,7 @@ describe('password reset link tokens', () => {
   });
 
   describe('createStaffSetupLink', () => {
-    const activeUser = { id: 'staff-1', email: 'sam@example.com', deletedAt: null };
+    const activeUser = identityRow({ id: 'staff-1', email: 'sam@example.com', deletedAt: null });
 
     it('returns a copyable link and skips email unless requested', async () => {
       selectQueues.push([activeUser]);
@@ -193,7 +222,9 @@ describe('password reset link tokens', () => {
         reason: 'not_found',
       });
 
-      selectQueues.push([{ ...activeUser, deletedAt: new Date('2026-01-01T00:00:00Z') }]);
+      selectQueues.push([
+        identityRow({ id: 'staff-1', deletedAt: new Date('2026-01-01T00:00:00Z') }),
+      ]);
       await expect(createStaffSetupLink('staff-1')).resolves.toEqual({
         ok: false,
         reason: 'inactive',

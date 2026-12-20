@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import type { AccountIdentity } from '@/lib/auth/identity';
 import type { UserWithRoles } from '@/types/auth';
 
 import { SignJWT } from 'jose';
@@ -40,14 +41,18 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(async () => harness.requestHeaders),
 }));
 
-vi.mock('@/lib/auth/liveness', () => ({
-  findActiveUserWithRoles: vi.fn(),
-}));
+vi.mock('@/lib/auth/identity', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    findActiveIdentityById: vi.fn(),
+  };
+});
 
 import { decrypt, encrypt, getSession, login, logout, updateSession } from '@/lib/auth/session';
-import { findActiveUserWithRoles } from '@/lib/auth/liveness';
+import { findActiveIdentityById } from '@/lib/auth/identity';
 
-const findActiveMock = vi.mocked(findActiveUserWithRoles);
+const findActiveMock = vi.mocked(findActiveIdentityById);
 const cookieStore = harness.cookieStore;
 
 const user: UserWithRoles = {
@@ -65,6 +70,14 @@ const freshStaffUser: UserWithRoles = {
   ...user,
   roles: [{ id: 2, name: 'staff', description: 'Staff' }],
 };
+
+function identityFor(sessionUser: UserWithRoles): AccountIdentity {
+  return {
+    user: sessionUser,
+    active: true,
+    verifyPassword: async () => true,
+  };
+}
 
 describe('lib/auth/session', () => {
   beforeEach(() => {
@@ -189,7 +202,7 @@ describe('lib/auth/session', () => {
     it('returns the fresh DB projection rather than stale JWT roles', async () => {
       const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: token });
-      findActiveMock.mockResolvedValue(freshStaffUser);
+      findActiveMock.mockResolvedValue(identityFor(freshStaffUser));
 
       await expect(getSession()).resolves.toEqual(freshStaffUser);
       expect(findActiveMock).toHaveBeenCalledWith(user.id);
@@ -206,7 +219,7 @@ describe('lib/auth/session', () => {
     it('resolves the session once across repeated calls in the same request', async () => {
       const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: token });
-      findActiveMock.mockResolvedValue(freshStaffUser);
+      findActiveMock.mockResolvedValue(identityFor(freshStaffUser));
 
       const concurrent = await Promise.all([getSession(), getSession(), getSession()]);
       const sequential = await getSession();
@@ -220,7 +233,7 @@ describe('lib/auth/session', () => {
     it('re-resolves liveness for each request and fails deactivated accounts', async () => {
       const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: token });
-      findActiveMock.mockResolvedValueOnce(freshStaffUser);
+      findActiveMock.mockResolvedValueOnce(identityFor(freshStaffUser));
 
       await expect(getSession()).resolves.toEqual(freshStaffUser);
       expect(findActiveMock).toHaveBeenCalledTimes(1);
@@ -240,7 +253,7 @@ describe('lib/auth/session', () => {
       harness.newRequest();
       const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: token });
-      findActiveMock.mockResolvedValue(freshStaffUser);
+      findActiveMock.mockResolvedValue(identityFor(freshStaffUser));
 
       await expect(getSession()).resolves.toEqual(freshStaffUser);
       expect(findActiveMock).toHaveBeenCalledTimes(1);
@@ -249,7 +262,7 @@ describe('lib/auth/session', () => {
     it('shares one resolution across a Server Action to render phase cookie-store swap', async () => {
       const token = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: token });
-      findActiveMock.mockResolvedValue(freshStaffUser);
+      findActiveMock.mockResolvedValue(identityFor(freshStaffUser));
 
       await expect(getSession()).resolves.toEqual(freshStaffUser);
       // Next swaps cookies() to the immutable store when the action renders.
@@ -262,7 +275,7 @@ describe('lib/auth/session', () => {
     it('re-resolves when login/logout changes the session cookie mid-request', async () => {
       const firstToken = await encrypt({ user, expires: new Date(Date.now() + 60_000) });
       cookieStore.get.mockReturnValue({ value: firstToken });
-      findActiveMock.mockResolvedValueOnce(freshStaffUser);
+      findActiveMock.mockResolvedValueOnce(identityFor(freshStaffUser));
 
       await expect(getSession()).resolves.toEqual(freshStaffUser);
 
@@ -274,7 +287,7 @@ describe('lib/auth/session', () => {
         expires: new Date(Date.now() + 60_000),
       });
       cookieStore.get.mockReturnValue({ value: nextToken });
-      findActiveMock.mockResolvedValueOnce(user);
+      findActiveMock.mockResolvedValueOnce(identityFor(user));
       await expect(getSession()).resolves.toEqual(user);
 
       expect(findActiveMock).toHaveBeenCalledTimes(2);
