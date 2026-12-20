@@ -9,7 +9,12 @@ import { ArrowRight } from 'lucide-react';
 import { formatTime } from '@/lib/dates';
 import { Badge } from '@/modules/core/ui/badge';
 import { Button } from '@/modules/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent } from '@/modules/core/ui/card';
+import {
+  OverviewCardHeader,
+  OverviewList,
+  OverviewListRow,
+} from '@/modules/dashboard/components/overview-section';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 
 interface ActiveQueueProps {
@@ -26,12 +31,10 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3 border-b pb-3">
-          <div className="space-y-1.5">
-            <CardTitle>{t('title')}</CardTitle>
-            <CardDescription>{t('description')}</CardDescription>
-          </div>
+      <OverviewCardHeader
+        title={t('title')}
+        description={t('description')}
+        action={
           <Link
             href="/dashboard/orders"
             className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline"
@@ -42,8 +45,8 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
               aria-hidden="true"
             />
           </Link>
-        </div>
-      </CardHeader>
+        }
+      />
       <CardContent className="pt-0">
         {orders.length === 0 ? (
           <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
@@ -58,40 +61,35 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
           </div>
         ) : (
           <>
-            <ul className="divide-y rounded-lg border">
+            <OverviewList>
               {orders.map((order, index) => (
-                <li
+                <OverviewListRow
                   key={order.id}
-                  className="first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-accent"
+                  href={`/dashboard/orders?order=${order.id}`}
                 >
-                  <Link
-                    href={`/dashboard/orders?order=${order.id}`}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                        <span className="truncate">
-                          {order.contactName || tRow('unnamedCustomer')}
-                        </span>
-                        {index === 0 && (
-                          <Badge
-                            variant="outline"
-                            className="shrink-0"
-                          >
-                            {t('oldest')}
-                          </Badge>
-                        )}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        #{order.id.slice(0, 6).toUpperCase()} ·{' '}
-                        {formatTime(order.createdAt, { locale })}
-                      </p>
-                    </div>
-                    <OrderStatusBadge status={order.status} />
-                  </Link>
-                </li>
+                  <div className="min-w-0">
+                    <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                      <span className="truncate">
+                        {order.contactName || tRow('unnamedCustomer')}
+                      </span>
+                      {index === 0 && (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0"
+                        >
+                          {t('oldest')}
+                        </Badge>
+                      )}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                      #{order.id.slice(0, 6).toUpperCase()} ·{' '}
+                      {formatTime(order.createdAt, { locale })}
+                    </p>
+                  </div>
+                  <OrderStatusBadge status={order.status} />
+                </OverviewListRow>
               ))}
-            </ul>
+            </OverviewList>
             {truncated && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
                 <p>{t('showingOldest', { shown: orders.length, total })}</p>

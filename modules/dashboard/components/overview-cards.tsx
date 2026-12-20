@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent } from '@/modules/core/ui/card';
+import { OverviewCardHeader } from '@/modules/dashboard/components/overview-section';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
@@ -52,19 +53,17 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <div className="space-y-1.5 border-b pb-3">
-          <CardTitle>{t('queue.title')}</CardTitle>
-          <CardDescription>{t('queue.description')}</CardDescription>
-        </div>
-      </CardHeader>
+      <OverviewCardHeader
+        title={t('queue.title')}
+        description={t('queue.description')}
+      />
       <CardContent className="pt-0">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {counters.map((counter) => (
             <Link
               key={counter.key}
               href={counter.href}
-              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg border border-input bg-background p-3 shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground md:grid-cols-[minmax(0,1fr)_auto_auto] md:px-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-3"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg border bg-background p-3 transition-colors hover:bg-accent hover:text-accent-foreground md:grid-cols-[minmax(0,1fr)_auto_auto] md:px-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-3"
             >
               <span className="col-start-1 row-start-1 text-xs font-medium text-muted-foreground md:col-span-3 lg:col-span-1">
                 {counter.label}

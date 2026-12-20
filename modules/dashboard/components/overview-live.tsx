@@ -9,12 +9,13 @@ import { RefreshCw } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent } from '@/modules/core/ui/card';
 import { QueryProvider } from '@/modules/core/components/query-provider';
 import { requestJson } from '@/modules/core/lib/api-client';
 import { ActiveQueue } from '@/modules/dashboard/components/active-queue';
 import { NeedsAttention } from '@/modules/dashboard/components/needs-attention';
 import { OverviewCards } from '@/modules/dashboard/components/overview-cards';
+import { OverviewCardHeader } from '@/modules/dashboard/components/overview-section';
 import { RecentOrders } from '@/modules/dashboard/components/recent-orders';
 import { parseDashboardSummary } from '@/modules/dashboard/client-contracts';
 
@@ -130,12 +131,10 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
         </div>
         <div className="order-3 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2">
           <Card>
-            <CardHeader className="pb-3">
-              <div className="space-y-1.5 border-b pb-3">
-                <CardTitle>{tRecent('title')}</CardTitle>
-                <CardDescription>{tRecent('description')}</CardDescription>
-              </div>
-            </CardHeader>
+            <OverviewCardHeader
+              title={tRecent('title')}
+              description={tRecent('description')}
+            />
             <CardContent className="pt-0">
               <RecentOrders orders={summary.recentOrders} />
             </CardContent>
