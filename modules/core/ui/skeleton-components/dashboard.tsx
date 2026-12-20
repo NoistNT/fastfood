@@ -28,6 +28,28 @@ function AttentionRowSkeleton() {
   );
 }
 
+function OverviewCardHeaderSkeleton({
+  titleWidth,
+  descriptionWidth,
+  withAccessory = false,
+}: {
+  titleWidth: string;
+  descriptionWidth: string;
+  withAccessory?: boolean;
+}) {
+  return (
+    <CardHeader className="pb-3">
+      <div className="space-y-1.5 border-b pb-3">
+        <div className="flex items-center gap-1">
+          <Skeleton className={`h-5 ${titleWidth}`} />
+          {withAccessory && <Skeleton className="size-8 rounded-md" />}
+        </div>
+        <Skeleton className={`h-4 ${descriptionWidth}`} />
+      </div>
+    </CardHeader>
+  );
+}
+
 // Dashboard overview page skeleton (header + queue counters + active queue /
 // needs attention / recent orders grid matching the real layout).
 export function DashboardOverviewSkeleton() {
@@ -45,10 +67,11 @@ export function DashboardOverviewSkeleton() {
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="mt-2 h-4 w-72" />
-        </CardHeader>
+        <OverviewCardHeaderSkeleton
+          titleWidth="w-32"
+          descriptionWidth="w-72"
+          withAccessory
+        />
         <CardContent className="pt-0">
           <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -67,7 +90,7 @@ export function DashboardOverviewSkeleton() {
               </div>
             ))}
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
+          <div className="mt-3 grid grid-cols-2 gap-1.5 border-t pt-3 sm:gap-2">
             <Skeleton className="h-9 rounded-md" />
             <Skeleton className="h-9 rounded-md" />
           </div>
@@ -77,12 +100,10 @@ export function DashboardOverviewSkeleton() {
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="order-1 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-1">
           <Card>
-            <CardHeader className="pb-3">
-              <div className="space-y-1.5 border-b pb-3">
-                <Skeleton className="h-5 w-36" />
-                <Skeleton className="h-4 w-48" />
-              </div>
-            </CardHeader>
+            <OverviewCardHeaderSkeleton
+              titleWidth="w-36"
+              descriptionWidth="w-48"
+            />
             <CardContent className="pt-0">
               <div className="space-y-1">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -98,10 +119,11 @@ export function DashboardOverviewSkeleton() {
 
         <div className="order-2 lg:order-none lg:col-span-2 lg:col-start-4 lg:row-start-1">
           <Card>
-            <CardHeader className="pb-3">
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="mt-2 h-4 w-48" />
-            </CardHeader>
+            <OverviewCardHeaderSkeleton
+              titleWidth="w-32"
+              descriptionWidth="w-48"
+              withAccessory
+            />
             <CardContent className="pt-0">
               <div className="space-y-1">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -114,10 +136,10 @@ export function DashboardOverviewSkeleton() {
 
         <div className="order-3 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2">
           <Card>
-            <CardHeader>
-              <Skeleton className="h-5 w-32" />
-              <Skeleton className="mt-2 h-4 w-48" />
-            </CardHeader>
+            <OverviewCardHeaderSkeleton
+              titleWidth="w-32"
+              descriptionWidth="w-48"
+            />
             <CardContent>
               <div className="space-y-1">
                 {Array.from({ length: 5 }).map((_, i) => (

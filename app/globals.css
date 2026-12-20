@@ -372,6 +372,7 @@
   a[href^='mailto:'],
   a[data-slot='auth-link'],
   a[data-slot='inline-link'],
+  a[data-slot='badge'],
   button[data-slot='inline-link'] {
     display: inline-flex;
     align-items: center;

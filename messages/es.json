@@ -54,28 +54,11 @@
           "description": "Últimos pedidos de todos los días.",
           "empty": "Todavía no hay pedidos."
         },
-        "quickActions": {
-          "title": "Acciones rápidas",
-          "description": "Ir a otras secciones",
-          "orders": {
-            "title": "Pedidos",
-            "description": "Gestionar pedidos de clientes"
-          },
-          "customers": {
-            "title": "Clientes",
-            "description": "Ver datos de clientes"
-          },
-          "products": {
-            "title": "Productos",
-            "description": "Gestionar productos"
-          }
-        },
         "cards": {
           "ordersToday": "Pedidos de hoy",
           "pending": "Pendientes",
           "preparing": "En preparación",
           "ready": "Listos",
-          "loadFailed": "No se pudieron cargar los datos del panel.",
           "completed": "Completados",
           "cancelled": "Cancelados"
         },

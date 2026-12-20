@@ -54,28 +54,11 @@
           "description": "Latest orders across all days.",
           "empty": "No orders yet."
         },
-        "quickActions": {
-          "title": "Quick Actions",
-          "description": "Navigate to different sections",
-          "orders": {
-            "title": "Orders",
-            "description": "Manage customer orders"
-          },
-          "customers": {
-            "title": "Customers",
-            "description": "View customer data"
-          },
-          "products": {
-            "title": "Products",
-            "description": "Manage your products"
-          }
-        },
         "cards": {
           "ordersToday": "Today's orders",
           "pending": "Pending",
           "preparing": "Preparing",
           "ready": "Ready",
-          "loadFailed": "Could not load dashboard data.",
           "completed": "Completed",
           "cancelled": "Cancelled"
         },

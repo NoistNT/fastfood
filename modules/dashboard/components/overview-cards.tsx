@@ -14,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
+import { Badge } from '@/modules/core/ui/badge';
 import { Card, CardContent } from '@/modules/core/ui/card';
 import {
   OverviewCardHeader,
@@ -62,6 +63,25 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
     },
   ];
 
+  const statusLinks = [
+    {
+      key: 'completed',
+      href: '/dashboard/orders?status=completed',
+      label: t('cards.completed'),
+      count: summary.completedToday,
+      icon: CheckCircle2,
+      badgeVariant: 'success',
+    },
+    {
+      key: 'cancelled',
+      href: '/dashboard/orders?status=cancelled',
+      label: t('cards.cancelled'),
+      count: summary.cancelledToday,
+      icon: XCircle,
+      badgeVariant: 'destructive',
+    },
+  ] as const;
+
   return (
     <Card>
       <OverviewCardHeader
@@ -99,32 +119,25 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-1.5 border-t pt-3 sm:gap-2">
-          <Link
-            href="/dashboard/orders?status=completed"
-            className="flex min-h-9 min-w-0 items-center gap-0.5 rounded-md border border-success/40 bg-success/10 px-1 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/20 sm:gap-1 sm:px-2 dark:border-success/30 dark:bg-success/[8%] [@media(pointer:coarse)]:min-h-11"
-          >
-            <CheckCircle2
-              className="size-3 shrink-0 sm:size-3.5"
-              aria-hidden="true"
-            />
-            <span className="min-w-0 truncate">{t('cards.completed')}</span>{' '}
-            <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
-              {summary.completedToday}
-            </span>
-          </Link>
-          <Link
-            href="/dashboard/orders?status=cancelled"
-            className="flex min-h-9 min-w-0 items-center gap-0.5 rounded-md border border-destructive/40 bg-destructive/10 px-1 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/20 sm:gap-1 sm:px-2 dark:border-destructive/30 dark:bg-destructive/[8%] [@media(pointer:coarse)]:min-h-11"
-          >
-            <XCircle
-              className="size-3 shrink-0 sm:size-3.5"
-              aria-hidden="true"
-            />
-            <span className="min-w-0 truncate">{t('cards.cancelled')}</span>{' '}
-            <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
-              {summary.cancelledToday}
-            </span>
-          </Link>
+          {statusLinks.map((statusLink) => (
+            <Badge
+              key={statusLink.key}
+              variant={statusLink.badgeVariant}
+              asChild
+              className="flex min-h-9 w-full min-w-0 items-center justify-start gap-0.5 px-1 py-1.5 sm:gap-1 sm:px-2"
+            >
+              <Link href={statusLink.href}>
+                <statusLink.icon
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 truncate">{statusLink.label}</span>{' '}
+                <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+                  {statusLink.count}
+                </span>
+              </Link>
+            </Badge>
+          ))}
         </div>
       </CardContent>
     </Card>

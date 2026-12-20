@@ -82,6 +82,7 @@ describe('dashboard overview components', () => {
       name: /Features\.dashboard\.overview\.cards\.cancelled/,
     });
     expect(completed).toHaveAttribute('href', '/dashboard/orders?status=completed');
+    expect(completed).toHaveAttribute('data-slot', 'badge');
     expect(completed).toHaveTextContent('Features.dashboard.overview.cards.completed');
     expect(within(completed).getByText('6')).toHaveClass('font-mono');
     expect(completed).toHaveAccessibleName(expect.stringContaining('6'));
@@ -171,6 +172,7 @@ describe('dashboard overview components', () => {
     });
     expect(boardLinks).toHaveLength(1);
     expect(boardLinks[0]).toHaveAttribute('href', '/dashboard/orders');
+    expect(boardLinks[0]).toHaveClass('ml-auto');
   });
 
   it('places the Oldest badge in the right metadata group for only the first queue row', () => {

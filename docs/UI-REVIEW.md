@@ -115,8 +115,8 @@ merging a PR.
   controls, inputs (including RHF form-control inputs — `FormControl` preserves
   the child input slot), selects, textareas, wrapping and associated
   radio/checkbox/switch labels, nav/menu items, tel/mailto/auth and inline
-  links, and toast close controls get 44px minimum targets (including admin
-  mobile row action buttons). The orders board compacts its mobile header into
+  links, link-rendered badges, and toast close controls get 44px minimum targets
+  (including admin mobile row action buttons). The orders board compacts its mobile header into
   title + History/New order actions, one day-nav row, and a single search/filter
   row so totals and actions appear sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
