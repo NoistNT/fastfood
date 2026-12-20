@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   baselineFor,
+  darkThemeVisualRoutes,
   gotoVisualRoute,
   visualRoutes,
   waitForRouteReady,
@@ -90,6 +91,18 @@ describe('visual route catalogue', () => {
 
     const names = Object.values(visualRoutes).flatMap(routeBaselines);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('keeps the dark/es capture list aligned with desktop Spanish baselines', () => {
+    const routes: VisualRouteDescriptor[] = Object.values(visualRoutes);
+    const darkDashboardRoutes = routes.filter(
+      (route) => route.path !== visualRoutes.login.path && route.baselines.desktop?.es
+    );
+
+    expect(darkThemeVisualRoutes.every((route) => route.baselines.desktop?.es)).toBe(true);
+    expect(darkThemeVisualRoutes.map((route) => route.path).sort()).toEqual(
+      darkDashboardRoutes.map((route) => route.path).sort()
+    );
   });
 
   it('navigates and waits for localized readiness checks in order', async () => {

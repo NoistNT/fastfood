@@ -86,7 +86,7 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveScreenshot('order-details-dialog.png');
 
-    await page.goto('/dashboard/orders?date=2020-01-01');
+    await page.goto(`${visualRoutes.orders.path}?date=2020-01-01`);
     await expect(page.getByText(msg('Features.dashboard.orders.noOrdersDay')).first()).toBeVisible({
       timeout: 10000,
     });

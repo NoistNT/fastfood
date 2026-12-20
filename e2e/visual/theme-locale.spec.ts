@@ -1,15 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
-import { appFrame, baselineFor, gotoVisualRoute, visualRoutes } from '@/e2e/helpers/visual';
-
-const darkThemeRoutes = [
-  visualRoutes.dashboard,
-  visualRoutes.orders,
-  visualRoutes.orderIntake,
-  visualRoutes.reports,
-  visualRoutes.inventory,
-] as const;
+import {
+  appFrame,
+  baselineFor,
+  darkThemeVisualRoutes,
+  gotoVisualRoute,
+  visualRoutes,
+} from '@/e2e/helpers/visual';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -37,7 +35,7 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
   test('core dashboard surfaces match dark Spanish baselines', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    for (const route of darkThemeRoutes) {
+    for (const route of darkThemeVisualRoutes) {
       await gotoVisualRoute(page, route, 'es');
       await expect(page.locator('html')).toHaveClass(/dark/);
       await page.waitForLoadState('networkidle');

@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
-import type { MessageKey } from '@/e2e/helpers/i18n';
+import type { MessageKey, MessageLocale } from '@/e2e/helpers/i18n';
 
 import { msg } from '@/e2e/helpers/i18n';
 
 type VisualViewport = 'desktop' | 'tablet' | 'mobile';
-type VisualLocale = 'en' | 'es';
 
 type ReadinessCheck =
   | { kind: 'main' }
@@ -19,13 +18,12 @@ type ReadinessCheck =
   | {
       kind: 'text';
       messageKey: MessageKey;
-      first?: boolean;
     };
 
 export interface VisualRouteDescriptor {
   path: string;
   ready: readonly ReadinessCheck[];
-  baselines: Partial<Record<VisualViewport, Partial<Record<VisualLocale, string>>>>;
+  baselines: Partial<Record<VisualViewport, Partial<Record<MessageLocale, string>>>>;
 }
 
 /**
@@ -179,6 +177,15 @@ export const visualRoutes = {
   },
 } as const satisfies Record<string, VisualRouteDescriptor>;
 
+/** Dashboard routes with committed dark/es desktop baselines, in capture order. */
+export const darkThemeVisualRoutes = [
+  visualRoutes.dashboard,
+  visualRoutes.orders,
+  visualRoutes.orderIntake,
+  visualRoutes.reports,
+  visualRoutes.inventory,
+] as const satisfies readonly VisualRouteDescriptor[];
+
 /**
  * Root scroll frame below the demo banner. Page baselines capture this frame
  * instead of `<main>` so screenshots keep full-shell geometry (sidebar,
@@ -191,7 +198,7 @@ export function appFrame(page: Page) {
 export function baselineFor(
   route: VisualRouteDescriptor,
   viewport: VisualViewport,
-  locale: VisualLocale = 'en'
+  locale: MessageLocale = 'en'
 ): string {
   const name = route.baselines[viewport]?.[locale];
   if (!name) {
@@ -203,7 +210,7 @@ export function baselineFor(
 export async function waitForRouteReady(
   page: Page,
   route: Pick<VisualRouteDescriptor, 'path' | 'ready'>,
-  locale: VisualLocale = 'en'
+  locale: MessageLocale = 'en'
 ): Promise<void> {
   for (const check of route.ready) {
     if (check.kind === 'main') {
@@ -220,11 +227,9 @@ export async function waitForRouteReady(
         timeout: 10000,
       });
     } else {
-      const locator = page.getByText(msg(check.messageKey, undefined, locale));
-      await (check.first ? locator.first() : locator).waitFor({
-        state: 'visible',
-        timeout: 10000,
-      });
+      await page
+        .getByText(msg(check.messageKey, undefined, locale))
+        .waitFor({ state: 'visible', timeout: 10000 });
     }
   }
 }
@@ -232,7 +237,7 @@ export async function waitForRouteReady(
 export async function gotoVisualRoute(
   page: Page,
   route: Pick<VisualRouteDescriptor, 'path' | 'ready'>,
-  locale: VisualLocale = 'en'
+  locale: MessageLocale = 'en'
 ): Promise<void> {
   await page.goto(route.path);
   await waitForRouteReady(page, route, locale);
