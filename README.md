@@ -239,10 +239,11 @@ opener, and toasts are localized live regions with accessible close controls.
   sortable headers with `aria-sort`, pagination at 10 rows/page with live
   page/count info, sr-only action headers, a three-dot row-action menu with
   icons and destructive actions last, and dashed empty/no-match states. CSV
-  exports use localized user-facing headers/values (never raw IDs or
-  timestamps); customers search name/phone/address/notes, staff search
-  name/email/role, products search name/description/ingredients, and inventory
-  searches ingredient/unit. Customer detail shows contact fields plus a recent
+  exports derive localized user-facing headers/values (never raw IDs or
+  timestamps) from the directory column definitions; customers search
+  name/phone/address/notes, staff search name/email/role, products search
+  name/description/ingredients, and inventory searches ingredient/unit.
+  Customer detail shows contact fields plus a recent
   orders count, touch-sized order links, and an order-history link. Staff
   management covers add, role changes, deactivate/reactivate, and setup/reset
   links via the existing reset flow with a copyable fallback; self-demotion,

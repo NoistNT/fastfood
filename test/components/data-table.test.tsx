@@ -314,7 +314,7 @@ describe('directory CSV export', () => {
     vi.clearAllMocks();
   });
 
-  it('derives export headers and values from column metadata and accessors', () => {
+  it('derives export headers and values from column metadata export projections', () => {
     type ExportRow = {
       id: string;
       name: string;
@@ -325,19 +325,28 @@ describe('directory CSV export', () => {
     const columns: DataTableColumnDef<ExportRow>[] = [
       {
         accessorKey: 'name',
-        meta: { label: 'Customer name' },
+        meta: {
+          label: 'Customer name',
+          exportValue: (row) => row.name,
+        },
         header: 'Customer name',
         cell: ({ row }) => row.getValue('name'),
       },
       {
         accessorKey: 'note',
-        meta: { label: 'Note' },
+        meta: {
+          label: 'Note',
+          exportValue: (row) => row.note,
+        },
         header: 'Note',
         cell: ({ row }) => row.getValue('note'),
       },
       {
         accessorKey: 'quantity',
-        meta: { label: 'Quantity' },
+        meta: {
+          label: 'Quantity',
+          exportValue: (row) => row.quantity,
+        },
         header: 'Quantity',
         cell: ({ row }) => row.getValue('quantity'),
       },
@@ -396,7 +405,10 @@ describe('directory CSV export', () => {
       columns: [
         {
           accessorKey: 'name',
-          meta: { label: 'Name' },
+          meta: {
+            label: 'Name',
+            exportValue: (row) => row.name,
+          },
           header: 'Name',
           cell: ({ row }) => row.getValue('name'),
         },

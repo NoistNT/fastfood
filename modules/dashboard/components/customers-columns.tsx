@@ -27,7 +27,10 @@ export const createColumns = (
   return [
     {
       accessorKey: 'name',
-      meta: { label: labels.name },
+      meta: {
+        label: labels.name,
+        exportValue: (customer) => customer.name,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -49,7 +52,10 @@ export const createColumns = (
     },
     {
       accessorKey: 'phoneNumber',
-      meta: { label: labels.phoneNumber },
+      meta: {
+        label: labels.phoneNumber,
+        exportValue: (customer) => customer.phoneNumber,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -63,7 +69,10 @@ export const createColumns = (
     },
     {
       accessorKey: 'address',
-      meta: { label: labels.address },
+      meta: {
+        label: labels.address,
+        exportValue: (customer) => customer.address,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -77,7 +86,10 @@ export const createColumns = (
     },
     {
       accessorKey: 'notes',
-      meta: { label: labels.notes },
+      meta: {
+        label: labels.notes,
+        exportValue: (customer) => customer.notes,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}

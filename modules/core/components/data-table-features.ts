@@ -15,14 +15,14 @@ import {
 
 export type DataTableCSVValue = string | number | boolean | null | undefined;
 
-export interface DataTableColumnMeta<TData = unknown> {
+export interface DataTableColumnMeta<TData extends RowData = RowData> {
   label: string;
-  exportValue?: (row: TData) => DataTableCSVValue;
+  exportValue?(row: TData): DataTableCSVValue;
 }
 
 export const dataTableFeatures = tableFeatures({
   columnVisibilityFeature,
-  columnMeta: {} as DataTableColumnMeta<never>,
+  columnMeta: {} as DataTableColumnMeta,
   paginatedRowModel: createPaginatedRowModel(),
   rowPaginationFeature,
   rowSortingFeature,

@@ -444,15 +444,6 @@ export function DirectoryTableSurface<TData extends RowData>({
   );
 }
 
-function getColumnExportValue<TData extends RowData>(
-  column: DataTableColumnDef<TData>
-): ((row: TData) => unknown) | undefined {
-  if (column.meta.exportValue) return column.meta.exportValue;
-  if (!('accessorKey' in column)) return undefined;
-  const accessorKey = String(column.accessorKey);
-  return (row) => (row as Record<string, unknown>)[accessorKey];
-}
-
 export function exportDirectoryCSV<TData extends RowData>({
   rows,
   filename,
@@ -465,9 +456,9 @@ export function exportDirectoryCSV<TData extends RowData>({
   if (rows.length === 0) return;
 
   const exportColumns = columns.flatMap((column) => {
-    const value = getColumnExportValue(column);
-    if (!value) return [];
-    return [{ header: column.meta.label, value }];
+    const { exportValue, label } = column.meta;
+    if (!exportValue) return [];
+    return [{ header: label, value: exportValue }];
   });
 
   const headers = exportColumns.map((column) => column.header);

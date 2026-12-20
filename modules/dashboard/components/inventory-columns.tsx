@@ -52,7 +52,10 @@ export const createColumns = ({
   return [
     {
       accessorKey: 'ingredientName',
-      meta: { label: labels.ingredient },
+      meta: {
+        label: labels.ingredient,
+        exportValue: (item) => item.ingredientName,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -63,7 +66,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'quantity',
-      meta: { label: labels.currentStock },
+      meta: {
+        label: labels.currentStock,
+        exportValue: (item) => item.quantity,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -75,7 +81,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'minThreshold',
-      meta: { label: labels.minThreshold },
+      meta: {
+        label: labels.minThreshold,
+        exportValue: (item) => item.minThreshold,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -87,7 +96,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'unit',
-      meta: { label: labels.unit },
+      meta: {
+        label: labels.unit,
+        exportValue: (item) => item.unit,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}

@@ -6,7 +6,10 @@ import type { ProductCatalogItem } from '@/modules/products/types';
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { formatMoney } from '@/lib/money';
 import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
-import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
+import {
+  ProductAvailabilityBadge,
+  getProductAvailabilityLabel,
+} from '@/modules/dashboard/components/product-availability-badge';
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
 
@@ -41,7 +44,10 @@ export const createColumns = ({
   const columns: DataTableColumnDef<ProductCatalogItem>[] = [
     {
       accessorKey: 'name',
-      meta: { label: labels.name },
+      meta: {
+        label: labels.name,
+        exportValue: (product) => product.name,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -55,7 +61,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'description',
-      meta: { label: labels.description },
+      meta: {
+        label: labels.description,
+        exportValue: (product) => product.description,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -102,8 +111,7 @@ export const createColumns = ({
       enableSorting: false,
       meta: {
         label: labels.status,
-        exportValue: (product) =>
-          tCommon(product.available ? 'status.products.available' : 'status.products.unavailable'),
+        exportValue: (product) => getProductAvailabilityLabel(tCommon, product.available),
       },
       header: labels.status,
       cell: ({ row }) => {

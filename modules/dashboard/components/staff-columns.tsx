@@ -47,7 +47,10 @@ export const createColumns = ({
   return [
     {
       accessorKey: 'name',
-      meta: { label: labels.name },
+      meta: {
+        label: labels.name,
+        exportValue: (member) => member.name,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -58,7 +61,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'email',
-      meta: { label: labels.email },
+      meta: {
+        label: labels.email,
+        exportValue: (member) => member.email,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
