@@ -27,7 +27,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-3 border-b pb-3">
           <div className="space-y-1.5">
             <CardTitle>{t('title')}</CardTitle>
             <CardDescription>{t('description')}</CardDescription>
@@ -58,12 +58,15 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
           </div>
         ) : (
           <>
-            <ul className="space-y-1">
+            <ul className="divide-y rounded-lg border">
               {orders.map((order, index) => (
-                <li key={order.id}>
+                <li
+                  key={order.id}
+                  className="first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-accent"
+                >
                   <Link
                     href={`/dashboard/orders?order=${order.id}`}
-                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
                   >
                     <div className="min-w-0">
                       <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
@@ -90,7 +93,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
               ))}
             </ul>
             {truncated && (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
                 <p>{t('showingOldest', { shown: orders.length, total })}</p>
                 <Link
                   href="/dashboard/orders"

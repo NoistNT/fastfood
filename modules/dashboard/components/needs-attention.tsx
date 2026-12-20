@@ -49,8 +49,10 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
+        <div className="space-y-1.5 border-b pb-3">
+          <CardTitle>{t('title')}</CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
+        </div>
       </CardHeader>
       <CardContent className="pt-0">
         {rows.length === 0 ? (
@@ -71,12 +73,15 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
             </Button>
           </div>
         ) : (
-          <ul className="space-y-1">
+          <ul className="divide-y rounded-lg border">
             {rows.map((row) => (
-              <li key={row.key}>
+              <li
+                key={row.key}
+                className="first:rounded-t-lg last:rounded-b-lg transition-colors hover:bg-accent"
+              >
                 <Link
                   href={row.href}
-                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
+                  className="flex items-center justify-between gap-3 px-3 py-2.5"
                 >
                   <span className="flex min-w-0 items-start gap-2.5">
                     <row.icon

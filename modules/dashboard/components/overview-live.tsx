@@ -130,11 +130,13 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
         </div>
         <div className="order-3 lg:order-none lg:col-span-3 lg:col-start-1 lg:row-start-2">
           <Card>
-            <CardHeader>
-              <CardTitle>{tRecent('title')}</CardTitle>
-              <CardDescription>{tRecent('description')}</CardDescription>
+            <CardHeader className="pb-3">
+              <div className="space-y-1.5 border-b pb-3">
+                <CardTitle>{tRecent('title')}</CardTitle>
+                <CardDescription>{tRecent('description')}</CardDescription>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <RecentOrders orders={summary.recentOrders} />
             </CardContent>
           </Card>
