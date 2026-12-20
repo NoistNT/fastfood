@@ -201,6 +201,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Data integrity
 - Domain vocabulary: [`GLOSSARY.md`](GLOSSARY.md)
 - **`lib/`** utilities · **`lib/auth/session.ts`** JWT sessions via `jose` (HS256, 1-day expiry) with DB-backed liveness (`getSession()` re-verifies active user and fresh roles via `lib/auth/liveness.ts` and memoizes once per request across layouts/pages/guards/CSRF; Next 16 Node-runtime `proxy.ts` makes its own single check); cookie/session rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
+- **Password reset & staff setup links:** `lib/auth/reset-tokens.ts` owns token issuance (32-byte hex, 1-hour TTL), reset-link URL shape, demo/email gates, active-account lookups, schemas, and atomic single-use consumption; `lib/mail.ts` sends the ready link it is handed, and auth/staff routes stay throttle/CSRF/envelope adapters — rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Correctness
 - **`i18n/request.ts`** auto-detects locale from `Accept-Language` (es → es, else en)
 - **`test/`** Vitest suites by type · **`e2e/`** Playwright specs (+ `e2e/visual/`)
 - **`types/`** shared types · **`messages/`** en.json + es.json

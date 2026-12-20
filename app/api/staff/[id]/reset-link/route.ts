@@ -2,8 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseUuidParam, routeError } from '@/lib/api-route';
-import { createStaffSetupLink } from '@/modules/staff/setup';
-import { findStaffAccount } from '@/modules/staff/staff';
+import { createStaffSetupLink } from '@/lib/auth/reset-tokens';
 
 /** POST /api/staff/[id]/reset-link — creates a setup/reset link for a staff account. */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -14,16 +13,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id } = await params;
     const staffId = parseUuidParam(id, 'Invalid staff ID');
 
-    const target = await findStaffAccount(staffId);
-    if (!target) {
-      return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
-    }
-    if (!target.active) {
-      return apiError(ERROR_CODES.VALIDATION_ERROR, 'Staff account is inactive', { status: 400 });
-    }
-
     const link = await createStaffSetupLink(staffId, { sendEmail: true });
-    if (!link) {
+    if (!link.ok) {
+      if (link.reason === 'inactive') {
+        return apiError(ERROR_CODES.VALIDATION_ERROR, 'Staff account is inactive', { status: 400 });
+      }
       return apiError(ERROR_CODES.NOT_FOUND, 'Staff account not found', { status: 404 });
     }
 

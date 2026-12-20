@@ -131,7 +131,7 @@ describe('/api/auth/password-reset/request', () => {
       expect(mockSanitizeInput).toHaveBeenCalledWith('user@example.com', 'email');
       expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
         'user@example.com',
-        expect.any(String)
+        expect.stringMatching(/\/reset-password\?token=[0-9a-f]{64}$/)
       );
     });
 
@@ -153,7 +153,7 @@ describe('/api/auth/password-reset/request', () => {
       expect(sqlChunks).toContain('email');
       expect(mockSendPasswordResetEmail).toHaveBeenCalledWith(
         'mixed@example.com',
-        expect.any(String)
+        expect.stringMatching(/\/reset-password\?token=[0-9a-f]{64}$/)
       );
     });
 

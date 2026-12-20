@@ -94,11 +94,15 @@ real shipped-or-caught bug; check the file, not the intent.
   no `parseFloat` fallbacks on these paths); `formatMoney` is display-only
 - Malformed JSON bodies answer 400, never 500? (#81) — includes login and
   password-reset routes.
-- Password reset tokens are consumed atomically in one data-modifying CTE
+- Password reset and staff setup links are owned by `lib/auth/reset-tokens.ts`
+  (token issuance/TTL, reset-link URL shape, demo/email gates, active-account
+  lookups, validation schemas, and consumption); auth/staff routes stay
+  throttling/CSRF/envelope adapters and `lib/mail.ts` only sends the ready link
+  it is handed. Tokens are consumed atomically in one data-modifying CTE
   (delete valid unexpired token `RETURNING user_id`, update password from that
   set, hash before the statement) so concurrent reuse fails with 400; account
   email lookups use `lower(email)` consistently between login and reset request
-  (audit C5).
+  (audit C5; ownership rule, no originating issue).
 - Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock

@@ -1,7 +1,5 @@
 import { Resend } from 'resend';
 
-import { isDemoMode } from '@/lib/demo';
-
 let resend: Resend | null = null;
 
 function getResend(): Resend {
@@ -15,10 +13,7 @@ function getResend(): Resend {
   return resend;
 }
 
-export const sendPasswordResetEmail = async (email: string, token: string) => {
-  if (isDemoMode()) return;
-  const resetLink = `${process.env.NEXT_PUBLIC_BASE_URL}/reset-password?token=${token}`;
-
+export const sendPasswordResetEmail = async (email: string, resetLink: string) => {
   await getResend().emails.send({
     from: 'onboarding@resend.dev',
     to: email,
