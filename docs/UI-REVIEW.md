@@ -131,9 +131,10 @@ merging a PR.
   `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
   focuses content programmatically so the next Tab stays in content. Keyboard
   shortcuts mount only in the operational dashboard shell (not
-  auth/delivery/forbidden); auth forms bind their own form-scoped
+  auth/delivery/forbidden); forgot/reset forms bind their own form-scoped
   Ctrl/Cmd+Enter submit through `useAuthSubmission` (no document-wide form
-  lookup). Ctrl/Cmd+K only focuses a visible search input and never navigates
+  lookup), while login leaves the shortcut unbound. Ctrl/Cmd+K only focuses a
+  visible search input and never navigates
   away (no-op otherwise), Alt shortcuts ignore editable targets, all shortcuts
   ignore `defaultPrevented` and dialog focus, and Escape/Tab focus handling
   stays with Radix primitives — never add global document Escape/Tab handlers

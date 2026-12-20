@@ -151,11 +151,13 @@ describe('useAuthSubmission', () => {
   it('does not toast login failures and propagates unexpected errors', async () => {
     const { result } = renderHook(() => useAuthSubmission('login'));
 
-    await expect(
-      result.current.submit(async () => {
-        throw new ApiError('UNAUTHORIZED', 'Invalid email or password', { status: 401 });
-      })
-    ).rejects.toThrow('Invalid email or password');
+    await act(async () => {
+      await expect(
+        result.current.submit(async () => {
+          throw new ApiError('UNAUTHORIZED', 'Invalid email or password', { status: 401 });
+        })
+      ).rejects.toThrow('Invalid email or password');
+    });
     expect(result.current.isSubmitting).toBe(false);
     expect(toastMock).not.toHaveBeenCalled();
   });
