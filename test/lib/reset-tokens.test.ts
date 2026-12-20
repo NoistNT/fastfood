@@ -54,29 +54,6 @@ import { sqlWalk } from '@/test/utils/sql-helpers';
 const mockHashPassword = vi.mocked(hashPassword);
 const mockSendPasswordResetEmail = vi.mocked(sendPasswordResetEmail);
 
-function collectSqlText(node: unknown): string[] {
-  const out: string[] = [];
-  const seen = new Set<unknown>();
-  const walk = (value: unknown) => {
-    if (typeof value === 'string') {
-      out.push(value);
-      return;
-    }
-    if (!value || typeof value !== 'object' || seen.has(value)) return;
-    seen.add(value);
-    if (Array.isArray(value)) {
-      value.forEach(walk);
-      return;
-    }
-    const record = value as Record<string, unknown>;
-    if (Array.isArray(record.queryChunks)) walk(record.queryChunks);
-    if ('value' in record) walk(record.value);
-    if (typeof record.name === 'string') out.push(record.name);
-  };
-  walk(node);
-  return out;
-}
-
 describe('password reset link tokens', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -145,10 +122,9 @@ describe('password reset link tokens', () => {
 
       expect(selectWheres).toHaveLength(1);
       const whereSql = sqlWalk(selectWheres[0]);
-      const sqlText = collectSqlText(selectWheres[0]).join(' ');
-      expect(sqlText).toMatch(/lower/i);
-      expect(sqlText).toContain('email');
-      expect(sqlText).toContain('deleted_at');
+      expect(whereSql.text).toMatch(/lower/i);
+      expect(whereSql.text).toContain('email');
+      expect(whereSql.text).toContain('deleted_at');
       expect(whereSql.values).toContain('mixed@example.com');
 
       expect(insertCalls).toBe(1);
@@ -290,17 +266,16 @@ describe('password reset link tokens', () => {
       expect(executeCalls).toHaveLength(1);
       expect(order).toEqual(['hash', 'execute']);
 
-      const sqlText = collectSqlText(executeCalls[0]).join(' ');
-      expect(sqlText).toMatch(/DELETE FROM/i);
-      expect(sqlText).toMatch(/RETURNING user_id/i);
-      expect(sqlText).toMatch(/UPDATE/i);
-      expect(sqlText).toMatch(/SELECT user_id FROM consumed/i);
-      expect(sqlText).toMatch(/RETURNING id/i);
-      expect(sqlText).toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\s*::timestamp/i);
+      const querySql = sqlWalk(executeCalls[0]);
+      expect(querySql.text).toMatch(/DELETE FROM/i);
+      expect(querySql.text).toMatch(/RETURNING user_id/i);
+      expect(querySql.text).toMatch(/UPDATE/i);
+      expect(querySql.text).toMatch(/SELECT user_id FROM consumed/i);
+      expect(querySql.text).toMatch(/RETURNING id/i);
+      expect(querySql.text.match(/::timestamp/g)).toHaveLength(2);
 
-      const values = sqlWalk(executeCalls[0]).values;
-      expect(values).toEqual(expect.arrayContaining(['valid-token', 'hashed-password']));
-      expect(values).toContain('2026-01-01T00:00:00.000Z');
+      expect(querySql.values).toEqual(expect.arrayContaining(['valid-token', 'hashed-password']));
+      expect(querySql.values).toContain('2026-01-01T00:00:00.000Z');
     });
 
     it('returns invalid_token when the token is missing, expired, or already consumed', async () => {

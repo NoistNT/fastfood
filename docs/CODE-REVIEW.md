@@ -102,7 +102,7 @@ real shipped-or-caught bug; check the file, not the intent.
   (delete valid unexpired token `RETURNING user_id`, update password from that
   set, hash before the statement) so concurrent reuse fails with 400; account
   email lookups use `lower(email)` consistently between login and reset request
-  (audit C5).
+  (audit C5; ownership rule, no originating issue).
 - Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
