@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { authorizeMutation, authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
-import { getInventoryItems } from '@/modules/dashboard/inventory-queries';
+import { getInventoryItems } from '@/modules/products/ingredients';
 import { adjustStock } from '@/lib/inventory-management';
 import { MANUAL_INVENTORY_MOVEMENT_TYPES } from '@/lib/inventory-movements';
 import { MAX_INVENTORY_ADJUSTMENT } from '@/lib/validation';

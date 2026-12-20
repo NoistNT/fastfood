@@ -8,7 +8,7 @@ import {
   getInventoryItems,
   getInventoryStats,
   getLowStockAlerts,
-} from '@/modules/dashboard/inventory-queries';
+} from '@/modules/products/ingredients';
 
 export default async function InventoryPage() {
   const t = await getTranslations('Features.dashboard.inventory');

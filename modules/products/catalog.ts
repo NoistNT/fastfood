@@ -1,7 +1,7 @@
-import type { IngredientOption, ProductWithIngredients } from '@/modules/products/types';
+import type { ProductWithIngredients } from '@/modules/products/types';
 import type { Product } from '@/types/db';
 
-import { asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { db } from '@/db/drizzle';
@@ -154,18 +154,6 @@ export async function listProducts(): Promise<ProductWithIngredients[]> {
   }
 
   return Array.from(productMap.values());
-}
-
-/** Ingredient choices for the product form dialog, ordered by name. */
-export async function listIngredientOptions(): Promise<IngredientOption[]> {
-  return db
-    .select({
-      id: ingredients.id,
-      name: ingredients.name,
-      unit: ingredients.unit,
-    })
-    .from(ingredients)
-    .orderBy(asc(ingredients.name));
 }
 
 /** Single product with its linked ingredients, or null when it does not exist. */

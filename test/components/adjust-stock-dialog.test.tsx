@@ -1,4 +1,4 @@
-import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+import type { InventoryItem } from '@/modules/products/ingredients';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

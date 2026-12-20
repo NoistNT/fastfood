@@ -109,6 +109,13 @@ real shipped-or-caught bug; check the file, not the intent.
   `GET /api/products` share the `listProducts` projection (timestamps + links),
   and route handlers are thin auth/CSRF/envelope adapters over domain write
   results — product catalog module
+- Ingredient catalog and inventory reads/writes live in
+  `modules/products/ingredients.ts`: schemas/bounds, typed write results,
+  atomic ingredient+inventory CTEs, lock+guard delete batch, duplicate-name
+  results, and stock value summed in integer cents via `lib/money.ts`;
+  ingredient routes and `GET /api/inventory` stay thin guard/CSRF/envelope
+  adapters and `listIngredients` is the single ingredient option projection —
+  ingredient catalog module
 - Rotating seed credentials? grep E2E + docs for the old secret (#79)
 - Confirm screens: invalidate displayed preview on input change; disable
   confirm while reloading? (#75)
@@ -188,7 +195,7 @@ real shipped-or-caught bug; check the file, not the intent.
   or loop per-ingredient writes that can partially fail — #235
 - Server stock status uses one client-safe classifier (`getStockStatus` in
   `lib/inventory-status.ts`) and one set-based predicate
-  (`stockNeedsAttentionSql()` in `modules/dashboard/inventory-queries.ts`,
+  (`stockNeedsAttentionSql()` in `modules/products/ingredients.ts`,
   shared by alerts and dashboard attention): inventory stats split `out` from
   `low`, while alerts/attention count both at/below threshold — #235
 - Order writes go through `modules/orders/writes.ts` (order creation,
