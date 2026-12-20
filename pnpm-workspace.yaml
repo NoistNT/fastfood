@@ -46,3 +46,12 @@ overrides:
   '@puppeteer/browsers@2.13.0': 3.0.6
   'semver@6': ^6.3.2
   'semver@7': ^7.8.6
+
+permissions:
+  '@tanstack/react-table':
+    skills: [getting-started, migrate-v8-to-v9, table-state]
+
+skills:
+  dirs:
+    - .agents/skills
+    - .github/skills

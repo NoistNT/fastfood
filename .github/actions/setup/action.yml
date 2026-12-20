@@ -1,5 +1,5 @@
 name: 'Setup Node.js and pnpm'
-description: 'Setup Node.js 26, pnpm 11, and cache dependencies'
+description: 'Setup Node.js 26, pnpm 12, and cache dependencies'
 
 inputs:
   frozen-lockfile:
@@ -18,7 +18,7 @@ runs:
     - name: Setup pnpm
       uses: pnpm/action-setup@v5
       with:
-        version: 11
+        version: 12
         run_install: false
         cache: true
 
