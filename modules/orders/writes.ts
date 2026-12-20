@@ -324,7 +324,7 @@ export async function changeOrderStatus(input: {
   return { ok: true };
 }
 
-export async function assignDeliveryDriver(input: {
+export async function assignOrderDeliveryDriver(input: {
   orderId: string;
   driverId: string | null;
 }): Promise<OrderWriteResult> {

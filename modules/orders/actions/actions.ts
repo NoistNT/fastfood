@@ -8,7 +8,7 @@ import { isValidStatus } from '@/modules/orders/helpers';
 import { assertOperationalOrderAccess } from '@/modules/orders/operational-guard';
 import { PAYMENT_STATUS, type OrderStatus, type PaymentStatus } from '@/modules/orders/types';
 import {
-  assignDeliveryDriver as assignOrderDeliveryDriver,
+  assignOrderDeliveryDriver,
   changeDeliveryFee,
   changeOrderStatus,
   changePaymentStatus,
@@ -16,35 +16,17 @@ import {
   type OrderWriteFailure,
 } from '@/modules/orders/writes';
 
-type OrderErrorMessageKey =
-  | 'orderNotFound'
-  | 'invalidTransition'
-  | 'deliveryFeeRequired'
-  | 'deliveryDriverRequired'
-  | 'deliveryDriverInvalid'
-  | 'assignmentNotDelivery'
-  | 'assignmentLocked'
-  | 'notAssignedToDriver'
-  | 'unauthorized'
-  | 'invalidDeliveryFee'
-  | 'deliveryFeeLocked';
-
-const FAILURE_MESSAGE_KEYS: Record<
-  Exclude<OrderWriteFailure, 'writeFailed'>,
-  OrderErrorMessageKey
-> = {
-  orderNotFound: 'orderNotFound',
-  invalidTransition: 'invalidTransition',
-  deliveryFeeRequired: 'deliveryFeeRequired',
-  deliveryDriverRequired: 'deliveryDriverRequired',
-  deliveryDriverInvalid: 'deliveryDriverInvalid',
-  assignmentNotDelivery: 'assignmentNotDelivery',
-  assignmentLocked: 'assignmentLocked',
-  notAssignedToDriver: 'notAssignedToDriver',
-  unauthorized: 'unauthorized',
-  invalidDeliveryFee: 'invalidDeliveryFee',
-  deliveryFeeLocked: 'deliveryFeeLocked',
-};
+async function writeFailureError(
+  reason: OrderWriteFailure,
+  orderId: string,
+  writeErrorKey: 'updateStatusError' | 'updatePaymentError'
+): Promise<Error> {
+  const t = await getTranslations('Features.orders.errors');
+  if (reason === 'writeFailed') {
+    return new Error(t(writeErrorKey, { orderId }));
+  }
+  return new Error(t(reason));
+}
 
 export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   const user = await assertOperationalOrderAccess();
@@ -53,27 +35,16 @@ export const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
   if (!isValidStatus(newStatus)) throw new Error(t('invalidStatus'));
 
   const result = await changeOrderStatus({ orderId, newStatus, actorId: user.id });
-  if (!result.ok) {
-    if (result.reason === 'writeFailed') {
-      throw new Error(t('updateStatusError', { orderId }));
-    }
-    throw new Error(t(FAILURE_MESSAGE_KEYS[result.reason]));
-  }
+  if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updateStatusError');
   return { success: true };
 };
 
 export const assignDeliveryDriver = async (orderId: string, driverId: string | null) => {
   await assertOperationalOrderAccess();
   await assertDemoActionLimit();
-  const t = await getTranslations('Features.orders.errors');
 
   const result = await assignOrderDeliveryDriver({ orderId, driverId });
-  if (!result.ok) {
-    if (result.reason === 'writeFailed') {
-      throw new Error(t('updateStatusError', { orderId }));
-    }
-    throw new Error(t(FAILURE_MESSAGE_KEYS[result.reason]));
-  }
+  if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updateStatusError');
   return { success: true };
 };
 
@@ -84,12 +55,7 @@ export const markOrderDelivered = async (orderId: string) => {
   await assertDemoActionLimit();
 
   const result = await completeDelivery({ orderId, driverId: guard.user.id });
-  if (!result.ok) {
-    if (result.reason === 'writeFailed') {
-      throw new Error(t('updateStatusError', { orderId }));
-    }
-    throw new Error(t(FAILURE_MESSAGE_KEYS[result.reason]));
-  }
+  if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updateStatusError');
   return { success: true };
 };
 
@@ -106,26 +72,15 @@ export const updatePaymentStatus = async (orderId: string, paymentStatus: Paymen
     paymentStatus,
     actorId: user.id,
   });
-  if (!result.ok) {
-    if (result.reason === 'writeFailed') {
-      throw new Error(t('updatePaymentError', { orderId }));
-    }
-    throw new Error(t(FAILURE_MESSAGE_KEYS[result.reason]));
-  }
+  if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updatePaymentError');
   return { success: true };
 };
 
 export const updateDeliveryFee = async (orderId: string, deliveryFee: string | null) => {
   await assertOperationalOrderAccess();
   await assertDemoActionLimit();
-  const t = await getTranslations('Features.orders.errors');
 
   const result = await changeDeliveryFee({ orderId, deliveryFee });
-  if (!result.ok) {
-    if (result.reason === 'writeFailed') {
-      throw new Error(t('updateStatusError', { orderId }));
-    }
-    throw new Error(t(FAILURE_MESSAGE_KEYS[result.reason]));
-  }
+  if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updateStatusError');
   return { success: true, deliveryFee: result.deliveryFee, total: result.total };
 };

@@ -22,7 +22,7 @@ vi.mock('next/cache', () => ({
 import { db } from '@/db/drizzle';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
-  assignDeliveryDriver,
+  assignOrderDeliveryDriver,
   changeDeliveryFee,
   changeOrderStatus,
   changePaymentStatus,
@@ -80,7 +80,7 @@ describe('order writes', () => {
   });
 
   it('assigns a delivery driver and expires the orders tag', async () => {
-    await expect(assignDeliveryDriver({ orderId: 'o1', driverId: 'd1' })).resolves.toEqual({
+    await expect(assignOrderDeliveryDriver({ orderId: 'o1', driverId: 'd1' })).resolves.toEqual({
       ok: true,
     });
     expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
@@ -89,7 +89,9 @@ describe('order writes', () => {
   it('rejects an inactive driver before writing', async () => {
     isActiveDriverMock.mockResolvedValue(false);
 
-    await expect(assignDeliveryDriver({ orderId: 'o1', driverId: 'missing' })).resolves.toEqual({
+    await expect(
+      assignOrderDeliveryDriver({ orderId: 'o1', driverId: 'missing' })
+    ).resolves.toEqual({
       ok: false,
       reason: 'deliveryDriverInvalid',
     });
