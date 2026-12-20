@@ -364,6 +364,15 @@ describe('createIntakeOrder', () => {
     ).resolves.toMatchObject({ customerId: 'c1' });
   });
 
+  it('preserves stored selected-customer phone presence for non-digit values', async () => {
+    mockAtomicWrites();
+    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: 'N/A' });
+
+    await expect(createIntakeOrder(intakeInput({ source: 'phone' }))).resolves.toMatchObject({
+      customerId: 'c1',
+    });
+  });
+
   it('rejects an unknown selected customer', async () => {
     mockAtomicWrites();
     findCustomerByIdMock.mockResolvedValue(null);

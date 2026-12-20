@@ -25,7 +25,7 @@ import { Button } from '@/modules/core/ui/button';
 import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
 import {
-  classifyIntakeCustomerSelection,
+  classifyCustomerModeSelection,
   isCustomerMode,
   isDeliveryOrder,
   isNewCustomerSelection,
@@ -451,13 +451,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               notes: optionalText(values.personNotes),
             },
           };
-      const hasSelectedCustomer = Boolean(selectedCustomer);
-      if (
-        classifyIntakeCustomerSelection({
-          hasSelectedCustomer,
-          hasNewCustomer: isNewCustomerSelection(customer.mode, hasSelectedCustomer),
-        }) === 'missing'
-      ) {
+      if (classifyCustomerModeSelection(customer.mode, Boolean(selectedCustomer)) === 'missing') {
         throw new Error(t('customerRequired'));
       }
       const isDelivery = isDeliveryOrder(values.orderType);

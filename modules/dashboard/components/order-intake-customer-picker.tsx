@@ -283,7 +283,7 @@ export function OrderIntakeCustomerPicker({
                     <Textarea
                       id="intake-customer-address"
                       placeholder={t('addressPlaceholder')}
-                      maxLength={INTAKE_LIMITS.text}
+                      maxLength={INTAKE_LIMITS.longText}
                       className="scroll-mb-24"
                       {...field}
                     />
@@ -291,7 +291,7 @@ export function OrderIntakeCustomerPicker({
                   <p className="text-right text-xs text-muted-foreground">
                     {t('characterCount', {
                       count: field.value?.length ?? 0,
-                      max: INTAKE_LIMITS.text,
+                      max: INTAKE_LIMITS.longText,
                     })}
                   </p>
                   <FormMessage />
@@ -308,7 +308,7 @@ export function OrderIntakeCustomerPicker({
                     <Textarea
                       id="intake-customer-notes"
                       placeholder={t('notesPlaceholder')}
-                      maxLength={INTAKE_LIMITS.text}
+                      maxLength={INTAKE_LIMITS.longText}
                       className="scroll-mb-24"
                       {...field}
                     />
@@ -316,7 +316,7 @@ export function OrderIntakeCustomerPicker({
                   <p className="text-right text-xs text-muted-foreground">
                     {t('characterCount', {
                       count: field.value?.length ?? 0,
-                      max: INTAKE_LIMITS.text,
+                      max: INTAKE_LIMITS.longText,
                     })}
                   </p>
                   <FormMessage />

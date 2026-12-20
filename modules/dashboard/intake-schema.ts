@@ -6,11 +6,11 @@ import { isValidDeliveryFee, isValidMoney, lineSubtotal } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
 import {
   INTAKE_LIMITS,
-  classifyIntakeCustomerSelection,
+  classifyCustomerModeSelection,
   hasPhoneNumber,
+  hasStoredCustomerPhone,
   isDeliveryAddressMissing,
   isDeliveryOrder,
-  isNewCustomerSelection,
   isValidIntakeQuantity,
   requiresPhone,
   type CustomerMode,
@@ -103,12 +103,12 @@ export function createIntakeSchema(
       personAddress: z
         .string()
         .trim()
-        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
       personNotes: z
         .string()
         .trim()
-        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
       items: z
         .array(
@@ -126,22 +126,21 @@ export function createIntakeSchema(
       deliveryAddress: z
         .string()
         .trim()
-        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
       deliveryFee: z.string().trim().optional(),
       notes: z
         .string()
         .trim()
-        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
     })
     .superRefine((value, ctx) => {
       const needsPhone = requiresPhone(value.source, value.orderType);
-      const hasSelectedCustomer = Boolean(selectedCustomer);
-      const customerSelection = classifyIntakeCustomerSelection({
-        hasSelectedCustomer,
-        hasNewCustomer: isNewCustomerSelection(customerMode, hasSelectedCustomer),
-      });
+      const customerSelection = classifyCustomerModeSelection(
+        customerMode,
+        Boolean(selectedCustomer)
+      );
 
       if (customerSelection === 'missing') {
         ctx.addIssue({
@@ -167,7 +166,7 @@ export function createIntakeSchema(
       } else if (
         customerSelection === 'existing' &&
         needsPhone &&
-        !hasPhoneNumber(selectedCustomer?.phoneNumber)
+        !hasStoredCustomerPhone(selectedCustomer?.phoneNumber)
       ) {
         ctx.addIssue({
           code: 'custom',

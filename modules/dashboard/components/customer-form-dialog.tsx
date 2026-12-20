@@ -73,8 +73,8 @@ export function CustomerFormDialog({
       .min(1, t('nameRequired'))
       .max(INTAKE_LIMITS.customerName, t('nameTooLong')),
     phoneNumber: z.string().trim().max(INTAKE_LIMITS.customerPhone, t('phoneTooLong')).optional(),
-    address: z.string().trim().max(INTAKE_LIMITS.text, t('addressTooLong')).optional(),
-    notes: z.string().trim().max(INTAKE_LIMITS.text, t('notesTooLong')).optional(),
+    address: z.string().trim().max(INTAKE_LIMITS.longText, t('addressTooLong')).optional(),
+    notes: z.string().trim().max(INTAKE_LIMITS.longText, t('notesTooLong')).optional(),
   });
 
   type FormValues = z.infer<typeof formSchema>;

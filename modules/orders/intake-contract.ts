@@ -5,7 +5,7 @@ import { ORDER_SOURCE, ORDER_TYPE, type OrderSource, type OrderType } from '@/mo
 export const INTAKE_LIMITS = {
   customerName: 120,
   customerPhone: 40,
-  text: 500,
+  longText: 500,
   minQuantity: 1,
   maxQuantity: 99,
   maxItems: 50,
@@ -42,6 +42,17 @@ export function isNewCustomerSelection(
   return customerMode === 'create' && !hasSelectedCustomer;
 }
 
+/** Complete form-mode selection classification without re-deriving the mode flag. */
+export function classifyCustomerModeSelection(
+  customerMode: CustomerMode,
+  hasSelectedCustomer: boolean
+): IntakeCustomerSelection {
+  return classifyIntakeCustomerSelection({
+    hasSelectedCustomer,
+    hasNewCustomer: isNewCustomerSelection(customerMode, hasSelectedCustomer),
+  });
+}
+
 /** Phone/text orders and all deliveries require a contact phone number. */
 export function requiresPhone(source: OrderSource, orderType: OrderType): boolean {
   return (
@@ -51,9 +62,14 @@ export function requiresPhone(source: OrderSource, orderType: OrderType): boolea
   );
 }
 
-/** Normalized phone presence for inline/new customer contact details. */
+/** Normalized contact-phone presence for inline/new customer entry. */
 export function hasPhoneNumber(value: string | null | undefined): boolean {
   return normalizePhoneNumber(value).length > 0;
+}
+
+/** Stored customer phone presence; customer writes own normalization. */
+export function hasStoredCustomerPhone(value: string | null | undefined): boolean {
+  return Boolean(value);
 }
 
 export function isValidIntakeQuantity(value: number): boolean {

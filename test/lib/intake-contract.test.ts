@@ -7,7 +7,10 @@ import { isValidDeliveryFee } from '@/lib/money';
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
 import {
   INTAKE_LIMITS,
+  classifyCustomerModeSelection,
   classifyIntakeCustomerSelection,
+  hasPhoneNumber,
+  hasStoredCustomerPhone,
   isCustomerMode,
   isDeliveryAddressMissing,
   isNewCustomerSelection,
@@ -85,6 +88,21 @@ describe('intake contract predicates', () => {
     expect(isNewCustomerSelection('create', false)).toBe(true);
     expect(isNewCustomerSelection('create', true)).toBe(false);
     expect(isNewCustomerSelection('search', false)).toBe(false);
+    expect(classifyCustomerModeSelection('search', false)).toBe('missing');
+    expect(classifyCustomerModeSelection('create', false)).toBe('new');
+    expect(classifyCustomerModeSelection('create', true)).toBe('existing');
+    expect(classifyCustomerModeSelection('search', true)).toBe('existing');
+  });
+
+  it('distinguishes normalized new-customer phones from stored customer phone presence', () => {
+    expect(hasPhoneNumber('+54 9 11 2345-6789')).toBe(true);
+    expect(hasPhoneNumber('N/A')).toBe(false);
+    expect(hasPhoneNumber('   ')).toBe(false);
+    expect(hasPhoneNumber(null)).toBe(false);
+    expect(hasStoredCustomerPhone('+54 9 11 2345-6789')).toBe(true);
+    expect(hasStoredCustomerPhone('N/A')).toBe(true);
+    expect(hasStoredCustomerPhone('')).toBe(false);
+    expect(hasStoredCustomerPhone(null)).toBe(false);
   });
 
   it('requires phone for phone/text orders and all deliveries only', () => {
@@ -173,30 +191,33 @@ describe('client and server intake schema parity', () => {
 
     for (const field of ['personAddress', 'personNotes'] as const) {
       expect(
-        clientCreate.safeParse(clientValues({ [field]: 'B'.repeat(INTAKE_LIMITS.text) })).success
+        clientCreate.safeParse(clientValues({ [field]: 'B'.repeat(INTAKE_LIMITS.longText) }))
+          .success
       ).toBe(true);
       expect(
-        clientCreate.safeParse(clientValues({ [field]: 'B'.repeat(INTAKE_LIMITS.text + 1) }))
+        clientCreate.safeParse(clientValues({ [field]: 'B'.repeat(INTAKE_LIMITS.longText + 1) }))
           .success
       ).toBe(false);
     }
     for (const field of ['deliveryAddress', 'notes'] as const) {
       expect(
-        clientSelectedSchema().safeParse(clientValues({ [field]: 'C'.repeat(INTAKE_LIMITS.text) }))
-          .success
+        clientSelectedSchema().safeParse(
+          clientValues({ [field]: 'C'.repeat(INTAKE_LIMITS.longText) })
+        ).success
       ).toBe(true);
       expect(
         clientSelectedSchema().safeParse(
-          clientValues({ [field]: 'C'.repeat(INTAKE_LIMITS.text + 1) })
+          clientValues({ [field]: 'C'.repeat(INTAKE_LIMITS.longText + 1) })
         ).success
       ).toBe(false);
       expect(
-        intakeOrderSchema.safeParse(serverValues({ [field]: 'C'.repeat(INTAKE_LIMITS.text) }))
+        intakeOrderSchema.safeParse(serverValues({ [field]: 'C'.repeat(INTAKE_LIMITS.longText) }))
           .success
       ).toBe(true);
       expect(
-        intakeOrderSchema.safeParse(serverValues({ [field]: 'C'.repeat(INTAKE_LIMITS.text + 1) }))
-          .success
+        intakeOrderSchema.safeParse(
+          serverValues({ [field]: 'C'.repeat(INTAKE_LIMITS.longText + 1) })
+        ).success
       ).toBe(false);
     }
     for (const field of ['address', 'notes'] as const) {
@@ -204,7 +225,7 @@ describe('client and server intake schema parity', () => {
         intakeOrderSchema.safeParse(
           serverValues({
             customerId: null,
-            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.text) },
+            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.longText) },
             source: ORDER_SOURCE.WALK_IN,
           })
         ).success
@@ -213,7 +234,7 @@ describe('client and server intake schema parity', () => {
         intakeOrderSchema.safeParse(
           serverValues({
             customerId: null,
-            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.text + 1) },
+            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.longText + 1) },
             source: ORDER_SOURCE.WALK_IN,
           })
         ).success
@@ -325,6 +346,25 @@ describe('client and server intake schema parity', () => {
     expect(intakeOrderSchema.safeParse(serverValues({ deliveryFee: 'not-money' })).success).toBe(
       false
     );
+  });
+
+  it('preserves stored selected-customer phone presence in the client schema', () => {
+    for (const phoneNumber of [null, '', '   ', 'N/A', '+54 9 11 2345-6789']) {
+      const schema = createIntakeSchema(t, {
+        customerMode: 'search',
+        selectedCustomer: { ...phoneCustomer, phoneNumber },
+      });
+      const result = schema.safeParse(
+        clientValues({ source: ORDER_SOURCE.PHONE, orderType: ORDER_TYPE.PICKUP })
+      );
+      const expected = hasStoredCustomerPhone(phoneNumber);
+      expect(result.success, `selected phone ${JSON.stringify(phoneNumber)}`).toBe(expected);
+      if (!expected) {
+        expect(result.error?.issues.find((issue) => issue.path[0] === 'personPhone')?.message).toBe(
+          'phoneRequired'
+        );
+      }
+    }
   });
 
   it('requires phones on the same source/order-type matrix on the server', () => {

@@ -47,7 +47,7 @@ export const intakeOrderSchema = z
     paymentStatus: z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
-    deliveryAddress: z.string().trim().max(INTAKE_LIMITS.text).optional().nullable(),
+    deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
       z
@@ -57,7 +57,7 @@ export const intakeOrderSchema = z
         .optional()
         .nullable()
     ),
-    notes: z.string().trim().max(INTAKE_LIMITS.text).optional().nullable(),
+    notes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
   })
   .superRefine((value, ctx) => {
     const customerSelection = classifyIntakeCustomerSelection({

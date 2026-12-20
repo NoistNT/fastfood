@@ -9,7 +9,7 @@ import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 /** Optional free-text customer field: blank input clears the column (null). */
 export const optionalCustomerText = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-  z.string().trim().max(INTAKE_LIMITS.text).optional().nullable()
+  z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable()
 );
 
 export const optionalCustomerPhone = z.preprocess(

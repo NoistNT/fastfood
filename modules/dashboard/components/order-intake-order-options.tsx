@@ -99,7 +99,7 @@ export function OrderIntakeOrderOptions({
                       <Textarea
                         id="intake-address"
                         placeholder={t('addressPlaceholder')}
-                        maxLength={INTAKE_LIMITS.text}
+                        maxLength={INTAKE_LIMITS.longText}
                         aria-required="true"
                         className="scroll-mb-24"
                         {...field}
@@ -108,7 +108,7 @@ export function OrderIntakeOrderOptions({
                     <p className="text-right text-xs text-muted-foreground">
                       {t('characterCount', {
                         count: field.value?.length ?? 0,
-                        max: INTAKE_LIMITS.text,
+                        max: INTAKE_LIMITS.longText,
                       })}
                     </p>
                     <FormMessage />
@@ -261,7 +261,7 @@ export function OrderIntakeOrderOptions({
                   id="intake-notes"
                   placeholder={t('notesPlaceholder')}
                   aria-label={`${t('notes')} (${t('optional')})`}
-                  maxLength={INTAKE_LIMITS.text}
+                  maxLength={INTAKE_LIMITS.longText}
                   className="scroll-mb-24"
                   {...field}
                 />
@@ -269,7 +269,7 @@ export function OrderIntakeOrderOptions({
               <p className="text-right text-xs text-muted-foreground">
                 {t('characterCount', {
                   count: field.value?.length ?? 0,
-                  max: INTAKE_LIMITS.text,
+                  max: INTAKE_LIMITS.longText,
                 })}
               </p>
               <FormMessage />

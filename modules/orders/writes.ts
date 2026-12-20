@@ -23,7 +23,12 @@ import {
   type CustomerInput,
 } from '@/modules/customers/customers';
 import { TERMINAL_ORDER_STATUSES, canTransition, isTerminalStatus } from '@/modules/orders/helpers';
-import { hasPhoneNumber, isDeliveryOrder, requiresPhone } from '@/modules/orders/intake-contract';
+import {
+  hasPhoneNumber,
+  hasStoredCustomerPhone,
+  isDeliveryOrder,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 import { priceOrderItems } from '@/modules/orders/pricing';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
@@ -144,7 +149,9 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
   if (input.customerId) {
     const customer = await findCustomerById(input.customerId);
     if (!customer) throw new CustomerNotFoundError();
-    if (needsPhone && !hasPhoneNumber(customer.phoneNumber)) throw new CustomerPhoneRequiredError();
+    if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
+      throw new CustomerPhoneRequiredError();
+    }
     return customer;
   }
 
