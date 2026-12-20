@@ -367,10 +367,11 @@ real shipped-or-caught bug; check the file, not the intent.
   orders include customer/type context and deep-link to
   `/dashboard/orders?order=<id>`, and the overview polling island refreshes
   while visible with a manual Updated/Refresh affordance. Shared `Button` icons
-  default to `size-4` via `[&_svg]:size-4`; compact button icons must scope the
-  size on the Button (`[&_svg]:size-3.5`) so `cn`/tailwind-merge replaces the
-  base rule — an SVG-only size class loses on selector specificity (overview
-  meta-row icon polish; no originating issue).
+  default to `size-4` via `[&_svg]:size-4`; compact icons inside a Button must
+  scope only the descendant-icon override on the Button (`[&_svg]:size-3.5`)
+  so `cn`/tailwind-merge replaces the base rule — an SVG-only size class loses
+  on selector specificity, and this does not override Button geometry or
+  typography (overview meta-row icon polish; no originating issue).
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
   shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
