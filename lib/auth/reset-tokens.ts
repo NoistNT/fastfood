@@ -1,10 +1,15 @@
 import crypto from 'crypto';
 
 import { z } from 'zod';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { passwordResetTokens, users } from '@/db/schema';
+import {
+  findAccountStatusById,
+  findActiveAccountIdByEmail,
+  normalizeEmail,
+} from '@/lib/auth/identity';
 import { hashPassword } from '@/lib/auth/password';
 import { isDemoMode } from '@/lib/demo';
 import { sendPasswordResetEmail } from '@/lib/mail';
@@ -59,16 +64,11 @@ async function issueResetLink(userId: string): Promise<string> {
 export async function requestPasswordReset(email: string): Promise<void> {
   if (isDemoMode()) return;
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const [user] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(sql`lower(${users.email}) = ${normalizedEmail}`, isNull(users.deletedAt)))
-    .limit(1);
+  const normalizedEmail = normalizeEmail(email);
+  const userId = await findActiveAccountIdByEmail(normalizedEmail);
+  if (!userId) return;
 
-  if (!user) return;
-
-  const url = await issueResetLink(user.id);
+  const url = await issueResetLink(userId);
   await sendPasswordResetEmail(normalizedEmail, url);
 }
 
@@ -80,20 +80,16 @@ export async function createStaffSetupLink(
   staffId: string,
   options: { sendEmail?: boolean } = {}
 ): Promise<StaffSetupLinkResult> {
-  const [user] = await db
-    .select({ id: users.id, email: users.email, deletedAt: users.deletedAt })
-    .from(users)
-    .where(eq(users.id, staffId))
-    .limit(1);
-  if (!user) return { ok: false, reason: 'not_found' };
-  if (user.deletedAt !== null) return { ok: false, reason: 'inactive' };
+  const account = await findAccountStatusById(staffId);
+  if (!account) return { ok: false, reason: 'not_found' };
+  if (!account.active) return { ok: false, reason: 'inactive' };
 
   const url = await issueResetLink(staffId);
 
   let emailSent = false;
-  if (options.sendEmail && !isDemoMode() && user.email && process.env.RESEND_API_KEY) {
+  if (options.sendEmail && !isDemoMode() && account.email && process.env.RESEND_API_KEY) {
     try {
-      await sendPasswordResetEmail(user.email, url);
+      await sendPasswordResetEmail(account.email, url);
       emailSent = true;
     } catch {
       emailSent = false;

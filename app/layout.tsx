@@ -5,7 +5,7 @@ import { getLocale, getMessages } from 'next-intl/server';
 import { Inter as FontSans, JetBrains_Mono as FontMono } from 'next/font/google';
 
 import { APP_VIEWPORT, getRootMetadata } from '@/lib/app-metadata';
-import { toSafeUser } from '@/lib/auth/safe-user';
+import { toSafeUser } from '@/lib/auth/identity';
 import { getSession } from '@/lib/auth/session';
 import { cn } from '@/lib/utils';
 import { DemoBanner } from '@/modules/core/components/demo-banner';
