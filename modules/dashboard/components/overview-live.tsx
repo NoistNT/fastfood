@@ -5,7 +5,7 @@ import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { RefreshCw } from 'lucide-react';
+import { Clock, RefreshCw } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
@@ -59,9 +59,10 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
     retry: false,
   });
   const summary = summaryQuery.data ?? initialSummary;
-  const updatedAt = summaryQuery.dataUpdatedAt
-    ? formatTime(new Date(summaryQuery.dataUpdatedAt), { locale })
-    : formatTime(new Date(initialUpdatedAt), { locale });
+  const updatedAtDate = summaryQuery.dataUpdatedAt
+    ? new Date(summaryQuery.dataUpdatedAt)
+    : new Date(initialUpdatedAt);
+  const updatedAt = formatTime(updatedAtDate, { locale });
 
   const refresh = async () => {
     const result = await summaryQuery.refetch();
@@ -76,11 +77,11 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:justify-end">
         {summaryQuery.error && (
           <div
             role="alert"
-            className="flex items-center gap-2 text-destructive"
+            className="flex basis-full flex-wrap items-center gap-2 text-destructive sm:basis-auto"
           >
             <span>{t('failed')}</span>
             <Button
@@ -94,7 +95,18 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
             </Button>
           </div>
         )}
-        <span>{t('updatedAt', { time: updatedAt })}</span>
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Clock
+            className="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          <time
+            dateTime={updatedAtDate.toISOString()}
+            className="tabular-nums"
+          >
+            {t('updatedAt', { time: updatedAt })}
+          </time>
+        </span>
         <Button
           variant="ghost"
           size="sm"

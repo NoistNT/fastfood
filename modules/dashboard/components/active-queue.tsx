@@ -35,18 +35,6 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
       <OverviewCardHeader
         title={t('title')}
         description={t('description')}
-        action={
-          <Link
-            href="/dashboard/orders"
-            className="inline-flex shrink-0 items-center gap-1 rounded-sm text-xs font-medium text-primary hover:underline"
-          >
-            {t('openBoard')}
-            <ArrowRight
-              className="size-3"
-              aria-hidden="true"
-            />
-          </Link>
-        }
       />
       <CardContent className="pt-0">
         {orders.length === 0 ? (
@@ -70,44 +58,43 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
                   key={order.id}
                   href={`/dashboard/orders?order=${order.id}`}
                 >
-                  <div className="min-w-0">
-                    <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                      <span className="truncate">
-                        {order.contactName || tRow('unnamedCustomer')}
-                      </span>
-                      {index === 0 && (
-                        <Badge
-                          variant="outline"
-                          className="shrink-0"
-                        >
-                          {t('oldest')}
-                        </Badge>
-                      )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {order.contactName || tRow('unnamedCustomer')}
                     </p>
                     <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                       #{order.id.slice(0, 6).toUpperCase()} ·{' '}
                       {formatTime(order.createdAt, { locale })}
                     </p>
                   </div>
-                  <OrderStatusBadge status={order.status} />
+                  <div className="flex shrink-0 flex-col-reverse items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+                    {index === 0 && (
+                      <Badge
+                        variant="outline"
+                        className="shrink-0"
+                      >
+                        {t('oldest')}
+                      </Badge>
+                    )}
+                    <OrderStatusBadge status={order.status} />
+                  </div>
                 </OverviewListRow>
               ))}
             </OverviewList>
-            {truncated && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-                <p>{t('showingOldest', { shown: orders.length, total })}</p>
-                <Link
-                  href="/dashboard/orders"
-                  className="inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline"
-                >
-                  {t('viewAll')}
-                  <ArrowRight
-                    className="size-3"
-                    aria-hidden="true"
-                  />
-                </Link>
-              </div>
-            )}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
+              {truncated && <p>{t('showingOldest', { shown: orders.length, total })}</p>}
+              <Link
+                href="/dashboard/orders"
+                data-slot="inline-link"
+                className="ml-auto inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline"
+              >
+                {t('openBoard')}
+                <ArrowRight
+                  className="size-3"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
           </>
         )}
       </CardContent>

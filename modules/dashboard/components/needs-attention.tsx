@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/modules/core/ui/card';
 import {
   OverviewCardHeader,
   OverviewEmptyState,
+  OverviewInfoPopover,
   OverviewList,
   OverviewListRow,
 } from '@/modules/dashboard/components/overview-section';
@@ -57,6 +58,9 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
       <OverviewCardHeader
         title={t('title')}
         description={t('description')}
+        titleAccessory={
+          <OverviewInfoPopover label={t('infoLabel')}>{t('details')}</OverviewInfoPopover>
+        }
       />
       <CardContent className="pt-0">
         {rows.length === 0 ? (

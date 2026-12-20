@@ -4,10 +4,21 @@ import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  PackageCheck,
+  UtensilsCrossed,
+  XCircle,
+} from 'lucide-react';
 
 import { Card, CardContent } from '@/modules/core/ui/card';
-import { OverviewCardHeader } from '@/modules/dashboard/components/overview-section';
+import {
+  OverviewCardHeader,
+  OverviewInfoPopover,
+} from '@/modules/dashboard/components/overview-section';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
@@ -56,6 +67,11 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       <OverviewCardHeader
         title={t('queue.title')}
         description={t('queue.description')}
+        titleAccessory={
+          <OverviewInfoPopover label={t('queue.infoLabel')}>
+            {t('queue.details')}
+          </OverviewInfoPopover>
+        }
       />
       <CardContent className="pt-0">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -82,18 +98,32 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
             </Link>
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
+        <div className="mt-3 grid grid-cols-2 gap-1.5 border-t pt-3 sm:gap-2">
           <Link
             href="/dashboard/orders?status=completed"
-            className="rounded-sm hover:text-foreground hover:underline"
+            className="flex min-h-9 min-w-0 items-center gap-0.5 rounded-md border border-success/40 bg-success/10 px-1 py-1.5 text-xs font-medium text-success transition-colors hover:bg-success/20 sm:gap-1 sm:px-2 dark:border-success/30 dark:bg-success/[8%] [@media(pointer:coarse)]:min-h-11"
           >
-            {t('cards.completed', { count: summary.completedToday })}
+            <CheckCircle2
+              className="size-3 shrink-0 sm:size-3.5"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 truncate">{t('cards.completed')}</span>{' '}
+            <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+              {summary.completedToday}
+            </span>
           </Link>
           <Link
             href="/dashboard/orders?status=cancelled"
-            className="rounded-sm hover:text-foreground hover:underline"
+            className="flex min-h-9 min-w-0 items-center gap-0.5 rounded-md border border-destructive/40 bg-destructive/10 px-1 py-1.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/20 sm:gap-1 sm:px-2 dark:border-destructive/30 dark:bg-destructive/[8%] [@media(pointer:coarse)]:min-h-11"
           >
-            {t('cards.cancelled', { count: summary.cancelledToday })}
+            <XCircle
+              className="size-3 shrink-0 sm:size-3.5"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 truncate">{t('cards.cancelled')}</span>{' '}
+            <span className="ml-auto shrink-0 font-mono text-xs font-semibold tabular-nums sm:text-sm">
+              {summary.cancelledToday}
+            </span>
           </Link>
         </div>
       </CardContent>

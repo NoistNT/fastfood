@@ -76,12 +76,14 @@
           "preparing": "Preparing",
           "ready": "Ready",
           "loadFailed": "Could not load dashboard data.",
-          "completed": "Completed today: {count}",
-          "cancelled": "Cancelled today: {count}"
+          "completed": "Completed",
+          "cancelled": "Cancelled"
         },
         "queue": {
           "title": "Today's queue",
-          "description": "Counts reset with the business day; cancelled orders are excluded from today's orders and counted separately below. Pick a status to filter the board."
+          "description": "Tap a status to filter.",
+          "details": "Counts reset with the business day; cancelled orders are excluded from today's orders and counted separately below.",
+          "infoLabel": "About today's queue counts"
         },
         "activeQueue": {
           "title": "Today's active queue",
@@ -89,12 +91,11 @@
           "empty": "No active orders right now.",
           "oldest": "Oldest",
           "openBoard": "Open board",
-          "showingOldest": "Showing {shown} of {total} oldest",
-          "viewAll": "View all"
+          "showingOldest": "Showing {shown} of {total} oldest"
         },
         "needsAttention": {
           "title": "Needs attention",
-          "description": "Today's non-cancelled orders and all low-stock ingredients that need a decision.",
+          "description": "Orders and stock needing a decision.",
           "missingFee": "Missing delivery fee",
           "missingFeeHint": "Delivery orders waiting for a fee before they can be marked ready.",
           "unassignedDriver": "Unassigned driver",
@@ -102,7 +103,9 @@
           "lowStock": "Low stock items",
           "lowStockHint": "All inventory ingredients at or below their minimum threshold.",
           "allClear": "Nothing needs attention right now.",
-          "openBoard": "Open board"
+          "openBoard": "Open board",
+          "details": "Today's non-cancelled orders and all low-stock ingredients that need a decision.",
+          "infoLabel": "About needs attention"
         },
         "refresh": {
           "updatedAt": "Updated {time}",

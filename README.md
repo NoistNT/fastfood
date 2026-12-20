@@ -252,9 +252,11 @@ opener, and toasts are localized live regions with accessible close controls.
   API still operational-read and admin-write); inventory admins add/edit/delete
   ingredients while staff can adjust stock.
 - The dashboard home shows today's operational counters (cancelled orders
-  excluded from today's total and counted separately), the oldest active queue
-  slice with a shown/total truncation line, newest orders with customer context,
-  and needs-attention links; orders deep-link to `/dashboard/orders?order=<id>`.
+  excluded from today's total and counted separately as status-link chips),
+  section info popovers, the oldest active queue slice with a single Open board
+  footer link (and a shown/total truncation line when truncated), newest orders
+  with customer context, and needs-attention links; orders deep-link to
+  `/dashboard/orders?order=<id>`.
   It refreshes every 20s while the tab is visible and exposes an Updated time
   plus a manual Refresh control. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts sharing a URL-backed

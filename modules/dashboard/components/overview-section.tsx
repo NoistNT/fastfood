@@ -3,26 +3,66 @@
 import type { ReactNode } from 'react';
 
 import Link from 'next/link';
+import { Info } from 'lucide-react';
 
+import { Button } from '@/modules/core/ui/button';
 import { CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/modules/core/ui/popover';
 
 interface OverviewCardHeaderProps {
   title: string;
   description: string;
-  action?: ReactNode;
+  titleAccessory?: ReactNode;
 }
 
-export function OverviewCardHeader({ title, description, action }: OverviewCardHeaderProps) {
+export function OverviewCardHeader({
+  title,
+  description,
+  titleAccessory,
+}: OverviewCardHeaderProps) {
   return (
     <CardHeader className="pb-3">
-      <div className="flex items-start justify-between gap-3 border-b pb-3">
-        <div className="space-y-1.5">
+      <div className="space-y-1.5 border-b pb-3">
+        <div className="flex items-center gap-1">
           <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          {titleAccessory}
         </div>
-        {action}
+        <CardDescription>{description}</CardDescription>
       </div>
     </CardHeader>
+  );
+}
+
+interface OverviewInfoPopoverProps {
+  label: string;
+  children: ReactNode;
+}
+
+export function OverviewInfoPopover({ label, children }: OverviewInfoPopoverProps) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+        >
+          <Info
+            className="size-4"
+            aria-hidden="true"
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        collisionPadding={12}
+        aria-label={label}
+        className="w-72 max-w-[calc(100vw-2rem)] text-sm leading-relaxed text-muted-foreground"
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 
