@@ -9,7 +9,7 @@ Built as a reusable template for small local food shops: one codebase, one
 fork per business (isolated DB + env), demo deployment included. See
 [`docs/FORK.md`](docs/FORK.md).
 
-**Stack:** Next.js 16 · TypeScript (strict) · pnpm 11 · Node 26 · PostgreSQL +
+**Stack:** Next.js 16 · TypeScript (strict) · pnpm 12 · Node 26 · PostgreSQL +
 Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui · next-intl ·
 TanStack React Query + Table · Vitest + jsdom · Playwright · Upstash Redis · Resend
 
