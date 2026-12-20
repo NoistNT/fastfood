@@ -17,12 +17,14 @@ merging a PR.
 - Navigation entries: Overview (`/dashboard`), Orders (`/dashboard/orders`), Customers (admin), Staff (admin), Products, Inventory, Reports (admin). Delivery-role accounts get a dedicated `/dashboard` deliveries board (active assignments, mark delivered, completed deliveries with per-order fee and total earned, auto-refresh) and no sidebar/nav to operational pages. One entry point per destination; no public storefront, profile page, cart, or footer chrome.
 - Public routes are only `/login`, `/forgot-password`, `/reset-password`; unauthenticated visits to any other route redirect to `/login`, roles without access go to `/forbidden` (Back to orders for operational roles, Back to deliveries for delivery accounts, and Sign out for everyone, including no-role accounts).
 - Theme via `ThemeSubmenu` inside the account `UserMenu`; avatars via `<UserAvatar>` — single initial via `getUserInitials`, identical across chrome.
+- Header breadcrumb nav uses its own localized label (not the sidebar navigation label), marks the current crumb `aria-current="page"`, shows back + current page label on small screens, and omits the duplicate parent crumb on nested desktop routes; the sidebar brand's accessible name includes the visible `FastFood Operations`, and theme items expose menuitemradio/checked state.
 
 ### Order board behavior
 
-- Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Admin Order history (`/dashboard/orders/history`) is linked from the calendar popover and shares the mobile Filters-sheet pattern.
-- Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Source label, order type, assignee (`Taken by`/`Delivered by`), and history live in the details dialog, not on the card; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
-- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, and one chronological Activity timeline combining status/payment events with actor + timestamp. It consumes the board order view in manage mode on the board and read-only mode in history (no driver list or mutation callback required); fee/driver hints show early attention while next-step buttons disable only for next-step blockers. Below `sm`, order details becomes a full-height full-screen dialog with compact padding and a pinned action footer. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets.
+- Orders board (`/dashboard/orders`) defaults to today's business day and supports day navigation (prev/next, Today, calendar day picker) for staff and admin, plus persisted grid/list view toggle (grid default). Grid lanes use two columns below `xl` and three at `xl`+; list and sub-`lg` views keep the same status lanes, counts, and oldest-waiting timers. Finished is split into completed/cancelled counts with oldest-finished info and stays discoverable; cards show source/type chips, 8-char IDs, elapsed age, phone links, and pickup orders omitting the delivery-fee row and cancelled deliveries never showing a pending fee. Admin Order history (`/dashboard/orders/history`) is linked from the Orders header and calendar popover, keeps card rows below `xl`, uses the shared mobile Filters-sheet shell, persists non-PII filters/page in the URL, validates From/To, and keeps free-text search in POST/same-tab state. Both boards use draft + Apply with active filter chips; `?order=<id>` deep-links details.
+- Order cards and list rows share one grammar and footer (total + Food/Delivery breakdown left, contextual next step + `⋯` menu right); visual anatomy lives in `DESIGN.md`. The primary action is contextual: delivery orders blocked on a missing fee show `Add delivery fee`, and orders blocked on a missing driver show `Assign driver`, opening the details dialog instead of a failing status call. Card next actions are outline secondary, while New order stays the filled primary; marking a ready order completed asks for confirmation. Source and type appear as compact chips on cards (the details dialog repeats them in its compact chip row), while assignee (`Taken by`/`Delivered by`) and history live in the details dialog; terminal cards keep the footer with the menu only. Cancel lives in the menu; card next-step/cancel controls disappear on terminal states, while details keeps manual payment correction and hides fee/driver editing once terminal.
+- The details dialog opens with the compact chip row (source → type → payment → status), Contact/Fulfillment icon sections, editable delivery fee/driver controls with hints until terminal, itemized items, a standalone money summary, and one chronological Activity timeline combining status/payment events with actor + timestamp. Initial focus lands on the non-mutating dialog title, not a destructive action or input. It consumes the board order view in manage mode on the board and read-only mode in history (no driver list or mutation callback required); fee/driver hints show early attention while next-step buttons disable only for next-step blockers, with blocked reasons visible next to the footer and linked via `aria-describedby`. Fee and driver changes both use explicit dirty Save actions with inline validation, disabled unchanged saves, saved feedback, and confirmation before removing a fee; driver duplicates are hidden while controls are shown, pickup orders omit the delivery-fee row, and cancelled orders never show a pending fee. Phone numbers are 44px `tel:` links; Activity rows use a grid so actors wrap under badges on mobile. Below `sm`, order details becomes a full-height full-screen dialog with left-aligned header, compact padding, a pinned action footer with Cancel tucked into an overflow menu, and scroll-safe fee inputs. Below `lg`, the orders board and order history keep search visible and collapse their filter controls into bottom Filters sheets; history search has a visible mobile submit and From>To shows inline validation.
+- Delivery board (`/dashboard`, delivery-only role) sorts ready deliveries first then waiting (oldest first), shows customer payment separately from driver earnings, labels completion time from status history with day grouping, shows auto-refresh last-updated status with manual refresh, and identifies customer/order/address in the delivery confirmation. Metrics sit above active cards on first screen.
 
 ### Order intake
 
@@ -31,23 +33,43 @@ merging a PR.
   (`customer-search-results`, `customer-option-<id>`), explicit create-customer
   CTA (empty results and hint), selected customer card with Change, and
   delivery-address prefill both when selecting a customer on delivery and when
-  switching a selected-customer order to delivery. Creating a contact seeds
-  name/phone only from search-query heuristics; back/change clear new-customer
-  fields without touching the saved customer.
+  switching a selected-customer order to delivery. Search failures show a
+  distinct error with Retry and hide the create CTA; Enter with open results
+  selects the active/first customer instead of submitting, and the combobox
+  carries `aria-invalid`/`aria-describedby` on validation errors. Creating a
+  contact seeds name/phone only from search-query heuristics; back/change clear
+  new-customer fields without touching the saved customer. Conditional phone
+  requirement is explained before submit, and a selected phone-less customer
+  offers Change or Create a new customer with a phone. Intake stays within the
+  mobile viewport: fieldsets/grids and item rows use `min-w-0` with a responsive
+  product/quantity/subtotal row, the mobile summary is a compact opaque sticky
+  bar, and field scroll margins keep errors/focus clear of it. Order type legend
+  labels Pickup/Delivery, radio labels are 44px targets, address/notes use
+  textareas with localized max-length counters, item rows show Product/Qty
+  labels and line subtotals, long catalogs get a product filter, and an empty
+  catalog gets its own message/Retry distinct from a route-level catalog load
+  failure. Per-row quantity validation (1–99 integer) renders inline errors with
+  ARIA wiring, focuses the first invalid field, announces the error count, and
+  removes duplicate empty-items copy. Same-tab sessionStorage drafts restore with
+  a Discard action and guard unload while dirty; duplicate-phone responses offer
+  the existing customer inline. Below `md`, the same viewport/overflow and touch
+  target rules apply as elsewhere.
 
 ### Customer & staff surfaces
 
-- Customer UI (`/dashboard/customers` admin): single toolbar with client-side search over name/phone/address/notes, CSV export (filtered rows), column visibility, pagination (`Page N of M. N customers`, Previous/Next), and New customer; directory uses the orders-history card/table grammar with compact mobile rows and three-dot actions (edit, merge, soft delete); notes disambiguate same-name contacts; detail page shows name/phone/address/notes + recent orders only.
-- `/dashboard/staff` (admin) shares that table/card grammar and manages staff accounts and delivery drivers: add with setup link via the existing reset flow (copyable fallback), change role (`admin`/`staff`/`delivery`), deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes are blocked.
+- Directory surfaces (`/dashboard/customers` and `/dashboard/staff` admin; `/dashboard/products` and `/dashboard/inventory` operational) share one grammar: page header, toolbar card with search, mapped CSV export (filtered rows, localized user-facing headers/values), column visibility (never the actions column), and primary CTA; table card at `xl+` with compact card rows below `xl` (no clipped actions at 768–1024px), 10 rows/page with live `Page N of M` info, sortable headers with `aria-sort`, sr-only actions header, and a three-dot row-action menu (icons, destructive last); empty and no-match states are dashed with icon + message + an action when the role permits (read-only staff see the message without management CTAs). Customer detail shows name/description (the shared header supplies the back link and customer breadcrumb), contact fields, and recent orders with count, touch-sized order links, and order-history link.
+- Customers search name/phone/address/notes (New customer, edit, merge, soft delete; duplicate-phone alert offers opening or merging persisted duplicates); Staff manages accounts and delivery drivers with search name/email/role (add with setup link/copyable fallback, role, deactivate/reactivate; self-demotion, self-deactivation, last-admin removal, and hard deletes blocked); Products searches name/description/ingredients, uses a kebab row menu for edit/archive, shows read-only framing for staff (no add/edit/archive; API stays admin-guarded), and fixes archive state immediately; Inventory searches ingredient/unit with admin-only add ingredient/edit/delete and staff Adjust stock.
 
 ### Dashboard & reports
 
-- Dashboard home (`/dashboard`) shows today's operational counters, active queue, recent orders, and quick actions; admin-only Reports (`/dashboard/reports`) owns a URL-backed shared period control for revenue trend and status breakdown, a period summary header (total revenue, orders, and revenue change vs the prior equal period), a sparse single-day revenue callout, and a revenue forecast fixed to the last two real 30-day periods (no assumed growth rate; previous-period zero yields a "no baseline" state). The selected period feeds the summary and both chart cards from one report data query; the deferred charts keep their loading skeleton and shared error/retry state as plain presentation props, while the forecast stays on the fixed 30-day period.
+- Dashboard home (`/dashboard`) shows today's operational counters (cancelled orders excluded from today's total and counted separately with completed/cancelled links), the oldest active queue slice with a "Showing X of Y oldest · View all" truncation line, newest orders with customer name/type context, and needs-attention rows (including all low-stock inventory scope). Order rows deep-link to `/dashboard/orders?order=<id>`; the queue sits above needs-attention above newest orders on small screens; status tiles carry a visible affordance; empty states offer a CTA (New order / Open board). A client island refreshes every 20s while the tab is visible, shows an Updated HH:MM stamp, and offers a manual Refresh with a polite live announcement.
+- Admin-only Reports (`/dashboard/reports`) owns a URL-backed shared period control (history-friendly push so Back undoes changes; invalid/default params canonicalize server-side) for revenue trend and status breakdown, a period summary header (total revenue, orders, change vs the prior equal period, explicit selected date range, and "Data available from…" coverage when history is shorter), a sparse single-day revenue callout, an empty-period CTA (View all time / New order), and a revenue forecast fixed to the last two real 30-day periods labeled "Next 30 days (fixed window)" with explicit current/prior/next date ranges and "independent of the selected period" (no assumed growth rate; previous-period zero yields a "no baseline" state). The selected period feeds the summary and both chart cards from one report data query; on failure the summary shows one shared retry and charts show their message only. Status buckets sort kitchen workflow order (pending → preparing → ready → completed → cancelled, zeros omitted) with semantic status colors matching OrderStatusBadge, largest-remainder shares summing to 100%, and a non-color legend/list with counts; charts expose accessible labels + sr-only data tables.
 
 ### States & feedback
 
-- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button.
-- Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error).
+- Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button when the role permits an action. Pending report/summary states expose `aria-busy`/`role="status"` and preserve layout height; report period menus expose `aria-checked` with a checkmark and a chevron trigger. Client dashboard polling pauses while hidden.
+- Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error). State-driven dialogs/sheets capture the opener only when open content mounts and restore focus on close (nested surfaces return to the nested trigger/parent dialog, never `<body>`); every open dialog keeps focus contained when a focused control is disabled/removed, confirmation dialogs pass `DialogContent busy` to lock Escape/outside/close with a disabled X and `aria-busy`, and Escape/Cancel/X work again after a failed action; form dialogs pass `busy={isSaving}` when their feature surface adopts the shared dialog lifecycle.
+- Toasts are live regions (`role="status"`, assertive for destructive/polite otherwise) with localized provider/viewport/close labels, `aria-hidden` close icons, and a visible 44px close affordance on coarse pointers.
 - Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
 ## Lenses
@@ -85,12 +107,17 @@ merging a PR.
 - Base styles target small screens, `sm:`+ enhances upward (mobile-first).
 - No horizontal overflow at any target width; touch targets stay tappable;
   verify below `md` as well as desktop (emulation is enough, devices optional).
-- Below `md`, Products and Inventory render compact card rows instead of wide
-  tables; long product descriptions and ingredient `+N` chips open popovers
-  with the full content. On coarse pointers, buttons, popover triggers, icon
-  controls, close controls, inputs, selects, and textareas get 44px minimum
-  targets (including admin mobile row action buttons). The orders board
-  compacts its mobile header into title + New order and a single search/filter
+- Below `xl`, Customers, Staff, Products, and Inventory render compact card
+  rows instead of wide tables (desktop tables begin at `xl` so the sidebar
+  never hides actions/prices behind horizontal scroll at 768–1024px); long
+  product descriptions and ingredient `+N` chips open popovers with the full
+  content. On coarse pointers, buttons, popover triggers, icon controls, close
+  controls, inputs (including RHF form-control inputs — `FormControl` preserves
+  the child input slot), selects, textareas, wrapping and associated
+  radio/checkbox/switch labels, nav/menu items, tel/mailto/auth and inline
+  links, and toast close controls get 44px minimum targets (including admin
+  mobile row action buttons). The orders board compacts its mobile header into
+  title + History/New order actions, one day-nav row, and a single search/filter
   row so totals and actions appear sooner.
 - Mobile filter sheets use the shared `MobileFilterSheet` shell (bottom side,
   `max-h-[85dvh]`, header/title) so board and history match; keep each screen's
@@ -99,11 +126,16 @@ merging a PR.
 ### 3. Accessibility — usable by everyone
 
 - Keyboard path reaches and operates every control; focus visible
-  (`skip-to-content`, visible rings). Keyboard shortcuts mount only in the
-  operational dashboard shell (not auth/delivery/forbidden); Alt shortcuts
-  ignore editable targets, all shortcuts ignore `defaultPrevented` and dialog
-  focus, and Escape/Tab focus handling stays with Radix primitives — never add
-  global document Escape/Tab handlers (#224).
+  (2px general / 3px controls: buttons, links, inputs). The skip link is the first
+  focus stop and targets `main#main-content` inside the content region with
+  `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
+  focuses content programmatically so the next Tab stays in content. Keyboard
+  shortcuts mount only in the operational dashboard shell (not
+  auth/delivery/forbidden); Ctrl/Cmd+K only focuses a visible search input and
+  never navigates away (no-op otherwise), Alt shortcuts ignore editable targets,
+  all shortcuts ignore `defaultPrevented` and dialog focus, and Escape/Tab focus
+  handling stays with Radix primitives — never add global document Escape/Tab
+  handlers (#224).
 - E2E keyboard dismissal waits for Radix overlay focus/listener readiness
   (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`, dialogs/menus/popovers)
   before pressing Escape: Radix mounts its focus scope and DismissableLayer
@@ -119,7 +151,8 @@ merging a PR.
   `aria-autocomplete="list"`, `aria-activedescendant="customer-option-<id>"`,
   option `aria-selected`); active-index keyboard handling stays in
   `modules/dashboard/intake-customer.ts` and the picker renders controls/ARIA only.
-- WCAG AA contrast; new flows covered in `e2e/` keyboard journeys and labelled controls.
+- WCAG AA contrast (token math covers tinted semantic chips, demo banner, and destructive-soft in both modes; keep `app/globals.css`, `DESIGN.md`, and `.impeccable/design.json` in sync); shared FormLabel supports required/optional markers; new flows covered in `e2e/` keyboard journeys and labelled controls.
+- Auth pages post credentials (`method="post"`), set autocomplete (`email`/`current-password`/`new-password`), expose persistent inline `role="alert"` errors mapped from auth error categories (invalid credentials/rate-limit/network), lock fields/demo actions and announce signing in while pending, avoid timer autofocus, focus forgot-success headings, and use `next/link` back links; forgot/reset failures use localized fallback copy instead of raw API messages.
 
 ### 4. i18n-visual — both locales render
 
@@ -150,10 +183,14 @@ merging a PR.
 2. Build against the fixture first for primitives; route coverage for flows.
 3. Verify visual baselines against a production `next start` with the
    deterministic visual clock — not `next dev` (dev overlay changes pixels).
-   The local fixed-clock reset path and manual `visual-regression.yml` dispatch
-   (when the local worktree lacks a seeded DB) are detailed in
-   [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual verification. Commit intended
-   baseline updates, revert the rest.
+   Page baselines must capture the root scroll frame through `appFrame(page)`
+   (`e2e/helpers/visual.ts` → `[data-app-scroll]`), never `<main>`; landmark or
+   scroll-wrapper changes require updating the visual specs and refreshing the
+   committed baselines, with the spec/helper/layout contract guarded by
+   `test/lib/visual-capture-guard.test.ts`. The local fixed-clock reset path and
+   manual `visual-regression.yml` dispatch (when the local worktree lacks a
+   seeded DB) are detailed in [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual
+   verification. Commit intended baseline updates, revert the rest.
 4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body Evidence.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels
@@ -168,9 +205,9 @@ merging a PR.
 
 - Primitives fixture: buttons, badges, cards, forms, misc (`components.spec`)
 - Auth pages: login + responsive components fixture (`components.spec`)
-- Dashboard shell + orders board desktop/tablet/mobile (status lanes + list
-  toggle on desktop, compact list on mobile/tablet, mobile Filters sheet,
-  empty-day baselines) and collapsed sidebar (`dashboard.spec`); calendar popover is
+- Dashboard shell + orders board desktop/tablet/mobile (status lanes in grid
+  and list, list toggle, mobile Filters sheet, empty-day baselines) and
+  collapsed sidebar (`dashboard.spec`); calendar popover is
   intentionally not pixel-baselined (date-dependent highlight/month) and is
   covered by component/E2E keyboard/navigation tests
 - Management pages: inventory, products, customers (including filtered empty

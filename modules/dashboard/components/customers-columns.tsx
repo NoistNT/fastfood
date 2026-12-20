@@ -40,7 +40,7 @@ export const createColumns = (
         return (
           <Link
             href={`/dashboard/customers/${customerId}`}
-            className="font-medium text-primary hover:text-primary/80 hover:underline"
+            className="font-medium text-foreground underline-offset-4 hover:underline"
           >
             {name}
           </Link>
@@ -92,8 +92,9 @@ export const createColumns = (
     {
       id: 'actions',
       enableHiding: false,
+      enableSorting: false,
       meta: { label: labels.actions },
-      header: () => <div className="text-right">{labels.actions}</div>,
+      header: () => <span className="sr-only">{labels.actions}</span>,
       cell: ({ row }) => (
         <div className="flex justify-end">
           <CustomerActionsCell

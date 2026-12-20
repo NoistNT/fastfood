@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Package, AlertTriangle, PackageX, DollarSign } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/modules/core/ui/card';
@@ -16,15 +16,17 @@ interface InventoryStatsProps {
   stats?: InventoryStatsData;
 }
 
-export function InventoryStats({ stats }: InventoryStatsProps) {
+export async function InventoryStats({ stats }: InventoryStatsProps) {
+  const [locale, t] = await Promise.all([
+    getLocale(),
+    getTranslations('Features.dashboard.inventory'),
+  ]);
   const finalStats: InventoryStatsData = stats ?? {
     totalItems: 0,
     lowStockItems: 0,
     totalValue: 0,
     outOfStockItems: 0,
   };
-
-  const t = useTranslations('Features.dashboard.inventory');
   const statItems = [
     {
       title: t('stats.totalItems'),
@@ -48,7 +50,7 @@ export function InventoryStats({ stats }: InventoryStatsProps) {
     },
     {
       title: t('stats.totalValue'),
-      value: formatMoney(finalStats.totalValue),
+      value: formatMoney(finalStats.totalValue, { locale }),
       icon: DollarSign,
       description: t('stats.totalValueDesc'),
     },

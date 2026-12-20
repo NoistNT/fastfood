@@ -64,6 +64,7 @@ contacts) live in the customer directory and cannot sign in.
 | `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit (no visual)        |
 | `pnpm test:visual`       | Update Playwright visual snapshots                        |
 | `pnpm test:visual:ci`    | Run visual tests without updating                         |
+| `pnpm visual:diff`       | Summarize visual diff artifacts (default `test-results/`) |
 | `pnpm db:push`           | Push Drizzle schema to DB                                 |
 | `pnpm db:studio`         | Drizzle Kit Studio                                        |
 | `pnpm db:generate`       | Generate Drizzle migrations                               |
@@ -86,9 +87,11 @@ still-valid findings, and re-review fixes. The exact gate lives in
 [`AGENTS.md`](AGENTS.md). Agents ship complete tasks
 autonomously: open the PR through the `pr` skill, then merge feature PRs into
 `dev` once required checks are green (release PRs to `main` follow the
-true-merge flow). Engineering conventions move forward without legacy shims:
-delete compatibility facades, aliases, fallback paths, and re-export barrels,
-and migrate every caller, test, seed, and doc in the same change.
+true-merge flow). Before opening a release PR (`dev`→`main`), dispatch
+`visual-regression.yml` on `dev`, confirm it is green, and record the run in
+the release PR Evidence. Engineering conventions move forward without legacy
+shims: delete compatibility facades, aliases, fallback paths, and re-export
+barrels, and migrate every caller, test, seed, and doc in the same change.
 
 ---
 
@@ -104,7 +107,7 @@ Optional:
 
 - `RESEND_API_KEY` — transactional/notification email
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — Redis rate limiting
-- `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`)
+- `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`); amounts format with the viewer locale (`en`/`es`)
 - `NEXT_PUBLIC_BUSINESS_TIMEZONE` — IANA business timezone for day buckets + date display (default `UTC`)
 - `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly reseed with showcase history/seed (showcase only)
 
@@ -140,7 +143,7 @@ Where each lives (local `.env`, Vercel dashboard, GitHub Actions secrets) is in
 ├── i18n/                         # Locale detection / request config
 ├── scripts/                      # Ops scripts + sql/ canonical DB reset & seed
 ├── test/ e2e/                    # Vitest by type · Playwright (+ e2e/visual/)
-├── public/                       # Static assets (icons, manifest)
+├── public/                       # Static assets (logo)
 ├── docs/                         # FORK, ENVIRONMENTS, CODE-REVIEW, UI-REVIEW
 ├── GLOSSARY.md                   # Canonical domain vocabulary
 │
@@ -163,7 +166,10 @@ chips. Product truth lives in [`PRODUCT.md`](PRODUCT.md);
 `app/components-test` renders every primitive and doubles as the Playwright
 visual-regression fixture. Primitives deep-import from `modules/core/ui`; native
 selects use the shared `Select` primitive so focus, disabled, and touch-target
-styling stays uniform.
+styling stays uniform. Keyboard focus uses a 2px general / 3px control outline,
+semantic tokens keep WCAG AA contrast on tinted chips and soft controls, the skip
+link targets the content `main` landmark, dialogs/sheets restore focus to their
+opener, and toasts are localized live regions with accessible close controls.
 
 ---
 
@@ -175,6 +181,10 @@ styling stays uniform.
   deactivated or demoted accounts lose access immediately, memoizing that
   resolution once per request so layouts, pages, guards, and CSRF checks share
   one liveness query
+- Sign-in forms use `method="post"`, autocomplete hints, password reveal, a
+  persistent inline localized error alert mapped from API/rate-limit/network
+  failures, and a locked signing-in state; forgot/reset pages use localized
+  error toasts and link back to sign-in.
 - Auth-only operations app: only `/login`, `/forgot-password`, and
   `/reset-password` are public; every other route requires a signed-in session.
   Roles encode powers: `ADMIN`/`STAFF` operational roles, plus `DELIVERY`
@@ -185,43 +195,82 @@ styling stays uniform.
   and `staff` need ADMIN.
 - Staff register orders from phone/text/walk-in with server-computed totals;
   each order item stores its intake-time unit price snapshot so later product
-  price edits never rewrite historical subtotals or totals.
+  price edits never rewrite historical subtotals or totals. Order intake keeps a
+  same-tab draft with an unload guard, surfaces customer-search and catalog
+  failures with retry, validates per-row quantities with accessible inline
+  errors, offers the existing customer on duplicate phones, and shows a clear
+  path when a selected customer lacks a required phone.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with
-  prev/next/Today and a calendar picker for any day up to today, and a persisted grid/list
-  view switch; admins can open Order history from the calendar popover. Board
-  cards lead with a source-icon chip, customer, and status, show items in a
-  soft callout box, and use a contextual primary action (`Add delivery fee` /
-  `Assign driver` opens details when a delivery fee or driver blocks the next
-  step) beside total + breakdown in the footer. Below `lg`, the board
-  keeps search visible and moves filters into a mobile Filters sheet; order
-  details opens full-screen on small screens. No online payment processing is
-  integrated.
+  prev/next/Today and a calendar picker for any day up to today, and a persisted
+  grid/list view switch; admins can open Order history from the Orders header or
+  the calendar popover. Grid, list, and sub-`lg` views share the same Pending /
+  Preparing / Ready status lanes with counts, oldest-waiting timers, and a
+  Finished section split into completed/cancelled counts; cards lead with a
+  source chip, customer, type chip, and status, show items in a soft callout
+  box (pickup orders omit the delivery-fee row and cancelled deliveries never
+  show a pending fee), and use a contextual outline next action beside total +
+  breakdown in the footer (`Add delivery fee` / `Assign driver` opens the
+  details dialog when a fee or driver blocks the next step). `?order=<id>`
+  deep-links a
+  card's details. Filters (including attention) use a draft + Apply model with
+  removable active chips and a mobile Filters sheet; board search survives day
+  navigation. Order details opens full-screen on small screens, focuses the
+  non-mutating title, uses explicit dirty saves for fee and driver with inline
+  fee validation and removal confirmation, and keeps cancel in a mobile
+  overflow menu. No online payment processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders
   delivered after a confirmation step). Status and payment changes keep
-  actor-attributed history; cancellations, staff role/status changes, and
-  delivery completion require explicit confirmation.
+  actor-attributed history; cancellations, terminal card completion, staff
+  role/status changes, and delivery completion require explicit confirmation.
+  The delivery board sorts ready deliveries first, labels completion time from
+  status history, separates customer payment from driver earnings, groups
+  completed deliveries by day, and shows auto-refresh status with manual
+  refresh.
 - Customer directory (`/dashboard/customers`) and Staff (`/dashboard/staff`)
-  are ADMIN-only; customers are contacts/order history with a client-side
-  name/phone/address/notes search, filtered CSV export, column visibility,
-  paginated directory (`Page N of M. N customers`) and compact mobile rows;
-  staff accounts live in `users` on the same table/card surface (add, role,
-  deactivate/reactivate, setup/reset link via the existing reset flow with a
-  copyable fallback; self-demotion, self-deactivation, last-admin removal, and
-  hard deletes are blocked)
-- The dashboard home shows today's operational counters, active queue, recent
-  orders, and quick actions. Admin-only Reports (`/dashboard/reports`, API
+  are ADMIN-only; customers are contacts/order history and staff accounts live
+  in `users`. Customers, Staff, Products (`/dashboard/products`), and Inventory
+  (`/dashboard/inventory`) share one directory grammar: page header + toolbar
+  card (search, CSV export, column visibility, primary CTA), table card at
+  `xl+` with compact card rows below `xl` (so 768–1024px never clip actions),
+  sortable headers with `aria-sort`, pagination at 10 rows/page with live
+  page/count info, sr-only action headers, a three-dot row-action menu with
+  icons and destructive actions last, and dashed empty/no-match states. CSV
+  exports use localized user-facing headers/values (never raw IDs or
+  timestamps); customers search name/phone/address/notes, staff search
+  name/email/role, products search name/description/ingredients, and inventory
+  searches ingredient/unit. Customer detail shows contact fields plus a recent
+  orders count, touch-sized order links, and an order-history link. Staff
+  management covers add, role changes, deactivate/reactivate, and setup/reset
+  links via the existing reset flow with a copyable fallback; self-demotion,
+  self-deactivation, last-admin removal, and hard deletes are blocked.
+  Products is read-only for staff sessions (add/edit/archive hidden, catalog
+  API still operational-read and admin-write); inventory admins add/edit/delete
+  ingredients while staff can adjust stock.
+- The dashboard home shows today's operational counters (cancelled orders
+  excluded from today's total and counted separately), the oldest active queue
+  slice with a shown/total truncation line, newest orders with customer context,
+  and needs-attention links; orders deep-link to `/dashboard/orders?order=<id>`.
+  It refreshes every 20s while the tab is visible and exposes an Updated time
+  plus a manual Refresh control. Admin-only Reports (`/dashboard/reports`, API
   guarded by `requireAdmin`) holds revenue/status charts sharing a URL-backed
-  period selector, a period summary header (total revenue, orders, and change
-  vs the prior period), a single-day sparse-series callout, and a forecast
-  computed from the last two real 30-day periods. Admin order history
+  period selector (history-friendly navigation; invalid or default period URLs
+  canonicalize to `/dashboard/reports`), a period summary header (total
+  revenue, orders, change vs the prior period, selected date range, and
+  data-coverage notice), a single-day sparse-series callout, and a forecast
+  fixed to the last two real 30-day periods labeled independent of the selected
+  period with explicit window dates. Status charts sort workflow order with
+  semantic status colors and largest-remainder shares, and report errors surface
+  one shared retry immediately. Admin order history
   (`/dashboard/orders/history`, linked from Orders) offers server-side
-  search/date/status/channel/payment/driver filters (collapsed into a Filters
-  sheet on small screens), pagination, per-driver completed-delivery fee totals,
-  and read-only details with a combined chronological status/payment activity
+  search/date/status/channel/payment/driver filters (draft + Apply with active
+  chips, date-range validation, and a Filters sheet on small screens),
+  URL-persisted non-PII filters/page, visible search submit, card rows below
+  `xl`, pagination, scoped per-driver completed-delivery fee totals, and
+  read-only details with a combined chronological status/payment activity
   timeline (actor + timestamp).
 - Product catalog reads (`GET /api/products`, `GET /api/products/[id]`) require
   an operational role; product mutations remain ADMIN-only. Catalog reads and

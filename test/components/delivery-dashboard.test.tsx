@@ -11,8 +11,10 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string) =>
-    namespace ? `${namespace}.${key}` : key,
+  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
+    const full = namespace ? `${namespace}.${key}` : key;
+    return values ? `${full}:${JSON.stringify(values)}` : full;
+  },
   useLocale: () => 'en',
 }));
 
@@ -92,7 +94,7 @@ describe('DeliveryDashboard', () => {
     expect(screen.getByText('Features.dashboard.delivery.activeSection')).toBeInTheDocument();
     expect(screen.getByText('Jane Smith')).toBeInTheDocument();
     expect(screen.getByText('Beto')).toBeInTheDocument();
-    expect(screen.getByText('Features.dashboard.table.row.deliveryFeePending')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.delivery.feeNotSet')).toBeInTheDocument();
 
     const buttons = screen.getAllByRole('button', {
       name: 'Features.dashboard.delivery.markDelivered',
@@ -165,5 +167,89 @@ describe('DeliveryDashboard', () => {
         name: 'Features.dashboard.delivery.markDelivered',
       })
     ).toBeEnabled();
+  });
+  it('orders ready deliveries first, then preparing/pending oldest first', () => {
+    render(
+      <DeliveryDashboard
+        orders={[
+          makeView('pending-new', 'pending', '3.50', {
+            contactName: 'Pending New',
+            createdAt: new Date('2026-12-16T11:00:00Z'),
+          }),
+          makeView('prep-old', 'preparing', '3.50', {
+            contactName: 'Prep Old',
+            createdAt: new Date('2026-12-16T09:00:00Z'),
+          }),
+          makeView('ready-new', 'ready', '3.50', {
+            contactName: 'Ready New',
+            createdAt: new Date('2026-12-16T12:00:00Z'),
+          }),
+          makeView('ready-old', 'ready', '3.50', {
+            contactName: 'Ready Old',
+            createdAt: new Date('2026-12-16T08:00:00Z'),
+          }),
+        ]}
+      />
+    );
+    const articles = screen.getAllByRole('article');
+    expect(articles.map((article) => article.querySelector('h3')?.textContent)).toEqual([
+      'Ready Old',
+      'Ready New',
+      'Prep Old',
+      'Pending New',
+    ]);
+  });
+
+  it('identifies the customer, short order ID, and address in the delivery confirmation', async () => {
+    const user = userEvent.setup();
+    render(<DeliveryDashboard orders={[makeView('ready-order-1234', 'ready', '3.50')]} />);
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.delivery.markDelivered' })
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Features.dashboard.delivery.confirmDeliveredTitle');
+    expect(dialog).toHaveTextContent('"name":"Jane Smith"');
+    expect(dialog).toHaveTextContent('"orderId":"READY-OR"');
+    expect(dialog).toHaveTextContent('"address":"Calle 1"');
+  });
+
+  it('labels completion time from status history and separates customer payment from earnings', () => {
+    const completedAt = new Date('2026-12-16T10:30:00Z');
+    const completed = makeView('done-1', 'completed', '3.50', {
+      createdAt: new Date('2026-12-16T09:00:00Z'),
+      statusHistory: [
+        {
+          id: 'h1',
+          orderId: 'done-1',
+          status: 'completed',
+          changedById: 'd1',
+          createdAt: completedAt,
+          updatedAt: completedAt,
+          changedBy: { id: 'd1', name: 'Dana Driver' },
+        },
+      ],
+    });
+    render(<DeliveryDashboard orders={[completed]} />);
+    expect(
+      screen.getByText(/Features\.dashboard\.delivery\.deliveredAt:.*10:30/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.delivery.earnedPerOrder')).toBeInTheDocument();
+    expect(screen.getByText(/Features\.dashboard\.delivery\.customerPaid/)).toHaveTextContent(
+      '$23.50'
+    );
+    expect(screen.getByText('Features.dashboard.delivery.totalEarned')).toBeInTheDocument();
+  });
+
+  it('shows last-updated status, a manual refresh button, and a tappable phone link', async () => {
+    const user = userEvent.setup();
+    render(<DeliveryDashboard orders={[makeView('ready-order', 'ready', '3.50')]} />);
+    expect(screen.getByText(/Features\.dashboard\.delivery\.lastUpdated/)).toBeInTheDocument();
+    const phone = screen.getByRole('link', { name: '5491133333333' });
+    expect(phone).toHaveAttribute('href', 'tel:5491133333333');
+    expect(phone).toHaveClass('min-h-11');
+    await user.click(
+      screen.getAllByRole('button', { name: 'Features.dashboard.delivery.refresh' })[0]
+    );
+    expect(refreshMock).toHaveBeenCalled();
   });
 });

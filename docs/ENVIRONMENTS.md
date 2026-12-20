@@ -216,8 +216,12 @@ baselines), the bundled Inter/JetBrains Mono fonts (Tailwind `@theme inline`
 font tokens resolve the `next/font` variables applied on `<body>`), and showcase
 demo mode (`NEXT_PUBLIC_DEMO_MODE=true` renders the demo banner above `<main>`
 and login quick-fill; the committed baselines include them), so local
-fixed-clock and CI renders match. Next inlines `NEXT_PUBLIC_*` into client
-bundles at build time, so the visual workflow sets
+fixed-clock and CI renders match. Page baselines capture the root
+`[data-app-scroll]` frame through `appFrame(page)` (`e2e/helpers/visual.ts`)
+instead of `<main>` so screenshots keep full-shell geometry
+(sidebar/header/content) after the per-route landmark split. Next
+inlines `NEXT_PUBLIC_*` into client bundles at build time, so the visual
+workflow sets
 `NEXT_PUBLIC_DEMO_MODE=true` at job level for both `pnpm build` and the
 server. When a local worktree lacks a seeded `development` database (or you
 want CI to verify the baselines), push the branch and dispatch the manual
@@ -235,6 +239,11 @@ with `scripts/visual-reset.ts` at the fixed clock, builds with
 runs `pnpm test:visual:ci` without updating snapshots, and uploads visual
 results. It queues in the `ci-shared-db` concurrency group.
 
+When a visual run fails, `pnpm visual:diff [directory]` summarizes every
+`*-expected.png`/`*-actual.png` pair under `test-results/` (or the given
+directory) with dimensions, changed pixel count/ratio, changed-pixel bounding
+box, and size mismatches; missing or corrupt artifacts are reported safely.
+
 Local fixed-clock path (requires `.env.development` with a `development`
 `DB_URL`; the reset recreates and seeds that DB):
 
@@ -250,7 +259,12 @@ Local fixed-clock path (requires `.env.development` with a `development`
    managed production `next start` (the visual project invocation enables the
    fixed server clock; `e2e/environment.ts` owns the shared timestamp);
    `E2E_DB_URL` enables `e2e/auth.setup.ts` and the seeded/auth visual specs
-   (they skip without it). Commit only intended `.ts-snapshots` changes.
+   (they skip without it). Copy/format changes can stay under Playwright's
+   `maxDiffPixels` tolerance and leave a stale baseline passing; for affected
+   copy/format refreshes delete the affected snapshot files before running
+   `pnpm test:visual` (which passes `--update-snapshots`) so they regenerate,
+   then inspect the changed images. Commit only intended `.ts-snapshots`
+   changes.
 4. Restore local showcase data afterward with `pnpm db:reset`.
 
 ---

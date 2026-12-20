@@ -29,11 +29,10 @@ vi.mock('next-intl', () => ({
       'submitButton': 'Send Reset Link',
       'submittingButton': 'Sending...',
       'backToLogin': 'Back to Sign In',
-      'toast.success.title': 'Reset Email Sent',
-      'toast.success.description':
-        'If your email is registered, you will receive a password reset link.',
       'toast.error.title': 'Error',
       'toast.error.description': 'An error occurred. Please try again.',
+      'toast.error.rateLimited': 'Too many requests. Please wait a moment and try again.',
+      'toast.error.network': 'Unable to reach the server. Check your connection and try again.',
       'emailSent.title': 'Check Your Email',
       'emailSent.description': "We've sent a password reset link to",
       'emailSent.notReceived': "Didn't receive the email?",
@@ -64,8 +63,11 @@ describe('ForgotPasswordPage', () => {
 
     expect(screen.getByRole('region', { name: /forgot password/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /forgot password/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    const email = screen.getByLabelText(/email/i);
+    expect(email).toBeInTheDocument();
+    expect(email).not.toHaveFocus();
     expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();
+    expect(document.querySelector('form')).toHaveAttribute('method', 'post');
   });
 
   it('shows validation error for invalid email', async () => {
@@ -82,7 +84,7 @@ describe('ForgotPasswordPage', () => {
     });
   });
 
-  it('submits the form successfully and shows email sent state', async () => {
+  it('submits the form successfully, shows email sent state, and focuses its heading', async () => {
     render(<ForgotPasswordPage />);
 
     const emailInput = screen.getByLabelText(/email/i);
@@ -105,9 +107,11 @@ describe('ForgotPasswordPage', () => {
       expect(screen.getByText(/check your email/i)).toBeInTheDocument();
       expect(screen.getByText(/test@example\.com/)).toBeInTheDocument();
     });
+    expect(screen.getByRole('heading', { name: /check your email/i })).toHaveFocus();
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
-  it('shows error message on API failure', async () => {
+  it('shows a localized error toast on API failure without raw server text', async () => {
     mockFetch.mockResolvedValue({
       ok: false,
       json: () => Promise.resolve({ error: { message: 'API Error' } }),
@@ -124,18 +128,16 @@ describe('ForgotPasswordPage', () => {
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith({
         title: 'Error',
-        description: 'API Error',
+        description: 'An error occurred. Please try again.',
         variant: 'destructive',
       });
     });
   });
 
-  it('navigates back to login', () => {
+  it('renders back to login as a link', () => {
     render(<ForgotPasswordPage />);
 
-    const backButton = screen.getByRole('button', { name: /back to sign in/i });
-    fireEvent.click(backButton);
-
-    expect(mockPush).toHaveBeenCalledWith('/login');
+    const backLink = screen.getByRole('link', { name: /back to sign in/i });
+    expect(backLink).toHaveAttribute('href', '/login');
   });
 });

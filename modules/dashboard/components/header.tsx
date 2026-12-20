@@ -41,13 +41,19 @@ export default function DashboardHeader() {
           ? 'customer'
           : null;
   const backTarget = BACK_TARGETS.find(({ pattern }) => pattern.test(pathname)) ?? null;
+  const sectionIsBackTarget =
+    backTarget !== null &&
+    sectionKey !== undefined &&
+    backTarget.href === `/dashboard/${sectionKey}`;
+  const showSectionCrumb = sectionKey !== undefined && !sectionIsBackTarget;
+  const currentLabel = childKey ? tHeader(childKey) : sectionKey ? t(sectionKey) : t('dashboard');
 
   return (
     <header className="shrink-0 border-b bg-card pl-16 pr-4 md:pl-6 md:pr-6">
       <div className="flex h-14 items-center justify-between gap-4">
         <nav
           className="flex min-w-0 items-center gap-2 text-sm"
-          aria-label={t('navigation')}
+          aria-label={tHeader('breadcrumb')}
         >
           {backTarget && (
             <Button
@@ -64,24 +70,53 @@ export default function DashboardHeader() {
               </Link>
             </Button>
           )}
-          <Link
-            href="/dashboard"
-            className="text-muted-foreground transition-colors hover:text-foreground"
+          <span
+            className="truncate font-medium text-foreground md:hidden"
+            aria-current="page"
           >
-            {t('dashboard')}
-          </Link>
-          {sectionKey && (
-            <>
-              <span className="text-muted-foreground/60">/</span>
-              <span className="truncate font-medium text-foreground">{t(sectionKey)}</span>
-            </>
-          )}
-          {childKey && (
-            <>
-              <span className="text-muted-foreground/60">/</span>
-              <span className="truncate font-medium text-foreground">{tHeader(childKey)}</span>
-            </>
-          )}
+            {currentLabel}
+          </span>
+          <div className="hidden min-w-0 items-center gap-2 md:flex">
+            <Link
+              href="/dashboard"
+              aria-current={!sectionKey ? 'page' : undefined}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t('dashboard')}
+            </Link>
+            {showSectionCrumb && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="text-muted-foreground/60"
+                >
+                  /
+                </span>
+                <span
+                  className="truncate text-muted-foreground"
+                  aria-current={!childKey ? 'page' : undefined}
+                >
+                  {t(sectionKey)}
+                </span>
+              </>
+            )}
+            {childKey && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="text-muted-foreground/60"
+                >
+                  /
+                </span>
+                <span
+                  className="truncate font-medium text-foreground"
+                  aria-current="page"
+                >
+                  {tHeader(childKey)}
+                </span>
+              </>
+            )}
+          </div>
         </nav>
 
         {user && (

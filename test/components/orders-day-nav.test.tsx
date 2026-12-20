@@ -112,7 +112,8 @@ describe('OrdersDayNav', () => {
       );
       expect(previousDay).not.toBeNull();
     });
-    await user.click(previousDay!);
+    if (!previousDay) throw new Error('Expected previous calendar day to be rendered');
+    await user.click(previousDay);
     expect(pushMock).toHaveBeenLastCalledWith('/dashboard/orders?date=2026-12-17', {
       scroll: false,
     });
@@ -126,6 +127,7 @@ describe('OrdersDayNav', () => {
       );
       expect(futureDay).not.toBeNull();
     });
+    if (!futureDay) throw new Error('Expected future calendar day to be rendered');
     expect(futureDay).toBeDisabled();
   });
 

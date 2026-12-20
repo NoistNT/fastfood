@@ -2,11 +2,13 @@
 
 import type { StatusDatum } from '@/modules/dashboard/chart-types';
 
-import { useTranslations } from 'next-intl';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useId } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { ChartSkeleton } from '@/modules/core/ui/skeleton-components/charts';
-import { isValidStatus } from '@/modules/orders/helpers';
+import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
+import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
 import {
   CHART_PLOT_HEIGHT,
   CHART_TOOLTIP_CONTENT_STYLE,
@@ -14,113 +16,144 @@ import {
   CHART_TOOLTIP_LABEL_STYLE,
   ChartEmpty,
   ChartError,
+  ChartLoading,
 } from '@/modules/dashboard/components/chart-primitives';
-
-const CHART_COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-];
+import { buildStatusChartModel } from '@/modules/dashboard/status-data';
 
 interface OrdersStatusChartProps {
   statusData: StatusDatum[];
   isPending: boolean;
   error: Error | null;
-  onRetry: () => void;
 }
 
-export function OrdersStatusChart({
-  statusData,
-  isPending,
-  error,
-  onRetry,
-}: OrdersStatusChartProps) {
+export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatusChartProps) {
   const t = useTranslations('Features.dashboard.reports.statusChart');
   const tReports = useTranslations('Features.dashboard.reports');
-  const tStatus = useTranslations('Features.dashboard.table.row.status');
-  const chartData = statusData.map((item) => {
-    const label =
-      isValidStatus(item.status) && tStatus.has(item.status) ? tStatus(item.status) : item.status;
-    return { name: label, value: item.count };
-  });
+  const tRow = useTranslations('Features.dashboard.table.row');
+  const locale = useLocale();
+  const instructionsId = useId();
+  const model = buildStatusChartModel(statusData);
 
-  if (isPending) return <ChartSkeleton />;
-
-  if (error) {
+  if (isPending) {
     return (
-      <ChartError
-        message={t('loadFailed')}
-        retryLabel={tReports('retry')}
-        onRetry={onRetry}
-      />
+      <ChartLoading label={tReports('loading')}>
+        <ChartSkeleton />
+      </ChartLoading>
     );
   }
 
-  if (chartData.length === 0) {
+  if (error) {
+    return <ChartError message={t('loadFailed')} />;
+  }
+
+  if (model.length === 0) {
     return <ChartEmpty message={t('empty')} />;
   }
 
-  const total = chartData.reduce((sum, item) => sum + item.value, 0);
+  const total = model.reduce((sum, item) => sum + item.count, 0);
+  const percentFormatter = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 0,
+  });
+  const formatShare = (share: number) => percentFormatter.format(share / 100);
+  const statusLabel = (item: (typeof model)[number]) =>
+    item.known ? tRow(ORDER_STATUS_PRESENTATION[item.status].labelKey) : item.status;
+  const chartData = model.map((item) => ({
+    name: statusLabel(item),
+    value: item.count,
+    color: item.color,
+  }));
 
   return (
     <figure
       aria-label={t('title')}
+      aria-describedby={instructionsId}
       className="space-y-4"
     >
-      <ResponsiveContainer
-        width="100%"
-        height={CHART_PLOT_HEIGHT}
+      <p
+        id={instructionsId}
+        className="sr-only"
       >
-        <PieChart accessibilityLayer>
-          <Pie
-            data={chartData}
-            cx="50%"
-            cy="50%"
-            outerRadius={80}
-            fill="hsl(var(--chart-1))"
-            stroke="hsl(var(--card))"
-            dataKey="value"
-            isAnimationActive={false}
+        {t('chartInstructions')}
+      </p>
+      <div
+        role="img"
+        aria-label={t('chartAria', { total: total.toLocaleString(locale) })}
+      >
+        <ResponsiveContainer
+          width="100%"
+          height={CHART_PLOT_HEIGHT}
+        >
+          <PieChart accessibilityLayer={false}>
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              outerRadius={80}
+              stroke={chartData.length > 1 ? 'hsl(var(--card))' : 'none'}
+              strokeWidth={2}
+              dataKey="value"
+              isAnimationActive={false}
+            >
+              {model.map((item) => (
+                <Cell
+                  key={item.status}
+                  fill={item.color}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+              labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+              itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+              formatter={(value, name) => [Number(value).toLocaleString(locale), String(name)]}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul
+        aria-label={t('legendLabel')}
+        className="space-y-2"
+      >
+        {model.map((item) => (
+          <li
+            key={item.status}
+            className="flex items-center gap-2 text-sm"
           >
-            {chartData.map((_, index) => (
-              <Cell
-                key={`cell-${index}`}
-                fill={CHART_COLORS[index % CHART_COLORS.length]}
-              />
-            ))}
-          </Pie>
-          <Tooltip
-            contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
-            labelStyle={CHART_TOOLTIP_LABEL_STYLE}
-            itemStyle={CHART_TOOLTIP_ITEM_STYLE}
-          />
-          <Legend
-            labelStyle={{ color: 'hsl(var(--foreground))', fontSize: 12 }}
-            formatter={(value) => {
-              const item = chartData.find((entry) => entry.name === value);
-              const share = item && total > 0 ? Math.round((item.value / total) * 100) : 0;
-              return `${value} ${share}%`;
-            }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: item.color }}
+              aria-hidden="true"
+            />
+            {item.known ? (
+              <OrderStatusBadge status={item.status} />
+            ) : (
+              <span className="font-mono text-xs">{item.status}</span>
+            )}
+            <span className="ml-auto font-mono text-xs tabular-nums">
+              {item.count.toLocaleString(locale)}
+            </span>
+            <span className="w-10 text-right font-mono text-xs tabular-nums text-muted-foreground">
+              {formatShare(item.share)}
+            </span>
+          </li>
+        ))}
+      </ul>
       <table className="sr-only">
         <caption>{t('title')}</caption>
         <thead>
           <tr>
             <th scope="col">{t('status')}</th>
-            <th scope="col">{tReports('revenueChart.perOrder')}</th>
+            <th scope="col">{t('orders')}</th>
             <th scope="col">{tReports('revenueChart.share')}</th>
           </tr>
         </thead>
         <tbody>
-          {chartData.map((item) => (
-            <tr key={item.name}>
-              <th scope="row">{item.name}</th>
-              <td>{item.value}</td>
-              <td>{total > 0 ? Math.round((item.value / total) * 100) : 0}%</td>
+          {model.map((item) => (
+            <tr key={item.status}>
+              <th scope="row">{statusLabel(item)}</th>
+              <td>{item.count}</td>
+              <td>{formatShare(item.share)}</td>
             </tr>
           ))}
         </tbody>

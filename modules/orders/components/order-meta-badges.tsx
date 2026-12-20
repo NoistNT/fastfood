@@ -18,7 +18,10 @@ export function OrderSourceBadge({ source }: { source: OrderSource }) {
   const Icon = sourceIcons[source] ?? MoreHorizontal;
 
   return (
-    <Badge variant="secondary">
+    <Badge
+      variant="secondary"
+      title={t(source)}
+    >
       <Icon aria-hidden="true" />
       {t(source)}
     </Badge>

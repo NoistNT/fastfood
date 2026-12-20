@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 
 import { hasOperationalRole, isDeliveryOnlyRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
@@ -21,17 +22,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect('/forbidden');
   }
 
+  const tNav = await getTranslations('Components.sidebar');
+
   if (isDeliveryOnly) {
     return (
       <div className="h-full bg-background p-3 md:p-4">
         <div className="relative mx-auto flex h-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           <DeliveryHeader user={{ id: user.id, name: user.name, email: user.email }} />
-          <section
+          <main
+            id="main-content"
+            tabIndex={-1}
+            aria-label={tNav('mainLandmark')}
             className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6"
             data-dashboard-scroll
           >
             <ErrorBoundary>{children}</ErrorBoundary>
-          </section>
+          </main>
         </div>
       </div>
     );
@@ -45,14 +51,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <DashboardSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <DashboardHeader />
-          <section
+          <main
+            id="main-content"
+            tabIndex={-1}
+            aria-label={tNav('mainLandmark')}
             className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6"
             data-dashboard-scroll
           >
             <div className="mx-auto w-full max-w-6xl">
               <ErrorBoundary>{children}</ErrorBoundary>
             </div>
-          </section>
+          </main>
         </div>
       </div>
     </div>

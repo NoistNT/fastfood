@@ -1,15 +1,19 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
+import type { ComponentProps } from 'react';
 
+import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { localeState } = vi.hoisted(() => ({ localeState: { current: 'en' } }));
 
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
     const full = namespace ? `${namespace}.${key}` : key;
     return values ? `${full}:${JSON.stringify(values)}` : full;
   },
-  useLocale: () => 'en',
+  useLocale: () => localeState.current,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -36,6 +40,19 @@ vi.mock('@/modules/orders/components/order-details-dialog', () => ({
 import { updateStatus } from '@/modules/orders/actions/actions';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { OrderCard } from '@/modules/dashboard/components/order-card';
+
+type OrderCardProps = Omit<ComponentProps<typeof OrderCard>, 'detailsOpen' | 'onDetailsOpenChange'>;
+
+function StatefulOrderCard(props: OrderCardProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  return (
+    <OrderCard
+      {...props}
+      detailsOpen={detailsOpen}
+      onDetailsOpenChange={(_orderId, open) => setDetailsOpen(open)}
+    />
+  );
+}
 
 function makeView(
   status: OrderStatus,
@@ -74,20 +91,19 @@ function makeView(
 describe('OrderCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localeState.current = 'en';
   });
 
   it('shows one status badge, channel icon, payment, and the next kitchen action for active orders', () => {
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('pending')}
         onUpdated={vi.fn()}
       />
     );
 
     expect(screen.getAllByText('Features.dashboard.table.row.status.pending')).toHaveLength(1);
-    expect(
-      screen.getByRole('img', { name: 'Features.dashboard.table.row.source.phone' })
-    ).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
     expect(
       screen.getByText(/Features\.dashboard\.table\.row\.paymentStatus\.paid/)
     ).toBeInTheDocument();
@@ -103,7 +119,7 @@ describe('OrderCard', () => {
   it('turns the primary action into add delivery fee when a fee blocks the next status', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('preparing', {
           orderType: 'delivery',
           deliveryFee: null,
@@ -128,7 +144,7 @@ describe('OrderCard', () => {
   it('turns the primary action into assign driver when a driver blocks completion', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('ready', {
           orderType: 'delivery',
           deliveryFee: '3.50',
@@ -152,7 +168,7 @@ describe('OrderCard', () => {
     const user = userEvent.setup();
     const onUpdated = vi.fn();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('pending')}
         onUpdated={onUpdated}
       />
@@ -181,7 +197,7 @@ describe('OrderCard', () => {
     vi.mocked(updateStatus).mockRejectedValueOnce(new Error('Nope'));
     const onUpdated = vi.fn();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('pending')}
         onUpdated={onUpdated}
       />
@@ -221,7 +237,7 @@ describe('OrderCard', () => {
   it('keeps view details and cancel order inside the action menu', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('pending')}
         onUpdated={vi.fn()}
       />
@@ -240,7 +256,7 @@ describe('OrderCard', () => {
   it('does not show kitchen actions on a completed order and keeps only view details in the menu', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('completed')}
         onUpdated={vi.fn()}
       />
@@ -267,7 +283,7 @@ describe('OrderCard', () => {
   it('offers completion as the primary action and cancellation in the menu when the order is ready', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('ready')}
         onUpdated={vi.fn()}
       />
@@ -288,7 +304,7 @@ describe('OrderCard', () => {
   it('hides kitchen actions and cancel for cancelled orders', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('cancelled')}
         onUpdated={vi.fn()}
       />
@@ -307,14 +323,14 @@ describe('OrderCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps grid footer structure consistent with food and delivery breakdown for pickup and delivery', () => {
+  it('shows pickup without a delivery fee line and suppresses pending fees on cancelled deliveries', () => {
     render(
       <>
-        <OrderCard
+        <StatefulOrderCard
           view={makeView('pending', { subtotal: '17.98', deliveryFee: '0.00' })}
           onUpdated={vi.fn()}
         />
-        <OrderCard
+        <StatefulOrderCard
           view={makeView('pending', {
             orderType: 'delivery',
             subtotal: '20.00',
@@ -325,28 +341,97 @@ describe('OrderCard', () => {
           })}
           onUpdated={vi.fn()}
         />
+        <StatefulOrderCard
+          view={makeView('cancelled', {
+            orderType: 'delivery',
+            subtotal: '20.00',
+            deliveryFee: null,
+            total: '20.00',
+          })}
+          onUpdated={vi.fn()}
+        />
       </>
     );
 
     const articles = document.querySelectorAll('article[data-layout="grid"]');
-    expect(articles).toHaveLength(2);
+    expect(articles).toHaveLength(3);
     expect(articles[0]).toHaveClass('h-full');
 
     const footers = document.querySelectorAll('[data-slot="order-footer"]');
-    expect(footers).toHaveLength(2);
+    expect(footers).toHaveLength(3);
     for (const footer of footers) {
       expect(footer.textContent).toContain('Features.dashboard.table.row.total');
       expect(footer.textContent).toContain('Features.dashboard.table.row.foodTotal');
-      expect(footer.textContent).toContain('Features.dashboard.table.row.deliveryFee');
     }
-    expect(footers[0].textContent).toContain('$0.00');
+    expect(footers[0].textContent).not.toContain('Features.dashboard.table.row.deliveryFee');
+    expect(footers[0].textContent).not.toContain('$0.00');
+    expect(footers[1].textContent).toContain('Features.dashboard.table.row.deliveryFee');
     expect(footers[1].textContent).toContain('$3.50');
+    expect(footers[2].textContent).not.toContain('deliveryFeePending');
+  });
+
+  it('formats order money with the viewer locale', () => {
+    localeState.current = 'es';
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText(/21,97\s*US\$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/17,98\s*US\$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
+  });
+
+  it('shows an 8-char order ID, order type chip, tappable phone, and elapsed age', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+        ageLabel="2 h"
+      />
+    );
+
+    expect(screen.getByText('#ORDER-12')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.table.row.type.pickup')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '5491133333333' })).toHaveAttribute(
+      'href',
+      'tel:5491133333333'
+    );
+    expect(
+      screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')
+    ).toHaveTextContent('2 h');
+  });
+
+  it('asks for confirmation before marking a ready order completed', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    render(
+      <StatefulOrderCard
+        view={makeView('ready')}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.completed' })
+    );
+    expect(updateStatus).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.completed',
+      })
+    );
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledWith('order-123456', 'completed'));
+    expect(onUpdated).toHaveBeenCalledWith('order-123456', { status: 'completed' });
   });
 
   it('renders a compact list row with the same next action and details menu', async () => {
     const user = userEvent.setup();
     render(
-      <OrderCard
+      <StatefulOrderCard
         view={makeView('pending')}
         layout="list"
         onUpdated={vi.fn()}

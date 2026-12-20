@@ -10,10 +10,7 @@ import {
   CustomerDetailSkeleton,
   CustomersPageSkeleton,
 } from '@/modules/core/ui/skeleton-components/customers';
-import {
-  DashboardCardSkeleton,
-  DashboardOverviewSkeleton,
-} from '@/modules/core/ui/skeleton-components/dashboard';
+import { DashboardOverviewSkeleton } from '@/modules/core/ui/skeleton-components/dashboard';
 import { DeliveryBoardSkeleton } from '@/modules/core/ui/skeleton-components/delivery';
 import { InventoryPageSkeleton } from '@/modules/core/ui/skeleton-components/inventory';
 import {
@@ -25,16 +22,14 @@ import {
 import { ProductsPageSkeleton } from '@/modules/core/ui/skeleton-components/products';
 import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
 import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
-import { DataTableSkeleton, TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
+import { TableSkeleton } from '@/modules/core/ui/skeleton-components/table';
 
 const skeletonFixtures = [
   ['CardSkeleton', CardSkeleton],
   ['ChartSkeleton', ChartSkeleton],
   ['CustomerDetailSkeleton', CustomerDetailSkeleton],
   ['CustomersPageSkeleton', CustomersPageSkeleton],
-  ['DashboardCardSkeleton', DashboardCardSkeleton],
   ['DashboardOverviewSkeleton', DashboardOverviewSkeleton],
-  ['DataTableSkeleton', DataTableSkeleton],
   ['DeliveryBoardSkeleton', DeliveryBoardSkeleton],
   ['ForecastCardSkeleton', ForecastCardSkeleton],
   ['ForecastContentSkeleton', ForecastContentSkeleton],

@@ -3,6 +3,7 @@ vi.mock('@/lib/auth/session');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
+import type { SQL } from 'drizzle-orm';
 import type { UserWithRoles } from '@/types/auth';
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -12,7 +13,8 @@ import { getSession } from '@/lib/auth/session';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
 import { ACTIVE_ORDER_STATUSES } from '@/modules/orders/requirements';
-import { ORDER_TYPE } from '@/modules/orders/types';
+import { ORDER_STATUS, ORDER_TYPE } from '@/modules/orders/types';
+import { lazyDeferred } from '@/test/utils/deferred';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockGetSession = vi.mocked(getSession);
@@ -78,27 +80,6 @@ function mockSummaryQueries({
         }),
       }),
     } as never);
-}
-
-function lazyDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let subscriptions = 0;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return {
-    then<TResult1 = T, TResult2 = never>(
-      onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
-      onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
-    ) {
-      subscriptions += 1;
-      return promise.then(onfulfilled, onrejected);
-    },
-    resolve,
-    get subscriptions() {
-      return subscriptions;
-    },
-  };
 }
 
 describe('/api/dashboard/summary', () => {
@@ -172,8 +153,22 @@ describe('/api/dashboard/summary', () => {
         { status: 'cancelled', count: 1 },
       ];
       const mockRecentOrders = [
-        { id: 'order-1', total: '25.99', status: 'completed', createdAt: new Date() },
-        { id: 'order-2', total: '15.50', status: 'pending', createdAt: new Date() },
+        {
+          id: 'order-1',
+          total: '25.99',
+          status: 'completed',
+          createdAt: new Date(),
+          contactName: 'Jane Smith',
+          orderType: 'pickup',
+        },
+        {
+          id: 'order-2',
+          total: '15.50',
+          status: 'pending',
+          createdAt: new Date(),
+          contactName: 'Alice Johnson',
+          orderType: 'delivery',
+        },
       ];
 
       const mockActiveQueue = [
@@ -203,6 +198,9 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        completedToday: 10,
+        cancelledToday: 1,
+        activeQueueTotal: 7,
         activeQueue: mockActiveQueue,
         needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
         recentOrders: [
@@ -211,12 +209,16 @@ describe('/api/dashboard/summary', () => {
             total: 25.99,
             status: 'completed',
             createdAt: mockRecentOrders[0].createdAt,
+            contactName: 'Jane Smith',
+            orderType: 'pickup',
           },
           {
             id: 'order-2',
             total: 15.5,
             status: 'pending',
             createdAt: mockRecentOrders[1].createdAt,
+            contactName: 'Alice Johnson',
+            orderType: 'delivery',
           },
         ],
       });
@@ -240,6 +242,86 @@ describe('/api/dashboard/summary', () => {
       expect(driverSql.text).toContain('delivered_by_id');
     });
 
+    it('excludes cancelled only from today totals while keeping them in status breakdown', async () => {
+      let todayWhere: SQL | undefined;
+      let statusWhere: SQL | undefined;
+      const createdAt = new Date();
+      mockDb.select.mockReset();
+      mockDb.select
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => {
+              todayWhere = clause;
+              return Promise.resolve([{ ordersToday: 2 }]);
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn((clause: SQL) => {
+              statusWhere = clause;
+              return {
+                groupBy: vi.fn().mockResolvedValue([
+                  { status: 'pending', count: 1 },
+                  { status: 'completed', count: 1 },
+                  { status: 'cancelled', count: 1 },
+                ]),
+              };
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              orderBy: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue([]),
+              }),
+            }),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ missingFee: '0', unassignedDriver: '0' }]),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            where: vi.fn().mockResolvedValue([{ count: '0' }]),
+          }),
+        } as never)
+        .mockReturnValueOnce({
+          from: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockReturnValue({
+              limit: vi.fn().mockResolvedValue([
+                {
+                  id: 'order-1',
+                  total: '10.00',
+                  status: 'completed',
+                  createdAt,
+                  contactName: 'Jane Smith',
+                  orderType: 'pickup',
+                },
+              ]),
+            }),
+          }),
+        } as never);
+
+      const response = await getSummary();
+      const result = await response.json();
+
+      expect(result.data).toMatchObject({
+        ordersToday: 2,
+        pending: 1,
+        preparing: 0,
+        ready: 0,
+        completedToday: 1,
+        cancelledToday: 1,
+        activeQueueTotal: 1,
+      });
+      expect(sqlWalk(todayWhere!).values).toContain(ORDER_STATUS.CANCELLED);
+      expect(sqlWalk(statusWhere!).values).not.toContain(ORDER_STATUS.CANCELLED);
+    });
+
     it('should handle empty results gracefully', async () => {
       mockSummaryQueries();
 
@@ -253,6 +335,9 @@ describe('/api/dashboard/summary', () => {
         pending: 0,
         preparing: 0,
         ready: 0,
+        completedToday: 0,
+        cancelledToday: 0,
+        activeQueueTotal: 0,
         activeQueue: [],
         needsAttention: { missingFee: 0, unassignedDriver: 0, lowStock: 0 },
         recentOrders: [],
@@ -333,7 +418,16 @@ describe('/api/dashboard/summary', () => {
       active.resolve([]);
       attention.resolve([{ missingFee: '1', unassignedDriver: '2' }]);
       lowStock.resolve([{ count: '3' }]);
-      recent.resolve([{ id: 'order-1', total: '25.99', status: 'completed', createdAt }]);
+      recent.resolve([
+        {
+          id: 'order-1',
+          total: '25.99',
+          status: 'completed',
+          createdAt,
+          contactName: 'Jane Smith',
+          orderType: 'pickup',
+        },
+      ]);
 
       const response = await responsePromise;
       const result = await response.json();
@@ -344,9 +438,21 @@ describe('/api/dashboard/summary', () => {
         pending: 2,
         preparing: 1,
         ready: 4,
+        completedToday: 0,
+        cancelledToday: 0,
+        activeQueueTotal: 7,
         activeQueue: [],
         needsAttention: { missingFee: 1, unassignedDriver: 2, lowStock: 3 },
-        recentOrders: [{ id: 'order-1', total: 25.99, status: 'completed', createdAt }],
+        recentOrders: [
+          {
+            id: 'order-1',
+            total: 25.99,
+            status: 'completed',
+            createdAt,
+            contactName: 'Jane Smith',
+            orderType: 'pickup',
+          },
+        ],
       });
     });
   });

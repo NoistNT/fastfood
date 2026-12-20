@@ -2,6 +2,7 @@
 
 import type { RevenuePoint } from '@/modules/dashboard/chart-types';
 
+import { useId } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   LineChart,
@@ -24,6 +25,7 @@ import {
   CHART_TOOLTIP_LABEL_STYLE,
   ChartEmpty,
   ChartError,
+  ChartLoading,
 } from '@/modules/dashboard/components/chart-primitives';
 
 const AXIS_TICK = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
@@ -33,24 +35,24 @@ interface RevenueChartProps {
   revenueData: RevenuePoint[];
   isPending: boolean;
   error: Error | null;
-  onRetry: () => void;
 }
 
-export function RevenueChart({ revenueData, isPending, error, onRetry }: RevenueChartProps) {
+export function RevenueChart({ revenueData, isPending, error }: RevenueChartProps) {
   const t = useTranslations('Features.dashboard.reports.revenueChart');
   const tReports = useTranslations('Features.dashboard.reports');
   const locale = useLocale();
+  const instructionsId = useId();
 
-  if (isPending) return <ChartSkeleton />;
+  if (isPending) {
+    return (
+      <ChartLoading label={tReports('loading')}>
+        <ChartSkeleton />
+      </ChartLoading>
+    );
+  }
 
   if (error) {
-    return (
-      <ChartError
-        message={t('loadFailed')}
-        retryLabel={tReports('retry')}
-        onRetry={onRetry}
-      />
-    );
+    return <ChartError message={t('loadFailed')} />;
   }
 
   const formatDay = (value: string) => formatDate(new Date(value), { locale, timeZone: 'UTC' });
@@ -58,8 +60,17 @@ export function RevenueChart({ revenueData, isPending, error, onRetry }: Revenue
   return (
     <figure
       aria-label={t('title')}
+      aria-describedby={revenueData.length > 1 ? instructionsId : undefined}
       className="space-y-4"
     >
+      {revenueData.length > 1 && (
+        <p
+          id={instructionsId}
+          className="sr-only"
+        >
+          {t('chartInstructions')}
+        </p>
+      )}
       {revenueData.length === 0 ? (
         <ChartEmpty message={t('empty')} />
       ) : revenueData.length === 1 ? (
@@ -69,7 +80,9 @@ export function RevenueChart({ revenueData, isPending, error, onRetry }: Revenue
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('singleDayTitle')}
           </p>
-          <p className="font-mono text-2xl font-semibold">{formatMoney(revenueData[0].revenue)}</p>
+          <p className="font-mono text-2xl font-semibold">
+            {formatMoney(revenueData[0].revenue, { locale })}
+          </p>
           <p className="text-sm text-muted-foreground">{formatDay(revenueData[0].date)}</p>
           <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
           <p className="font-mono text-xs text-muted-foreground">
@@ -77,60 +90,65 @@ export function RevenueChart({ revenueData, isPending, error, onRetry }: Revenue
           </p>
         </div>
       ) : (
-        <ResponsiveContainer
-          width="100%"
-          height={CHART_PLOT_HEIGHT}
+        <div
+          role="img"
+          aria-label={t('chartAria', { days: revenueData.length })}
         >
-          <LineChart
-            data={revenueData}
-            accessibilityLayer
+          <ResponsiveContainer
+            width="100%"
+            height={CHART_PLOT_HEIGHT}
           >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="hsl(var(--border))"
-            />
-            {/* date values are YYYY-MM-DD calendar keys, not instants: pin UTC
+            <LineChart
+              data={revenueData}
+              accessibilityLayer={false}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="hsl(var(--border))"
+              />
+              {/* date values are YYYY-MM-DD calendar keys, not instants: pin UTC
                 so business zones west of it can't shift the label a day back. */}
-            <XAxis
-              dataKey="date"
-              stroke="hsl(var(--muted-foreground))"
-              tick={AXIS_TICK}
-              tickLine={AXIS_LINE}
-              axisLine={AXIS_LINE}
-              tickFormatter={formatDay}
-            />
-            <YAxis
-              stroke="hsl(var(--muted-foreground))"
-              tick={AXIS_TICK}
-              tickLine={AXIS_LINE}
-              axisLine={AXIS_LINE}
-              tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0 })}
-            />
-            <Tooltip
-              contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
-              labelStyle={CHART_TOOLTIP_LABEL_STYLE}
-              itemStyle={CHART_TOOLTIP_ITEM_STYLE}
-              labelFormatter={(value) =>
-                typeof value === 'string' || typeof value === 'number'
-                  ? formatDay(String(value))
-                  : ''
-              }
-              formatter={(value) =>
-                value
-                  ? [formatMoney(Number(value)), t('revenue')]
-                  : [t('unavailable'), t('revenue')]
-              }
-            />
-            <Line
-              type="monotone"
-              dataKey="revenue"
-              stroke="hsl(var(--chart-1))"
-              strokeWidth={2}
-              dot={{ fill: 'hsl(var(--chart-1))' }}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+              <XAxis
+                dataKey="date"
+                stroke="hsl(var(--muted-foreground))"
+                tick={AXIS_TICK}
+                tickLine={AXIS_LINE}
+                axisLine={AXIS_LINE}
+                tickFormatter={formatDay}
+              />
+              <YAxis
+                stroke="hsl(var(--muted-foreground))"
+                tick={AXIS_TICK}
+                tickLine={AXIS_LINE}
+                axisLine={AXIS_LINE}
+                tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0, locale })}
+              />
+              <Tooltip
+                contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+                labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                labelFormatter={(value) =>
+                  typeof value === 'string' || typeof value === 'number'
+                    ? formatDay(String(value))
+                    : ''
+                }
+                formatter={(value) =>
+                  value
+                    ? [formatMoney(Number(value), { locale }), t('revenue')]
+                    : [t('unavailable'), t('revenue')]
+                }
+              />
+              <Line
+                type="monotone"
+                dataKey="revenue"
+                stroke="hsl(var(--chart-1))"
+                strokeWidth={2}
+                dot={{ fill: 'hsl(var(--chart-1))' }}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       )}
       {revenueData.length > 0 && (
         <table className="sr-only">
@@ -145,7 +163,7 @@ export function RevenueChart({ revenueData, isPending, error, onRetry }: Revenue
             {revenueData.map((point) => (
               <tr key={point.date}>
                 <th scope="row">{formatDay(point.date)}</th>
-                <td>{formatMoney(point.revenue)}</td>
+                <td>{formatMoney(point.revenue, { locale })}</td>
               </tr>
             ))}
           </tbody>

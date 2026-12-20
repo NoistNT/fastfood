@@ -19,6 +19,7 @@ Next 16 defaults dev and production builds to Turbopack (clear `.next` if it mis
 | `pnpm test:coverage`     | Vitest coverage report                                                      |
 | `pnpm test:e2e`          | Playwright E2E chromium/firefox/webkit                                      |
 | `pnpm test:visual`       | Update visual snapshots                                                     |
+| `pnpm visual:diff`       | Summarize Playwright visual diff artifacts (default `test-results/`)        |
 | `pnpm db:push`           | Push Drizzle schema to database                                             |
 | `pnpm db:studio`         | Drizzle Studio (data browser)                                               |
 | `pnpm db:generate`       | Generate Drizzle migrations                                                 |
@@ -76,7 +77,10 @@ Use `pnpm exec <tool>` / `pnpm dlx <pkg>` — avoid bare `npm` / `npx`.
   CI, fix failures on the same branch, and squash-merge into `dev` once
   required checks are green; delete the branch and report the PR URL, merge
   commit, and verification.
-- **Release PRs (`dev`→`main`) complete tasks that ask to ship/release**: open
+- **Release PRs (`dev`→`main`) complete tasks that ask to ship/release**: dispatch
+  `visual-regression.yml` on `dev` before opening the PR, confirm it is green,
+  and record the run in the release PR Evidence (workflow:
+  [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md) § Visual verification). Open
   the release PR via the `pr` skill (`Summary` carries the shipped changes),
   merge it with the true-merge flow, then merge `main` back into `dev` with an
   `--no-ff` sync commit (`chore(release): sync main into dev after …`); report
@@ -179,7 +183,8 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - **`modules/<feature>/`** domain logic (`auth`, `core`, `dashboard`, `orders`, `products`, `customers`, `staff`)
 - **`lib/api-route.ts`** shared route handler seam: `authorizeRole`/`authorizeMutation` (fixed demo-limit → role-guard → CSRF order, CSRF verified against the resolved user id), `parseJsonRequest`/`readJsonBody`/`parseUuidParam`, and `routeError` (Zod 400/domain map/`logError` generic 500, `mapZod: false` for catch-all reads); API routes stay thin adapters over it, auth routes keep their separate throttling/CSRF policies and share only behavior-identical JSON/Zod/error helpers
 - **`modules/core/ui/`** shadcn/ui primitives — import via deep paths (`@/modules/core/ui/button`)
-- **Shared directory tables** (`modules/core/components/data-table.tsx`): localized column `meta.label` (translated, en/es), TanStack wiring, toolbar/search/export, visibility menu, pagination, and empty states live in the shared hook/chrome — Products and Customers consume it instead of re-wiring table state per screen; rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+- **Shared directory tables** (`modules/core/components/data-table.tsx`, `data-table-row-actions.tsx`): localized column `meta.label` (translated, en/es), TanStack wiring/sortFns, toolbar/search/export, visibility menu, pagination, empty states, and the row-action kebab live in the shared hook/chrome — Customers, Staff, Products, and Inventory consume it instead of re-wiring table state per screen; rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+- **Overlay focus & auth errors:** `modules/core/hooks/use-focus-restoration.ts` is the shared opener-capture/restore and busy focus-containment seam for `DialogContent`/`SheetContent`; `modules/core/lib/auth-errors.ts` (`classifyAuthError`) is the single auth error→localized-feedback mapping for login/forgot/reset — rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Correctness and [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) § States & feedback/§ Accessibility
 - **Async dialog actions:** `modules/core/hooks/use-dialog-action.ts` (`useDialogAction`) owns pending state, single-flight protection, close-on-success/stay-open-on-failure (`false` or throw keeps open), and the busy dismissal guard for `ConfirmationDialog` and dialog-owned form submissions; callers pass an action returning `boolean | void` instead of threading local `isLoading`/busy checks — rules in [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Correctness and [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) § States & feedback
 - **Absolute imports only**: every TS import uses the root-mapped `@/` alias —
   never relative (`../`, `./`). `@/` is a TS import alias, not a filesystem
@@ -204,14 +209,22 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
   such as `modules/products/catalog.ts`); TanStack queries for charts/mutations,
   with reports data owned by `modules/dashboard/reports-data.ts` (period slices
   `useReportsData`/`useReportsForecast`; `RevenueChart`/`OrdersStatusChart` are
-  presentation-only props) — rules in
-  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance
+  presentation-only props; forecast payloads include fixed 30-day window dates
+  and status buckets sort workflow order with semantic colors and
+  largest-remainder shares; report failures use one shared retry) — rules in
+  [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Maintenance. The dashboard
+  overview summary excludes cancelled orders from today's total, reports
+  completed/cancelled separately, and polls through `OverviewLive` while the
+  tab is visible.
 - **Order intake customer workflow:** `modules/dashboard/intake-customer.ts` owns
   lookup/selection state (debounced/abortable POST search, exact-phone
   auto-selection, active keyboard index, search-vs-create mode, selected customer,
   create-draft/clear form projection, shared delivery-address prefill helper);
   the picker renders controls/ARIA only and `OrderIntakeForm` reads the selected
-  customer/final mode for submission. `requiresPhone`
+  customer/final mode for submission. Search failures surface inline with Retry
+  (never the empty-results/create CTA), Enter with open results selects the
+  active/first match, and a same-tab sessionStorage draft with a dirty unload
+  guard stays local until submit. `requiresPhone`
   (`modules/orders/validation.ts`) is the single phone-requirement predicate for
   intake schema, form warning, order action, and route.
 - **Client API transport:** client reads/writes go through
@@ -224,8 +237,10 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 - Money: `numeric(10,2)` strings end-to-end; `lib/money.ts` owns money
   validation and integer-cent order arithmetic (`lineSubtotal`, `sumMoney`,
   `orderTotal`, `normalizeMoney`; strict throw on malformed amounts), delivery
-  fee validation, and display `formatMoney`. Import money helpers directly from
-  `@/lib/money` (no re-exports through `lib/validation.ts` or feature facades).
+  fee validation, and locale-aware display `formatMoney` (pass the viewer
+  locale from client `useLocale()` or server `getLocale()`; invalid
+  locales/currencies fall back to `en-US`/`USD`). Import money helpers directly
+  from `@/lib/money` (no re-exports through `lib/validation.ts` or feature facades).
   `order_item.unit_price` snapshots the catalog price at intake (migration
   backfill approximates pre-existing rows) and read paths compute line
   subtotals from it (never live `products.price`); server-side pricing
@@ -249,7 +264,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 - **Visual system:** [`DESIGN.md`](DESIGN.md) is the single source of truth for tokens, typography, layout, elevation, shapes, and component styling (frontmatter tokens are normative for the palette subset and component recipes they define; `app/globals.css` owns the exhaustive semantic token table). Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
 - Token values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`; font tokens use `@theme inline` so `next/font` body variables resolve). When the visual system changes, update `DESIGN.md`, `.impeccable/design.json`, and the CSS together.
-- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` exports; assets `app/icon.svg`, `public/logo.svg`. See [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) for native selects (§ Accessibility), surface behavior, states, and accessibility/responsive lenses; verify UI diffs against it.
+- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` `generateMetadata` + app-owned `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`. See [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) for native selects (§ Accessibility), surface behavior, states, and accessibility/responsive lenses; verify UI diffs against it.
 
 ### i18n — every visible string
 

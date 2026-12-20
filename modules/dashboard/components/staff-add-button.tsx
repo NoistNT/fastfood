@@ -27,7 +27,9 @@ export function StaffAddButton({ variant }: { variant?: ButtonProps['variant'] }
   return (
     <>
       <Button
+        type="button"
         variant={variant}
+        size="sm"
         onClick={() => setAddOpen(true)}
       >
         <Plus

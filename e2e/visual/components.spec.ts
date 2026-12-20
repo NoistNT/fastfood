@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { msg } from '@/e2e/helpers/i18n';
+import { appFrame } from '@/e2e/helpers/visual';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -17,7 +18,7 @@ test.describe('Login Visual Regression', () => {
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
 
-    await expect(page.locator('main')).toHaveScreenshot('login-page.png');
+    await expect(appFrame(page)).toHaveScreenshot('login-page.png');
   });
 });
 
@@ -38,13 +39,18 @@ test.describe('Component Visual Regression', () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/components-test?fixture=skeletons');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.getByRole('heading', { name: 'Loading skeletons fixture' })).toBeVisible();
-    await expect(page.locator('main')).toHaveScreenshot('components-skeletons.png');
+    await expect(
+      page.getByRole('heading', { name: msg('ComponentsTest.skeletons.title') })
+    ).toBeVisible();
+    await expect(appFrame(page)).toHaveScreenshot('components-skeletons.png');
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers.png'
     );
-    await expectSectionBaseline('Customer detail', 'components-skeletons-customer-detail.png');
+    await expectSectionBaseline(
+      msg('ComponentsTest.skeletons.sections.customerDetail'),
+      'components-skeletons-customer-detail.png'
+    );
     await expectSectionBaseline(
       msg('Features.dashboard.staff.title'),
       'components-skeletons-staff.png'
@@ -53,13 +59,13 @@ test.describe('Component Visual Regression', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-skeletons-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('components-skeletons-mobile.png');
     await expectSectionBaseline(
       msg('Features.dashboard.customers.title'),
       'components-skeletons-customers-mobile.png'
     );
     await expectSectionBaseline(
-      'Customer detail',
+      msg('ComponentsTest.skeletons.sections.customerDetail'),
       'components-skeletons-customer-detail-mobile.png'
     );
     await expectSectionBaseline(
@@ -72,11 +78,11 @@ test.describe('Component Visual Regression', () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/components-test');
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-tablet.png');
+    await expect(appFrame(page)).toHaveScreenshot('components-tablet.png');
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toHaveScreenshot('components-mobile.png');
+    await expect(appFrame(page)).toHaveScreenshot('components-mobile.png');
   });
 });

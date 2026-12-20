@@ -23,6 +23,7 @@ import { Input } from '@/modules/core/ui/input';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -33,6 +34,7 @@ import { MAX_INT4 } from '@/lib/validation';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
+import { FormOptionalMarker } from '@/modules/dashboard/components/form-optional-marker';
 
 interface IngredientFormDialogProps {
   open: boolean;
@@ -48,8 +50,8 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
   const { isPending: isSaving, run, handleOpenChange } = useDialogAction(onOpenChange);
 
   const formSchema = z.object({
-    name: z.string().trim().min(1, t('nameRequired')).max(120),
-    unit: z.string().trim().min(1, t('unitRequired')).max(20),
+    name: z.string().trim().min(1, t('nameRequired')).max(120, t('nameTooLong')),
+    unit: z.string().trim().min(1, t('unitRequired')).max(20, t('unitTooLong')),
     price: z.string().refine((value) => isValidMoney(value), t('priceInvalid')),
     minThreshold: z
       .string()
@@ -186,7 +188,9 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
               name="minThreshold"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="ingredient-threshold">{t('threshold')}</FormLabel>
+                  <FormLabel htmlFor="ingredient-threshold">
+                    {t('threshold')} <FormOptionalMarker label={t('optional')} />
+                  </FormLabel>
                   <FormControl>
                     <Input
                       id="ingredient-threshold"
@@ -195,6 +199,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription>{t('thresholdHint')}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -202,7 +207,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
             <DialogFooter>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 onClick={() => handleOpenChange(false)}
                 disabled={isSaving}
               >

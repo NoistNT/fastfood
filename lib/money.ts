@@ -1,4 +1,6 @@
 const FORMATTER_CACHE_LIMIT = 100;
+const DEFAULT_CURRENCY = 'USD';
+const DEFAULT_LOCALE = 'en-US';
 const currencyFormatterCache = new Map<string, Intl.NumberFormat>();
 
 /** numeric(10,2): at most 8 integer digits and 2 decimal places (99,999,999.99). */
@@ -117,14 +119,15 @@ export function isValidDeliveryFee(value: string): boolean {
 }
 
 function getCurrencyFormatter(
+  locale: string,
   currency: string,
   fractionDigits: number | undefined
 ): Intl.NumberFormat {
-  const key = JSON.stringify([currency, fractionDigits ?? null]);
+  const key = JSON.stringify([locale, currency, fractionDigits ?? null]);
   const cached = currencyFormatterCache.get(key);
   if (cached) return cached;
 
-  const formatter = new Intl.NumberFormat('en-US', {
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     ...(fractionDigits === undefined
@@ -141,22 +144,42 @@ function getCurrencyFormatter(
   return formatter;
 }
 
+function resolveCurrencyFormatter(
+  locale: string,
+  currency: string,
+  fractionDigits: number | undefined
+): Intl.NumberFormat {
+  const candidates: Array<[string, string]> = [
+    [locale, currency],
+    [locale, DEFAULT_CURRENCY],
+    [DEFAULT_LOCALE, currency],
+    [DEFAULT_LOCALE, DEFAULT_CURRENCY],
+  ];
+  let lastError: unknown;
+  for (const [candidateLocale, candidateCurrency] of candidates) {
+    try {
+      return getCurrencyFormatter(candidateLocale, candidateCurrency, fractionDigits);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
 /**
- * Formats a money string/number with the fork-level currency (defaults USD).
- * Money columns stay numeric strings end-to-end; this is display-only.
- * Display policy: values that parse to a non-finite number render as 0.00;
- * arithmetic uses the strict helpers above instead.
+ * Formats a money string/number with the viewer locale (defaults en-US) and
+ * fork-level currency (defaults USD). Money columns stay numeric strings
+ * end-to-end; this is display-only. Invalid locales fall back to en-US and
+ * invalid currencies to USD. Display policy: values that parse to a non-finite
+ * number render as 0.00; arithmetic uses the strict helpers above instead.
  */
 export function formatMoney(
   value: string | number,
-  options: { fractionDigits?: number } = {}
+  options: { fractionDigits?: number; locale?: string } = {}
 ): string {
   const amount = typeof value === 'number' ? value : parseFloat(value);
   const safe = Number.isFinite(amount) ? amount : 0;
-  const currency = process.env.NEXT_PUBLIC_CURRENCY ?? 'USD';
-  try {
-    return getCurrencyFormatter(currency, options.fractionDigits).format(safe);
-  } catch {
-    return getCurrencyFormatter('USD', options.fractionDigits).format(safe);
-  }
+  const currency = process.env.NEXT_PUBLIC_CURRENCY ?? DEFAULT_CURRENCY;
+  const locale = options.locale ?? DEFAULT_LOCALE;
+  return resolveCurrencyFormatter(locale, currency, options.fractionDigits).format(safe);
 }

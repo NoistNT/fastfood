@@ -6,10 +6,15 @@ import { db } from '@/db/drizzle';
 import { orders } from '@/db/schema';
 import { authorizeRole, routeError } from '@/lib/api-route';
 import { getNow } from '@/lib/clock';
-import { getBusinessTimeZone } from '@/lib/dates';
+import { getBusinessTimeZone, toBusinessDateKey } from '@/lib/dates';
 import { apiSuccess } from '@/lib/api-response';
-import { buildRevenueForecast } from '@/modules/dashboard/forecast';
+import {
+  buildForecastWindow,
+  buildRevenueForecast,
+  forecastWindowInstants,
+} from '@/modules/dashboard/forecast';
 import { parseReportPeriod } from '@/modules/dashboard/reports-period';
+import { normalizeStatusData } from '@/modules/dashboard/status-data';
 import { ORDER_STATUS } from '@/modules/orders/types';
 
 export async function GET(request: Request) {
@@ -86,17 +91,21 @@ export async function GET(request: Request) {
       .where(gte(orders.createdAt, startDate))
       .groupBy(orders.status);
 
-    // Forecast baseline: compare the last 30 days with the previous 30 days.
-    const windowMs = 30 * 24 * 60 * 60 * 1000;
-    const currentStart = new Date(now.getTime() - windowMs);
-    const previousStart = new Date(currentStart.getTime() - windowMs);
+    // Forecast baseline: three adjacent 30-calendar-day business windows.
+    const { previousStart, currentStart, currentEndExclusive } = forecastWindowInstants(now);
     const forecastQuery = db
       .select({
-        current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
-        previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
+        current: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${currentStart} AND ${orders.createdAt} < ${currentEndExclusive} THEN ${orders.total} ELSE 0 END), 0)`,
+        previous: sql<string>`COALESCE(SUM(CASE WHEN ${orders.createdAt} >= ${previousStart} AND ${orders.createdAt} < ${currentStart} THEN ${orders.total} ELSE 0 END), 0)`,
       })
       .from(orders)
-      .where(and(gte(orders.createdAt, previousStart), ne(orders.status, ORDER_STATUS.CANCELLED)));
+      .where(
+        and(
+          gte(orders.createdAt, previousStart),
+          lt(orders.createdAt, currentEndExclusive),
+          ne(orders.status, ORDER_STATUS.CANCELLED)
+        )
+      );
 
     const rangeMs = now.getTime() - startDate.getTime();
     const summaryPreviousStart = new Date(startDate.getTime() - rangeMs);
@@ -114,17 +123,24 @@ export async function GET(request: Request) {
             )
         : null;
 
-    const [revenueData, statusData, [forecastRow], previousRows] = await Promise.all([
-      revenueQuery,
-      statusQuery,
-      forecastQuery,
-      previousQuery,
-    ]);
+    // Coverage for the selected range: earliest non-cancelled revenue day
+    // across all orders so a shorter data history can be called out.
+    const coverageQuery = db
+      .select({ earliest: sql<string | null>`MIN(CAST(${businessDay} AS TEXT))` })
+      .from(orders)
+      .where(ne(orders.status, ORDER_STATUS.CANCELLED));
 
-    const forecast = buildRevenueForecast(
-      Number(forecastRow?.current ?? 0),
-      Number(forecastRow?.previous ?? 0)
+    const [revenueData, statusData, [forecastRow], previousRows, [coverageRow]] = await Promise.all(
+      [revenueQuery, statusQuery, forecastQuery, previousQuery, coverageQuery]
     );
+
+    const forecast = {
+      ...buildRevenueForecast(
+        Number(forecastRow?.current ?? 0),
+        Number(forecastRow?.previous ?? 0)
+      ),
+      window: buildForecastWindow(now),
+    };
 
     // Format data for charts
     const chartData = revenueData.map((item) => ({
@@ -133,10 +149,14 @@ export async function GET(request: Request) {
       orders: Number(item.orderCount),
     }));
 
-    const statusChartData = statusData.map((item) => ({
-      status: item.status,
-      count: Number(item.count),
-    }));
+    // Stable workflow order with zero buckets omitted; SQL GROUP BY order is
+    // unspecified. Shared normalizer keeps API order aligned with the chart.
+    const statusChartData = normalizeStatusData(
+      statusData.map((item) => ({
+        status: item.status,
+        count: Number(item.count),
+      }))
+    );
 
     const totalRevenue =
       Math.round(chartData.reduce((sum, item) => sum + item.revenue, 0) * 100) / 100;
@@ -150,7 +170,20 @@ export async function GET(request: Request) {
       previousRevenue !== null && previousRevenue > 0
         ? (totalRevenue - previousRevenue) / previousRevenue
         : null;
-    const summary = { totalRevenue, orderCount, previousRevenue, revenueChange };
+    const dataAvailableFrom =
+      typeof coverageRow?.earliest === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(coverageRow.earliest)
+        ? coverageRow.earliest
+        : null;
+    const rangeStart = period === 'all' ? dataAvailableFrom : toBusinessDateKey(startDate);
+    const summary = {
+      totalRevenue,
+      orderCount,
+      previousRevenue,
+      revenueChange,
+      rangeStart,
+      rangeEnd: toBusinessDateKey(now),
+      dataAvailableFrom,
+    };
 
     const payload: DashboardChartsPayload = {
       revenueData: chartData,

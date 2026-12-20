@@ -86,4 +86,109 @@ describe('createIntakeSchema phone requirement parity', () => {
     const result = schema.safeParse(intakeValues(ORDER_SOURCE.PHONE, ORDER_TYPE.DELIVERY));
     expect(result.success).toBe(true);
   });
+
+  it.each([0, 100, 1.5])(
+    'rejects invalid row quantities like %s with the localized message',
+    (quantity) => {
+      const schema = createIntakeSchema(t, {
+        customerMode: 'search',
+        selectedCustomer: phoneCustomer,
+      });
+      const result = schema.safeParse({
+        ...intakeValues(ORDER_SOURCE.PHONE, ORDER_TYPE.PICKUP),
+        items: [{ productId: 1, quantity }],
+      });
+
+      expect(result.success).toBe(false);
+      const issue = result.error?.issues.find(
+        (candidate) =>
+          candidate.path[0] === 'items' &&
+          candidate.path[1] === 0 &&
+          candidate.path[2] === 'quantity'
+      );
+      expect(issue?.message).toBe('quantityInvalid');
+    }
+  );
+
+  it('accepts integer quantities 1 and 99', () => {
+    const schema = createIntakeSchema(t, {
+      customerMode: 'search',
+      selectedCustomer: phoneCustomer,
+    });
+    for (const quantity of [1, 99]) {
+      const result = schema.safeParse({
+        ...intakeValues(ORDER_SOURCE.PHONE, ORDER_TYPE.PICKUP),
+        items: [{ productId: 1, quantity }],
+      });
+      expect(result.success).toBe(true);
+    }
+  });
+
+  it('reports row-level product and localized max-length issues', () => {
+    const schema = createIntakeSchema(t, {
+      customerMode: 'create',
+      selectedCustomer: null,
+    });
+    const result = schema.safeParse({
+      ...intakeValues(ORDER_SOURCE.WALK_IN, ORDER_TYPE.PICKUP),
+      personName: 'A'.repeat(121),
+      personPhone: '1'.repeat(41),
+      personAddress: 'B'.repeat(501),
+      notes: 'C'.repeat(501),
+      items: [{ productId: 0, quantity: 1 }],
+    });
+
+    expect(result.success).toBe(false);
+    const issues = result.error?.issues ?? [];
+    expect(issues.find((issue) => issue.path[0] === 'personName')?.message).toBe('fieldTooLong');
+    expect(issues.find((issue) => issue.path[0] === 'personPhone')?.message).toBe('fieldTooLong');
+    expect(issues.find((issue) => issue.path[0] === 'personAddress')?.message).toBe('fieldTooLong');
+    expect(issues.find((issue) => issue.path[0] === 'notes')?.message).toBe('fieldTooLong');
+    expect(issues.find((issue) => issue.path[0] === 'items' && issue.path[1] === 0)?.message).toBe(
+      'itemPlaceholder'
+    );
+  });
+
+  it('does not add a hidden phone error when no customer is selected in search mode', () => {
+    const schema = createIntakeSchema(t, {
+      customerMode: 'search',
+      selectedCustomer: null,
+    });
+    const result = schema.safeParse({
+      ...intakeValues(ORDER_SOURCE.PHONE, ORDER_TYPE.PICKUP),
+      personName: '',
+      personPhone: '',
+    });
+
+    expect(result.success).toBe(false);
+    const paths = result.error?.issues.map((issue) => issue.path.join('.')) ?? [];
+    expect(paths).toContain('personName');
+    expect(paths).not.toContain('personPhone');
+  });
+
+  it('uses distinct customer messages for search and create modes', () => {
+    const searchSchema = createIntakeSchema(t, {
+      customerMode: 'search',
+      selectedCustomer: null,
+    });
+    const searchResult = searchSchema.safeParse({
+      ...intakeValues(ORDER_SOURCE.WALK_IN, ORDER_TYPE.PICKUP),
+      personName: '',
+    });
+    expect(
+      searchResult.error?.issues.find((issue) => issue.path[0] === 'personName')?.message
+    ).toBe('customerRequired');
+
+    const createSchema = createIntakeSchema(t, {
+      customerMode: 'create',
+      selectedCustomer: null,
+    });
+    const createResult = createSchema.safeParse({
+      ...intakeValues(ORDER_SOURCE.WALK_IN, ORDER_TYPE.PICKUP),
+      personName: '   ',
+    });
+    expect(
+      createResult.error?.issues.find((issue) => issue.path[0] === 'personName')?.message
+    ).toBe('customerNameRequired');
+  });
 });

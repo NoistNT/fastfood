@@ -1,11 +1,13 @@
 import {
   ORDER_STATUS,
+  ORDER_TYPE,
   type DashboardOrderView,
   type OrderActor,
   type OrderDetailsData,
   type OrderPaymentHistoryView,
   type OrderStatus,
   type OrderStatusHistoryView,
+  type OrderType,
   type PaymentStatus,
 } from '@/modules/orders/types';
 
@@ -32,6 +34,34 @@ export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CAN
 
 export const isTerminalStatus = (status: OrderStatus) =>
   (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
+
+/** Shared visibility rules for the delivery-fee row and its pending copy. */
+export function getDeliveryFeeBreakdown(order: {
+  orderType: OrderType;
+  deliveryFee: string | null;
+  status: OrderStatus;
+}): { showDelivery: boolean; deliveryFeePending: boolean } {
+  const terminal = isTerminalStatus(order.status);
+  return {
+    showDelivery:
+      order.orderType === ORDER_TYPE.DELIVERY && (order.deliveryFee !== null || !terminal),
+    deliveryFeePending: !terminal,
+  };
+}
+
+/** Latest recorded timestamp for a status transition, or null when absent. */
+export function getLatestStatusTimestamp(
+  statusHistory: OrderStatusHistoryView[],
+  status: OrderStatus
+): Date | null {
+  let latest: Date | null = null;
+  for (const entry of statusHistory) {
+    if (entry.status !== status) continue;
+    const timestamp = new Date(entry.createdAt);
+    if (!latest || timestamp.getTime() > latest.getTime()) latest = timestamp;
+  }
+  return latest;
+}
 
 export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
   const { order } = view;

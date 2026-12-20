@@ -3,6 +3,7 @@
 import type { OrderHistoryDriverOption, OrderHistoryFilters } from '@/modules/orders/history';
 import type { OrderSource, OrderStatus, PaymentStatus } from '@/modules/orders/types';
 
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/modules/core/ui/input';
@@ -10,6 +11,11 @@ import { Select } from '@/modules/core/ui/select';
 import { ORDER_SOURCE, ORDER_STATUS, PAYMENT_STATUS } from '@/modules/orders/types';
 
 const inputLabelClass = 'flex flex-col gap-1 text-xs text-muted-foreground';
+
+/** Date-range validation shared by desktop filters and the mobile sheet. */
+export function isInvalidDateRange(filters: Pick<OrderHistoryFilters, 'from' | 'to'>): boolean {
+  return Boolean(filters.from && filters.to && filters.from > filters.to);
+}
 
 interface OrderHistoryFilterSelectsProps {
   draft: OrderHistoryFilters;
@@ -113,6 +119,8 @@ interface OrderHistoryDateInputsProps {
 
 export function OrderHistoryDateInputs({ draft, patchDraft }: OrderHistoryDateInputsProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
+  const invalid = isInvalidDateRange(draft);
+  const errorId = useId();
 
   return (
     <>
@@ -121,6 +129,8 @@ export function OrderHistoryDateInputs({ draft, patchDraft }: OrderHistoryDateIn
         <Input
           type="date"
           value={draft.from ?? ''}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? errorId : undefined}
           onChange={(event) => patchDraft({ from: event.target.value || undefined })}
         />
       </label>
@@ -129,9 +139,20 @@ export function OrderHistoryDateInputs({ draft, patchDraft }: OrderHistoryDateIn
         <Input
           type="date"
           value={draft.to ?? ''}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? errorId : undefined}
           onChange={(event) => patchDraft({ to: event.target.value || undefined })}
         />
       </label>
+      {invalid && (
+        <p
+          id={errorId}
+          role="alert"
+          className="col-span-full text-xs text-destructive"
+        >
+          {t('dateRangeInvalid')}
+        </p>
+      )}
     </>
   );
 }

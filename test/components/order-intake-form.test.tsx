@@ -2,17 +2,21 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, refreshMock } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  refreshMock: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: pushMock,
-    refresh: vi.fn(),
+    refresh: refreshMock,
   }),
 }));
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/modules/core/hooks/use-toast', () => ({
@@ -125,6 +129,7 @@ async function addItemWithProduct(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   searchCustomers = [];
   setupFetch();
 });
@@ -489,5 +494,216 @@ describe('OrderIntakeForm', () => {
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+  });
+
+  it('blocks invalid row quantities with a row error, aria wiring, count, and focus', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await addItemWithProduct(user);
+    const quantity = screen.getByLabelText('quantity 1');
+    const submit = screen.getByRole('button', { name: 'submit' });
+
+    for (const invalid of ['0', '100', '1.5', '']) {
+      fireEvent.change(quantity, { target: { value: invalid } });
+      await user.click(submit);
+
+      expect(await screen.findByText('quantityInvalid')).toBeInTheDocument();
+      expect(quantity).toHaveAttribute('aria-invalid', 'true');
+      expect(quantity).toHaveAttribute('aria-describedby', 'intake-item-quantity-0-error');
+      expect(screen.getByText('validationErrorCount')).toBeInTheDocument();
+      await waitFor(() => expect(quantity).toHaveFocus());
+      expect(pushMock).not.toHaveBeenCalled();
+      fireEvent.change(quantity, { target: { value: '1' } });
+    }
+  });
+
+  it('keeps item rows and the mobile summary constrained without overflow', async () => {
+    const user = await renderReadyForm();
+    await addItemWithProduct(user);
+
+    const row = screen.getByLabelText('quantity 1').closest('li');
+    expect(row).toHaveClass('min-w-0');
+    expect(screen.getAllByRole('combobox').at(-1)).toHaveClass('min-w-0');
+    expect(screen.getByLabelText('quantity 1').closest('.grid')).toHaveClass('grid');
+    const stickySummary = screen.getByRole('button', { name: 'submit' }).parentElement;
+    expect(stickySummary).toHaveClass('sticky', 'bottom-0', 'bg-card');
+    expect(stickySummary?.className).not.toContain('bg-card/95');
+    expect(screen.getAllByRole('combobox').at(-1)?.closest('fieldset')).toHaveClass('min-w-0');
+  });
+
+  it('selects the first search result on Enter without submitting the form', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = customers;
+    const searchBox = screen.getByPlaceholderText('searchPlaceholder');
+    await user.type(searchBox, 'ana');
+    await screen.findByRole('option', { name: /Ana/ });
+
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(
+      (global.fetch as ReturnType<typeof vi.fn>).mock.calls.some(
+        ([url]) => String(url) === '/api/dashboard/orders'
+      )
+    ).toBe(false);
+  });
+
+  it('associates customer and item validation errors and clears search errors on typing', async () => {
+    const user = await renderReadyForm();
+    const submit = screen.getByRole('button', { name: 'submit' });
+    await user.click(submit);
+
+    const combobox = screen.getByRole('combobox', { name: 'searchPlaceholder' });
+    expect(await screen.findByText('customerRequired')).toBeInTheDocument();
+    expect(combobox).toHaveAttribute('aria-invalid', 'true');
+    expect(combobox).toHaveAttribute('aria-describedby', 'intake-customer-error');
+    expect(screen.getAllByText('itemsRequired')).toHaveLength(1);
+    expect(screen.getByText('validationErrorCount')).toBeInTheDocument();
+    await waitFor(() => expect(combobox).toHaveFocus());
+
+    await user.type(combobox, 'an');
+    expect(combobox).toHaveAttribute('aria-invalid', 'false');
+    expect(combobox).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('customerRequired')).not.toBeInTheDocument();
+  });
+
+  it('offers a clear path to create a new customer when the selected one has no phone', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'beto');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('phoneRequired');
+    await user.click(screen.getByRole('button', { name: 'createWithPhoneAction' }));
+
+    expect(screen.getByLabelText('name')).toHaveValue('Beto');
+    expect(screen.getByLabelText('phone')).toHaveFocus();
+  });
+
+  it('shows the conditional phone requirement before submit', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+
+    expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
+    expect(await screen.findByText('phoneOptional')).toBeInTheDocument();
+  });
+
+  it('uses an Order type legend and textareas for address and notes', async () => {
+    const user = await renderReadyForm();
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+
+    expect(screen.getByRole('group', { name: 'orderType' })).toBeInTheDocument();
+    expect(screen.getByLabelText('address').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText('notes (optional)').tagName).toBe('TEXTAREA');
+    expect(screen.getByRole('radio', { name: 'pickup' }).closest('label')).toHaveClass('min-h-11');
+  });
+
+  it('filters the product picker when the catalog is long', async () => {
+    const manyProducts = Array.from({ length: 7 }, (_, index) => ({
+      id: index + 1,
+      name: index === 0 ? 'Burger' : `Product ${index + 1}`,
+      price: '10.00',
+    }));
+    const user = await renderReadyForm(manyProducts);
+    await user.click(screen.getByRole('button', { name: 'addItem' }));
+
+    const filter = screen.getByLabelText('productSearchLabel');
+    await user.type(filter, 'burg');
+    const itemSelect = screen.getAllByRole('combobox').at(-1);
+    expect(itemSelect?.querySelectorAll('option')).toHaveLength(2);
+    await user.clear(filter);
+    await user.type(filter, 'nothing');
+    expect(screen.getByText('productsFilterEmpty')).toBeInTheDocument();
+  });
+
+  it('shows an empty catalog message distinct from a failure and retries', async () => {
+    render(<OrderIntakeForm products={[]} />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('catalogEmpty')).toBeInTheDocument();
+    expect(screen.queryByText('productsLoadFailed')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'retry' }));
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('offers to use the existing customer on a duplicate phone conflict', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '5491123456789');
+    await addItemWithProduct(user);
+    const baseFetch = global.fetch as unknown as (
+      input: RequestInfo | URL,
+      init?: RequestInit
+    ) => Promise<unknown>;
+    global.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/dashboard/orders') {
+        return jsonResponse(
+          {
+            error: {
+              message: 'Phone number already belongs to an existing customer',
+              details: { existingCustomerId: 'c1', customer: customers[0] },
+            },
+          },
+          false
+        );
+      }
+      return baseFetch(input, init);
+    }) as unknown as typeof fetch;
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findByText('duplicatePhone', { selector: 'p' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'duplicatePhoneAction' }));
+    expect(await screen.findByText(/selectedLabel/)).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
+  it('persists a draft in sessionStorage and lets the user discard it', async () => {
+    const first = render(<OrderIntakeForm products={productOptions} />);
+    const user = userEvent.setup();
+    await screen.findByPlaceholderText('searchPlaceholder');
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    const nameInput = screen.getByLabelText('name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Carla');
+    await waitFor(() =>
+      expect(sessionStorage.getItem('fastfood.intake.draft.v1')).toContain('Carla')
+    );
+
+    first.unmount();
+    render(<OrderIntakeForm products={productOptions} />);
+
+    expect(await screen.findByText('draftRestored')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('name')).toHaveValue('Carla'));
+    await user.click(screen.getByRole('button', { name: 'discardDraft' }));
+
+    expect(screen.queryByText('draftRestored')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('name')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('fastfood.intake.draft.v1')).toBeNull();
+  });
+
+  it('guards unload while the draft is dirty', async () => {
+    const user = await renderReadyForm();
+    searchCustomers = [];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'Nueva');
+    await user.click(await screen.findByRole('button', { name: 'createCustomerAction' }));
+    await waitFor(() => expect(sessionStorage.getItem('fastfood.intake.draft.v1')).not.toBeNull());
+
+    const unloadEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unloadEvent);
+    expect(unloadEvent.defaultPrevented).toBe(true);
+  });
+
+  it('persists option-only changes as a dirty draft', async () => {
+    const user = await renderReadyForm();
+    await user.click(screen.getByRole('radio', { name: 'sourceWalkIn' }));
+
+    await waitFor(() => expect(sessionStorage.getItem('fastfood.intake.draft.v1')).not.toBeNull());
+    const unloadEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(unloadEvent);
+    expect(unloadEvent.defaultPrevented).toBe(true);
   });
 });

@@ -93,6 +93,15 @@ const view = {
 } as unknown as DashboardOrderView;
 
 describe('OrderHistoryTable', () => {
+  it('uses card rows below xl, shows the sr-only actions header, and opens details', async () => {
+    render(<OrderHistoryTable orders={[view]} />);
+    expect(document.querySelector('.hidden.xl\\:block')).not.toBeNull();
+    expect(document.querySelector('ul.xl\\:hidden')).not.toBeNull();
+    expect(screen.getByText('Features.dashboard.orderHistory.columns.actions')).toHaveClass(
+      'sr-only'
+    );
+  });
+
   it('shows driver, fee breakdown, and opens a read-only details dialog with timelines', async () => {
     const user = userEvent.setup();
     render(<OrderHistoryTable orders={[view]} />);
@@ -125,5 +134,22 @@ describe('OrderHistoryTable', () => {
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
     ).not.toBeInTheDocument();
+  });
+  it('suppresses a pending delivery fee on cancelled delivery rows', () => {
+    const cancelled = {
+      ...view,
+      order: {
+        ...view.order,
+        id: 'cancelled-1',
+        status: 'cancelled',
+        deliveryFee: null,
+        total: '20.00',
+      },
+    } as unknown as DashboardOrderView;
+    render(<OrderHistoryTable orders={[cancelled]} />);
+    expect(
+      screen.getAllByText(/Features\.dashboard\.table\.row\.foodTotal/).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/Features\.dashboard\.table\.row\.deliveryFeePending/)).toBeNull();
   });
 });

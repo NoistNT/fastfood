@@ -6,7 +6,7 @@ import { getSession, updateSession } from '@/lib/auth/session';
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico).*)', // All paths except for the ones starting with api, _next/static, _next/image, and favicon.ico
+    '/((?!api|_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|icon\\.svg|apple-icon\\.png).*)', // All paths except API, Next assets, and public metadata assets
   ],
 };
 
