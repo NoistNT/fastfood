@@ -131,11 +131,14 @@ merging a PR.
   `tabIndex={-1}` (shell chrome stays outside the main landmark); activation
   focuses content programmatically so the next Tab stays in content. Keyboard
   shortcuts mount only in the operational dashboard shell (not
-  auth/delivery/forbidden); Ctrl/Cmd+K only focuses a visible search input and
-  never navigates away (no-op otherwise), Alt shortcuts ignore editable targets,
-  all shortcuts ignore `defaultPrevented` and dialog focus, and Escape/Tab focus
-  handling stays with Radix primitives — never add global document Escape/Tab
-  handlers (#224).
+  auth/delivery/forbidden); forgot/reset forms bind their own form-scoped
+  Ctrl/Cmd+Enter submit through `useAuthSubmission` (no document-wide form
+  lookup), while login leaves the shortcut unbound. Ctrl/Cmd+K only focuses a
+  visible search input and never navigates
+  away (no-op otherwise), Alt shortcuts ignore editable targets, all shortcuts
+  ignore `defaultPrevented` and dialog focus, and Escape/Tab focus handling
+  stays with Radix primitives — never add global document Escape/Tab handlers
+  (#224).
 - E2E keyboard dismissal waits for Radix overlay focus/listener readiness
   (`e2e/helpers/dialogs.ts` `closeLayerWithEscape`, dialogs/menus/popovers)
   before pressing Escape: Radix mounts its focus scope and DismissableLayer

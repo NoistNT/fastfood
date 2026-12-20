@@ -134,7 +134,13 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Email')).toBeDisabled();
     expect(screen.getByLabelText('Password')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Try as staff' })).toBeDisabled();
-    expect(container.querySelector('form')).toHaveAttribute('inert');
+    const form = container.querySelector('form');
+    expect(form).toHaveAttribute('inert');
+    expect(form).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('button', { name: 'Signing in...' })).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
 
     await act(async () => {
       pending.resolve({
@@ -146,5 +152,14 @@ describe('LoginPage', () => {
         }),
       } as Response);
     });
+  });
+
+  it('does not bind the Ctrl+Enter shortcut on login', () => {
+    renderLogin();
+    fillCredentials();
+
+    fireEvent.keyDown(screen.getByLabelText('Email'), { key: 'Enter', ctrlKey: true });
+
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushMock = vi.hoisted(() => vi.fn());
@@ -19,6 +19,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 }));
 
 import ResetPasswordPage from '@/app/reset-password/page';
+import { deferred } from '@/test/utils/deferred';
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
@@ -114,6 +115,64 @@ describe('ResetPasswordPage', () => {
     fillPasswords();
     fireEvent.click(screen.getByRole('button', { name: 'Reset Password' }));
 
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith({
+        title: 'Password Reset Successful',
+        description: 'Your password has been reset. You can now sign in with your new password.',
+      })
+    );
+    expect(pushMock).toHaveBeenCalledWith('/login');
+  });
+
+  it('reveals each password field independently through the shared toggle', () => {
+    render(<ResetPasswordPage />);
+
+    const password = screen.getByLabelText('New Password');
+    const confirmPassword = screen.getByLabelText('Confirm Password');
+    const passwordToggle = screen.getByRole('button', { name: 'Show password' });
+    const confirmToggle = screen.getByRole('button', { name: 'Show confirmation password' });
+
+    expect(passwordToggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(passwordToggle);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(confirmPassword).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+
+    fireEvent.click(confirmToggle);
+    expect(confirmPassword).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Hide confirmation password' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('submits with Ctrl+Enter, marks the form busy, and ignores duplicates while pending', async () => {
+    const pending = deferred<Response>();
+    mockFetch.mockReturnValueOnce(pending.promise);
+    render(<ResetPasswordPage />);
+
+    fillPasswords();
+    const password = screen.getByLabelText('New Password');
+    const form = document.querySelector('form');
+    expect(form).not.toHaveAttribute('aria-busy');
+
+    fireEvent.keyDown(password, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(form).toHaveAttribute('aria-busy', 'true'));
+    expect(password).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Resetting Password...' })).toBeDisabled();
+
+    fireEvent.keyDown(password, { key: 'Enter', ctrlKey: true });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({
+        ok: true,
+        json: async () => ({ success: true, data: { message: 'done' } }),
+      } as Response);
+    });
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
         title: 'Password Reset Successful',
