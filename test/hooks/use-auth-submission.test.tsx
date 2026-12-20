@@ -197,21 +197,12 @@ describe('useAuthSubmission', () => {
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });
 
-  it('ignores the shortcut when disabled or gated by a precondition', async () => {
-    const disabledAction = vi.fn(async () => {});
-    const { unmount } = render(<SubmissionFormHarness action={disabledAction} />);
-    fireEvent.keyDown(screen.getByLabelText('Email'), { key: 'Enter', ctrlKey: true });
-    expect(disabledAction).not.toHaveBeenCalled();
-    unmount();
+  it('ignores the shortcut unless the form opts into keyboard submission', () => {
+    const action = vi.fn(async () => {});
+    render(<SubmissionFormHarness action={action} />);
 
-    const gatedAction = vi.fn(async () => {});
-    render(
-      <SubmissionFormHarness
-        options={{ keyboardSubmit: true, canSubmitShortcut: false }}
-        action={gatedAction}
-      />
-    );
     fireEvent.keyDown(screen.getByLabelText('Email'), { key: 'Enter', ctrlKey: true });
-    expect(gatedAction).not.toHaveBeenCalled();
+
+    expect(action).not.toHaveBeenCalled();
   });
 });

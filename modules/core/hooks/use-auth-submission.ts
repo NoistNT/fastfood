@@ -22,8 +22,6 @@ const AUTH_SUBMISSION_NAMESPACES: Record<AuthErrorCopyScope, string> = {
 export interface UseAuthSubmissionOptions {
   /** Bind Ctrl/Cmd+Enter on the form (forgot/reset pages). */
   keyboardSubmit?: boolean;
-  /** Additional precondition for the shortcut, such as a present reset token. */
-  canSubmitShortcut?: boolean;
 }
 
 export interface AuthSubmissionFormProps {
@@ -50,7 +48,7 @@ export interface UseAuthSubmissionResult {
  */
 export function useAuthSubmission(
   scope: AuthErrorCopyScope,
-  { keyboardSubmit = false, canSubmitShortcut = true }: UseAuthSubmissionOptions = {}
+  { keyboardSubmit = false }: UseAuthSubmissionOptions = {}
 ): UseAuthSubmissionResult {
   const { toast } = useToast();
   const t = useTranslations(AUTH_SUBMISSION_NAMESPACES[scope]);
@@ -88,11 +86,11 @@ export function useAuthSubmission(
     (event) => {
       if (!keyboardSubmit) return;
       if (!((event.ctrlKey || event.metaKey) && event.key === 'Enter')) return;
-      if (!canSubmitShortcut || isSubmitting || pendingRef.current) return;
+      if (isSubmitting || pendingRef.current) return;
       event.preventDefault();
       event.currentTarget.requestSubmit();
     },
-    [canSubmitShortcut, isSubmitting, keyboardSubmit]
+    [isSubmitting, keyboardSubmit]
   );
 
   const formProps = useMemo<AuthSubmissionFormProps>(

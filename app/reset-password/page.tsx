@@ -30,7 +30,6 @@ export default function ResetPasswordPage() {
   const token = searchParams.get('token');
   const { isSubmitting, submit, formProps } = useAuthSubmission('resetPassword', {
     keyboardSubmit: true,
-    canSubmitShortcut: Boolean(token),
   });
   const passwordReveal = usePasswordReveal();
   const confirmPasswordReveal = usePasswordReveal();
