@@ -12,7 +12,8 @@ Every PR follows the gate in `AGENTS.md`:
    skipped findings with one-line reasons.
 2. At PR-ready, run the `code-review` skill for one full two-axis review
    (Standards + Spec) against `dev` and the issue/spec.
-3. Fix valid findings. After fixes, run one fresh single-subagent delta review:
+3. Fix valid findings. After fixes, run one fresh single-subagent delta review
+   (or equivalent if the skill is unavailable):
    - **Inputs:** fix delta since the reviewed commit (`git diff <rev>..HEAD`
      plus untracked files), prior review findings and resolution notes, spec,
      and relevant sections of this checklist (plus `docs/UI-REVIEW.md` for UI

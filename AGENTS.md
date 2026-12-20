@@ -19,17 +19,17 @@ Next 16 uses Turbopack; clear `.next` if it misbehaves.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
 - **Review gate** (every PR; details `docs/CODE-REVIEW.md` § Review workflow):
-  1. Self-check relevant `CODE-REVIEW.md` sections (+ `UI-REVIEW.md` for user-facing diffs); record skipped findings.
+  1. Self-check relevant `docs/CODE-REVIEW.md` sections (+ `docs/UI-REVIEW.md` for user-facing diffs); record skipped findings.
   2. At PR-ready, run one full two-axis `code-review` against `dev` and the spec.
   3. Fix valid findings, then run one fresh single-subagent delta review (fix delta, prior findings, spec, relevant checklists; surrounding files readable), or equivalent if skill unavailable. Skip for lint/tests/CI-covered mechanical fixes (record self-check in PR Evidence); fresh full review only on scope/design change or security/auth/data-integrity/money/order-write risk.
   4. No PR merges until review ran, valid findings fixed.
-- Distill durable findings into checklist/config in the resolving PR; a workflow/retro PR may batch already-merged fixes.
+- Distill durable findings into checklist/config in the resolving PR; a workflow/retro PR may batch merged fixes.
 - Never commit `.env*`, tokens, or connection strings; never print env values; scan diffs for credentials.
-- Finish with `pnpm lint` → `pnpm test:run` → `pnpm build`; keep diffs minimal.
+- Finish `pnpm lint` → `pnpm test:run` → `pnpm build`; keep diffs minimal.
 
 ## Skill triggers
 
-Load a matched skill before acting. Small fixes, copy/validation tweaks, and routine tests need no skill: read the relevant doc, implement, run targeted tests, then gates.
+Load matched skills before acting. Small fixes, copy/validation tweaks, and routine tests need no skill: read the relevant doc, implement, run targeted tests, then gates.
 
 | Skill                | Use when                                          | Don't trigger for                                |
 | -------------------- | ------------------------------------------------- | ------------------------------------------------ |
@@ -50,11 +50,11 @@ Default to one session; bounded workers for independent work only; no nested wor
 
 ## Git & PR workflow
 
-- PR bodies use the `pr` skill template only: Summary, Evidence, Merge Danger.
+- PR bodies use the `pr` template only: Summary, Evidence, Merge Danger.
 - Ship complete tasks via PR: after gates/review, invoke `pr`, push/open, drive to merged (no approval); watch CI, fix on the branch, squash-merge to `dev` when green, delete branch, report PR URL/merge commit/verification.
-- Release (`dev`→`main`): dispatch `visual-regression.yml` on `dev`, confirm green, record in PR Evidence; open via `pr`, true-merge (`--no-ff`), sync `main`→`dev` (`chore(release): sync main into dev after …`), report deploy/health.
+- Release (`dev`→`main`): dispatch `visual-regression.yml` on `dev`, confirm green, record in Evidence; open via `pr`, true-merge (`--no-ff`), sync `main`→`dev` (`chore(release): sync main into dev after …`), report deploy/health.
 - Conventional Commits; squash feature PRs; delete branches; only `dev`/`main` persist; base stacked follow-ups on `dev` after parent merges.
-- Labels automated (area/type/breaking); keep `pull_request_target` allowed for labeler (`ENVIRONMENTS.md` §5).
+- Labels automated (area/type/breaking); keep `pull_request_target` allowed for labeler (`docs/ENVIRONMENTS.md` §5).
 - Deferred findings become a GitHub issue (`enhancement`/`bug`); resolving PR cites `Closes #N`.
 - "Check a PR" sweeps all reviewer bodies (incl. outside-diff), inline threads, comments, CI checks, merge state.
 - CI lints the prospective merge: merge `dev` in, run full gates before pushing (#93).
@@ -70,7 +70,7 @@ Default to one session; bounded workers for independent work only; no nested wor
 - `docs/CODE-REVIEW.md` — code checklist (security/correctness/data/privacy/maintenance) + review workflow.
 - `docs/UI-REVIEW.md` — surfaces/lenses/visual procedure/coverage; `docs/ENVIRONMENTS.md` — env/secrets, seeds/reset, workflows, visual checks, gotchas.
 - `DESIGN.md` — visual system (frontmatter tokens normative; tokens in `app/globals.css`; `.impeccable/design.json` sidecar).
-- `PRODUCT.md` — capabilities/constraints/brand; `GLOSSARY.md` — vocabulary/invariants; `README.md` — features/roles/order rules/showcase; `FORK.md` — fork notes.
+- `PRODUCT.md` — capabilities/constraints/brand; `GLOSSARY.md` — vocabulary/invariants; `README.md` — features/roles/order rules/showcase.
 
 ## Architecture ownership map
 
@@ -89,8 +89,8 @@ Contracts in `docs/CODE-REVIEW.md` + `GLOSSARY.md`; read before editing.
 ## Testing & tooling
 
 - Tests in `test/` by type (extend adjacent; read a matching test); Vitest = jsdom globals + jest-dom; route tests import handlers directly (DB mocked via CI env); Playwright in `e2e/` (+ `e2e/visual/`).
-- Pixel/baseline UI diffs verify on the fixed clock; commands/gates/baseline rules in `ENVIRONMENTS.md` § Visual verification + `UI-REVIEW.md` § Procedure; specs use `visualRoutes` (`e2e/helpers/visual.ts`).
-- `.github/actions/quality-gates` owns gate order (production adds Lighthouse); seeds/reset via `scripts/seed-runner.ts`; env/workflows/gotchas `ENVIRONMENTS.md` §5–§6; logging `CODE-REVIEW.md` § Security; deploy/preview/30s cap `README.md` § Deployment.
+- Pixel/baseline UI diffs verify on the fixed clock; commands/gates/baseline rules in `docs/ENVIRONMENTS.md` § Visual verification + `docs/UI-REVIEW.md` § Procedure; specs use `visualRoutes` (`e2e/helpers/visual.ts`).
+- `.github/actions/quality-gates` owns gate order (production adds Lighthouse); seeds/reset via `scripts/seed-runner.ts`; env/workflows/gotchas `docs/ENVIRONMENTS.md` §5–§6; logging `docs/CODE-REVIEW.md` § Security; deploy/preview/30s cap `README.md` § Deployment.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

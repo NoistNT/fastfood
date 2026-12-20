@@ -362,7 +362,7 @@ and environment configuration reference.
   emails on failure
 - **No Sentry/structured logging** — privacy-bounded `logError()` throughout
   `app/api/**` and `lib/**` (ESLint-enforced `no-console`);
-  see [`AGENTS.md`](AGENTS.md) logging rule
+  see [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) § Security
 
 ---
 
