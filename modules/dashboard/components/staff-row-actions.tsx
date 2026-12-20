@@ -48,13 +48,14 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
 
   const runAction = async <T,>(
     action: () => Promise<T>,
-    onSuccess?: (data: T) => void
+    onSuccess?: (data: T) => void,
+    { refresh = true }: { refresh?: boolean } = {}
   ): Promise<boolean> => {
     setBusy(true);
     try {
       const data = await action();
       onSuccess?.(data);
-      router.refresh();
+      if (refresh) router.refresh();
       return true;
     } catch (_error) {
       toast({ title: t('actionFailed'), variant: 'destructive' });
@@ -147,12 +148,17 @@ export function StaffRowActions({ staff, currentUserId }: StaffRowActionsProps) 
       ),
       disabled: !staff.active,
       onSelect: () => {
-        void runAction(requestSetupLink, (data) =>
-          setSetupLink({
-            staffName: staff.name,
-            url: data.url,
-            emailSent: data.emailSent,
-          })
+        // Creating a reset token does not change the roster; refreshing would
+        // remount row cells and drop this dialog's local state.
+        void runAction(
+          requestSetupLink,
+          (data) =>
+            setSetupLink({
+              staffName: staff.name,
+              url: data.url,
+              emailSent: data.emailSent,
+            }),
+          { refresh: false }
         );
       },
     },

@@ -113,6 +113,43 @@ describe('StaffRowActions', () => {
     ).toBeEnabled();
     expect(refreshMock).not.toHaveBeenCalled();
   });
+
+  it('shows the setup link dialog without refreshing the roster row', async () => {
+    const user = userEvent.setup();
+    mutateJsonMock.mockResolvedValue({
+      url: 'http://localhost:3000/reset-password?token=reset-token',
+      emailSent: false,
+    });
+    render(
+      <StaffRowActions
+        staff={staff}
+        currentUserId="current-user"
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.staff.actionsMenu:{"name":"Ana"}',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.staff.sendSetupLink',
+      })
+    );
+
+    await waitFor(() =>
+      expect(mutateJsonMock).toHaveBeenCalledWith(
+        '/api/staff/staff-1/reset-link',
+        expect.objectContaining({ json: {} })
+      )
+    );
+    expect(await screen.findByLabelText('Features.dashboard.staff.setup.linkLabel')).toHaveValue(
+      'http://localhost:3000/reset-password?token=reset-token'
+    );
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
   it('lists role, setup link, and status actions with destructive deactivation last', async () => {
     const user = userEvent.setup();
     render(
