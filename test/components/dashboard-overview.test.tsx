@@ -333,9 +333,13 @@ describe('dashboard overview components', () => {
     expect(updatedTime?.previousElementSibling).toHaveAttribute('aria-hidden', 'true');
     expect(updatedTime?.previousElementSibling).toHaveClass('size-3.5');
 
-    await user.click(
-      screen.getByRole('button', { name: /Features\.dashboard\.overview\.refresh\.refresh/ })
-    );
+    const refreshButton = screen.getByRole('button', {
+      name: /Features\.dashboard\.overview\.refresh\.refresh/,
+    });
+    expect(refreshButton).toHaveClass('[&_svg]:size-3.5');
+    expect(refreshButton.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+
+    await user.click(refreshButton);
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/summary', {
