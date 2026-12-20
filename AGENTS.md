@@ -2,7 +2,7 @@
 
 ## Stack
 
-Next.js 16 App Router · TypeScript (strict) · pnpm 11 · Node 26
+Next.js 16 App Router · TypeScript (strict) · pnpm 12 · Node 26
 PostgreSQL + Drizzle ORM (Neon serverless) · Tailwind CSS v4 · shadcn/ui (new-york, lucide icons)
 next-intl · TanStack React Query + Table · Vitest + jsdom · Playwright (E2E + visual)
 Upstash Redis · Resend
