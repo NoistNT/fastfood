@@ -19,7 +19,6 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('next/cache', () => ({
-  updateTag: vi.fn(),
   unstable_cache:
     (fn: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {

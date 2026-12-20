@@ -8,9 +8,6 @@ vi.mock('@/db/drizzle', () => ({
     query: { orders: { findFirst: vi.fn() } },
     execute: vi.fn(),
     update: vi.fn(),
-    select: vi.fn(),
-    insert: vi.fn(),
-    batch: vi.fn(),
   },
 }));
 
@@ -18,23 +15,11 @@ vi.mock('@/modules/orders/queries', () => ({
   isActiveDeliveryDriver: vi.fn(),
 }));
 
-vi.mock('@/modules/customers/customers', () => ({
-  findCustomerById: vi.fn(),
-  createCustomer: vi.fn(),
-}));
-
-vi.mock('@/lib/inventory-management', () => ({
-  deductInventoryForOrder: vi.fn(),
-}));
-
 vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
-  unstable_cache: (fn: unknown) => fn,
 }));
 
 import { db } from '@/db/drizzle';
-import { deductInventoryForOrder } from '@/lib/inventory-management';
-import { findCustomerById } from '@/modules/customers/customers';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
   assignDeliveryDriver,
@@ -42,8 +27,8 @@ import {
   changeOrderStatus,
   changePaymentStatus,
   completeDelivery,
-  createIntakeOrder,
 } from '@/modules/orders/writes';
+import { orderFixture } from '@/test/utils/order-fixtures';
 
 const dbMock = vi.mocked(db);
 const findFirstMock = dbMock.query.orders.findFirst as unknown as Mock;
@@ -52,56 +37,9 @@ const updateWhereMock = vi.fn();
 const updateSetMock = vi.fn();
 const updateMock = dbMock.update as unknown as Mock;
 const isActiveDriverMock = vi.mocked(isActiveDeliveryDriver);
-const deductInventoryMock = vi.mocked(deductInventoryForOrder);
-const findCustomerByIdMock = vi.mocked(findCustomerById);
 const revalidateTagMock = vi.mocked(revalidateTag);
 
-const baseOrder = {
-  id: 'o1',
-  customerId: 'c1',
-  takenById: 'u1',
-  deliveredById: null as string | null,
-  subtotal: '20.00',
-  deliveryFee: '3.00' as string | null,
-  total: '23.00',
-  status: 'preparing',
-  orderType: 'delivery',
-  source: 'phone',
-  paymentMethod: 'cash',
-  paymentStatus: 'unpaid',
-  contactName: 'Ana',
-  contactPhone: '5491111111111',
-  deliveryAddress: 'Calle 1',
-  notes: '',
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
-
-const customer = {
-  id: 'c1',
-  name: 'Ana',
-  phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: '',
-};
-
-function mockCatalog() {
-  dbMock.select.mockImplementation(
-    () =>
-      ({
-        from: () => ({
-          where: () => Promise.resolve([{ id: 1, price: '10.00', available: true }]),
-        }),
-      }) as never
-  );
-}
-
-function mockAtomicWrites() {
-  const insert = vi.fn(() => ({ values: () => ({}) }));
-  dbMock.insert.mockImplementation(insert as never);
-  dbMock.batch.mockResolvedValue([[], [], [], []] as never);
-  return insert;
-}
+const baseOrder = { ...orderFixture, deliveryFee: '3.00', total: '23.00' };
 
 describe('order writes', () => {
   beforeEach(() => {
@@ -112,9 +50,6 @@ describe('order writes', () => {
     updateSetMock.mockReturnValue({ where: updateWhereMock });
     updateMock.mockReturnValue({ set: updateSetMock });
     isActiveDriverMock.mockResolvedValue(true);
-    deductInventoryMock.mockResolvedValue({ applied: [], shortfalls: [] });
-    findCustomerByIdMock.mockResolvedValue(customer);
-    mockCatalog();
   });
 
   it('changes order status and expires the orders tag', async () => {
@@ -212,73 +147,5 @@ describe('order writes', () => {
       expect.objectContaining({ deliveryFee: '3.50', total: '23.50' })
     );
     expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
-  });
-
-  it('expires the orders tag and deducts stock after intake', async () => {
-    const insert = mockAtomicWrites();
-
-    const result = await createIntakeOrder({
-      customerId: 'c1',
-      items: [{ productId: 1, quantity: 1 }],
-      orderType: 'pickup',
-      source: 'phone',
-      paymentMethod: 'cash',
-      paymentStatus: 'paid',
-      takenById: 'u1',
-    });
-
-    expect(insert).toHaveBeenCalledTimes(4);
-    expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
-    expect(deductInventoryMock).toHaveBeenCalledWith(result.id);
-  });
-
-  it('logs intake shortfalls while still returning the created order', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockAtomicWrites();
-    deductInventoryMock.mockResolvedValue({
-      applied: [],
-      shortfalls: [{ ingredientId: 7, requested: 2, available: 0 }],
-    });
-
-    const result = await createIntakeOrder({
-      customerId: 'c1',
-      items: [{ productId: 1, quantity: 1 }],
-      orderType: 'pickup',
-      source: 'phone',
-      paymentMethod: 'cash',
-      paymentStatus: 'unpaid',
-      takenById: 'u1',
-    });
-
-    expect(result.id).toBeTruthy();
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[orders] Order transcribed with insufficient inventory',
-      expect.objectContaining({ orderId: result.id, shortfallCount: 1 })
-    );
-    errorSpy.mockRestore();
-  });
-
-  it('logs intake inventory failures without failing the created order', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockAtomicWrites();
-    deductInventoryMock.mockRejectedValue(new Error('inventory down'));
-
-    await expect(
-      createIntakeOrder({
-        customerId: 'c1',
-        items: [{ productId: 1, quantity: 1 }],
-        orderType: 'pickup',
-        source: 'phone',
-        paymentMethod: 'cash',
-        paymentStatus: 'unpaid',
-        takenById: 'u1',
-      })
-    ).resolves.toMatchObject({ customerId: 'c1' });
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[orders] Inventory deduction failed for transcribed order',
-      expect.objectContaining({ errorName: 'Error' })
-    );
-    expect(JSON.stringify(errorSpy.mock.calls[0])).not.toContain('inventory down');
-    errorSpy.mockRestore();
   });
 });

@@ -27,6 +27,7 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
+import { orderFixture } from '@/test/utils/order-fixtures';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 import { getSession } from '@/lib/auth/session';
 import {
@@ -61,26 +62,7 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
   };
 }
 
-const baseOrder = {
-  id: 'o1',
-  customerId: 'c1',
-  takenById: 'u1',
-  deliveredById: null as string | null,
-  subtotal: '20.00',
-  deliveryFee: null as string | null,
-  total: '20.00',
-  status: 'preparing',
-  orderType: 'delivery',
-  source: 'phone',
-  paymentMethod: 'cash',
-  paymentStatus: 'unpaid',
-  contactName: 'Ana',
-  contactPhone: '5491111111111',
-  deliveryAddress: 'Calle 1',
-  notes: '',
-  createdAt: new Date(),
-  updatedAt: new Date(),
-};
+const baseOrder = orderFixture;
 
 const returningMock = vi.fn();
 const updateWhereMock = vi.fn();

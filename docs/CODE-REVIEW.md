@@ -359,7 +359,7 @@ real shipped-or-caught bug; check the file, not the intent.
   filters, hints), while `getNextStepBlockers` encodes the transitions that are
   actually blocked (fee before ready/completed, driver before completed). SQL
   mirrors in `modules/orders/requirements-sql.ts` and atomic write guards in
-  `actions.ts` derive from the same named status/type constants — never
+  `writes.ts` derive from the same named status/type constants — never
   re-encode the predicates per screen or query; parity tests cover both.
 - Order details and board mutations share one seam: `OrderDetailsDialog` takes
   the board `DashboardOrderView` plus `mode` (`manage`/`readOnly`) and derives

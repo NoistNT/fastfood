@@ -5,12 +5,12 @@ import { getTranslations } from 'next-intl/server';
 import { db } from '@/db/drizzle';
 import { orders, roles, userRoles, users } from '@/db/schema';
 import { USER_ROLES } from '@/types/auth';
-import { requireOperationalRole } from '@/lib/auth/guards';
 import { hasDeliveryRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import { businessDayWindow } from '@/lib/dates';
 import { isDemoMode } from '@/lib/demo';
 import { mapOrder } from '@/modules/orders/mappers';
+import { assertOperationalOrderAccess } from '@/modules/orders/operational-guard';
 import { orderWith } from '@/modules/orders/order-query';
 import { ORDER_STATUS, ORDER_TYPE, type DashboardOrderView } from '@/modules/orders/types';
 
@@ -68,15 +68,6 @@ export async function findDriverOrders(): Promise<DashboardOrderView[]> {
   return rows.map(mapOrder);
 }
 
-async function assertOperational() {
-  const guard = await requireOperationalRole();
-  if (!guard.ok) {
-    const t = await getTranslations('Features.orders.errors');
-    throw new Error(t('unauthorized'));
-  }
-  return guard.user;
-}
-
 async function queryOrders(options: { where?: SQL; limit?: number; offset?: number }) {
   return db.query.orders.findMany({
     where: options.where,
@@ -105,7 +96,7 @@ const cachedFindAll = cache(loadOrders, ['orders-findAll'], {
 });
 
 export async function findAll(date?: Date, limit?: number): Promise<DashboardOrderView[]> {
-  await assertOperational();
+  await assertOperationalOrderAccess();
   const t = await getTranslations('Features.orders.errors');
   try {
     // External demo reseeds write to the DB directly and cannot invalidate
