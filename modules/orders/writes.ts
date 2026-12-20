@@ -16,7 +16,6 @@ import {
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
-import { normalizePhoneNumber } from '@/lib/phone';
 import { USER_ROLES } from '@/types/auth';
 import {
   createCustomer,
@@ -24,6 +23,7 @@ import {
   type CustomerInput,
 } from '@/modules/customers/customers';
 import { TERMINAL_ORDER_STATUSES, canTransition, isTerminalStatus } from '@/modules/orders/helpers';
+import { hasPhoneNumber, requiresPhone } from '@/modules/orders/intake-contract';
 import { priceOrderItems } from '@/modules/orders/pricing';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
@@ -42,7 +42,6 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from '@/modules/orders/types';
-import { requiresPhone } from '@/modules/orders/validation';
 
 export type OrderWriteFailure =
   | 'orderNotFound'
@@ -153,7 +152,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     throw new CustomerNotFoundError();
   }
 
-  if (needsPhone && !normalizePhoneNumber(input.customer.phoneNumber)) {
+  if (needsPhone && !hasPhoneNumber(input.customer.phoneNumber)) {
     throw new CustomerPhoneRequiredError();
   }
 

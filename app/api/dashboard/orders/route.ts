@@ -5,14 +5,20 @@ import { z } from 'zod';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
-import { InvalidMoneyError, DELIVERY_FEE_PATTERN } from '@/lib/money';
-import { normalizePhoneNumber } from '@/lib/phone';
+import { InvalidMoneyError } from '@/lib/money';
 import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { newCustomerSchema } from '@/modules/customers/validation';
+import {
+  INTAKE_LIMITS,
+  classifyIntakeCustomerSelection,
+  hasPhoneNumber,
+  isDeliveryAddressMissing,
+  isValidIntakeDeliveryFee,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
 import { ORDER_SOURCE, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
-import { requiresPhone } from '@/modules/orders/validation';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
@@ -27,11 +33,11 @@ export const intakeOrderSchema = z
       .array(
         z.object({
           productId: z.number().int().positive().max(MAX_INT4),
-          quantity: z.number().int().min(1).max(99),
+          quantity: z.number().int().min(INTAKE_LIMITS.minQuantity).max(INTAKE_LIMITS.maxQuantity),
         })
       )
       .min(1)
-      .max(50),
+      .max(INTAKE_LIMITS.maxItems),
     orderType: z.enum([ORDER_TYPE.PICKUP, ORDER_TYPE.DELIVERY]).default(ORDER_TYPE.PICKUP),
     source: z
       .enum([ORDER_SOURCE.PHONE, ORDER_SOURCE.TEXT, ORDER_SOURCE.WALK_IN, ORDER_SOURCE.OTHER])
@@ -42,28 +48,31 @@ export const intakeOrderSchema = z
     paymentStatus: z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
-    deliveryAddress: z.string().trim().max(500).optional().nullable(),
+    deliveryAddress: z.string().trim().max(INTAKE_LIMITS.text).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
       z
         .string()
         .trim()
-        .regex(DELIVERY_FEE_PATTERN, 'Delivery fee must be a non-negative amount')
+        .refine(isValidIntakeDeliveryFee, 'Delivery fee must be a non-negative amount')
         .optional()
         .nullable()
     ),
-    notes: z.string().trim().max(500).optional().nullable(),
+    notes: z.string().trim().max(INTAKE_LIMITS.text).optional().nullable(),
   })
   .superRefine((value, ctx) => {
-    const hasCustomer = Boolean(value.customerId) || Boolean(value.customer);
-    if (!hasCustomer) {
+    const customerSelection = classifyIntakeCustomerSelection({
+      hasSelectedCustomer: Boolean(value.customerId),
+      hasNewCustomer: Boolean(value.customer),
+    });
+    if (customerSelection === 'missing') {
       ctx.addIssue({
         code: 'custom',
         message: 'Select an existing customer or provide new customer details',
         path: ['customerId'],
       });
     }
-    if (value.customerId && value.customer) {
+    if (customerSelection === 'conflict') {
       ctx.addIssue({
         code: 'custom',
         message: 'Choose either an existing customer or new customer details',
@@ -71,14 +80,14 @@ export const intakeOrderSchema = z
       });
     }
     const needsPhone = requiresPhone(value.source, value.orderType);
-    if (value.customer && needsPhone && !normalizePhoneNumber(value.customer.phoneNumber)) {
+    if (value.customer && needsPhone && !hasPhoneNumber(value.customer.phoneNumber)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Phone number is required for phone/text orders and deliveries',
         path: ['customer', 'phoneNumber'],
       });
     }
-    if (value.orderType === ORDER_TYPE.DELIVERY && !value.deliveryAddress) {
+    if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Delivery address is required for delivery orders',

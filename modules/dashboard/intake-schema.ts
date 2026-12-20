@@ -2,16 +2,20 @@ import type { CustomerRecord } from '@/modules/customers/types';
 
 import { z } from 'zod';
 
-import { normalizePhoneNumber } from '@/lib/phone';
-import { isValidDeliveryFee, isValidMoney, lineSubtotal } from '@/lib/money';
+import { isValidMoney, lineSubtotal } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
-import { requiresPhone } from '@/modules/orders/validation';
-
-export type CustomerMode = 'search' | 'create';
-
-export function isValidIntakeQuantity(value: number): boolean {
-  return Number.isInteger(value) && value >= 1 && value <= 99;
-}
+import {
+  INTAKE_LIMITS,
+  classifyIntakeCustomerSelection,
+  hasPhoneNumber,
+  isDeliveryAddressMissing,
+  isDeliveryOrder,
+  isNewCustomerSelection,
+  isValidIntakeDeliveryFee,
+  isValidIntakeQuantity,
+  requiresPhone,
+  type CustomerMode,
+} from '@/modules/orders/intake-contract';
 
 export function getIntakeLineSubtotal(
   product: { price: string } | undefined,
@@ -61,6 +65,7 @@ export function countErrorLeaves(value: unknown): number {
 
 type IntakeSchemaMessageKey =
   | 'itemsRequired'
+  | 'itemsTooMany'
   | 'customerRequired'
   | 'customerNameRequired'
   | 'phoneRequired'
@@ -89,22 +94,22 @@ export function createIntakeSchema(
       personName: z
         .string()
         .trim()
-        .max(120, t('fieldTooLong', { max: 120 }))
+        .max(INTAKE_LIMITS.customerName, t('fieldTooLong', { max: INTAKE_LIMITS.customerName }))
         .optional(),
       personPhone: z
         .string()
         .trim()
-        .max(40, t('fieldTooLong', { max: 40 }))
+        .max(INTAKE_LIMITS.customerPhone, t('fieldTooLong', { max: INTAKE_LIMITS.customerPhone }))
         .optional(),
       personAddress: z
         .string()
         .trim()
-        .max(500, t('fieldTooLong', { max: 500 }))
+        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
         .optional(),
       personNotes: z
         .string()
         .trim()
-        .max(500, t('fieldTooLong', { max: 500 }))
+        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
         .optional(),
       items: z
         .array(
@@ -113,7 +118,8 @@ export function createIntakeSchema(
             quantity: z.number().refine(isValidIntakeQuantity, t('quantityInvalid')),
           })
         )
-        .min(1, t('itemsRequired')),
+        .min(1, t('itemsRequired'))
+        .max(INTAKE_LIMITS.maxItems, t('itemsTooMany', { max: INTAKE_LIMITS.maxItems })),
       orderType: z.enum(['pickup', 'delivery']),
       source: z.enum(['phone', 'text', 'walk_in', 'other']),
       paymentMethod: z.enum(['cash', 'transfer']),
@@ -121,42 +127,45 @@ export function createIntakeSchema(
       deliveryAddress: z
         .string()
         .trim()
-        .max(500, t('fieldTooLong', { max: 500 }))
+        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
         .optional(),
       deliveryFee: z.string().trim().optional(),
       notes: z
         .string()
         .trim()
-        .max(500, t('fieldTooLong', { max: 500 }))
+        .max(INTAKE_LIMITS.text, t('fieldTooLong', { max: INTAKE_LIMITS.text }))
         .optional(),
     })
     .superRefine((value, ctx) => {
       const needsPhone = requiresPhone(value.source, value.orderType);
+      const hasSelectedCustomer = Boolean(selectedCustomer);
+      const customerSelection = classifyIntakeCustomerSelection({
+        hasSelectedCustomer,
+        hasNewCustomer: isNewCustomerSelection(customerMode, hasSelectedCustomer),
+      });
 
-      if (!selectedCustomer) {
-        if (customerMode !== 'create') {
+      if (customerSelection === 'missing') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['personName'],
+          message: t('customerRequired'),
+        });
+      } else if (customerSelection === 'new') {
+        if (!value.personName?.trim()) {
           ctx.addIssue({
             code: 'custom',
             path: ['personName'],
-            message: t('customerRequired'),
+            message: t('customerNameRequired'),
           });
-        } else {
-          if (!value.personName?.trim()) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['personName'],
-              message: t('customerNameRequired'),
-            });
-          }
-          if (needsPhone && normalizePhoneNumber(value.personPhone).length === 0) {
-            ctx.addIssue({
-              code: 'custom',
-              path: ['personPhone'],
-              message: t('phoneRequired'),
-            });
-          }
         }
-      } else if (needsPhone && !selectedCustomer.phoneNumber) {
+        if (needsPhone && !hasPhoneNumber(value.personPhone)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['personPhone'],
+            message: t('phoneRequired'),
+          });
+        }
+      } else if (customerSelection === 'existing' && needsPhone && !selectedCustomer?.phoneNumber) {
         ctx.addIssue({
           code: 'custom',
           path: ['personPhone'],
@@ -174,7 +183,7 @@ export function createIntakeSchema(
         }
       });
 
-      if (value.orderType === 'delivery' && !value.deliveryAddress?.trim()) {
+      if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
         ctx.addIssue({
           code: 'custom',
           path: ['deliveryAddress'],
@@ -183,9 +192,9 @@ export function createIntakeSchema(
       }
 
       if (
-        value.orderType === 'delivery' &&
+        isDeliveryOrder(value.orderType) &&
         value.deliveryFee?.trim() &&
-        !isValidDeliveryFee(value.deliveryFee)
+        !isValidIntakeDeliveryFee(value.deliveryFee)
       ) {
         ctx.addIssue({
           code: 'custom',

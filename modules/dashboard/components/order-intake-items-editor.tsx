@@ -17,6 +17,7 @@ import {
   getIntakeLineSubtotal,
   getItemRowErrors,
 } from '@/modules/dashboard/intake-schema';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 export interface ProductOption {
   id: number;
@@ -175,8 +176,8 @@ export function OrderIntakeItemsEditor({
                     id={quantityId}
                     type="number"
                     inputMode="numeric"
-                    min={1}
-                    max={99}
+                    min={INTAKE_LIMITS.minQuantity}
+                    max={INTAKE_LIMITS.maxQuantity}
                     step={1}
                     aria-label={`${t('quantity')} ${index + 1}`}
                     value={item.quantity}

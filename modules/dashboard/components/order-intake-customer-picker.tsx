@@ -19,6 +19,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeCustomerPickerProps {
   form: UseFormReturn<OrderIntakeFormValues>;
@@ -205,14 +206,17 @@ export function OrderIntakeCustomerPicker({
                       <span className="sr-only">({t('required')})</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {t('characterCount', { count: field.value?.length ?? 0, max: 120 })}
+                      {t('characterCount', {
+                        count: field.value?.length ?? 0,
+                        max: INTAKE_LIMITS.customerName,
+                      })}
                     </span>
                   </div>
                   <FormControl>
                     <Input
                       id="intake-name"
                       placeholder={t('namePlaceholder')}
-                      maxLength={120}
+                      maxLength={INTAKE_LIMITS.customerName}
                       aria-required="true"
                       className="scroll-mb-24"
                       {...field}
@@ -245,7 +249,10 @@ export function OrderIntakeCustomerPicker({
                       )}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {t('characterCount', { count: field.value?.length ?? 0, max: 40 })}
+                      {t('characterCount', {
+                        count: field.value?.length ?? 0,
+                        max: INTAKE_LIMITS.customerPhone,
+                      })}
                     </span>
                   </div>
                   <FormControl>
@@ -253,7 +260,7 @@ export function OrderIntakeCustomerPicker({
                       id="intake-phone"
                       type="tel"
                       placeholder={t('phonePlaceholder')}
-                      maxLength={40}
+                      maxLength={INTAKE_LIMITS.customerPhone}
                       aria-required={phoneRequired}
                       className="scroll-mb-24"
                       {...field}
@@ -276,13 +283,16 @@ export function OrderIntakeCustomerPicker({
                     <Textarea
                       id="intake-customer-address"
                       placeholder={t('addressPlaceholder')}
-                      maxLength={500}
+                      maxLength={INTAKE_LIMITS.text}
                       className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
                   <p className="text-right text-xs text-muted-foreground">
-                    {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                    {t('characterCount', {
+                      count: field.value?.length ?? 0,
+                      max: INTAKE_LIMITS.text,
+                    })}
                   </p>
                   <FormMessage />
                 </FormItem>
@@ -298,13 +308,16 @@ export function OrderIntakeCustomerPicker({
                     <Textarea
                       id="intake-customer-notes"
                       placeholder={t('notesPlaceholder')}
-                      maxLength={500}
+                      maxLength={INTAKE_LIMITS.text}
                       className="scroll-mb-24"
                       {...field}
                     />
                   </FormControl>
                   <p className="text-right text-xs text-muted-foreground">
-                    {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                    {t('characterCount', {
+                      count: field.value?.length ?? 0,
+                      max: INTAKE_LIMITS.text,
+                    })}
                   </p>
                   <FormMessage />
                 </FormItem>

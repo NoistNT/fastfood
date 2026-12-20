@@ -48,9 +48,9 @@ merging a PR.
   textareas with localized max-length counters, item rows show Product/Qty
   labels and line subtotals, long catalogs get a product filter, and an empty
   catalog gets its own message/Retry distinct from a route-level catalog load
-  failure. Per-row quantity validation (1–99 integer) renders inline errors with
-  ARIA wiring, focuses the first invalid field, announces the error count, and
-  removes duplicate empty-items copy. Same-tab sessionStorage drafts restore with
+  failure. Per-row quantity validation (1–99 integer) and the 50-item cap render
+  inline errors with ARIA wiring, focus the first invalid field, announce the
+  error count, and remove duplicate empty-items copy. Same-tab sessionStorage drafts restore with
   a Discard action and guard unload while dirty; duplicate-phone responses offer
   the existing customer inline. Below `md`, the same viewport/overflow and touch
   target rules apply as elsewhere.

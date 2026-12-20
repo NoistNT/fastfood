@@ -253,6 +253,7 @@
         "quantity": "Cant.",
         "removeItem": "Quitar producto",
         "itemsRequired": "Agregá al menos un producto",
+        "itemsTooMany": "Agregá como máximo {max} productos",
         "estimatedTotal": "Total estimado",
         "pickup": "Retiro",
         "delivery": "Envío",

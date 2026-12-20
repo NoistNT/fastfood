@@ -1,8 +1,9 @@
 'use client';
 
 import type { CustomerRecord } from '@/modules/customers/types';
-import type { OrderIntakeFormValues, CustomerMode } from '@/modules/dashboard/intake-schema';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
+import type { CustomerMode } from '@/modules/orders/intake-contract';
 import type { FieldErrors } from 'react-hook-form';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,9 +22,14 @@ import {
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
 import { Button } from '@/modules/core/ui/button';
-import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
+import { normalizeMoney, sumMoney } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
-import { requiresPhone } from '@/modules/orders/validation';
+import {
+  isCustomerMode,
+  isDeliveryOrder,
+  isValidIntakeDeliveryFee,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
 import { OrderIntakeItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
 import { OrderIntakeOrderOptions } from '@/modules/dashboard/components/order-intake-order-options';
@@ -83,7 +89,7 @@ interface IntakeDraft {
 
 function isIntakeDraft(value: unknown): value is IntakeDraft {
   if (!isRecord(value) || !isRecord(value.values)) return false;
-  if (value.customerMode !== 'search' && value.customerMode !== 'create') return false;
+  if (!isCustomerMode(value.customerMode)) return false;
   if (value.selectedCustomer !== null && !isCustomerRecord(value.selectedCustomer)) return false;
   const values = value.values;
   if (
@@ -355,9 +361,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
-  // Preview policy: draft rows outside the intake schema (missing product,
-  // malformed price, or quantity not in 1..99) contribute 0.00; server pricing
-  // is strict.
+  // Preview policy: draft rows outside the intake contract (missing product,
+  // malformed price, or invalid quantity) contribute 0.00; server pricing is
+  // strict.
   const estimatedSubtotal = useMemo(() => {
     return sumMoney(
       items.map((item) => {
@@ -369,7 +375,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const hasValidDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    return orderType === 'delivery' && trimmed.length > 0 && isValidDeliveryFee(trimmed);
+    return isDeliveryOrder(orderType) && trimmed.length > 0 && isValidIntakeDeliveryFee(trimmed);
   }, [deliveryFeeInput, orderType]);
 
   const estimatedDeliveryFee = useMemo(() => {

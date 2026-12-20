@@ -1,7 +1,8 @@
 'use client';
 
 import type { CustomerRecord } from '@/modules/customers/types';
-import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { CustomerMode } from '@/modules/orders/intake-contract';
 import type { KeyboardEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 

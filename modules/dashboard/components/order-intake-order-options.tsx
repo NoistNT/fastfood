@@ -17,6 +17,7 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 const radioLabelClass = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm';
 
@@ -98,14 +99,17 @@ export function OrderIntakeOrderOptions({
                       <Textarea
                         id="intake-address"
                         placeholder={t('addressPlaceholder')}
-                        maxLength={500}
+                        maxLength={INTAKE_LIMITS.text}
                         aria-required="true"
                         className="scroll-mb-24"
                         {...field}
                       />
                     </FormControl>
                     <p className="text-right text-xs text-muted-foreground">
-                      {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                      {t('characterCount', {
+                        count: field.value?.length ?? 0,
+                        max: INTAKE_LIMITS.text,
+                      })}
                     </p>
                     <FormMessage />
                   </FormItem>
@@ -257,13 +261,16 @@ export function OrderIntakeOrderOptions({
                   id="intake-notes"
                   placeholder={t('notesPlaceholder')}
                   aria-label={`${t('notes')} (${t('optional')})`}
-                  maxLength={500}
+                  maxLength={INTAKE_LIMITS.text}
                   className="scroll-mb-24"
                   {...field}
                 />
               </FormControl>
               <p className="text-right text-xs text-muted-foreground">
-                {t('characterCount', { count: field.value?.length ?? 0, max: 500 })}
+                {t('characterCount', {
+                  count: field.value?.length ?? 0,
+                  max: INTAKE_LIMITS.text,
+                })}
               </p>
               <FormMessage />
             </FormItem>
