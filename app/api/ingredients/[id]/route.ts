@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 
+import { ingredientFailureResponse } from '@/app/api/ingredients/ingredient-failure';
 import { authorizeMutation, readJsonBody, routeError } from '@/lib/api-route';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { parsePositiveIntId } from '@/lib/validation';
@@ -20,17 +21,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     if (!parsed.ok) return parsed.response;
 
     const result = await updateIngredient(id, parsed.body);
-    if (!result.ok) {
-      if (result.error.code === 'not_found') {
-        return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
-      }
-      if (result.error.code === 'duplicate') {
-        return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', {
-          status: 400,
-        });
-      }
-      return apiError(ERROR_CODES.VALIDATION_ERROR, result.error.message, { status: 400 });
-    }
+    if (!result.ok) return ingredientFailureResponse(result.error);
 
     return apiSuccess({ id });
   } catch (error) {
@@ -55,16 +46,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
     ingredientId = id;
 
     const result = await deleteIngredient(id);
-    if (!result.ok) {
-      if (result.error.code === 'in_use') {
-        return apiError(
-          ERROR_CODES.VALIDATION_ERROR,
-          'Ingredient is used by a product and cannot be deleted',
-          { status: 400 }
-        );
-      }
-      return apiError(ERROR_CODES.NOT_FOUND, 'Ingredient not found', { status: 404 });
-    }
+    if (!result.ok) return ingredientFailureResponse(result.error);
 
     return apiSuccess({ id, deleted: true });
   } catch (error) {

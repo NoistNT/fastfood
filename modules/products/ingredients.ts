@@ -11,40 +11,44 @@ import { errorMeta, logError } from '@/lib/log-error';
 import { isValidMoney, moneyToCents } from '@/lib/money';
 import { MAX_INT4 } from '@/lib/validation';
 
-export const createIngredientSchema = z.object({
+const ingredientFields = {
   name: z.string().trim().min(1).max(120),
   unit: z.string().trim().min(1).max(20),
   price: z
     .string()
     .trim()
     .refine(isValidMoney, { message: 'Price must be a valid non-negative number' }),
+};
+
+export const createIngredientSchema = z.object({
+  ...ingredientFields,
   minThreshold: z.number().int().min(0).max(MAX_INT4).default(10),
 });
 
 export const updateIngredientSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  unit: z.string().trim().min(1).max(20),
-  price: z
-    .string()
-    .trim()
-    .refine(isValidMoney, { message: 'Price must be a valid non-negative number' }),
+  ...ingredientFields,
   minThreshold: z.number().int().min(0).max(MAX_INT4).optional(),
 });
 
+export type IngredientFailure =
+  | { code: 'validation'; message: string }
+  | { code: 'duplicate' }
+  | { code: 'not_found' }
+  | { code: 'in_use' };
+
 export type CreateIngredientResult =
   | { ok: true; ingredient: { id: number; name: string } }
-  | { ok: false; error: { code: 'validation'; message: string } | { code: 'duplicate' } };
+  | { ok: false; error: Extract<IngredientFailure, { code: 'validation' | 'duplicate' }> };
 
 export type UpdateIngredientResult =
   | { ok: true }
   | {
       ok: false;
-      error:
-        { code: 'validation'; message: string } | { code: 'duplicate' } | { code: 'not_found' };
+      error: Extract<IngredientFailure, { code: 'validation' | 'duplicate' | 'not_found' }>;
     };
 
 export type DeleteIngredientResult =
-  { ok: true } | { ok: false; error: { code: 'not_found' } | { code: 'in_use' } };
+  { ok: true } | { ok: false; error: Extract<IngredientFailure, { code: 'not_found' | 'in_use' }> };
 
 function validationFailure(
   error: z.ZodError,

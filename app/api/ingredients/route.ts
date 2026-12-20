@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server';
 
+import { ingredientFailureResponse } from '@/app/api/ingredients/ingredient-failure';
 import { authorizeMutation, authorizeRole, readJsonBody, routeError } from '@/lib/api-route';
-import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
+import { apiSuccess } from '@/lib/api-response';
 import { createIngredient, listIngredients } from '@/modules/products/ingredients';
 
 export async function GET(_request: NextRequest) {
@@ -31,14 +32,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.ok) return parsed.response;
 
     const result = await createIngredient(parsed.body);
-    if (!result.ok) {
-      if (result.error.code === 'duplicate') {
-        return apiError(ERROR_CODES.VALIDATION_ERROR, 'Ingredient already exists', {
-          status: 400,
-        });
-      }
-      return apiError(ERROR_CODES.VALIDATION_ERROR, result.error.message, { status: 400 });
-    }
+    if (!result.ok) return ingredientFailureResponse(result.error);
 
     return apiSuccess({ ingredient: result.ingredient }, { status: 201 });
   } catch (error) {
