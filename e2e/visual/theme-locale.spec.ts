@@ -1,8 +1,15 @@
 import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
-import { msg } from '@/e2e/helpers/i18n';
-import { appFrame } from '@/e2e/helpers/visual';
+import { appFrame, baselineFor, gotoVisualRoute, visualRoutes } from '@/e2e/helpers/visual';
+
+const darkThemeRoutes = [
+  visualRoutes.dashboard,
+  visualRoutes.orders,
+  visualRoutes.orderIntake,
+  visualRoutes.reports,
+  visualRoutes.inventory,
+] as const;
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -17,11 +24,9 @@ test.describe('Dark theme + Spanish locale visual regression', () => {
 
   test('login page matches dark Spanish baseline', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/login');
-    await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('main')).toBeVisible();
+    await gotoVisualRoute(page, visualRoutes.login, 'es');
 
-    await expect(appFrame(page)).toHaveScreenshot('login-page-dark-es.png');
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.login, 'desktop', 'es'));
   });
 });
 
@@ -32,25 +37,11 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
   test('core dashboard surfaces match dark Spanish baselines', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    const capture = async (path: string, name: string, ready?: string) => {
-      await page.goto(path);
-      await page.waitForSelector('main', { timeout: 10000 });
+    for (const route of darkThemeRoutes) {
+      await gotoVisualRoute(page, route, 'es');
       await expect(page.locator('html')).toHaveClass(/dark/);
-      if (ready) {
-        await expect(page.getByText(ready).first()).toBeVisible({ timeout: 10000 });
-      }
       await page.waitForLoadState('networkidle');
-      await expect(appFrame(page)).toHaveScreenshot(name);
-    };
-
-    await capture('/dashboard', 'dark-es-dashboard-overview.png');
-    await capture('/dashboard/orders', 'dark-es-dashboard-orders.png');
-    await capture('/dashboard/orders/new', 'dark-es-order-intake.png');
-    await capture(
-      '/dashboard/reports',
-      'dark-es-reports.png',
-      msg('Features.dashboard.reports.forecast.title', undefined, 'es')
-    );
-    await capture('/dashboard/inventory', 'dark-es-inventory.png');
+      await expect(appFrame(page)).toHaveScreenshot(baselineFor(route, 'desktop', 'es'));
+    }
   });
 });

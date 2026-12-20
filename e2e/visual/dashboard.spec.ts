@@ -3,7 +3,21 @@ import { test, expect } from '@playwright/test';
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
-import { appFrame } from '@/e2e/helpers/visual';
+import {
+  appFrame,
+  baselineFor,
+  gotoVisualRoute,
+  visualRoutes,
+  waitForRouteReady,
+} from '@/e2e/helpers/visual';
+
+const managementRoutes = [
+  visualRoutes.inventory,
+  visualRoutes.products,
+  visualRoutes.customers,
+  visualRoutes.staff,
+  visualRoutes.reports,
+] as const;
 
 test.describe('Dashboard Visual Regression', () => {
   // Authenticated dashboard screenshots need the seeded database, same as the
@@ -13,18 +27,11 @@ test.describe('Dashboard Visual Regression', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(VISUAL_FIXED_NOW);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto('/dashboard');
-    await expect(
-      page
-        .getByRole('heading', { name: msg('Features.dashboard.overview.queue.title') })
-        .filter({ visible: true })
-        .first()
-    ).toBeVisible({ timeout: 10000 });
+    await gotoVisualRoute(page, visualRoutes.dashboard);
   });
 
   test('dashboard pages match baselines', async ({ page }) => {
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-overview.png');
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.dashboard, 'desktop'));
 
     await page.getByRole('button', { name: msg('Components.sidebar.collapseSidebar') }).click();
     await page.waitForTimeout(300);
@@ -32,47 +39,15 @@ test.describe('Dashboard Visual Regression', () => {
     await page.getByRole('button', { name: msg('Components.sidebar.expandSidebar') }).click();
     await page.waitForTimeout(300);
 
-    await page.goto('/dashboard/orders');
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders.png');
+    await gotoVisualRoute(page, visualRoutes.orders);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orders, 'desktop'));
 
-    for (const [path, name] of [
-      ['/dashboard/inventory', 'inventory-page.png'],
-      ['/dashboard/products', 'products-page.png'],
-      ['/dashboard/customers', 'customers-page.png'],
-      ['/dashboard/staff', 'staff-page.png'],
-      ['/dashboard/reports', 'reports-page.png'],
-    ] as const) {
-      await page.goto(path);
-      await page.waitForSelector('main', { timeout: 10000 });
-      if (path === '/dashboard/inventory') {
-        await expect(
-          page.getByRole('searchbox', {
-            name: msg('Features.dashboard.inventory.inventoryTable.search'),
-          })
-        ).toBeVisible({
-          timeout: 10000,
-        });
-      }
-      if (path === '/dashboard/reports') {
-        await expect(
-          page.getByRole('button', {
-            name: msg('Features.dashboard.reports.revenueChart.periods.30d'),
-          })
-        ).toBeVisible({
-          timeout: 10000,
-        });
-        await expect(page.getByText(msg('Features.dashboard.reports.summary.title'))).toBeVisible({
-          timeout: 10000,
-        });
-        await expect(
-          page.getByText(msg('Features.dashboard.reports.forecast.projected'))
-        ).toBeVisible({ timeout: 10000 });
-      }
-      await expect(appFrame(page)).toHaveScreenshot(name);
+    for (const route of managementRoutes) {
+      await gotoVisualRoute(page, route);
+      await expect(appFrame(page)).toHaveScreenshot(baselineFor(route, 'desktop'));
     }
 
-    await page.goto('/dashboard/customers');
+    await gotoVisualRoute(page, visualRoutes.customers);
     await page
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
@@ -86,34 +61,17 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(page.getByRole('heading', { name: 'Jane Smith' })).toBeVisible();
     await expect(appFrame(page)).toHaveScreenshot('customer-detail.png');
 
-    await page.goto('/dashboard/orders/history');
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.title') })
-    ).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.payoutTitle') })
-    ).toBeVisible();
-    await expect(appFrame(page)).toHaveScreenshot('order-history-page.png');
+    await gotoVisualRoute(page, visualRoutes.orderHistory);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.orderHistory, 'desktop')
+    );
   });
 
   test('order intake and order details match baselines', async ({ page }) => {
-    await page.goto('/dashboard/orders/new');
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: msg('Features.dashboard.intake.addItem') })
-    ).toBeVisible();
-    await expect(appFrame(page)).toHaveScreenshot('order-intake.png');
+    await gotoVisualRoute(page, visualRoutes.orderIntake);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orderIntake, 'desktop'));
 
-    await page.goto('/dashboard/orders');
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
-    ).toBeVisible();
+    await gotoVisualRoute(page, visualRoutes.orders);
     await page.getByRole('button', { name: msg('Features.dashboard.orders.viewList') }).click();
     await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-list.png');
     await page.getByRole('button', { name: msg('Features.dashboard.orders.viewGrid') }).click();
@@ -137,29 +95,19 @@ test.describe('Dashboard Visual Regression', () => {
 
   test('dashboard responsive design', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-tablet.png');
+    await waitForRouteReady(page, visualRoutes.dashboard);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.dashboard, 'tablet'));
 
-    await page.goto('/dashboard/orders');
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
-    ).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-tablet.png');
+    await gotoVisualRoute(page, visualRoutes.orders);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orders, 'tablet'));
 
-    await page.goto('/dashboard');
+    await gotoVisualRoute(page, visualRoutes.dashboard);
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.waitForSelector('main', { timeout: 10000 });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-mobile.png');
+    await waitForRouteReady(page, visualRoutes.dashboard);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.dashboard, 'mobile'));
 
-    await page.goto('/dashboard/orders');
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orders.title') })
-    ).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(appFrame(page)).toHaveScreenshot('dashboard-orders-mobile.png');
+    await gotoVisualRoute(page, visualRoutes.orders);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orders, 'mobile'));
 
     await page
       .getByRole('button', { name: msgRegex('Features.dashboard.orders.orderActionsFor') })
@@ -173,61 +121,22 @@ test.describe('Dashboard Visual Regression', () => {
     await expect(mobileDialog).toHaveScreenshot('order-details-dialog-mobile.png');
     await closeLayerWithEscape(page, mobileDialog);
 
-    await page.goto('/dashboard/orders/new');
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.intake.title') })
-    ).toBeVisible();
-    await expect(appFrame(page)).toHaveScreenshot('order-intake-mobile.png');
+    await gotoVisualRoute(page, visualRoutes.orderIntake);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orderIntake, 'mobile'));
 
-    for (const [path, name] of [
-      ['/dashboard/inventory', 'inventory-mobile.png'],
-      ['/dashboard/products', 'products-mobile.png'],
-      ['/dashboard/customers', 'customers-mobile.png'],
-      ['/dashboard/staff', 'staff-mobile.png'],
-      ['/dashboard/reports', 'reports-page-mobile.png'],
-    ] as const) {
-      await page.goto(path);
-      await page.waitForSelector('main', { timeout: 10000 });
-      if (path === '/dashboard/inventory') {
-        await expect(
-          page.getByRole('searchbox', {
-            name: msg('Features.dashboard.inventory.inventoryTable.search'),
-          })
-        ).toBeVisible({
-          timeout: 10000,
-        });
-      }
-      if (path === '/dashboard/reports') {
-        await expect(
-          page.getByRole('button', {
-            name: msg('Features.dashboard.reports.revenueChart.periods.30d'),
-          })
-        ).toBeVisible({
-          timeout: 10000,
-        });
-        await expect(page.getByText(msg('Features.dashboard.reports.summary.title'))).toBeVisible({
-          timeout: 10000,
-        });
-        await expect(
-          page.getByText(msg('Features.dashboard.reports.forecast.projected'))
-        ).toBeVisible({ timeout: 10000 });
-      }
-      await expect(appFrame(page)).toHaveScreenshot(name);
+    for (const route of managementRoutes) {
+      await gotoVisualRoute(page, route);
+      await expect(appFrame(page)).toHaveScreenshot(baselineFor(route, 'mobile'));
     }
 
-    await page.goto('/dashboard/customers');
+    await gotoVisualRoute(page, visualRoutes.customers);
     await page
       .getByRole('searchbox', { name: msg('Features.dashboard.customers.search.placeholder') })
       .fill('No matching customer 9');
     await expect(page.getByText(msg('Features.dashboard.customers.noResults'))).toBeVisible();
     await expect(appFrame(page)).toHaveScreenshot('customers-empty-mobile.png');
 
-    await page.goto('/dashboard/orders/history');
-    await expect(
-      page.getByRole('heading', { name: msg('Features.dashboard.orderHistory.title') })
-    ).toBeVisible({
-      timeout: 10000,
-    });
-    await expect(appFrame(page)).toHaveScreenshot('order-history-mobile.png');
+    await gotoVisualRoute(page, visualRoutes.orderHistory);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orderHistory, 'mobile'));
   });
 });
