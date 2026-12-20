@@ -1,24 +1,24 @@
 import type { StatusDatum } from '@/modules/dashboard/chart-types';
+import type { OrderStatus } from '@/modules/orders/types';
 
 import { isValidStatus } from '@/modules/orders/helpers';
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
+import {
+  ORDER_STATUS_PRESENTATION,
+  ORDER_STATUS_WORKFLOW,
+} from '@/modules/orders/status-presentation';
 
 /**
- * Semantic fills mirror the OrderStatusBadge variants (warning, info,
- * primary, success, destructive) so the chart never reassigns meaning by
- * array index. The workflow order follows ORDER_STATUS declaration order.
+ * Semantic fills mirror the OrderStatusBadge presentation so the chart never
+ * reassigns meaning by array index. The workflow order comes from the shared
+ * status presentation metadata.
  */
-export const STATUS_CHART_COLORS: Record<OrderStatus, string> = {
-  [ORDER_STATUS.PENDING]: 'hsl(var(--warning))',
-  [ORDER_STATUS.PREPARING]: 'hsl(var(--info))',
-  [ORDER_STATUS.READY]: 'hsl(var(--primary))',
-  [ORDER_STATUS.COMPLETED]: 'hsl(var(--success))',
-  [ORDER_STATUS.CANCELLED]: 'hsl(var(--destructive))',
-};
+export const STATUS_CHART_COLORS = Object.fromEntries(
+  ORDER_STATUS_WORKFLOW.map((status) => [status, ORDER_STATUS_PRESENTATION[status].chartColor])
+) as Record<OrderStatus, string>;
 
 export const UNKNOWN_STATUS_COLOR = 'hsl(var(--muted-foreground))';
 
-const STATUS_ORDER: string[] = Object.values(ORDER_STATUS);
+const STATUS_ORDER: readonly string[] = ORDER_STATUS_WORKFLOW;
 
 function statusRank(status: string): number {
   const index = STATUS_ORDER.indexOf(status);

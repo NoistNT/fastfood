@@ -1148,5 +1148,82 @@
     "edit": "Edit",
     "viewOrderHistory": "View order history",
     "totalOrders": "Total orders: {count}"
+  },
+  "ComponentsTest": {
+    "title": "Component Visual Test Page",
+    "sections": {
+      "buttons": "Buttons",
+      "badges": "Status badges",
+      "orderBadges": "Order badges",
+      "card": "Card",
+      "forms": "Form controls",
+      "misc": "Misc"
+    },
+    "buttons": {
+      "default": "Default",
+      "destructive": "Destructive",
+      "outline": "Outline",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "link": "Link",
+      "disabled": "Disabled"
+    },
+    "badges": {
+      "default": "Default",
+      "secondary": "Secondary",
+      "destructive": "Destructive",
+      "outline": "Outline",
+      "success": "Success",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "card": {
+      "title": "Card title",
+      "description": "Card description supporting text.",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "forms": {
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "notes": "Notes",
+      "notesPlaceholder": "Order notes",
+      "select": "Select",
+      "optionOne": "Option one",
+      "optionTwo": "Option two",
+      "checkboxOption": "Checkbox option",
+      "switchSetting": "Switch setting"
+    },
+    "misc": {
+      "notifications": "Notifications",
+      "avatarFallback": "FF"
+    },
+    "skeletons": {
+      "title": "Loading skeletons fixture",
+      "sections": {
+        "dashboardOverview": "Dashboard overview",
+        "ordersBoard": "Orders board",
+        "orderHistory": "Order history",
+        "deliveryBoard": "Delivery board",
+        "newOrderIntake": "New order intake",
+        "products": "Products",
+        "inventory": "Inventory",
+        "customers": "Customers",
+        "customerDetail": "Customer detail",
+        "staff": "Staff",
+        "reports": "Reports"
+      }
+    }
+  },
+  "Metadata": {
+    "title": "FastFood Operations",
+    "titleTemplate": "%s | FastFood Operations",
+    "description": "Internal operations dashboard for orders, kitchen, and inventory.",
+    "appleWebAppTitle": "FastFood Ops",
+    "manifest": {
+      "name": "FastFood Operations",
+      "shortName": "FastFood",
+      "description": "Internal operations dashboard for orders, kitchen, and inventory."
+    }
   }
 }

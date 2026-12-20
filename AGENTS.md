@@ -264,7 +264,7 @@ optional reference. Prioritise the Matt Pocock engineering flows below;
 
 - **Visual system:** [`DESIGN.md`](DESIGN.md) is the single source of truth for tokens, typography, layout, elevation, shapes, and component styling (frontmatter tokens are normative for the palette subset and component recipes they define; `app/globals.css` owns the exhaustive semantic token table). Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary in [`GLOSSARY.md`](GLOSSARY.md).
 - Token values live in `app/globals.css` (`:root` + `.dark`, mapped in `@theme`; font tokens use `@theme inline` so `next/font` body variables resolve). When the visual system changes, update `DESIGN.md`, `.impeccable/design.json`, and the CSS together.
-- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` exports; assets `app/icon.svg`, `public/logo.svg`. See [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) for native selects (§ Accessibility), surface behavior, states, and accessibility/responsive lenses; verify UI diffs against it.
+- **Components:** extend dedicated badge components (`order-status-badge` etc.); render new primitives in `app/components-test/page.tsx` (visual fixture). Metadata via `app/layout.tsx` `generateMetadata` + app-owned `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`. See [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) for native selects (§ Accessibility), surface behavior, states, and accessibility/responsive lenses; verify UI diffs against it.
 
 ### i18n — every visible string
 

@@ -1,4 +1,5 @@
 import { Bell, Package } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 
 import { Avatar, AvatarFallback } from '@/modules/core/ui/avatar';
 import { Badge } from '@/modules/core/ui/badge';
@@ -15,7 +16,6 @@ import { Checkbox } from '@/modules/core/ui/checkbox';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { Select } from '@/modules/core/ui/select';
-import { Textarea } from '@/modules/core/ui/textarea';
 import { Skeleton } from '@/modules/core/ui/skeleton';
 import {
   CustomerDetailSkeleton,
@@ -33,6 +33,7 @@ import { ProductsPageSkeleton } from '@/modules/core/ui/skeleton-components/prod
 import { ReportsPageSkeleton } from '@/modules/core/ui/skeleton-components/reports';
 import { StaffPageSkeleton } from '@/modules/core/ui/skeleton-components/staff';
 import { Switch } from '@/modules/core/ui/switch';
+import { Textarea } from '@/modules/core/ui/textarea';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
@@ -48,48 +49,47 @@ interface ComponentsTestPageProps {
   searchParams: Promise<{ fixture?: string }>;
 }
 
-function SkeletonFixture() {
-  const sections = [
-    { title: 'Dashboard overview', component: <DashboardOverviewSkeleton /> },
-    { title: 'Orders board', component: <OrdersBoardSkeleton /> },
-    { title: 'Order history', component: <OrderHistoryPageSkeleton /> },
-    { title: 'Delivery board', component: <DeliveryBoardSkeleton /> },
-    { title: 'New order intake', component: <OrderIntakeSkeleton /> },
-    { title: 'Products', component: <ProductsPageSkeleton /> },
-    { title: 'Inventory', component: <InventoryPageSkeleton /> },
-    { title: 'Customers', component: <CustomersPageSkeleton /> },
-    { title: 'Customer detail', component: <CustomerDetailSkeleton /> },
-    { title: 'Staff', component: <StaffPageSkeleton /> },
-    { title: 'Reports', component: <ReportsPageSkeleton /> },
-  ];
-
-  return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="min-h-full"
-    >
-      <div className="container mx-auto space-y-12 p-8">
-        <h1 className="text-2xl font-bold">Loading skeletons fixture</h1>
-        {sections.map(({ title, component }) => (
-          <section
-            key={title}
-            className="space-y-4"
-          >
-            <h2 className="text-xl font-semibold">{title}</h2>
-            {component}
-          </section>
-        ))}
-      </div>
-    </main>
-  );
-}
-
 export default async function ComponentsTestPage({ searchParams }: ComponentsTestPageProps) {
   const { fixture } = await searchParams;
   if (fixture === 'skeletons') {
-    return <SkeletonFixture />;
+    const t = await getTranslations('ComponentsTest.skeletons');
+    const sections = [
+      { title: t('sections.dashboardOverview'), component: <DashboardOverviewSkeleton /> },
+      { title: t('sections.ordersBoard'), component: <OrdersBoardSkeleton /> },
+      { title: t('sections.orderHistory'), component: <OrderHistoryPageSkeleton /> },
+      { title: t('sections.deliveryBoard'), component: <DeliveryBoardSkeleton /> },
+      { title: t('sections.newOrderIntake'), component: <OrderIntakeSkeleton /> },
+      { title: t('sections.products'), component: <ProductsPageSkeleton /> },
+      { title: t('sections.inventory'), component: <InventoryPageSkeleton /> },
+      { title: t('sections.customers'), component: <CustomersPageSkeleton /> },
+      { title: t('sections.customerDetail'), component: <CustomerDetailSkeleton /> },
+      { title: t('sections.staff'), component: <StaffPageSkeleton /> },
+      { title: t('sections.reports'), component: <ReportsPageSkeleton /> },
+    ];
+
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-full"
+      >
+        <div className="container mx-auto space-y-12 p-8">
+          <h1 className="text-2xl font-bold">{t('title')}</h1>
+          {sections.map(({ title, component }) => (
+            <section
+              key={title}
+              className="space-y-4"
+            >
+              <h2 className="text-xl font-semibold">{title}</h2>
+              {component}
+            </section>
+          ))}
+        </div>
+      </main>
+    );
   }
+
+  const t = await getTranslations('ComponentsTest');
 
   return (
     <main
@@ -98,21 +98,21 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
       className="min-h-full"
     >
       <div className="container mx-auto space-y-10 p-8">
-        <h1 className="text-2xl font-bold">Component Visual Test Page</h1>
+        <h1 className="text-2xl font-bold">{t('title')}</h1>
 
         <section
           data-testid="button-variants"
           className="space-y-4"
         >
-          <h2 className="text-xl font-semibold">Buttons</h2>
+          <h2 className="text-xl font-semibold">{t('sections.buttons')}</h2>
           <div className="flex flex-wrap gap-4">
-            <Button>Default</Button>
-            <Button variant="destructive">Destructive</Button>
-            <Button variant="outline">Outline</Button>
-            <Button variant="secondary">Secondary</Button>
-            <Button variant="ghost">Ghost</Button>
-            <Button variant="link">Link</Button>
-            <Button disabled>Disabled</Button>
+            <Button>{t('buttons.default')}</Button>
+            <Button variant="destructive">{t('buttons.destructive')}</Button>
+            <Button variant="outline">{t('buttons.outline')}</Button>
+            <Button variant="secondary">{t('buttons.secondary')}</Button>
+            <Button variant="ghost">{t('buttons.ghost')}</Button>
+            <Button variant="link">{t('buttons.link')}</Button>
+            <Button disabled>{t('buttons.disabled')}</Button>
           </div>
         </section>
 
@@ -120,15 +120,15 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
           data-testid="badges"
           className="space-y-4"
         >
-          <h2 className="text-xl font-semibold">Status badges</h2>
+          <h2 className="text-xl font-semibold">{t('sections.badges')}</h2>
           <div className="flex flex-wrap gap-3">
-            <Badge>Default</Badge>
-            <Badge variant="secondary">Secondary</Badge>
-            <Badge variant="destructive">Destructive</Badge>
-            <Badge variant="outline">Outline</Badge>
-            <Badge variant="success">Success</Badge>
-            <Badge variant="warning">Warning</Badge>
-            <Badge variant="info">Info</Badge>
+            <Badge>{t('badges.default')}</Badge>
+            <Badge variant="secondary">{t('badges.secondary')}</Badge>
+            <Badge variant="destructive">{t('badges.destructive')}</Badge>
+            <Badge variant="outline">{t('badges.outline')}</Badge>
+            <Badge variant="success">{t('badges.success')}</Badge>
+            <Badge variant="warning">{t('badges.warning')}</Badge>
+            <Badge variant="info">{t('badges.info')}</Badge>
           </div>
         </section>
 
@@ -136,7 +136,7 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
           data-testid="order-badges"
           className="space-y-4"
         >
-          <h2 className="text-xl font-semibold">Order badges</h2>
+          <h2 className="text-xl font-semibold">{t('sections.orderBadges')}</h2>
           <div className="flex flex-wrap gap-2">
             {Object.values(ORDER_STATUS).map((status) => (
               <OrderStatusBadge
@@ -176,22 +176,22 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
           data-testid="cards"
           className="space-y-4"
         >
-          <h2 className="text-xl font-semibold">Card</h2>
+          <h2 className="text-xl font-semibold">{t('sections.card')}</h2>
           <div className="max-w-sm">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Package className="h-4 w-4" />
-                  Card title
+                  {t('card.title')}
                 </CardTitle>
-                <CardDescription>Card description supporting text.</CardDescription>
+                <CardDescription>{t('card.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <Skeleton className="h-24 w-full rounded-lg" />
               </CardContent>
               <CardFooter className="justify-end gap-2">
-                <Button variant="ghost">Cancel</Button>
-                <Button>Confirm</Button>
+                <Button variant="ghost">{t('card.cancel')}</Button>
+                <Button>{t('card.confirm')}</Button>
               </CardFooter>
             </Card>
           </div>
@@ -201,39 +201,39 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
           data-testid="forms"
           className="max-w-sm space-y-6"
         >
-          <h2 className="text-xl font-semibold">Form controls</h2>
+          <h2 className="text-xl font-semibold">{t('sections.forms')}</h2>
           <div className="space-y-2">
-            <Label htmlFor="ct-email">Email</Label>
+            <Label htmlFor="ct-email">{t('forms.email')}</Label>
             <Input
               id="ct-email"
               type="email"
-              placeholder="name@example.com"
+              placeholder={t('forms.emailPlaceholder')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ct-notes">Notes</Label>
+            <Label htmlFor="ct-notes">{t('forms.notes')}</Label>
             <Textarea
               id="ct-notes"
-              placeholder="Order notes"
+              placeholder={t('forms.notesPlaceholder')}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ct-select">Select</Label>
+            <Label htmlFor="ct-select">{t('forms.select')}</Label>
             <Select
               id="ct-select"
               defaultValue="option-one"
             >
-              <option value="option-one">Option one</option>
-              <option value="option-two">Option two</option>
+              <option value="option-one">{t('forms.optionOne')}</option>
+              <option value="option-two">{t('forms.optionTwo')}</option>
             </Select>
           </div>
           <div className="flex items-center gap-2">
             <Checkbox id="ct-check" />
-            <Label htmlFor="ct-check">Checkbox option</Label>
+            <Label htmlFor="ct-check">{t('forms.checkboxOption')}</Label>
           </div>
           <div className="flex items-center gap-2">
             <Switch id="ct-switch" />
-            <Label htmlFor="ct-switch">Switch setting</Label>
+            <Label htmlFor="ct-switch">{t('forms.switchSetting')}</Label>
           </div>
         </section>
 
@@ -241,14 +241,14 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
           data-testid="misc"
           className="flex items-center gap-6"
         >
-          <h2 className="text-xl font-semibold">Misc</h2>
+          <h2 className="text-xl font-semibold">{t('sections.misc')}</h2>
           <Avatar>
-            <AvatarFallback>FF</AvatarFallback>
+            <AvatarFallback>{t('misc.avatarFallback')}</AvatarFallback>
           </Avatar>
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Notifications"
+            aria-label={t('misc.notifications')}
           >
             <Bell className="h-5 w-5" />
           </Button>

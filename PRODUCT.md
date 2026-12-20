@@ -79,9 +79,10 @@ through every role.
 ## Brand Commitments
 
 - The name "FastFood", logos (`public/logo.svg`, `app/icon.svg`,
-  `public/manifest.json`), and shop-specific strings are fork-time placeholders,
-  rebranded per shop through `messages/en.json`, `messages/es.json`, and
-  `app/layout.tsx` metadata.
+  `app/apple-icon.png`), and shop-specific strings are fork-time placeholders,
+  rebranded per shop through `messages/en.json`, `messages/es.json`, the
+  `Metadata` messages consumed by `app/layout.tsx` and `app/manifest.ts`, and
+  `lib/app-metadata.ts` theme colors.
 - No durable product-wide visual brand constraint beyond the workflow above;
   the visual system recorded in `DESIGN.md` / `.impeccable/design.json` /
   `app/globals.css` is the template baseline that forks inherit.

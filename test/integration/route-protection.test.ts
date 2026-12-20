@@ -9,7 +9,7 @@ vi.mock('@/lib/auth/session', () => ({
 
 import { getSession, updateSession } from '@/lib/auth/session';
 
-import proxy from '@/proxy';
+import proxy, { config } from '@/proxy';
 
 const getSessionMock = vi.mocked(getSession);
 const updateSessionMock = vi.mocked(updateSession);
@@ -51,6 +51,16 @@ async function expectRedirect(path: string, session: Session, destination: strin
 describe('route protection matrix', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('excludes public metadata assets from the proxy matcher', () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+    for (const path of ['/manifest.webmanifest', '/favicon.ico', '/icon.svg', '/apple-icon.png']) {
+      expect(matcher.test(path), path).toBe(false);
+    }
+    expect(matcher.test('/dashboard')).toBe(true);
+    expect(matcher.test('/components-test')).toBe(true);
   });
 
   it('sends unauthenticated visitors to login on every non-auth route', async () => {
