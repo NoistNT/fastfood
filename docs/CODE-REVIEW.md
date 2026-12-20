@@ -3,6 +3,31 @@
 Run this against every diff before merging a PR. Each item traces to a
 real shipped-or-caught bug; check the file, not the intent.
 
+## Review workflow
+
+Every PR follows the gate in `AGENTS.md`:
+
+1. Self-check the diff against the relevant sections below (plus
+   `docs/UI-REVIEW.md` for user-facing changes) during implementation. Record
+   skipped findings with one-line reasons.
+2. At PR-ready, run the `code-review` skill for one full two-axis review
+   (Standards + Spec) against `dev` and the issue/spec.
+3. Fix valid findings. After fixes, run one fresh single-subagent delta review:
+   - **Inputs:** fix delta since the reviewed commit (`git diff <rev>..HEAD`
+     plus untracked files), prior review findings and resolution notes, spec,
+     and relevant sections of this checklist (plus `docs/UI-REVIEW.md` for UI
+     changes).
+   - **Prompt brief:** "Review only the fix delta against the prior findings,
+     spec, and relevant checklist sections. Report new or unresolved findings
+     with file/line evidence and the rule/spec they violate; say 'no new
+     findings' if clean. The reviewer may inspect surrounding changed-branch
+     files as needed."
+4. Skip delta re-review for mechanical fixes fully covered by lint/tests/CI and
+   record the self-check in PR Evidence. Run a fresh full two-axis review only if
+   fixes change scope/design or touch security, auth, data integrity, money, or
+   order-write invariants.
+5. No PR merges until the review has run and valid findings are fixed.
+
 ## Security
 
 - Every route: authentication level correct for its consumers? (only the
@@ -413,5 +438,5 @@ real shipped-or-caught bug; check the file, not the intent.
   `router.refresh`, busy state, error toast) live in `useOrderMutations` —
   never duplicate action/patch/refresh/toast lifecycles in order UI
   (order-details-delivery seam; no originating issue).
-- Procedure: fix valid-only findings; record skipped findings with one-line
-  reasons (review gate in `AGENTS.md`).
+- Procedure: fix valid-only findings and record skipped reasons; see
+  [Review workflow](#review-workflow).

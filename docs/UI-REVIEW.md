@@ -182,8 +182,8 @@ merging a PR.
 ## Procedure
 
 1. Self-check the diff against this file during implementation; the PR review
-   gate (`AGENTS.md`) runs `code-review` and fixes/re-reviews valid findings
-   before merge.
+   workflow ([`CODE-REVIEW.md`](CODE-REVIEW.md) § Review workflow) runs one full
+   `code-review` at PR-ready and delta-only re-review after fixes.
 2. Build against the fixture first for primitives; route coverage for flows.
 3. Verify visual baselines against a production `next start` with the
    deterministic visual clock — not `next dev` (dev overlay changes pixels).
