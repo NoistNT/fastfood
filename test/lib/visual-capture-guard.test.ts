@@ -32,7 +32,9 @@ describe('visual capture guardrails', () => {
     const source = readRepoFile(spec);
     const targets = screenshotTargets(source);
 
-    expect(source).toMatch(/import\s*\{\s*appFrame\s*\}\s*from\s*['"]@\/e2e\/helpers\/visual['"]/);
+    expect(source).toMatch(
+      /import\s*\{[^}]*\bappFrame\b[^}]*\}\s*from\s*['"]@\/e2e\/helpers\/visual['"]/s
+    );
     expect(targets).toContain('appFrame(page)');
     expect(
       targets.filter((target) => /\bpage\b/.test(target) && target !== 'appFrame(page)')
