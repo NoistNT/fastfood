@@ -5,7 +5,11 @@ import { sql } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { passwordResetTokens, users } from '@/db/schema';
-import { findActiveIdentityByEmail, findIdentityById, normalizeEmail } from '@/lib/auth/identity';
+import {
+  findAccountStatusById,
+  findActiveAccountIdByEmail,
+  normalizeEmail,
+} from '@/lib/auth/identity';
 import { hashPassword } from '@/lib/auth/password';
 import { isDemoMode } from '@/lib/demo';
 import { sendPasswordResetEmail } from '@/lib/mail';
@@ -61,10 +65,10 @@ export async function requestPasswordReset(email: string): Promise<void> {
   if (isDemoMode()) return;
 
   const normalizedEmail = normalizeEmail(email);
-  const identity = await findActiveIdentityByEmail(normalizedEmail);
-  if (!identity) return;
+  const userId = await findActiveAccountIdByEmail(normalizedEmail);
+  if (!userId) return;
 
-  const url = await issueResetLink(identity.user.id);
+  const url = await issueResetLink(userId);
   await sendPasswordResetEmail(normalizedEmail, url);
 }
 
@@ -76,17 +80,16 @@ export async function createStaffSetupLink(
   staffId: string,
   options: { sendEmail?: boolean } = {}
 ): Promise<StaffSetupLinkResult> {
-  const identity = await findIdentityById(staffId);
-  if (!identity) return { ok: false, reason: 'not_found' };
-  if (!identity.active) return { ok: false, reason: 'inactive' };
+  const account = await findAccountStatusById(staffId);
+  if (!account) return { ok: false, reason: 'not_found' };
+  if (!account.active) return { ok: false, reason: 'inactive' };
 
   const url = await issueResetLink(staffId);
 
   let emailSent = false;
-  const email = identity.user.email;
-  if (options.sendEmail && !isDemoMode() && email && process.env.RESEND_API_KEY) {
+  if (options.sendEmail && !isDemoMode() && account.email && process.env.RESEND_API_KEY) {
     try {
-      await sendPasswordResetEmail(email, url);
+      await sendPasswordResetEmail(account.email, url);
       emailSent = true;
     } catch {
       emailSent = false;

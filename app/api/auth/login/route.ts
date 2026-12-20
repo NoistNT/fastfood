@@ -9,7 +9,7 @@ import {
   createUserRateLimiter,
   loginUserRateLimitMax,
 } from '@/lib/rate-limit';
-import { findActiveIdentityByEmail, normalizeEmail } from '@/lib/auth/identity';
+import { findActiveLoginAccountByEmail, normalizeEmail } from '@/lib/auth/identity';
 import { login } from '@/lib/auth/session';
 import { db } from '@/db/drizzle';
 import { users } from '@/db/schema';
@@ -70,11 +70,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Find active user by email (case-insensitive); deactivated staff cannot sign in.
-    const identity = await findActiveIdentityByEmail(normalizedEmail);
-    if (!identity) {
+    const account = await findActiveLoginAccountByEmail(normalizedEmail);
+    if (!account) {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
     }
-    const user = identity.user;
+    const user = account.user;
 
     // Additional user-based rate limiting for failed attempts
     const userLimiter = createUserRateLimiter(user.id, loginUserRateLimitMax, '15 m');
@@ -88,16 +88,18 @@ export async function POST(request: NextRequest) {
       );
     }
     // Record-only people have no credentials and can never log in
-    if (!(await identity.verifyPassword(password))) {
+    if (!(await account.verifyPassword(password))) {
       return apiError(ERROR_CODES.UNAUTHORIZED, 'Invalid email or password', { status: 401 });
     }
+
+    const userWithRoles = await account.loadUserWithRoles();
 
     // Update lastLoginAt
     await db.update(users).set({ lastLoginAt: getNow() }).where(eq(users.id, user.id));
 
-    await login(user);
+    await login(userWithRoles);
 
-    return apiSuccess({ user });
+    return apiSuccess({ user: userWithRoles });
   } catch (error) {
     return routeError(error, {
       scope: 'auth',

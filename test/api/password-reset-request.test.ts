@@ -9,8 +9,6 @@ vi.mock('@/lib/sanitize');
 vi.mock('@/lib/api-response');
 vi.mock('@/db/drizzle');
 
-import type { User } from '@/types/auth';
-
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import { POST as requestPasswordReset } from '@/app/api/auth/password-reset/request/route';
@@ -19,6 +17,7 @@ import { sendPasswordResetEmail } from '@/lib/mail';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
+import { identityRow } from '@/test/utils/identity-fixtures';
 
 const mockPasswordResetRateLimit = vi.mocked(passwordResetRateLimit);
 const mockSendPasswordResetEmail = vi.mocked(sendPasswordResetEmail);
@@ -27,41 +26,11 @@ const mockApiSuccess = vi.mocked(apiSuccess);
 const mockApiError = vi.mocked(apiError);
 const mockDb = vi.mocked(db);
 
-const baseAccountRow: User & {
-  roleId: number | null;
-  roleName: string | null;
-  roleDescription: string | null;
-} = {
-  id: 'user-1',
-  name: 'User',
-  email: 'user@example.com',
-  passwordHash: 'stored-hash',
-  lastLoginAt: null,
-  deletedAt: null,
-  createdAt: new Date('2026-01-01T00:00:00.000Z'),
-  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-  roleId: null,
-  roleName: null,
-  roleDescription: null,
-};
-
-function identityRow(overrides: Partial<typeof baseAccountRow> = {}) {
-  return { ...baseAccountRow, ...overrides };
-}
-
 function mockUserLookup(rows: unknown[]) {
-  const builder: Record<string, unknown> = {};
-  const where = vi.fn((clause: unknown) => {
-    builder.lastWhere = clause;
-    return builder;
-  });
-  builder.from = vi.fn(() => builder);
-  builder.leftJoin = vi.fn(() => builder);
-  builder.where = where;
-  builder.limit = vi.fn(() => builder);
-  builder.then = (resolve: (value: unknown[]) => unknown, reject: (reason: unknown) => unknown) =>
-    Promise.resolve(rows).then(resolve, reject);
-  mockDb.select.mockReturnValue(builder as any);
+  const limit = vi.fn().mockResolvedValue(rows);
+  const where = vi.fn().mockReturnValue({ limit });
+  const from = vi.fn().mockReturnValue({ where });
+  mockDb.select.mockReturnValue({ from } as any);
   return where;
 }
 

@@ -1,5 +1,3 @@
-import type { User } from '@/types/auth';
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const selectQueues: unknown[][] = [];
@@ -16,16 +14,11 @@ vi.mock('@/db/drizzle', () => ({
       const rows = selectQueues.shift() ?? [];
       const builder: Record<string, unknown> = {};
       builder.from = () => builder;
-      builder.leftJoin = () => builder;
       builder.where = (where: unknown) => {
         selectWheres.push(where);
         return builder;
       };
       builder.limit = async () => rows;
-      builder.then = (
-        resolve: (value: unknown[]) => unknown,
-        reject: (reason: unknown) => unknown
-      ) => Promise.resolve(rows).then(resolve, reject);
       return builder;
     },
     insert: () => ({
@@ -56,32 +49,11 @@ import {
   requestPasswordResetSchema,
   resetPasswordSchema,
 } from '@/lib/auth/reset-tokens';
+import { identityRow } from '@/test/utils/identity-fixtures';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockHashPassword = vi.mocked(hashPassword);
 const mockSendPasswordResetEmail = vi.mocked(sendPasswordResetEmail);
-
-const baseAccountRow: User & {
-  roleId: number | null;
-  roleName: string | null;
-  roleDescription: string | null;
-} = {
-  id: 'user-1',
-  name: 'Sam',
-  email: 'sam@example.com',
-  passwordHash: 'stored-hash',
-  lastLoginAt: null,
-  deletedAt: null,
-  createdAt: new Date('2026-01-01T00:00:00.000Z'),
-  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-  roleId: null,
-  roleName: null,
-  roleDescription: null,
-};
-
-function identityRow(overrides: Partial<typeof baseAccountRow> = {}) {
-  return { ...baseAccountRow, ...overrides };
-}
 
 describe('password reset link tokens', () => {
   beforeEach(() => {

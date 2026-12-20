@@ -6,7 +6,7 @@ import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { cache } from 'react';
 
-import { findActiveIdentityById, toSafeUser } from '@/lib/auth/identity';
+import { findActiveUserWithRoles, toSafeUser } from '@/lib/auth/identity';
 
 const SESSION_COOKIE_NAME = 'session';
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -66,8 +66,7 @@ async function loadSession(token: string | null): Promise<UserWithRoles | null> 
   if (!token) return null;
   const decrypted = await decrypt(token);
   if (!decrypted?.user) return null;
-  const identity = await findActiveIdentityById(decrypted.user.id);
-  return identity?.user ?? null;
+  return await findActiveUserWithRoles(decrypted.user.id);
 }
 
 // React.cache() deduplicates within a React render pass (layouts/pages), but
