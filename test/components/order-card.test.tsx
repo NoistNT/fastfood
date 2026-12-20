@@ -6,12 +6,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { localeState } = vi.hoisted(() => ({ localeState: { current: 'en' } }));
+
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
     const full = namespace ? `${namespace}.${key}` : key;
     return values ? `${full}:${JSON.stringify(values)}` : full;
   },
-  useLocale: () => 'en',
+  useLocale: () => localeState.current,
 }));
 
 vi.mock('next/navigation', () => ({
@@ -89,6 +91,7 @@ function makeView(
 describe('OrderCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localeState.current = 'en';
   });
 
   it('shows one status badge, channel icon, payment, and the next kitchen action for active orders', () => {
@@ -365,6 +368,20 @@ describe('OrderCard', () => {
     expect(footers[1].textContent).toContain('Features.dashboard.table.row.deliveryFee');
     expect(footers[1].textContent).toContain('$3.50');
     expect(footers[2].textContent).not.toContain('deliveryFeePending');
+  });
+
+  it('formats order money with the viewer locale', () => {
+    localeState.current = 'es';
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getAllByText(/21,97\s*US\$/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/17,98\s*US\$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
 
   it('shows an 8-char order ID, order type chip, tappable phone, and elapsed age', () => {

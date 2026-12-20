@@ -288,7 +288,9 @@ export function OrderDetailsDialog({
                     <span className="min-w-0 break-words">
                       <span className="font-mono text-muted-foreground">{quantity}×</span> {name}
                     </span>
-                    <span className="shrink-0 font-mono text-xs">{formatMoney(subtotal)}</span>
+                    <span className="shrink-0 font-mono text-xs">
+                      {formatMoney(subtotal, { locale })}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -3,7 +3,7 @@
 import type { IngredientOption, ProductCatalogItem } from '@/modules/products/types';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Lock, PackageOpen, Plus, SearchX } from 'lucide-react';
 
 import {
@@ -41,6 +41,7 @@ export function ProductsDashboard({
   const t = useTranslations('Features.dashboard.products');
   const tTable = useTranslations('Common.table');
   const tCommon = useTranslations('Common');
+  const locale = useLocale();
   const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -124,7 +125,10 @@ export function ProductsDashboard({
       columns: [
         { header: tTable('columns.name'), value: (product) => product.name },
         { header: tTable('columns.description'), value: (product) => product.description },
-        { header: tTable('columns.price'), value: (product) => formatMoney(product.price) },
+        {
+          header: tTable('columns.price'),
+          value: (product) => formatMoney(product.price, { locale }),
+        },
         {
           header: tTable('columns.ingredients'),
           value: (product) => product.ingredients.join(', '),
@@ -144,11 +148,12 @@ export function ProductsDashboard({
     () =>
       createColumns({
         tTable,
+        locale,
         canManage,
         onEdit: handleEditProduct,
         onArchived: handleArchived,
       }),
-    [tTable, canManage, handleEditProduct, handleArchived]
+    [tTable, locale, canManage, handleEditProduct, handleArchived]
   );
   const table = useDirectoryTable({ columns, data: filteredProducts });
 
@@ -269,7 +274,9 @@ export function ProductsDashboard({
               <ProductAvailabilityBadge available={product.available} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-sm font-semibold">{formatMoney(product.price)}</span>
+              <span className="font-mono text-sm font-semibold">
+                {formatMoney(product.price, { locale })}
+              </span>
               <ProductIngredients ingredients={product.ingredients} />
             </div>
             {canManage && (

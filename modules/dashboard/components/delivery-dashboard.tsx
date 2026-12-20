@@ -153,7 +153,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
           <p className="mt-1 font-mono text-xl font-semibold text-success">
-            {formatMoney(totalEarned)}
+            {formatMoney(totalEarned, { locale })}
           </p>
         </div>
       </div>
@@ -259,7 +259,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2 text-xs">
                     <span>
                       <span className="text-muted-foreground">{t('customerPayment')}: </span>
-                      <span className="font-mono font-medium">{formatMoney(order.total)}</span>
+                      <span className="font-mono font-medium">
+                        {formatMoney(order.total, { locale })}
+                      </span>
                     </span>
                     <PaymentStatusBadge
                       status={order.paymentStatus}
@@ -273,7 +275,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                         {t('driverFee')}
                       </p>
                       <p className="font-mono text-base font-semibold">
-                        {hasFee ? formatMoney(order.deliveryFee ?? '0.00') : t('feeNotSet')}
+                        {hasFee
+                          ? formatMoney(order.deliveryFee ?? '0.00', { locale })
+                          : t('feeNotSet')}
                       </p>
                     </div>
                     {isReady ? (
@@ -381,11 +385,13 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                             {t('earnedPerOrder')}
                           </p>
                           <p className="font-mono text-sm font-semibold">
-                            {formatMoney(order.deliveryFee ?? '0.00')}
+                            {formatMoney(order.deliveryFee ?? '0.00', { locale })}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {t('customerPaid')} ·{' '}
-                            <span className="font-mono">{formatMoney(order.total)}</span>
+                            <span className="font-mono">
+                              {formatMoney(order.total, { locale })}
+                            </span>
                           </p>
                           <PaymentStatusBadge
                             status={order.paymentStatus}

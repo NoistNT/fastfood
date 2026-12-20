@@ -45,7 +45,7 @@ describe('Global error fallback', () => {
 
     expect(html).toContain('lang="es"');
     expect(html).toContain('Algo salió mal');
-    expect(html).toContain('Intentar de nuevo');
+    expect(html).toContain('Reintentar');
   });
 
   it('uses navigator.language when the fallback document lang stayed on the default en', () => {

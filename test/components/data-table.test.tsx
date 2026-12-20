@@ -130,6 +130,7 @@ describe('shared directory table', () => {
   ])('maps product and customer columns to localized %s visibility labels', (_, messages) => {
     const productColumns = createProductColumns({
       tTable: tableTranslator(messages),
+      locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
     });
@@ -160,6 +161,7 @@ describe('shared directory table', () => {
     const tTable = tableTranslator(es);
     const columns = createProductColumns({
       tTable,
+      locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
     });
@@ -274,6 +276,7 @@ describe('shared directory table', () => {
     const tTable = tableTranslator(en);
     const columns = createProductColumns({
       tTable,
+      locale: 'en',
       canManage: true,
       onEdit: vi.fn(),
     });

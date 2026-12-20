@@ -3,7 +3,7 @@
 import type { RecentOrderSummary } from '@/modules/dashboard/summary-queries';
 
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
@@ -18,6 +18,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
   const t = useTranslations('Features.dashboard.overview.recentOrders');
   const tRow = useTranslations('Features.dashboard.table.row');
   const tOrders = useTranslations('Features.dashboard.orders');
+  const locale = useLocale();
 
   if (orders.length === 0) {
     return (
@@ -51,7 +52,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <p className="font-mono text-sm font-medium">{formatMoney(order.total)}</p>
+            <p className="font-mono text-sm font-medium">{formatMoney(order.total, { locale })}</p>
             {isValidStatus(order.status) ? (
               <OrderStatusBadge status={order.status} />
             ) : (

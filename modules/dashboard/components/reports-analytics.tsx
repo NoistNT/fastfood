@@ -191,7 +191,7 @@ export function ReportsAnalytics({ initialPeriod }: ReportsAnalyticsProps) {
                     {isPending ? (
                       <Skeleton className="h-8 w-28" />
                     ) : summary ? (
-                      formatMoney(summary.totalRevenue)
+                      formatMoney(summary.totalRevenue, { locale })
                     ) : (
                       t('summary.unavailable')
                     )}

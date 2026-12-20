@@ -109,12 +109,14 @@ export function RevenueForecast({ showRetry = true }: RevenueForecastProps) {
           </p>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="space-y-1">
-              <p className="font-mono text-2xl font-bold">{formatMoney(forecast.currentRevenue)}</p>
+              <p className="font-mono text-2xl font-bold">
+                {formatMoney(forecast.currentRevenue, { locale })}
+              </p>
               <p className="text-xs text-muted-foreground">{t('current')}</p>
             </div>
             <div className="space-y-1">
               <p className="font-mono text-2xl font-bold">
-                {formatMoney(forecast.previousRevenue)}
+                {formatMoney(forecast.previousRevenue, { locale })}
               </p>
               <p className="text-xs text-muted-foreground">{t('previous')}</p>
             </div>
@@ -122,7 +124,7 @@ export function RevenueForecast({ showRetry = true }: RevenueForecastProps) {
               <p className="font-mono text-2xl font-bold">
                 {forecast.projectedRevenue === null
                   ? tReports('summary.unavailable')
-                  : formatMoney(forecast.projectedRevenue)}
+                  : formatMoney(forecast.projectedRevenue, { locale })}
               </p>
               <p className="text-xs text-muted-foreground">{t('projected')}</p>
             </div>

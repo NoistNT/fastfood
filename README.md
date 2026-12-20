@@ -107,7 +107,7 @@ Optional:
 
 - `RESEND_API_KEY` — transactional/notification email
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — Redis rate limiting
-- `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`)
+- `NEXT_PUBLIC_CURRENCY` — ISO code for money display (default `USD`); amounts format with the viewer locale (`en`/`es`)
 - `NEXT_PUBLIC_BUSINESS_TIMEZONE` — IANA business timezone for day buckets + date display (default `UTC`)
 - `NEXT_PUBLIC_DEMO_MODE=true` — showcase demo: banner + login quick-fill, per-IP mutation cap, no outbound email, 6-hourly reseed with showcase history/seed (showcase only)
 
