@@ -308,6 +308,32 @@ test.describe('Staff operations journey', () => {
     ).toBeVisible();
   });
 
+  test('dashboard overview info popovers work from the keyboard', async ({ page }) => {
+    await signIn(page, 'john.doe@example.com', 'AdminDemo2026');
+    await page.goto('/dashboard');
+    await expect(
+      page.getByRole('heading', { name: msg('Features.dashboard.overview.queue.title') })
+    ).toBeVisible();
+
+    const queueInfoLabel = msg('Features.dashboard.overview.queue.infoLabel');
+    const queueInfo = page.getByRole('button', { name: queueInfoLabel });
+    await queueInfo.focus();
+    await queueInfo.press('Enter');
+    let dialog = page.getByRole('dialog', { name: queueInfoLabel });
+    await expect(dialog).toContainText(msg('Features.dashboard.overview.queue.details'));
+    await closeLayerWithEscape(page, dialog);
+    await expect(queueInfo).toBeFocused();
+
+    const attentionInfoLabel = msg('Features.dashboard.overview.needsAttention.infoLabel');
+    const attentionInfo = page.getByRole('button', { name: attentionInfoLabel });
+    await attentionInfo.focus();
+    await attentionInfo.press('Space');
+    dialog = page.getByRole('dialog', { name: attentionInfoLabel });
+    await expect(dialog).toContainText(msg('Features.dashboard.overview.needsAttention.details'));
+    await closeLayerWithEscape(page, dialog);
+    await expect(attentionInfo).toBeFocused();
+  });
+
   test('accessibility keyboard navigation', async ({ page }) => {
     await page.goto('/login');
     const email = page.getByLabel(msg('Features.auth.login.emailLabel'));

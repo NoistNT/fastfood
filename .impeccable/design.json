@@ -711,7 +711,7 @@
       },
       {
         "name": "The Touch Target Rule",
-        "body": "On coarse pointers, buttons, popover triggers, icon controls, close controls, inputs, selects, and textareas use a 44px minimum target (`min-height`/`min-width: 2.75rem`) without changing desktop density. Mobile orders/history collapse filters into bottom `Filters` sheets; small-screen order details expands to a full-height full-screen dialog.",
+        "body": "On coarse pointers, buttons, popover triggers, icon controls, close controls, inputs, selects, textareas, and link-rendered badges use a 44px minimum target (`min-height`/`min-width: 2.75rem`) without changing desktop density. Mobile orders/history collapse filters into bottom `Filters` sheets; small-screen order details expands to a full-height full-screen dialog.",
         "section": "layout"
       }
     ],
@@ -724,7 +724,7 @@
       "Do use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.",
       "Do keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.",
       "Do use lucide-react icons only, typically at `size-4` (chips use `size-3`, the order-card source chip `size-3`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.",
-      "Do keep coarse-pointer touch targets at 44px for buttons, icon/close controls, inputs, selects, and textareas; collapse orders/history filters into bottom Filters sheets below `lg` and show order details full-screen below `sm`."
+      "Do keep coarse-pointer touch targets at 44px for buttons, icon/close controls, links and link-rendered badges, inputs, selects, and textareas; collapse orders/history filters into bottom Filters sheets below `lg` and show order details full-screen below `sm`."
     ],
     "donts": [
       "Don't use raw palette utilities, hex values, or inline color classes instead of semantic token roles.",

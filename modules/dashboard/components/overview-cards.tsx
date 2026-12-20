@@ -20,6 +20,8 @@ import {
   OverviewCardHeader,
   OverviewInfoPopover,
 } from '@/modules/dashboard/components/overview-section';
+import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
+import { ORDER_STATUS } from '@/modules/orders/types';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
@@ -70,7 +72,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       label: t('cards.completed'),
       count: summary.completedToday,
       icon: CheckCircle2,
-      badgeVariant: 'success',
+      badgeVariant: ORDER_STATUS_PRESENTATION[ORDER_STATUS.COMPLETED].badgeVariant,
     },
     {
       key: 'cancelled',
@@ -78,7 +80,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       label: t('cards.cancelled'),
       count: summary.cancelledToday,
       icon: XCircle,
-      badgeVariant: 'destructive',
+      badgeVariant: ORDER_STATUS_PRESENTATION[ORDER_STATUS.CANCELLED].badgeVariant,
     },
   ] as const;
 
