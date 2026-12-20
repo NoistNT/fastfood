@@ -6,8 +6,7 @@ import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { cache } from 'react';
 
-import { findActiveUserWithRoles } from '@/lib/auth/liveness';
-import { toSafeUser } from '@/lib/auth/safe-user';
+import { findActiveUserWithRoles, toSafeUser } from '@/lib/auth/identity';
 
 const SESSION_COOKIE_NAME = 'session';
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;

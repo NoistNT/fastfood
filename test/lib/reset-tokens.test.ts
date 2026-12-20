@@ -49,6 +49,7 @@ import {
   requestPasswordResetSchema,
   resetPasswordSchema,
 } from '@/lib/auth/reset-tokens';
+import { identityRow } from '@/test/utils/identity-fixtures';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const mockHashPassword = vi.mocked(hashPassword);
@@ -116,7 +117,7 @@ describe('password reset link tokens', () => {
 
   describe('requestPasswordReset', () => {
     it('issues a one-hour reset token for an active user and emails the ready link', async () => {
-      selectQueues.push([{ id: 'user-1' }]);
+      selectQueues.push([identityRow({ id: 'user-1' })]);
 
       await requestPasswordReset(' Mixed@Example.com ');
 
@@ -164,7 +165,7 @@ describe('password reset link tokens', () => {
   });
 
   describe('createStaffSetupLink', () => {
-    const activeUser = { id: 'staff-1', email: 'sam@example.com', deletedAt: null };
+    const activeUser = identityRow({ id: 'staff-1', email: 'sam@example.com', deletedAt: null });
 
     it('returns a copyable link and skips email unless requested', async () => {
       selectQueues.push([activeUser]);
@@ -193,7 +194,9 @@ describe('password reset link tokens', () => {
         reason: 'not_found',
       });
 
-      selectQueues.push([{ ...activeUser, deletedAt: new Date('2026-01-01T00:00:00Z') }]);
+      selectQueues.push([
+        identityRow({ id: 'staff-1', deletedAt: new Date('2026-01-01T00:00:00Z') }),
+      ]);
       await expect(createStaffSetupLink('staff-1')).resolves.toEqual({
         ok: false,
         reason: 'inactive',

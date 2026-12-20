@@ -2,6 +2,7 @@ import { asc, eq, sql, type SQL } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { roles, userRoles, users } from '@/db/schema';
+import { isEmailTaken, normalizeEmail } from '@/lib/auth/identity';
 import { isUniqueViolation } from '@/lib/db-errors';
 import { USER_ROLES } from '@/types/auth';
 
@@ -132,15 +133,10 @@ export async function createStaff(input: {
   roleName: string;
 }): Promise<StaffRow> {
   const name = input.name.trim();
-  const email = input.email.trim().toLowerCase();
+  const email = normalizeEmail(input.email);
   const roleId = await getRoleId(input.roleName);
 
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${email}`)
-    .limit(1);
-  if (existing) throw new DuplicateStaffEmailError();
+  if (await isEmailTaken(email)) throw new DuplicateStaffEmailError();
 
   const id = crypto.randomUUID();
   const now = new Date();
