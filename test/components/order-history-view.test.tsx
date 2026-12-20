@@ -12,6 +12,7 @@ import {
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) =>
     `${namespace ? `${namespace}.` : ''}${key}${values ? `:${JSON.stringify(values)}` : ''}`,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/modules/dashboard/components/order-history-table', () => ({

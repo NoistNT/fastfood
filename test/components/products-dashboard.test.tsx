@@ -21,6 +21,7 @@ vi.mock('next-intl', () => ({
     const full = namespace ? `${namespace}.${key}` : key;
     return values ? `${full}:${JSON.stringify(values)}` : full;
   },
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/modules/core/hooks/use-toast', () => ({

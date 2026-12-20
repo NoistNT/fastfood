@@ -98,7 +98,7 @@ export default async function CustomerDetailPage({ params }: Props) {
                       </div>
                     </div>
                     <span className="shrink-0 text-right font-mono text-sm font-medium tabular-nums">
-                      {formatMoney(order.total)}
+                      {formatMoney(order.total, { locale })}
                     </span>
                   </li>
                 ))}

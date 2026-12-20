@@ -80,7 +80,9 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t('singleDayTitle')}
           </p>
-          <p className="font-mono text-2xl font-semibold">{formatMoney(revenueData[0].revenue)}</p>
+          <p className="font-mono text-2xl font-semibold">
+            {formatMoney(revenueData[0].revenue, { locale })}
+          </p>
           <p className="text-sm text-muted-foreground">{formatDay(revenueData[0].date)}</p>
           <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
           <p className="font-mono text-xs text-muted-foreground">
@@ -119,7 +121,7 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
                 tick={AXIS_TICK}
                 tickLine={AXIS_LINE}
                 axisLine={AXIS_LINE}
-                tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0 })}
+                tickFormatter={(value) => formatMoney(Number(value), { fractionDigits: 0, locale })}
               />
               <Tooltip
                 contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
@@ -132,7 +134,7 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
                 }
                 formatter={(value) =>
                   value
-                    ? [formatMoney(Number(value)), t('revenue')]
+                    ? [formatMoney(Number(value), { locale }), t('revenue')]
                     : [t('unavailable'), t('revenue')]
                 }
               />
@@ -161,7 +163,7 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
             {revenueData.map((point) => (
               <tr key={point.date}>
                 <th scope="row">{formatDay(point.date)}</th>
-                <td>{formatMoney(point.revenue)}</td>
+                <td>{formatMoney(point.revenue, { locale })}</td>
               </tr>
             ))}
           </tbody>
