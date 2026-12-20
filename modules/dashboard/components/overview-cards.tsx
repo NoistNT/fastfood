@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, ClipboardList, Clock, PackageCheck, UtensilsCrossed } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent } from '@/modules/core/ui/card';
+import { OverviewCardHeader } from '@/modules/dashboard/components/overview-section';
 
 interface OverviewCardsProps {
   summary: DashboardSummary;
@@ -52,36 +53,36 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle>{t('queue.title')}</CardTitle>
-        <CardDescription>{t('queue.description')}</CardDescription>
-      </CardHeader>
+      <OverviewCardHeader
+        title={t('queue.title')}
+        description={t('queue.description')}
+      />
       <CardContent className="pt-0">
-        <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {counters.map((counter) => (
             <Link
               key={counter.key}
               href={counter.href}
-              className="group flex flex-col gap-1 rounded-lg p-3 transition-colors hover:bg-accent"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg border bg-card p-3 transition-colors hover:bg-accent hover:text-accent-foreground md:grid-cols-[minmax(0,1fr)_auto_auto] md:px-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:px-3"
             >
-              <span className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">{counter.label}</span>
-                <counter.icon
-                  className={`size-4 ${counter.iconClass}`}
-                  aria-hidden="true"
-                />
+              <span className="col-start-1 row-start-1 text-xs font-medium text-muted-foreground md:col-span-3 lg:col-span-1">
+                {counter.label}
               </span>
-              <span className="flex items-center justify-between gap-2">
-                <span className="font-mono text-2xl font-semibold">{counter.value}</span>
-                <ChevronRight
-                  className="size-4 shrink-0 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-                  aria-hidden="true"
-                />
+              <counter.icon
+                className={`col-start-2 row-start-1 size-4 shrink-0 justify-self-end md:col-start-2 md:row-start-2 lg:col-start-2 lg:row-start-1 ${counter.iconClass}`}
+                aria-hidden="true"
+              />
+              <span className="col-start-1 row-start-2 font-mono text-2xl font-semibold">
+                {counter.value}
               </span>
+              <ChevronRight
+                className="col-start-2 row-start-2 size-4 shrink-0 justify-self-end text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground md:col-start-3 lg:col-start-2"
+                aria-hidden="true"
+              />
             </Link>
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 pt-3 text-xs text-muted-foreground">
           <Link
             href="/dashboard/orders?status=completed"
             className="rounded-sm hover:text-foreground hover:underline"

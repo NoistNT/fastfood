@@ -7,7 +7,13 @@ import { useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2, ChevronRight, PackageX, Truck } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/modules/core/ui/card';
+import { Card, CardContent } from '@/modules/core/ui/card';
+import {
+  OverviewCardHeader,
+  OverviewEmptyState,
+  OverviewList,
+  OverviewListRow,
+} from '@/modules/dashboard/components/overview-section';
 
 interface NeedsAttentionProps {
   attention: DashboardAttention;
@@ -48,56 +54,56 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
+      <OverviewCardHeader
+        title={t('title')}
+        description={t('description')}
+      />
       <CardContent className="pt-0">
         {rows.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <OverviewEmptyState
+            icon={
               <CheckCircle2
                 className="size-4 shrink-0 text-success"
                 aria-hidden="true"
               />
-              <p>{t('allClear')}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-            >
-              <Link href="/dashboard/orders">{t('openBoard')}</Link>
-            </Button>
-          </div>
+            }
+            message={t('allClear')}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+              >
+                <Link href="/dashboard/orders">{t('openBoard')}</Link>
+              </Button>
+            }
+          />
         ) : (
-          <ul className="space-y-1">
+          <OverviewList>
             {rows.map((row) => (
-              <li key={row.key}>
-                <Link
-                  href={row.href}
-                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent"
-                >
-                  <span className="flex min-w-0 items-start gap-2.5">
-                    <row.icon
-                      className={`mt-0.5 size-4 shrink-0 ${row.iconClass}`}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">
-                        {row.title} · <span className="font-mono">{row.count}</span>
-                      </span>
-                      <span className="block text-xs text-muted-foreground">{row.hint}</span>
-                    </span>
-                  </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground"
+              <OverviewListRow
+                key={row.key}
+                href={row.href}
+              >
+                <span className="flex min-w-0 items-start gap-2.5">
+                  <row.icon
+                    className={`mt-0.5 size-4 shrink-0 ${row.iconClass}`}
                     aria-hidden="true"
                   />
-                </Link>
-              </li>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">
+                      {row.title} · <span className="font-mono">{row.count}</span>
+                    </span>
+                    <span className="block text-xs text-muted-foreground">{row.hint}</span>
+                  </span>
+                </span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </OverviewListRow>
             ))}
-          </ul>
+          </OverviewList>
         )}
       </CardContent>
     </Card>
