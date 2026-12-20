@@ -349,7 +349,10 @@ real shipped-or-caught bug; check the file, not the intent.
   omitted) with semantic status colors matching the badge variants and
   largest-remainder integer shares; report
   queries fail fast into one shared retry; period params canonicalize
-  server-side and period changes use history-friendly router pushes.
+  server-side and period changes use history-friendly router pushes. Chart
+  ranges, SQL reads, status bucket normalization, and payload shaping live in
+  `modules/dashboard/report-queries.ts` (`getDashboardCharts`); the charts
+  route stays a thin admin/period/error/envelope adapter (report queries ownership).
 - Dashboard summary today counts exclude cancelled orders and report
   completed/cancelled separately so overview counters reconcile with the
   board; the active queue carries its total for the truncation line, recent
