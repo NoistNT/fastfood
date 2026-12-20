@@ -16,7 +16,7 @@ import {
 } from '@/modules/core/ui/dialog';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
-import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
+import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
 import {
   parseCustomerMergePreview,
@@ -44,10 +44,15 @@ export function CustomerMergeDialog({
 }: CustomerMergeDialogProps) {
   const t = useTranslations('Features.dashboard.customers.merge');
   const tToast = useTranslations('Features.dashboard.customers.toast');
-  const [query, setQuery] = useState('');
-  const [candidates, setCandidates] = useState<CustomerRecord[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState(false);
+  const {
+    query,
+    setQuery,
+    reset: resetSearch,
+    results: candidates,
+    isSearching: searching,
+    searchActive,
+    searchError,
+  } = useCustomerSearch({ trimRequestQuery: false, keepPreviousResults: true });
   const [winner, setWinner] = useState<CustomerRecord | null>(null);
   const [preview, setPreview] = useState<CustomerMergePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -66,58 +71,17 @@ export function CustomerMergeDialog({
     };
   }, []);
 
-  useEffect(() => {
-    if (query.trim().length < 2) return;
-    let cancelled = false;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const customers = await requestCustomerSearch(query, controller.signal);
-        if (!cancelled) {
-          setCandidates(customers);
-          setSearchError(false);
-        }
-      } catch {
-        if (!cancelled) {
-          setCandidates([]);
-          setSearchError(true);
-        }
-      } finally {
-        if (!cancelled) setSearching(false);
-      }
-    }, 300);
-    return () => {
-      cancelled = true;
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [query]);
-
   const handleOpenChange = (next: boolean) => {
     if (next) {
       previewRequestIdRef.current += 1;
       previewAbortRef.current?.abort();
       previewAbortRef.current = null;
-      setQuery('');
-      setCandidates([]);
-      setSearching(false);
-      setSearchError(false);
+      resetSearch();
       setWinner(null);
       setPreview(null);
       setLoadingPreview(false);
     }
     guardOpenChange(next);
-  };
-
-  const handleQueryChange = (value: string) => {
-    setQuery(value);
-    setSearchError(false);
-    if (value.trim().length < 2) {
-      setCandidates([]);
-      setSearching(false);
-    } else {
-      setSearching(true);
-    }
   };
 
   const loadPreview = async (candidate: CustomerRecord) => {
@@ -198,7 +162,7 @@ export function CustomerMergeDialog({
               placeholder={t('searchPlaceholder')}
               aria-label={t('searchPlaceholder')}
               value={query}
-              onChange={(event) => handleQueryChange(event.target.value)}
+              onChange={(event) => setQuery(event.target.value)}
             />
             <p
               role="status"
@@ -209,7 +173,7 @@ export function CustomerMergeDialog({
                 ? t('searching')
                 : searchError
                   ? t('searchFailed')
-                  : query.trim().length >= 2 &&
+                  : searchActive &&
                       candidates.filter((candidate) => candidate.id !== loser?.id).length === 0
                     ? t('noMatches')
                     : ''}

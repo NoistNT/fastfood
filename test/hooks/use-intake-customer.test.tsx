@@ -1,4 +1,3 @@
-import type { CustomerRecord } from '@/modules/customers/types';
 import type { CreateCustomerDraft } from '@/modules/dashboard/intake-customer';
 import type { KeyboardEvent } from 'react';
 
@@ -14,33 +13,10 @@ import {
   resolveIntakeCustomerMode,
   useIntakeCustomer,
 } from '@/modules/dashboard/intake-customer';
-
-const customers: CustomerRecord[] = [
-  {
-    id: 'c1',
-    name: 'Ana',
-    phoneNumber: '5491123456789',
-    address: 'Calle 1',
-    notes: 'Portón verde',
-  },
-  {
-    id: 'c2',
-    name: 'Beto',
-    phoneNumber: null,
-    address: null,
-    notes: null,
-  },
-];
+import { customers, searchResponse } from '@/test/utils/customer-search-fixtures';
 
 function keydown(key: string) {
   return { key, preventDefault: vi.fn() } as unknown as KeyboardEvent<HTMLInputElement>;
-}
-
-function searchResponse(list: CustomerRecord[] = customers) {
-  return {
-    ok: true,
-    json: () => Promise.resolve({ data: { customers: list } }),
-  };
 }
 
 describe('intake-customer helpers', () => {

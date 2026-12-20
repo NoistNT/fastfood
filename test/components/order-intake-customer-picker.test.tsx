@@ -35,7 +35,6 @@ function pickerModel(
     visibleResults: [],
     isSearching: false,
     searchActive: false,
-    showSearching: false,
     searchError: false,
     activeResultIndex: -1,
     handleQueryChange: vi.fn(),
@@ -126,11 +125,7 @@ describe('OrderIntakeCustomerPicker', () => {
     await user.click(screen.getAllByRole('button', { name: 'createCustomerAction' })[0]);
     expect(customer.startCreateCustomer).toHaveBeenCalled();
 
-    rerender(
-      <PickerHarness
-        customer={pickerModel({ ...customer, showSearching: true, isSearching: true })}
-      />
-    );
+    rerender(<PickerHarness customer={pickerModel({ ...customer, isSearching: true })} />);
     expect(screen.getAllByText('searching').length).toBeGreaterThan(0);
   });
 
