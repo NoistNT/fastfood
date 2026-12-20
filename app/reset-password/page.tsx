@@ -1,20 +1,21 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Loader2, Lock, Eye, EyeOff } from 'lucide-react';
+import { Loader2, Lock } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
+import { PasswordRevealButton, usePasswordReveal } from '@/modules/core/ui/password-reveal';
+import { useAuthSubmission } from '@/modules/core/hooks/use-auth-submission';
 import { useToast } from '@/modules/core/hooks/use-toast';
 import { requestJson } from '@/modules/core/lib/api-client';
-import { classifyAuthError, getAuthToastKeySet } from '@/modules/core/lib/auth-errors';
 
 type ResetPasswordForm = {
   password: string;
@@ -26,9 +27,13 @@ export default function ResetPasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations('Features.auth.resetPassword');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const token = searchParams.get('token');
+  const { isSubmitting, submit, formProps } = useAuthSubmission('resetPassword', {
+    keyboardSubmit: true,
+    canSubmitShortcut: Boolean(token),
+  });
+  const passwordReveal = usePasswordReveal();
+  const confirmPasswordReveal = usePasswordReveal();
   const resetPasswordSchema = useMemo(
     () =>
       z
@@ -46,25 +51,6 @@ export default function ResetPasswordPage() {
         }),
     [t]
   );
-
-  const token = searchParams.get('token');
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Allow form submission with Ctrl/Cmd + Enter
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !isSubmitting && token) {
-        event.preventDefault();
-        const form = document.querySelector('form');
-        if (form) {
-          form.requestSubmit();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting, token]);
 
   const {
     register,
@@ -85,11 +71,9 @@ export default function ResetPasswordPage() {
     }
   }, [token, toast, router, t]);
 
-  const onSubmit = async (data: ResetPasswordForm) => {
+  const onSubmit = (data: ResetPasswordForm) => {
     if (!token) return;
-
-    setIsSubmitting(true);
-    try {
+    return submit(async () => {
       await requestJson('/api/auth/password-reset/reset', {
         method: 'POST',
         json: {
@@ -104,19 +88,7 @@ export default function ResetPasswordPage() {
         description: t('toast.success.description'),
       });
       router.push('/login');
-    } catch (error) {
-      const { titleKey, descriptionKey } = getAuthToastKeySet(
-        'resetPassword',
-        classifyAuthError(error)
-      );
-      toast({
-        title: t(titleKey),
-        description: t(descriptionKey),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
 
   if (!token) {
@@ -170,6 +142,7 @@ export default function ResetPasswordPage() {
         </header>
 
         <form
+          {...formProps}
           method="post"
           onSubmit={handleSubmit(onSubmit)}
           className="space-y-6"
@@ -181,7 +154,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <Input
                 id="password"
-                type={showPassword ? 'text' : 'password'}
+                type={passwordReveal.inputType}
                 placeholder={t('passwordPlaceholder')}
                 {...register('password')}
                 aria-label={t('passwordLabel')}
@@ -194,28 +167,14 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 disabled={isSubmitting}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="absolute right-0 top-1/2 -translate-y-1/2"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                aria-pressed={showPassword}
+              <PasswordRevealButton
+                visible={passwordReveal.visible}
+                onToggle={passwordReveal.toggle}
+                showLabel={t('showPassword')}
+                hideLabel={t('hidePassword')}
                 disabled={isSubmitting}
-              >
-                {showPassword ? (
-                  <EyeOff
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Eye
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
+                className="absolute right-0 top-1/2 -translate-y-1/2"
+              />
             </div>
             <p
               id="password-requirements"
@@ -240,7 +199,7 @@ export default function ResetPasswordPage() {
             <div className="relative">
               <Input
                 id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
+                type={confirmPasswordReveal.inputType}
                 placeholder={t('confirmPasswordPlaceholder')}
                 {...register('confirmPassword')}
                 aria-label={t('confirmPasswordLabel')}
@@ -251,30 +210,14 @@ export default function ResetPasswordPage() {
                 autoComplete="new-password"
                 disabled={isSubmitting}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="absolute right-0 top-1/2 -translate-y-1/2"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                aria-label={
-                  showConfirmPassword ? t('hideConfirmPassword') : t('showConfirmPassword')
-                }
-                aria-pressed={showConfirmPassword}
+              <PasswordRevealButton
+                visible={confirmPasswordReveal.visible}
+                onToggle={confirmPasswordReveal.toggle}
+                showLabel={t('showConfirmPassword')}
+                hideLabel={t('hideConfirmPassword')}
                 disabled={isSubmitting}
-              >
-                {showConfirmPassword ? (
-                  <EyeOff
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Eye
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
+                className="absolute right-0 top-1/2 -translate-y-1/2"
+              />
             </div>
             {errors.confirmPassword && (
               <p

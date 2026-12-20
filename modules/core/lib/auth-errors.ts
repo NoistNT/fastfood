@@ -3,7 +3,8 @@ import { ApiError } from '@/modules/core/lib/api-client';
 export type AuthErrorKind =
   'invalidCredentials' | 'rateLimited' | 'network' | 'validation' | 'generic';
 
-type AuthErrorCopyScope = 'login' | 'forgotPassword' | 'resetPassword';
+export type AuthErrorCopyScope = 'login' | 'forgotPassword' | 'resetPassword';
+export type AuthToastScope = Exclude<AuthErrorCopyScope, 'login'>;
 
 /** Maps transport/API failures to localized auth feedback categories. */
 export function classifyAuthError(error: unknown): AuthErrorKind {
@@ -65,7 +66,7 @@ export function getLoginErrorMessageKey(kind: AuthErrorKind): string {
 
 /** Forgot/reset toast title/description keys relative to their auth namespace. */
 export function getAuthToastKeySet(
-  scope: 'forgotPassword' | 'resetPassword',
+  scope: AuthToastScope,
   kind: AuthErrorKind
 ): { titleKey: string; descriptionKey: string } {
   const copy = getAuthErrorCopy(scope, kind);

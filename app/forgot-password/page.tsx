@@ -11,18 +11,18 @@ import { Loader2, Mail } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
-import { useToast } from '@/modules/core/hooks/use-toast';
+import { useAuthSubmission } from '@/modules/core/hooks/use-auth-submission';
 import { requestJson } from '@/modules/core/lib/api-client';
-import { classifyAuthError, getAuthToastKeySet } from '@/modules/core/lib/auth-errors';
 
 type ForgotPasswordForm = {
   email: string;
 };
 
 export default function ForgotPasswordPage() {
-  const { toast } = useToast();
   const t = useTranslations('Features.auth.forgotPassword');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isSubmitting, submit, formProps } = useAuthSubmission('forgotPassword', {
+    keyboardSubmit: true,
+  });
   const [isEmailSent, setIsEmailSent] = useState(false);
   const successHeadingRef = useRef<HTMLHeadingElement>(null);
   const forgotPasswordSchema = useMemo(
@@ -39,23 +39,6 @@ export default function ForgotPasswordPage() {
     }
   }, [isEmailSent]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Allow form submission with Ctrl/Cmd + Enter
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !isSubmitting) {
-        event.preventDefault();
-        const form = document.querySelector('form');
-        if (form) {
-          form.requestSubmit();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting]);
-
   const {
     register,
     handleSubmit,
@@ -65,29 +48,15 @@ export default function ForgotPasswordPage() {
     resolver: zodResolver(forgotPasswordSchema),
   });
 
-  const onSubmit = async (data: ForgotPasswordForm) => {
-    setIsSubmitting(true);
-    try {
+  const onSubmit = (data: ForgotPasswordForm) =>
+    submit(async () => {
       await requestJson('/api/auth/password-reset/request', {
         method: 'POST',
         json: { email: data.email },
         fallbackErrorMessage: t('toast.error.description'),
       });
       setIsEmailSent(true);
-    } catch (error) {
-      const { titleKey, descriptionKey } = getAuthToastKeySet(
-        'forgotPassword',
-        classifyAuthError(error)
-      );
-      toast({
-        title: t(titleKey),
-        description: t(descriptionKey),
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    });
 
   if (isEmailSent) {
     return (
@@ -164,6 +133,7 @@ export default function ForgotPasswordPage() {
         </header>
 
         <form
+          {...formProps}
           method="post"
           onSubmit={handleSubmit(onSubmit)}
           className="space-y-6"

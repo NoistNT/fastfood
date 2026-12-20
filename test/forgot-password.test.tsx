@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock next/navigation
@@ -17,37 +17,17 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
   }),
 }));
 
-// Mock next-intl
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => {
-    const translations: Record<string, string> = {
-      'title': 'Forgot Password?',
-      'description': "Enter your email address and we'll send you a link to reset your password.",
-      'emailInvalid': 'Please enter a valid email address',
-      'emailLabel': 'Email',
-      'emailPlaceholder': 'your@email.com',
-      'submitButton': 'Send Reset Link',
-      'submittingButton': 'Sending...',
-      'backToLogin': 'Back to Sign In',
-      'toast.error.title': 'Error',
-      'toast.error.description': 'An error occurred. Please try again.',
-      'toast.error.rateLimited': 'Too many requests. Please wait a moment and try again.',
-      'toast.error.network': 'Unable to reach the server. Check your connection and try again.',
-      'emailSent.title': 'Check Your Email',
-      'emailSent.description': "We've sent a password reset link to",
-      'emailSent.notReceived': "Didn't receive the email?",
-      'emailSent.checkSpam': 'Check your spam folder',
-      'emailSent.tryAgain': 'try again',
-    };
-    return translations[key] || key;
-  },
-}));
+vi.mock('next-intl', async () => {
+  const { createTestTranslator } = await import('@/test/utils/message-resolver');
+  return { useTranslations: createTestTranslator };
+});
 
 // Mock fetch
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
 import ForgotPasswordPage from '@/app/forgot-password/page';
+import { deferred } from '@/test/utils/deferred';
 
 describe('ForgotPasswordPage', () => {
   beforeEach(() => {
@@ -139,5 +119,56 @@ describe('ForgotPasswordPage', () => {
 
     const backLink = screen.getByRole('link', { name: /back to sign in/i });
     expect(backLink).toHaveAttribute('href', '/login');
+  });
+
+  it.each(['ctrlKey', 'metaKey'] as const)('submits the form with %s+Enter', async (modifier) => {
+    render(<ForgotPasswordPage />);
+
+    const emailInput = screen.getByLabelText(/email/i);
+    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+    fireEvent.keyDown(emailInput, { key: 'Enter', [modifier]: true });
+
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('heading', { name: /check your email/i })).toBeInTheDocument();
+  });
+
+  it('ignores Ctrl+Enter outside the form', () => {
+    render(<ForgotPasswordPage />);
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'test@example.com' },
+    });
+    fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('marks the form busy and ignores duplicate shortcuts while pending', async () => {
+    const pending = deferred<Response>();
+    mockFetch.mockReturnValueOnce(pending.promise);
+    render(<ForgotPasswordPage />);
+
+    const emailInput = screen.getByLabelText(/email/i);
+    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+    const form = document.querySelector('form');
+    expect(form).not.toHaveAttribute('aria-busy');
+
+    fireEvent.keyDown(emailInput, { key: 'Enter', ctrlKey: true });
+    await waitFor(() => expect(form).toHaveAttribute('aria-busy', 'true'));
+    expect(emailInput).toBeDisabled();
+    expect(screen.getByRole('button', { name: /sending/i })).toBeDisabled();
+
+    fireEvent.keyDown(emailInput, { key: 'Enter', ctrlKey: true });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending.resolve({
+        ok: true,
+        json: async () => ({ success: true, data: { message: 'Email sent' } }),
+      } as Response);
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /check your email/i })).toBeInTheDocument()
+    );
   });
 });

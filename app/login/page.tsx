@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Eye, EyeOff, Loader2, UtensilsCrossed } from 'lucide-react';
+import { Loader2, UtensilsCrossed } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { EnhancedInput } from '@/modules/core/ui/enhanced-input';
+import { PasswordRevealButton, usePasswordReveal } from '@/modules/core/ui/password-reveal';
 import { useAuth } from '@/modules/auth/context/auth-context';
+import { useAuthSubmission } from '@/modules/core/hooks/use-auth-submission';
 import { getLoginErrorMessageKey } from '@/modules/core/lib/auth-errors';
 
 type LoginForm = {
@@ -23,8 +25,8 @@ export default function LoginPage() {
   const { login, loginError, isAuthenticated, loading, user } = useAuth();
   const router = useRouter();
   const t = useTranslations('Features.auth.login');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const { isSubmitting, submit, formProps } = useAuthSubmission('login');
+  const passwordReveal = usePasswordReveal();
   const loginSchema = useMemo(
     () =>
       z.object({
@@ -57,14 +59,10 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, loading, router, user]);
 
-  const onSubmit = async (data: LoginForm) => {
-    setIsSubmitting(true);
-    try {
+  const onSubmit = (data: LoginForm) =>
+    submit(async () => {
       await login(data.email, data.password);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    });
 
   if (isAuthenticated && !loading) return null;
 
@@ -117,12 +115,12 @@ export default function LoginPage() {
           </div>
         </header>
         <form
+          {...formProps}
           method="post"
           onSubmit={handleSubmit(onSubmit)}
           className="space-y-6"
           aria-labelledby="login-heading"
           aria-describedby={errorMessage ? 'login-error' : undefined}
-          aria-busy={isSubmitting || undefined}
           inert={isFormDisabled || undefined}
           noValidate
         >
@@ -137,34 +135,20 @@ export default function LoginPage() {
           />
           <EnhancedInput
             {...register('password')}
-            type={showPassword ? 'text' : 'password'}
+            type={passwordReveal.inputType}
             label={t('passwordLabel')}
             placeholder={t('passwordPlaceholder')}
             autoComplete="current-password"
             disabled={isFormDisabled}
             error={errors.password}
             endAdornment={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setShowPassword((visible) => !visible)}
-                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                aria-pressed={showPassword}
+              <PasswordRevealButton
+                visible={passwordReveal.visible}
+                onToggle={passwordReveal.toggle}
+                showLabel={t('showPassword')}
+                hideLabel={t('hidePassword')}
                 disabled={isFormDisabled}
-              >
-                {showPassword ? (
-                  <EyeOff
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Eye
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </Button>
+              />
             }
           />
           {errorMessage && (
