@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
+import { hasPhoneNumber } from '@/modules/orders/intake-contract';
 import { ORDER_TYPE, type OrderType } from '@/modules/orders/types';
 
 export interface CreateCustomerDraft {
@@ -115,7 +116,7 @@ export function isSelectedCustomerPhoneMissing(
   selectedCustomer: CustomerRecord | null,
   needsPhone: boolean
 ): boolean {
-  return Boolean(selectedCustomer && needsPhone && !selectedCustomer.phoneNumber);
+  return Boolean(selectedCustomer && needsPhone && !hasPhoneNumber(selectedCustomer.phoneNumber));
 }
 
 export function clearNewCustomerFields(

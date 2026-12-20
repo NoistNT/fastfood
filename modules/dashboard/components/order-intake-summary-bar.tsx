@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
+import { isDeliveryOrder } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeSummaryBarProps {
   variant: 'inline' | 'sticky';
@@ -71,7 +72,7 @@ export function OrderIntakeSummaryBar({
         <p className="text-xs text-muted-foreground">
           {t('foodSubtotal')}:{' '}
           <span className="font-mono">{formatMoney(estimatedSubtotal, { locale })}</span>
-          {orderType === 'delivery' && (
+          {isDeliveryOrder(orderType) && (
             <>
               {' · '}
               {t('deliveryFeeShort')}:{' '}

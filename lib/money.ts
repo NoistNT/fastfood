@@ -111,9 +111,6 @@ export function orderTotal(subtotal: string, deliveryFee: string | null): string
   return total;
 }
 
-/** Delivery fee shares the numeric(10,2) money bound. */
-export const DELIVERY_FEE_PATTERN = MONEY_PATTERN;
-
 export function isValidDeliveryFee(value: string): boolean {
   return isValidMoney(value);
 }

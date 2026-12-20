@@ -2,7 +2,7 @@ import type { CustomerRecord } from '@/modules/customers/types';
 
 import { z } from 'zod';
 
-import { isValidMoney, lineSubtotal } from '@/lib/money';
+import { isValidDeliveryFee, isValidMoney, lineSubtotal } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
 import {
   INTAKE_LIMITS,
@@ -11,7 +11,6 @@ import {
   isDeliveryAddressMissing,
   isDeliveryOrder,
   isNewCustomerSelection,
-  isValidIntakeDeliveryFee,
   isValidIntakeQuantity,
   requiresPhone,
   type CustomerMode,
@@ -165,7 +164,11 @@ export function createIntakeSchema(
             message: t('phoneRequired'),
           });
         }
-      } else if (customerSelection === 'existing' && needsPhone && !selectedCustomer?.phoneNumber) {
+      } else if (
+        customerSelection === 'existing' &&
+        needsPhone &&
+        !hasPhoneNumber(selectedCustomer?.phoneNumber)
+      ) {
         ctx.addIssue({
           code: 'custom',
           path: ['personPhone'],
@@ -194,7 +197,7 @@ export function createIntakeSchema(
       if (
         isDeliveryOrder(value.orderType) &&
         value.deliveryFee?.trim() &&
-        !isValidIntakeDeliveryFee(value.deliveryFee)
+        !isValidDeliveryFee(value.deliveryFee)
       ) {
         ctx.addIssue({
           code: 'custom',

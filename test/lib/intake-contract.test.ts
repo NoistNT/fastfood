@@ -3,6 +3,7 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { describe, expect, it } from 'vitest';
 
 import { intakeOrderSchema } from '@/app/api/dashboard/orders/route';
+import { isValidDeliveryFee } from '@/lib/money';
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
 import {
   INTAKE_LIMITS,
@@ -10,7 +11,6 @@ import {
   isCustomerMode,
   isDeliveryAddressMissing,
   isNewCustomerSelection,
-  isValidIntakeDeliveryFee,
   isValidIntakeQuantity,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
@@ -103,19 +103,13 @@ describe('intake contract predicates', () => {
     }
   });
 
-  it('validates quantity and delivery address/fee rules against explicit boundaries', () => {
+  it('validates quantity and delivery address rules against explicit boundaries', () => {
     for (const value of [1, 2, 99]) expect(isValidIntakeQuantity(value)).toBe(true);
     for (const value of [0, 100, 1.5, Number.NaN]) expect(isValidIntakeQuantity(value)).toBe(false);
     expect(isDeliveryAddressMissing(ORDER_TYPE.PICKUP, null)).toBe(false);
     expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, null)).toBe(true);
     expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, '   ')).toBe(true);
     expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, 'Calle 1')).toBe(false);
-    for (const value of ['0', '3.50', '99999999.99']) {
-      expect(isValidIntakeDeliveryFee(value)).toBe(true);
-    }
-    for (const value of ['', '3.555', '-1', 'abc', '100000000.00']) {
-      expect(isValidIntakeDeliveryFee(value)).toBe(false);
-    }
   });
 });
 
@@ -304,7 +298,7 @@ describe('client and server intake schema parity', () => {
   it('shares delivery fee validity while keeping malformed server fees rejected', () => {
     const clientSchema = clientSelectedSchema();
     for (const deliveryFee of ['', '0', '3.5', '99999999.99', '3.555', '-1', 'abc']) {
-      const expected = deliveryFee === '' || isValidIntakeDeliveryFee(deliveryFee);
+      const expected = deliveryFee === '' || isValidDeliveryFee(deliveryFee);
       const clientResult = clientSchema.safeParse(
         clientValues({
           orderType: ORDER_TYPE.DELIVERY,

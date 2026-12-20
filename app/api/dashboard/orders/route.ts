@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
-import { InvalidMoneyError } from '@/lib/money';
+import { InvalidMoneyError, isValidDeliveryFee } from '@/lib/money';
 import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { newCustomerSchema } from '@/modules/customers/validation';
@@ -14,7 +14,6 @@ import {
   classifyIntakeCustomerSelection,
   hasPhoneNumber,
   isDeliveryAddressMissing,
-  isValidIntakeDeliveryFee,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
@@ -54,7 +53,7 @@ export const intakeOrderSchema = z
       z
         .string()
         .trim()
-        .refine(isValidIntakeDeliveryFee, 'Delivery fee must be a non-negative amount')
+        .refine(isValidDeliveryFee, 'Delivery fee must be a non-negative amount')
         .optional()
         .nullable()
     ),

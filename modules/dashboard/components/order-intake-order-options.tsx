@@ -17,7 +17,7 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
-import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
+import { INTAKE_LIMITS, isDeliveryOrder } from '@/modules/orders/intake-contract';
 
 const radioLabelClass = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm';
 
@@ -78,7 +78,7 @@ export function OrderIntakeOrderOptions({
             )}
           />
 
-          {orderType === 'delivery' && (
+          {isDeliveryOrder(orderType) && (
             <div className="min-w-0 space-y-3">
               <FormField
                 control={form.control}

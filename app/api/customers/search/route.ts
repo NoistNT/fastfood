@@ -5,9 +5,10 @@ import { z } from 'zod';
 import { apiSuccess } from '@/lib/api-response';
 import { authorizeRole, parseJsonRequest, routeError } from '@/lib/api-route';
 import { searchCustomers } from '@/modules/customers/customers';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 export const searchQuerySchema = z.object({
-  query: z.string().trim().min(2).max(120),
+  query: z.string().trim().min(2).max(INTAKE_LIMITS.customerName),
 });
 
 /**

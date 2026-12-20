@@ -1,4 +1,3 @@
-import { isValidDeliveryFee } from '@/lib/money';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { ORDER_SOURCE, ORDER_TYPE, type OrderSource, type OrderType } from '@/modules/orders/types';
 
@@ -75,9 +74,4 @@ export function isDeliveryAddressMissing(
   deliveryAddress: string | null | undefined
 ): boolean {
   return isDeliveryOrder(orderType) && !deliveryAddress?.trim();
-}
-
-/** Delivery fee syntax shared by the form preview/schema and the server schema. */
-export function isValidIntakeDeliveryFee(value: string): boolean {
-  return isValidDeliveryFee(value.trim());
 }

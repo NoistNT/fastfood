@@ -19,7 +19,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
-import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
+import { INTAKE_LIMITS, isNewCustomerSelection } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeCustomerPickerProps {
   form: UseFormReturn<OrderIntakeFormValues>;
@@ -186,7 +186,7 @@ export function OrderIntakeCustomerPicker({
         </div>
       )}
 
-      {mode === 'create' && !selectedCustomer && (
+      {isNewCustomerSelection(mode, Boolean(selectedCustomer)) && (
         <div className="min-w-0 space-y-3">
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
             <FormField

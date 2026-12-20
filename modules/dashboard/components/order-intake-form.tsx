@@ -22,12 +22,13 @@ import {
 import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
 import { Form } from '@/modules/core/ui/form';
 import { Button } from '@/modules/core/ui/button';
-import { normalizeMoney, sumMoney } from '@/lib/money';
+import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
 import {
+  classifyIntakeCustomerSelection,
   isCustomerMode,
   isDeliveryOrder,
-  isValidIntakeDeliveryFee,
+  isNewCustomerSelection,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
@@ -375,7 +376,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const hasValidDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    return isDeliveryOrder(orderType) && trimmed.length > 0 && isValidIntakeDeliveryFee(trimmed);
+    return isDeliveryOrder(orderType) && trimmed.length > 0 && isValidDeliveryFee(trimmed);
   }, [deliveryFeeInput, orderType]);
 
   const estimatedDeliveryFee = useMemo(() => {
@@ -394,7 +395,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const selectedCustomer = customer.selectedCustomer;
   const handleInvalid = (errors: FieldErrors<OrderIntakeFormValues>) => {
     if (errors.personName) {
-      if (customer.mode === 'create' && !selectedCustomer) {
+      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
         focusById('intake-name');
       } else {
         focusById('intake-customer-search');
@@ -402,7 +403,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       return;
     }
     if (errors.personPhone) {
-      if (customer.mode === 'create' && !selectedCustomer) {
+      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
         focusById('intake-phone');
       } else if (selectedCustomer) {
         focusById('intake-create-with-phone');
@@ -450,9 +451,16 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               notes: optionalText(values.personNotes),
             },
           };
-      if (!selectedCustomer && customer.mode !== 'create') {
+      const hasSelectedCustomer = Boolean(selectedCustomer);
+      if (
+        classifyIntakeCustomerSelection({
+          hasSelectedCustomer,
+          hasNewCustomer: isNewCustomerSelection(customer.mode, hasSelectedCustomer),
+        }) === 'missing'
+      ) {
         throw new Error(t('customerRequired'));
       }
+      const isDelivery = isDeliveryOrder(values.orderType);
       await mutateJson('/api/dashboard/orders', {
         json: {
           ...customerPayload,
@@ -461,8 +469,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           source: values.source,
           paymentMethod: values.paymentMethod,
           paymentStatus: values.paymentStatus,
-          deliveryAddress: values.orderType === 'delivery' ? values.deliveryAddress?.trim() : null,
-          deliveryFee: values.orderType === 'delivery' ? optionalText(values.deliveryFee) : null,
+          deliveryAddress: isDelivery ? values.deliveryAddress?.trim() : null,
+          deliveryFee: isDelivery ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
         },
         parse: parseIntakeOrderResult,
