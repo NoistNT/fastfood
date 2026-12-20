@@ -110,12 +110,13 @@ function OverviewLiveContent({ initialSummary, initialUpdatedAt }: OverviewLiveP
         <Button
           variant="ghost"
           size="sm"
+          className="[&_svg]:size-3.5"
           onClick={() => void refresh()}
           disabled={summaryQuery.isFetching}
           aria-busy={summaryQuery.isFetching}
         >
           <RefreshCw
-            className={`size-3.5 ${summaryQuery.isFetching ? 'animate-spin' : ''}`}
+            className={summaryQuery.isFetching ? 'animate-spin' : undefined}
             aria-hidden="true"
           />
           {t('refresh')}
