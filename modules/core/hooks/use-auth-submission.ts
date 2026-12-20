@@ -34,7 +34,8 @@ export interface UseAuthSubmissionResult {
   /**
    * Runs an auth action with single-flight pending state. Forgot/reset
    * failures are classified and surfaced as localized destructive toasts;
-   * login failures propagate so the auth context can drive the inline alert.
+   * login scope leaves inline error presentation to the auth context and
+   * propagates unexpected errors unchanged.
    */
   submit: (action: () => Promise<void>) => Promise<void>;
   /** Form wiring for pending announcements and the scoped Ctrl/Cmd+Enter shortcut. */
@@ -84,7 +85,7 @@ export function useAuthSubmission(
 
   const handleKeyDown: KeyboardEventHandler<HTMLFormElement> = useCallback(
     (event) => {
-      if (!keyboardSubmit) return;
+      if (!keyboardSubmit || event.defaultPrevented) return;
       if (!((event.ctrlKey || event.metaKey) && event.key === 'Enter')) return;
       if (isSubmitting || pendingRef.current) return;
       event.preventDefault();

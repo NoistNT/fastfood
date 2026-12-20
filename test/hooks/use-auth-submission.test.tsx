@@ -1,4 +1,12 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -140,7 +148,7 @@ describe('useAuthSubmission', () => {
     }
   );
 
-  it('propagates login failures for the inline alert without toasting', async () => {
+  it('does not toast login failures and propagates unexpected errors', async () => {
     const { result } = renderHook(() => useAuthSubmission('login'));
 
     await expect(
@@ -202,6 +210,23 @@ describe('useAuthSubmission', () => {
     render(<SubmissionFormHarness action={action} />);
 
     fireEvent.keyDown(screen.getByLabelText('Email'), { key: 'Enter', ctrlKey: true });
+
+    expect(action).not.toHaveBeenCalled();
+  });
+
+  it('ignores key events already handled by an inner control', () => {
+    const action = vi.fn(async () => {});
+    render(
+      <SubmissionFormHarness
+        options={{ keyboardSubmit: true }}
+        action={action}
+      />
+    );
+
+    const input = screen.getByLabelText('Email');
+    const event = createEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    event.preventDefault();
+    fireEvent(input, event);
 
     expect(action).not.toHaveBeenCalled();
   });
