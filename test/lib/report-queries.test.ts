@@ -30,7 +30,7 @@ interface MockChartRows {
   revenue?: unknown[];
   status?: unknown[];
   forecast?: { current: string; previous: string };
-  summary?: { total: string };
+  previous?: { total: string };
   coverage?: { earliest: string | null };
 }
 
@@ -58,14 +58,14 @@ function mockChartQueries(input: MockChartRows = {}) {
     revenue = [],
     status = [],
     forecast = { current: '0', previous: '0' },
-    summary = { total: '0' },
+    previous = { total: '0' },
     coverage = { earliest: null },
   } = input;
   const rowsByKind: Record<ChartQueryKind, unknown[]> = {
     revenue,
     status,
     forecast: [forecast],
-    previous: [summary],
+    previous: [previous],
     coverage: [coverage],
   };
   const whereByKind = new Map<ChartQueryKind, SQL>();
@@ -178,7 +178,7 @@ describe('getDashboardCharts', () => {
         { status: 'pending', count: '1' },
       ],
       forecast: { current: '10.00', previous: '0' },
-      summary: { total: '0.20' },
+      previous: { total: '0.20' },
       coverage: { earliest: '2024-01-01' },
     });
 
@@ -214,7 +214,7 @@ describe('getDashboardCharts', () => {
 
   it('reports null change with zero previous revenue and rejects malformed coverage keys', async () => {
     mockChartQueries({
-      summary: { total: '0' },
+      previous: { total: '0' },
       coverage: { earliest: 'not-a-date' },
     });
 
