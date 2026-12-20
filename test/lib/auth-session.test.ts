@@ -40,12 +40,16 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(async () => harness.requestHeaders),
 }));
 
-vi.mock('@/lib/auth/liveness', () => ({
-  findActiveUserWithRoles: vi.fn(),
-}));
+vi.mock('@/lib/auth/identity', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    findActiveUserWithRoles: vi.fn(),
+  };
+});
 
 import { decrypt, encrypt, getSession, login, logout, updateSession } from '@/lib/auth/session';
-import { findActiveUserWithRoles } from '@/lib/auth/liveness';
+import { findActiveUserWithRoles } from '@/lib/auth/identity';
 
 const findActiveMock = vi.mocked(findActiveUserWithRoles);
 const cookieStore = harness.cookieStore;

@@ -57,7 +57,10 @@ real shipped-or-caught bug; check the file, not the intent.
   recreated per request (the in-memory fallback's hit map lives on the
   limiter instance, so a new instance silently resets the lockout).
 - Login/session responses and JWT payloads use the `SafeUser` projection —
-  `passwordHash` never leaves the server.
+  `passwordHash` never leaves the server. Account lookups, fresh-role loading,
+  credential verification, and `SafeUser` shaping live in `lib/auth/identity.ts`
+  (login, session liveness, reset requests, staff paths) — never duplicate
+  account lookups, auth role loading, or hash stripping outside it.
 - No PII in URLs, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60; same-device local drafts are
   governed by the Privacy rule — #88)
@@ -95,14 +98,15 @@ real shipped-or-caught bug; check the file, not the intent.
 - Malformed JSON bodies answer 400, never 500? (#81) — includes login and
   password-reset routes.
 - Password reset and staff setup links are owned by `lib/auth/reset-tokens.ts`
-  (token issuance/TTL, reset-link URL shape, demo/email gates, active-account
-  lookups, validation schemas, and consumption); auth/staff routes stay
-  throttling/CSRF/envelope adapters and `lib/mail.ts` only sends the ready link
-  it is handed. Tokens are consumed atomically in one data-modifying CTE
-  (delete valid unexpired token `RETURNING user_id`, update password from that
-  set, hash before the statement) so concurrent reuse fails with 400; account
-  email lookups use `lower(email)` consistently between login and reset request
-  (audit C5; ownership rule, no originating issue).
+  (token issuance/TTL, reset-link URL shape, demo/email gates, validation
+  schemas, and consumption; account lookups come from `lib/auth/identity.ts`);
+  auth/staff routes stay throttling/CSRF/envelope adapters and `lib/mail.ts`
+  only sends the ready link it is handed. Tokens are consumed atomically in one
+  data-modifying CTE (delete valid unexpired token `RETURNING user_id`, update
+  password from that set, hash before the statement) so concurrent reuse fails
+  with 400; account email lookups share one case-insensitive `lower(email)`
+  predicate in `lib/auth/identity.ts` across login, reset request, and staff
+  uniqueness (audit C5; ownership rule, no originating issue).
 - Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
