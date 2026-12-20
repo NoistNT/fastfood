@@ -1,8 +1,9 @@
 'use client';
 
 import type { CustomerRecord } from '@/modules/customers/types';
-import type { OrderIntakeFormValues, CustomerMode } from '@/modules/dashboard/intake-schema';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { ProductOption } from '@/modules/dashboard/components/order-intake-items-editor';
+import type { CustomerMode } from '@/modules/orders/intake-contract';
 import type { FieldErrors } from 'react-hook-form';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +24,13 @@ import { Form } from '@/modules/core/ui/form';
 import { Button } from '@/modules/core/ui/button';
 import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
 import { isRecord } from '@/lib/type-guards';
-import { requiresPhone } from '@/modules/orders/validation';
+import {
+  classifyCustomerModeSelection,
+  isCustomerMode,
+  isDeliveryOrder,
+  isNewCustomerSelection,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
 import { OrderIntakeItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
 import { OrderIntakeOrderOptions } from '@/modules/dashboard/components/order-intake-order-options';
@@ -83,7 +90,7 @@ interface IntakeDraft {
 
 function isIntakeDraft(value: unknown): value is IntakeDraft {
   if (!isRecord(value) || !isRecord(value.values)) return false;
-  if (value.customerMode !== 'search' && value.customerMode !== 'create') return false;
+  if (!isCustomerMode(value.customerMode)) return false;
   if (value.selectedCustomer !== null && !isCustomerRecord(value.selectedCustomer)) return false;
   const values = value.values;
   if (
@@ -355,9 +362,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
-  // Preview policy: draft rows outside the intake schema (missing product,
-  // malformed price, or quantity not in 1..99) contribute 0.00; server pricing
-  // is strict.
+  // Preview policy: draft rows outside the intake contract (missing product,
+  // malformed price, or invalid quantity) contribute 0.00; server pricing is
+  // strict.
   const estimatedSubtotal = useMemo(() => {
     return sumMoney(
       items.map((item) => {
@@ -369,7 +376,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const hasValidDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
-    return orderType === 'delivery' && trimmed.length > 0 && isValidDeliveryFee(trimmed);
+    return isDeliveryOrder(orderType) && trimmed.length > 0 && isValidDeliveryFee(trimmed);
   }, [deliveryFeeInput, orderType]);
 
   const estimatedDeliveryFee = useMemo(() => {
@@ -388,7 +395,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const selectedCustomer = customer.selectedCustomer;
   const handleInvalid = (errors: FieldErrors<OrderIntakeFormValues>) => {
     if (errors.personName) {
-      if (customer.mode === 'create' && !selectedCustomer) {
+      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
         focusById('intake-name');
       } else {
         focusById('intake-customer-search');
@@ -396,7 +403,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       return;
     }
     if (errors.personPhone) {
-      if (customer.mode === 'create' && !selectedCustomer) {
+      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
         focusById('intake-phone');
       } else if (selectedCustomer) {
         focusById('intake-create-with-phone');
@@ -444,9 +451,10 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               notes: optionalText(values.personNotes),
             },
           };
-      if (!selectedCustomer && customer.mode !== 'create') {
+      if (classifyCustomerModeSelection(customer.mode, Boolean(selectedCustomer)) === 'missing') {
         throw new Error(t('customerRequired'));
       }
+      const isDelivery = isDeliveryOrder(values.orderType);
       await mutateJson('/api/dashboard/orders', {
         json: {
           ...customerPayload,
@@ -455,8 +463,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           source: values.source,
           paymentMethod: values.paymentMethod,
           paymentStatus: values.paymentStatus,
-          deliveryAddress: values.orderType === 'delivery' ? values.deliveryAddress?.trim() : null,
-          deliveryFee: values.orderType === 'delivery' ? optionalText(values.deliveryFee) : null,
+          deliveryAddress: isDelivery ? values.deliveryAddress?.trim() : null,
+          deliveryFee: isDelivery ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
         },
         parse: parseIntakeOrderResult,

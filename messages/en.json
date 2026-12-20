@@ -253,6 +253,7 @@
         "quantity": "Qty",
         "removeItem": "Remove item",
         "itemsRequired": "Add at least one item",
+        "itemsTooMany": "Add at most {max} items",
         "estimatedTotal": "Estimated total",
         "pickup": "Pickup",
         "delivery": "Delivery",

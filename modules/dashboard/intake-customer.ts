@@ -1,7 +1,9 @@
 'use client';
 
 import type { CustomerRecord } from '@/modules/customers/types';
-import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { CustomerMode } from '@/modules/orders/intake-contract';
+import type { OrderType } from '@/modules/orders/types';
 import type { KeyboardEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -9,7 +11,7 @@ import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
-import { ORDER_TYPE, type OrderType } from '@/modules/orders/types';
+import { hasStoredCustomerPhone, isDeliveryOrder } from '@/modules/orders/intake-contract';
 
 export interface CreateCustomerDraft {
   personName?: string;
@@ -89,7 +91,7 @@ export function deliveryAddressPrefill(
   orderType: OrderType,
   selectedCustomer: CustomerRecord | null
 ): string | null {
-  if (orderType !== ORDER_TYPE.DELIVERY || !selectedCustomer) return null;
+  if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
   return selectedCustomer.address ?? '';
 }
 
@@ -114,7 +116,9 @@ export function isSelectedCustomerPhoneMissing(
   selectedCustomer: CustomerRecord | null,
   needsPhone: boolean
 ): boolean {
-  return Boolean(selectedCustomer && needsPhone && !selectedCustomer.phoneNumber);
+  return Boolean(
+    selectedCustomer && needsPhone && !hasStoredCustomerPhone(selectedCustomer.phoneNumber)
+  );
 }
 
 export function clearNewCustomerFields(

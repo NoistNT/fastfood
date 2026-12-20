@@ -34,6 +34,7 @@ import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 import { FormOptionalMarker } from '@/modules/dashboard/components/form-optional-marker';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 interface DuplicatePhoneState {
   customer: CustomerRecord;
@@ -66,10 +67,14 @@ export function CustomerFormDialog({
   const [duplicate, setDuplicate] = useState<DuplicatePhoneState | null>(null);
 
   const formSchema = z.object({
-    name: z.string().trim().min(1, t('nameRequired')).max(120, t('nameTooLong')),
-    phoneNumber: z.string().trim().max(40, t('phoneTooLong')).optional(),
-    address: z.string().trim().max(500, t('addressTooLong')).optional(),
-    notes: z.string().trim().max(500, t('notesTooLong')).optional(),
+    name: z
+      .string()
+      .trim()
+      .min(1, t('nameRequired'))
+      .max(INTAKE_LIMITS.customerName, t('nameTooLong')),
+    phoneNumber: z.string().trim().max(INTAKE_LIMITS.customerPhone, t('phoneTooLong')).optional(),
+    address: z.string().trim().max(INTAKE_LIMITS.longText, t('addressTooLong')).optional(),
+    notes: z.string().trim().max(INTAKE_LIMITS.longText, t('notesTooLong')).optional(),
   });
 
   type FormValues = z.infer<typeof formSchema>;

@@ -197,9 +197,10 @@ opener, and toasts are localized live regions with accessible close controls.
   each order item stores its intake-time unit price snapshot so later product
   price edits never rewrite historical subtotals or totals. Order intake keeps a
   same-tab draft with an unload guard, surfaces customer-search and catalog
-  failures with retry, validates per-row quantities with accessible inline
-  errors, offers the existing customer on duplicate phones, and shows a clear
-  path when a selected customer lacks a required phone.
+  failures with retry, validates per-row quantities (1–99) and the 50-item cap
+  with accessible inline errors, offers the existing customer on duplicate
+  phones, and shows a clear path when a selected customer lacks a required
+  phone.
   Kitchen status flow is `pending → preparing → ready → completed` (plus
   `cancelled`); payment method is `cash` or `transfer` with a manual
   `unpaid`/`paid` toggle. The orders board opens on today's business day with

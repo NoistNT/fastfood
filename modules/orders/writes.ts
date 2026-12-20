@@ -16,7 +16,6 @@ import {
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
-import { normalizePhoneNumber } from '@/lib/phone';
 import { USER_ROLES } from '@/types/auth';
 import {
   createCustomer,
@@ -24,6 +23,12 @@ import {
   type CustomerInput,
 } from '@/modules/customers/customers';
 import { TERMINAL_ORDER_STATUSES, canTransition, isTerminalStatus } from '@/modules/orders/helpers';
+import {
+  hasPhoneNumber,
+  hasStoredCustomerPhone,
+  isDeliveryOrder,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 import { priceOrderItems } from '@/modules/orders/pricing';
 import { isActiveDeliveryDriver } from '@/modules/orders/queries';
 import {
@@ -42,7 +47,6 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from '@/modules/orders/types';
-import { requiresPhone } from '@/modules/orders/validation';
 
 export type OrderWriteFailure =
   | 'orderNotFound'
@@ -145,7 +149,9 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
   if (input.customerId) {
     const customer = await findCustomerById(input.customerId);
     if (!customer) throw new CustomerNotFoundError();
-    if (needsPhone && !customer.phoneNumber) throw new CustomerPhoneRequiredError();
+    if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
+      throw new CustomerPhoneRequiredError();
+    }
     return customer;
   }
 
@@ -153,7 +159,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     throw new CustomerNotFoundError();
   }
 
-  if (needsPhone && !normalizePhoneNumber(input.customer.phoneNumber)) {
+  if (needsPhone && !hasPhoneNumber(input.customer.phoneNumber)) {
     throw new CustomerPhoneRequiredError();
   }
 
@@ -171,7 +177,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   // Validate catalog items and money inputs before any customer write so
   // invalid input cannot leave an orphan inline customer behind.
   const { subtotal, items: pricedItems } = await priceOrderItems(input.items);
-  const isDelivery = input.orderType === ORDER_TYPE.DELIVERY;
+  const isDelivery = isDeliveryOrder(input.orderType);
   const feeInput = input.deliveryFee?.trim();
   const deliveryFee = !isDelivery
     ? '0.00'
@@ -274,7 +280,7 @@ export async function changeOrderStatus(input: {
   if (!canTransition(order.status, newStatus)) {
     return { ok: false, reason: 'invalidTransition' };
   }
-  if (order.orderType === ORDER_TYPE.DELIVERY) {
+  if (isDeliveryOrder(order.orderType)) {
     if (order.deliveryFee === null && deliveryFeeRequiredForStatus(newStatus)) {
       return { ok: false, reason: 'deliveryFeeRequired' };
     }
@@ -332,7 +338,7 @@ export async function assignOrderDeliveryDriver(input: {
 
   const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
   if (!order) return { ok: false, reason: 'orderNotFound' };
-  if (order.orderType !== ORDER_TYPE.DELIVERY) {
+  if (!isDeliveryOrder(order.orderType)) {
     return { ok: false, reason: 'assignmentNotDelivery' };
   }
   if (isTerminalStatus(order.status)) {
@@ -384,7 +390,7 @@ export async function completeDelivery(input: {
   if (order.deliveredById !== driverId) {
     return { ok: false, reason: 'notAssignedToDriver' };
   }
-  if (order.orderType !== ORDER_TYPE.DELIVERY) {
+  if (!isDeliveryOrder(order.orderType)) {
     return { ok: false, reason: 'assignmentNotDelivery' };
   }
   if (order.deliveryFee === null && deliveryFeeRequiredForStatus(ORDER_STATUS.COMPLETED)) {
@@ -461,7 +467,7 @@ export async function changeDeliveryFee(input: {
     return { ok: false, reason: 'writeFailed' };
   }
   if (!order) return { ok: false, reason: 'orderNotFound' };
-  if (order.orderType !== ORDER_TYPE.DELIVERY) {
+  if (!isDeliveryOrder(order.orderType)) {
     return { ok: false, reason: 'invalidDeliveryFee' };
   }
   if (isTerminalStatus(order.status)) {

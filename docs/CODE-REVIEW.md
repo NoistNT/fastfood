@@ -81,10 +81,19 @@ real shipped-or-caught bug; check the file, not the intent.
   `isValidPositiveMoney`/`moneyToCents` for `numeric(10,2)`: max 8 integer
   digits + 2 decimals; delivery-fee/products/ingredients import it directly
   from `@/lib/money`, never via re-exports — #198, #228)
-- Phone requirement has one predicate: `requiresPhone(source, orderType)` in
-  `modules/orders/validation.ts` is used by the intake schema, intake form
-  (selected-customer warning), order action, and `/api/dashboard/orders` route —
-  never reimplement the source/order-type matrix per surface.
+- Order intake contract has one source: `modules/orders/intake-contract.ts`
+  owns field limits (customer name/phone/long text), quantity bounds, the item
+  cap (50), delivery-order/address rules, customer selection/mode rules, and
+  the phone predicates `requiresPhone(source, orderType)`, `hasPhoneNumber`
+  (normalized inline/new entry), and `hasStoredCustomerPhone` (selected
+  customer snapshot) (delivery-fee syntax stays `lib/money.ts`
+  `isValidDeliveryFee` per the rule above); the client intake/customer schemas,
+  customer create/edit contact schemas, customer forms,
+  `/api/dashboard/orders` route schema, and order writes consume it instead of
+  re-declaring bounds or phone/address/customer matrices per surface. Each
+  surface keeps its own localized (client) or English (server) messages and
+  exact output shape; parity tests live in
+  `test/lib/intake-contract.test.ts`.
 - Order money uses persisted unit prices: `order_item.unit_price` is
   snapshotted at intake (the migration backfills pre-snapshot rows from the
   current catalog price as an approximation, leaving historical

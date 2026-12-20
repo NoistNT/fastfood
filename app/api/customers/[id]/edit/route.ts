@@ -10,10 +10,11 @@ import {
   optionalCustomerPhone,
   optionalCustomerText,
 } from '@/modules/customers/validation';
+import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 const editCustomerSchema = z
   .object({
-    name: z.string().trim().min(1).max(120).optional(),
+    name: z.string().trim().min(1).max(INTAKE_LIMITS.customerName).optional(),
     // Explicit blanks clear optional fields (null); absent keys skip them.
     phoneNumber: optionalCustomerPhone,
     address: optionalCustomerText,

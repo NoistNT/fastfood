@@ -3,8 +3,8 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { describe, expect, it } from 'vitest';
 
 import { createIntakeSchema } from '@/modules/dashboard/intake-schema';
+import { requiresPhone } from '@/modules/orders/intake-contract';
 import { ORDER_SOURCE, ORDER_TYPE, type OrderSource, type OrderType } from '@/modules/orders/types';
-import { requiresPhone } from '@/modules/orders/validation';
 
 const t = (key: string) => key;
 
