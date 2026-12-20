@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseSchema, readJsonBody, routeError } from '@/lib/api-route';
-import { createStaffSetupLink } from '@/modules/staff/setup';
+import { createStaffSetupLink } from '@/lib/auth/reset-tokens';
 import {
   createStaff,
   DuplicateStaffEmailError,
@@ -32,7 +32,11 @@ export async function POST(request: NextRequest) {
     const link = await createStaffSetupLink(staff.id, { sendEmail: true });
 
     return apiSuccess(
-      { staff, setupUrl: link?.url ?? null, emailSent: link?.emailSent ?? false },
+      {
+        staff,
+        setupUrl: link.ok ? link.url : null,
+        emailSent: link.ok ? link.emailSent : false,
+      },
       { status: 201 }
     );
   } catch (error) {

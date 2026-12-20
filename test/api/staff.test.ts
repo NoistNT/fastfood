@@ -21,7 +21,7 @@ vi.mock('@/modules/staff/staff', async (importOriginal) => {
     setStaffActive: vi.fn(),
   };
 });
-vi.mock('@/modules/staff/setup', () => ({
+vi.mock('@/lib/auth/reset-tokens', () => ({
   createStaffSetupLink: vi.fn(),
 }));
 
@@ -38,7 +38,7 @@ import {
   replaceStaffRole,
   setStaffActive,
 } from '@/modules/staff/staff';
-import { createStaffSetupLink } from '@/modules/staff/setup';
+import { createStaffSetupLink } from '@/lib/auth/reset-tokens';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
 const mockGetCSRF = vi.mocked(getCSRFTokenFromRequest);
@@ -101,6 +101,7 @@ describe('/api/staff', () => {
     mockReplaceStaffRole.mockResolvedValue({ ok: true });
     mockSetStaffActive.mockResolvedValue({ ok: true });
     mockSetupLink.mockResolvedValue({
+      ok: true,
       url: 'http://localhost:3000/reset-password?token=t',
       emailSent: false,
     });
@@ -245,18 +246,26 @@ describe('/api/staff', () => {
     });
   });
 
-  it('returns a setup link and rejects inactive accounts', async () => {
-    mockFindStaffAccount.mockResolvedValue(staffTarget);
+  it('returns a setup link and maps missing or inactive accounts', async () => {
     const response = await resetLinkRoute(post(`/api/staff/${STAFF_ID}/reset-link`, {}), {
       params: Promise.resolve({ id: STAFF_ID }),
     });
     expect(response.status).toBe(200);
     expect((await response.json()).data.url).toContain('/reset-password?token=');
+    expect(mockSetupLink).toHaveBeenCalledWith(STAFF_ID, { sendEmail: true });
 
-    mockFindStaffAccount.mockResolvedValue({ ...staffTarget, active: false });
+    mockSetupLink.mockResolvedValue({ ok: false, reason: 'inactive' });
     const inactive = await resetLinkRoute(post(`/api/staff/${STAFF_ID}/reset-link`, {}), {
       params: Promise.resolve({ id: STAFF_ID }),
     });
     expect(inactive.status).toBe(400);
+    expect((await inactive.json()).error.message).toBe('Staff account is inactive');
+
+    mockSetupLink.mockResolvedValue({ ok: false, reason: 'not_found' });
+    const missing = await resetLinkRoute(post(`/api/staff/${STAFF_ID}/reset-link`, {}), {
+      params: Promise.resolve({ id: STAFF_ID }),
+    });
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).error.message).toBe('Staff account not found');
   });
 });
