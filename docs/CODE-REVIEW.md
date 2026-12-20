@@ -365,9 +365,12 @@ real shipped-or-caught bug; check the file, not the intent.
   while visible with a manual Updated/Refresh affordance.
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
-  shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
-  on its own port (no `continue-on-error` hiding failures), and copy verified
-  senders/secret names into workflows — never invent them.
+  shared-DB runs (`ci-shared-db`), keep the CI/release gate order in
+  `.github/actions/quality-gates` (called after checkout; `performance: 'true'`
+  adds release Lighthouse) instead of duplicating steps across workflows, run
+  Lighthouse against a production server on its own port (no
+  `continue-on-error` hiding failures), and copy verified senders/secret names
+  into workflows — never invent them.
 - E2E environment contract lives in one dependency-free, test-only module
   (`e2e/environment.ts`): fixed visual clock (`VISUAL_FIXED_NOW`), test-server
   env (`createE2EServerEnv`: blank Upstash + `E2E_*` auth limit overrides with

@@ -175,11 +175,15 @@ its own hostname) and are managed in the **Neon dashboard**.
 | `security.yml`          | push/PR `main`/`dev`, weekly cron                          | none (runs `pnpm audit`)                                                                                |
 | `visual-regression.yml` | `workflow_dispatch` (manual)                               | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (gated; seeds `ci-e2e` with `scripts/visual-reset.ts`)         |
 
-`vercel-production.yml` quality-gates runs a blocking Lighthouse performance
-audit (`pnpm test:performance`, `lighthouserc.json`) against a production
-`next start` on port 3100 (`/login` + `/forgot-password`). `ci.yml` runs the
-mock-DB quality gates + chromium E2E; `e2e-journey` and `visual-regression`
-share the `ci-shared-db` concurrency group with `cancel-in-progress: false`
+`vercel-production.yml` `quality-gates` and `ci.yml` `quality-check` both call
+the shared composite action `.github/actions/quality-gates` after checkout:
+setup + chromium Playwright, lint/type-check, i18n check, unit tests, build,
+server start/wait, and chromium E2E. `vercel-production.yml` passes
+`performance: 'true'` to add the blocking Lighthouse performance audit
+(`pnpm test:performance`, `lighthouserc.json`) against a production `next start`
+on port 3100 (`/login` + `/forgot-password`). `e2e-journey` and
+`visual-regression` share the `ci-shared-db` concurrency group with
+`cancel-in-progress: false`
 (queue, never cancel: one running + at most one pending; newer queued runs
 replace older pending ones). E2E server steps run
 `pnpm exec tsx scripts/start-e2e-server.ts` (`--visual` for visuals), which
