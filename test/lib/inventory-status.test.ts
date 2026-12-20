@@ -30,7 +30,7 @@ import {
   getInventoryStats,
   getLowStockAlerts,
   stockNeedsAttentionSql,
-} from '@/modules/dashboard/inventory-queries';
+} from '@/modules/products/ingredients';
 import { getDashboardSummary } from '@/modules/dashboard/summary-queries';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 

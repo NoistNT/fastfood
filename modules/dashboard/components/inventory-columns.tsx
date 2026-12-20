@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { DataTableColumnDef } from '@/modules/core/components/data-table-features';
-import type { InventoryItem } from '@/modules/dashboard/inventory-queries';
+import type { InventoryItem } from '@/modules/products/ingredients';
 import type { StockStatus } from '@/lib/inventory-status';
 
 import { formatDate } from '@/lib/dates';

@@ -3,7 +3,9 @@ vi.mock('next-intl/server', () => ({
 }));
 vi.mock('@/modules/products/catalog', () => ({
   listProducts: vi.fn(),
-  listIngredientOptions: vi.fn(),
+}));
+vi.mock('@/modules/products/ingredients', () => ({
+  listIngredients: vi.fn(),
 }));
 vi.mock('@/lib/auth/session', () => ({
   getSession: vi.fn(),
@@ -19,17 +21,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ProductsPage from '@/app/dashboard/products/page';
 import NewOrderPage from '@/app/dashboard/orders/new/page';
-import { listIngredientOptions, listProducts } from '@/modules/products/catalog';
+import { listProducts } from '@/modules/products/catalog';
+import { listIngredients } from '@/modules/products/ingredients';
 import { getSession } from '@/lib/auth/session';
 
 const mockListProducts = vi.mocked(listProducts);
-const mockListIngredientOptions = vi.mocked(listIngredientOptions);
+const mockListIngredients = vi.mocked(listIngredients);
 const mockGetSession = vi.mocked(getSession);
 
 describe('product catalog pages', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockListIngredientOptions.mockResolvedValue([]);
+    mockListIngredients.mockResolvedValue([]);
     mockGetSession.mockResolvedValue(null);
   });
 
