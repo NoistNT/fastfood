@@ -4,10 +4,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  OrderHistoryView,
-  buildOrderHistoryQuery,
-} from '@/modules/dashboard/components/order-history-view';
+import { buildOrderHistoryQuery } from '@/modules/dashboard/order-history-state';
+import { OrderHistoryView } from '@/modules/dashboard/components/order-history-view';
 
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) =>
