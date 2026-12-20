@@ -30,6 +30,10 @@ interface InventoryColumnsOptions {
   renderActions: (item: InventoryTableItem) => ReactNode;
 }
 
+export function formatInventoryLastUpdated(item: InventoryTableItem, locale: string) {
+  return formatDate(new Date(item.lastUpdated), { locale });
+}
+
 export const createColumns = ({
   t,
   tTable,
@@ -46,8 +50,7 @@ export const createColumns = ({
     actions: tTable('columns.actions'),
   };
 
-  const formatLastUpdated = (item: InventoryTableItem) =>
-    formatDate(new Date(item.lastUpdated), { locale });
+  const formatLastUpdated = (item: InventoryTableItem) => formatInventoryLastUpdated(item, locale);
 
   return [
     {

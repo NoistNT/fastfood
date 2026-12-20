@@ -13,7 +13,7 @@ import {
   tableFeatures,
 } from '@tanstack/react-table';
 
-export type DataTableCSVValue = string | number | boolean | null | undefined;
+export type DataTableCSVValue = string | number | null | undefined;
 
 export interface DataTableColumnMeta<TData extends RowData = RowData> {
   label: string;

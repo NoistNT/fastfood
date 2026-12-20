@@ -22,6 +22,10 @@ interface ProductColumnsOptions {
   onArchived?: (productId: number) => void;
 }
 
+export function formatProductPrice(product: ProductCatalogItem, locale: string) {
+  return formatMoney(product.price, { locale });
+}
+
 export const createColumns = ({
   tTable,
   tCommon,
@@ -39,7 +43,7 @@ export const createColumns = ({
     actions: tTable('columns.actions'),
   };
 
-  const formatPrice = (product: ProductCatalogItem) => formatMoney(product.price, { locale });
+  const formatPrice = (product: ProductCatalogItem) => formatProductPrice(product, locale);
 
   const columns: DataTableColumnDef<ProductCatalogItem>[] = [
     {

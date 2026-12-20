@@ -22,6 +22,20 @@ export function StaffRoleBadge({ role }: { role: string | null }) {
   return <UserRoleBadge role={role} />;
 }
 
+export function getStaffActiveLabel(tStaff: (key: string) => string, member: StaffRow) {
+  return member.active ? tStaff('active') : tStaff('inactive');
+}
+
+export function formatStaffLastLogin(
+  member: StaffRow,
+  tStaff: (key: string) => string,
+  locale: string
+) {
+  return member.lastLoginAt
+    ? formatDate(new Date(member.lastLoginAt), { locale })
+    : tStaff('never');
+}
+
 export const createColumns = ({
   tStaff,
   tTable,
@@ -39,10 +53,8 @@ export const createColumns = ({
 
   const formatRole = (member: StaffRow) =>
     member.role ? getStaffRoleLabel(tStaff, member.role) : '';
-  const formatActive = (member: StaffRow) =>
-    member.active ? tStaff('active') : tStaff('inactive');
-  const formatLastLogin = (member: StaffRow) =>
-    member.lastLoginAt ? formatDate(new Date(member.lastLoginAt), { locale }) : tStaff('never');
+  const formatActive = (member: StaffRow) => getStaffActiveLabel(tStaff, member);
+  const formatLastLogin = (member: StaffRow) => formatStaffLastLogin(member, tStaff, locale);
 
   return [
     {

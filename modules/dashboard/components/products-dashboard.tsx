@@ -20,8 +20,7 @@ import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product
 import { ProductDescription } from '@/modules/dashboard/components/product-description';
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
 import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
-import { createColumns } from '@/modules/dashboard/components/products-columns';
-import { formatMoney } from '@/lib/money';
+import { createColumns, formatProductPrice } from '@/modules/dashboard/components/products-columns';
 import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
 import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -258,7 +257,7 @@ export function ProductsDashboard({
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-sm font-semibold">
-                {formatMoney(product.price, { locale })}
+                {formatProductPrice(product, locale)}
               </span>
               <ProductIngredients ingredients={product.ingredients} />
             </div>
