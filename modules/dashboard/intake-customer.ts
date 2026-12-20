@@ -5,19 +5,11 @@ import type { CustomerMode, OrderIntakeFormValues } from '@/modules/dashboard/in
 import type { KeyboardEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
-import { requestCustomerSearch } from '@/modules/dashboard/customer-search-request';
+import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { ORDER_TYPE, type OrderType } from '@/modules/orders/types';
-
-export const CUSTOMER_SEARCH_MIN_LENGTH = 2;
-export const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
-
-interface SearchState {
-  query: string;
-  customers: CustomerRecord[];
-}
 
 export interface CreateCustomerDraft {
   personName?: string;
@@ -32,7 +24,6 @@ interface IntakeCustomerState {
   visibleResults: CustomerRecord[];
   isSearching: boolean;
   searchActive: boolean;
-  showSearching: boolean;
   activeResultIndex: number;
   searchError: boolean;
 }
@@ -157,99 +148,54 @@ export function applyCreateCustomerDraft(
 export function useIntakeCustomer(): IntakeCustomerController {
   const [customerMode, setCustomerMode] = useState<CustomerMode>('search');
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
-  const [query, setQuery] = useState('');
-  const [searchState, setSearchState] = useState<SearchState | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
   const [activeResultIndex, setActiveResultIndex] = useState(-1);
-  const [errorQuery, setErrorQuery] = useState<string | null>(null);
-  const [retryToken, setRetryToken] = useState(0);
-
-  const resetQuery = useCallback(() => {
-    setQuery('');
-    setSearchState(null);
-    setIsSearching(false);
-    setActiveResultIndex(-1);
-    setErrorQuery(null);
-  }, []);
-
-  const clearResults = useCallback(() => {
-    setSearchState(null);
-    setIsSearching(false);
-    setActiveResultIndex(-1);
-    setErrorQuery(null);
-  }, []);
+  const active = customerMode === 'search' && !selectedCustomer;
 
   const selectCustomer = useCallback((customer: CustomerRecord) => {
     setSelectedCustomer(customer);
     setCustomerMode('search');
-    setSearchState(null);
-    setIsSearching(false);
     setActiveResultIndex(-1);
-    setErrorQuery(null);
   }, []);
 
-  const active = customerMode === 'search' && !selectedCustomer;
-  const trimmedQuery = query.trim();
-  const searchActive = active && trimmedQuery.length >= CUSTOMER_SEARCH_MIN_LENGTH;
-  const showSearching = isSearching && searchActive;
-  const searchError = searchActive && errorQuery === trimmedQuery;
-  const visibleResults = useMemo(
-    () => (searchActive && searchState?.query === trimmedQuery ? searchState.customers : []),
-    [searchActive, searchState, trimmedQuery]
+  const handleResults = useCallback(
+    (customers: CustomerRecord[], query: string) => {
+      const exactMatch = findExactPhoneMatch(customers, query);
+      if (!exactMatch) return false;
+      selectCustomer(exactMatch);
+      return true;
+    },
+    [selectCustomer]
   );
 
-  useEffect(() => {
-    const trimmedQuery = query.trim();
-    if (!active || trimmedQuery.length < CUSTOMER_SEARCH_MIN_LENGTH) {
-      return undefined;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      setIsSearching(true);
-      requestCustomerSearch(trimmedQuery, controller.signal)
-        .then((customers) => {
-          if (controller.signal.aborted) return;
-          const exactMatch = findExactPhoneMatch(customers, trimmedQuery);
-          if (exactMatch) {
-            selectCustomer(exactMatch);
-            return;
-          }
-          setSearchState({ query: trimmedQuery, customers });
-          setErrorQuery(null);
-        })
-        .catch(() => {
-          if (controller.signal.aborted) return;
-          setSearchState(null);
-          setErrorQuery(trimmedQuery);
-        })
-        .finally(() => {
-          if (!controller.signal.aborted) setIsSearching(false);
-        });
-    }, CUSTOMER_SEARCH_DEBOUNCE_MS);
+  const {
+    query,
+    results: visibleResults,
+    isSearching,
+    searchActive,
+    searchError,
+    setQuery,
+    clear: clearSearch,
+    reset: resetSearch,
+    retry: retrySearch,
+  } = useCustomerSearch({ enabled: active, onResults: handleResults });
 
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [active, query, retryToken, selectCustomer]);
-
-  const handleQueryChange = useCallback((value: string) => {
-    setQuery(value);
+  const resetQuery = useCallback(() => {
+    resetSearch();
     setActiveResultIndex(-1);
-    setErrorQuery(null);
-    if (value.trim().length >= CUSTOMER_SEARCH_MIN_LENGTH) {
-      setIsSearching(true);
-    } else {
-      setIsSearching(false);
-      setSearchState(null);
-    }
-  }, []);
+  }, [resetSearch]);
 
-  const retrySearch = useCallback(() => {
-    setErrorQuery(null);
-    setIsSearching(true);
-    setRetryToken((token) => token + 1);
-  }, []);
+  const clearResults = useCallback(() => {
+    clearSearch();
+    setActiveResultIndex(-1);
+  }, [clearSearch]);
+
+  const handleQueryChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      setActiveResultIndex(-1);
+    },
+    [setQuery]
+  );
 
   const handleSearchKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
@@ -298,15 +244,14 @@ export function useIntakeCustomer(): IntakeCustomerController {
     resetQuery();
   }, [resetQuery]);
 
-  const restoreDraft = useCallback((mode: CustomerMode, customer: CustomerRecord | null) => {
-    setCustomerMode(mode);
-    setSelectedCustomer(customer);
-    setQuery('');
-    setSearchState(null);
-    setIsSearching(false);
-    setActiveResultIndex(-1);
-    setErrorQuery(null);
-  }, []);
+  const restoreDraft = useCallback(
+    (mode: CustomerMode, customer: CustomerRecord | null) => {
+      setCustomerMode(mode);
+      setSelectedCustomer(customer);
+      resetQuery();
+    },
+    [resetQuery]
+  );
 
   return {
     mode: resolveIntakeCustomerMode(customerMode, selectedCustomer),
@@ -315,7 +260,6 @@ export function useIntakeCustomer(): IntakeCustomerController {
     visibleResults,
     isSearching,
     searchActive,
-    showSearching,
     activeResultIndex,
     searchError,
     handleQueryChange,

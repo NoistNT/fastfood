@@ -262,8 +262,14 @@ real shipped-or-caught bug; check the file, not the intent.
 - Single-caller UI shells expose only props real callers use; dead options
   (e.g. unused `DataTable` search/PDF props) and their orphaned i18n keys go
   with the cleanup — #229
-- Order-intake customer lookup/selection state lives in one module
-  (`modules/dashboard/intake-customer.ts`): debounced/abortable POST search with
+- Customer search lookup lifecycle lives in one module
+  (`modules/dashboard/customer-search-request.ts`): `useCustomerSearch` owns the
+  2-char trimmed minimum, 300ms debounce, abort/stale-response guard,
+  loading/error/retry policy, POST JSON request, and optional consumer result
+  hook, consumed by both `modules/dashboard/intake-customer.ts` and
+  `CustomerMergeDialog` (merge sends the raw query body and keeps previous
+  results visible while pending; intake keys results to the trimmed query).
+  Order-intake selection state lives in `modules/dashboard/intake-customer.ts`:
   exact-phone auto-selection, active keyboard result index, search-vs-create
   mode, selected customer, create-draft/clear form projection, and the shared
   delivery-address prefill policy/helper. `OrderIntakeCustomerPicker` consumes
