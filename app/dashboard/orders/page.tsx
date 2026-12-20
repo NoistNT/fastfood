@@ -1,6 +1,5 @@
 import OrdersDashboard from '@/modules/dashboard/components/orders-dashboard';
-import { findAll } from '@/modules/orders/actions/actions';
-import { listDeliveryDrivers } from '@/modules/orders/queries';
+import { findAll, listDeliveryDrivers } from '@/modules/orders/queries';
 import { hasAdminRole } from '@/lib/auth/roles';
 import { getSession } from '@/lib/auth/session';
 import { getNow } from '@/lib/clock';

@@ -19,7 +19,6 @@ vi.mock('next-intl/server', () => ({
 }));
 
 vi.mock('next/cache', () => ({
-  updateTag: vi.fn(),
   unstable_cache:
     (fn: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
@@ -30,7 +29,7 @@ vi.mock('next/cache', () => ({
 
 import { db } from '@/db/drizzle';
 import { getSession } from '@/lib/auth/session';
-import { findAll } from '@/modules/orders/actions/actions';
+import { findAll } from '@/modules/orders/queries';
 
 const findManyMock = vi.mocked(db.query.orders.findMany);
 const getSessionMock = vi.mocked(getSession);

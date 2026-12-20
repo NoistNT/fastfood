@@ -5,7 +5,7 @@ import type {
   StatusDatum,
 } from '@/modules/dashboard/chart-types';
 import type { DashboardSummary } from '@/modules/dashboard/summary-queries';
-import type { IntakeOrderResult } from '@/modules/orders/actions/intake';
+import type { IntakeOrderResult } from '@/modules/orders/writes';
 import type {
   DriverEarningsTotal,
   OrderHistoryDriverOption,
