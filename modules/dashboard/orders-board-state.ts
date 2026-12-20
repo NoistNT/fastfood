@@ -29,7 +29,7 @@ export interface OrdersBoardFilters {
 export interface OrdersBoardFilterChip {
   key: 'status' | 'source' | 'attention';
   label: string;
-  clear: Partial<OrdersBoardFilters>;
+  resetPatch: Partial<OrdersBoardFilters>;
 }
 
 export interface OrdersBoardLane {
@@ -71,7 +71,6 @@ export interface OrdersBoardState {
   activeFilterCount: number;
   hasFilters: boolean;
   filtersDirty: boolean;
-  filterQuery: string;
   search: string;
   filtersOpen: boolean;
   viewMode: OrdersBoardViewMode;
@@ -123,18 +122,6 @@ function parseAttentionFilter(value?: string): OrdersBoardAttentionFilter {
   return value === 'missing_fee' || value === 'unassigned_driver' ? value : 'all';
 }
 
-function parseFilters(
-  initialStatus?: string,
-  initialSource?: string,
-  initialAttention?: string
-): OrdersBoardFilters {
-  return {
-    status: parseStatusFilter(initialStatus),
-    source: parseSourceFilter(initialSource),
-    attention: parseAttentionFilter(initialAttention),
-  };
-}
-
 function sameFilters(a: OrdersBoardFilters, b: OrdersBoardFilters) {
   return a.status === b.status && a.source === b.source && a.attention === b.attention;
 }
@@ -163,13 +150,15 @@ function buildOrdersBoardUrl(
 }
 
 /**
- * Day navigation keeps the same active board filter query while canonicalizing
+ * Day navigation keeps the same active board filters while canonicalizing
  * today's route back to the bare orders path.
  */
-export function buildOrdersBoardDayHref(dayKey: string, todayKey: string, filterQuery = '') {
-  const base = dayKey === todayKey ? '/dashboard/orders' : `/dashboard/orders?date=${dayKey}`;
-  const suffix = filterQuery ? `${base.includes('?') ? '&' : '?'}${filterQuery}` : '';
-  return `${base}${suffix}`;
+export function buildOrdersBoardDayHref(
+  dayKey: string,
+  todayKey: string,
+  filters: OrdersBoardFilters = CLEARED_FILTERS
+) {
+  return buildOrdersBoardUrl('/dashboard/orders', dayKey, todayKey, filters, null);
 }
 
 export function useOrdersBoardState({
@@ -198,18 +187,25 @@ export function useOrdersBoardState({
   );
 
   const filtersPropKey = `${initialStatus ?? ''}|${initialSource ?? ''}|${initialAttention ?? ''}`;
-  const initialFilters = useMemo(
-    () => parseFilters(initialStatus, initialSource, initialAttention),
+  const initialFilters = useMemo<OrdersBoardFilters>(
+    () => ({
+      status: parseStatusFilter(initialStatus),
+      source: parseSourceFilter(initialSource),
+      attention: parseAttentionFilter(initialAttention),
+    }),
     [initialStatus, initialSource, initialAttention]
   );
-  const [draftFilters, setDraftFilters] = useState<OrdersBoardFilters>(initialFilters);
-  const [activeFilters, setActiveFilters] = useState<OrdersBoardFilters>(initialFilters);
-  const [syncedFiltersKey, setSyncedFiltersKey] = useState(filtersPropKey);
-  if (syncedFiltersKey !== filtersPropKey) {
-    setSyncedFiltersKey(filtersPropKey);
-    setDraftFilters(initialFilters);
-    setActiveFilters(initialFilters);
-  }
+  const [filtersState, setFiltersState] = useState<{
+    key: string;
+    draft: OrdersBoardFilters;
+    active: OrdersBoardFilters;
+  }>(() => ({ key: filtersPropKey, draft: initialFilters, active: initialFilters }));
+  const effectiveFilters =
+    filtersState.key === filtersPropKey
+      ? filtersState
+      : { key: filtersPropKey, draft: initialFilters, active: initialFilters };
+  const draftFilters = effectiveFilters.draft;
+  const activeFilters = effectiveFilters.active;
 
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -218,22 +214,21 @@ export function useOrdersBoardState({
     'grid',
     isViewMode
   );
-  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(() =>
-    initialOrderId && orders.some((view) => view.order.id === initialOrderId)
-      ? initialOrderId
-      : null
-  );
-  const [syncedOrderId, setSyncedOrderId] = useState(initialOrderId);
-  if (syncedOrderId !== initialOrderId) {
-    setSyncedOrderId(initialOrderId);
+  const [detailsState, setDetailsState] = useState(() => ({
+    selectedDay,
+    initialOrderId,
+    detailsOrderId:
+      initialOrderId && orders.some((view) => view.order.id === initialOrderId)
+        ? initialOrderId
+        : null,
+  }));
+  let detailsOrderId = detailsState.detailsOrderId;
+  if (detailsState.selectedDay !== selectedDay) {
+    detailsOrderId = null;
+  } else if (detailsState.initialOrderId !== initialOrderId) {
     if (initialOrderId && orders.some((view) => view.order.id === initialOrderId)) {
-      setDetailsOrderId(initialOrderId);
+      detailsOrderId = initialOrderId;
     }
-  }
-  const [syncedDay, setSyncedDay] = useState(selectedDay);
-  if (syncedDay !== selectedDay) {
-    setSyncedDay(selectedDay);
-    setDetailsOrderId(null);
   }
 
   const handleUpdated = useCallback(
@@ -315,7 +310,14 @@ export function useOrdersBoardState({
   }, [activeFilters, normalizedOrders, search]);
 
   if (detailsOrderId && !filteredOrders.some((view) => view.order.id === detailsOrderId)) {
-    setDetailsOrderId(null);
+    detailsOrderId = null;
+  }
+  if (
+    detailsState.selectedDay !== selectedDay ||
+    detailsState.initialOrderId !== initialOrderId ||
+    detailsState.detailsOrderId !== detailsOrderId
+  ) {
+    setDetailsState({ selectedDay, initialOrderId, detailsOrderId });
   }
 
   const hasFilters =
@@ -325,10 +327,6 @@ export function useOrdersBoardState({
     activeFilters.attention !== 'all';
 
   const filtersDirty = !sameFilters(draftFilters, activeFilters);
-  const filterQuery = useMemo(
-    () => buildBoardFilterParams(activeFilters).toString(),
-    [activeFilters]
-  );
 
   const syncUrl = useCallback(
     (filters: OrdersBoardFilters, orderId: string | null) => {
@@ -352,9 +350,18 @@ export function useOrdersBoardState({
     if (urlOrderId) syncUrl(activeFilters, null);
   }, [activeFilters, detailsOrderId, syncUrl]);
 
-  const updateDraftFilters = useCallback((patch: Partial<OrdersBoardFilters>) => {
-    setDraftFilters((previous) => ({ ...previous, ...patch }));
-  }, []);
+  const updateDraftFilters = useCallback(
+    (patch: Partial<OrdersBoardFilters>) => {
+      setFiltersState((previous) => {
+        const current =
+          previous.key === filtersPropKey
+            ? previous
+            : { key: filtersPropKey, draft: initialFilters, active: initialFilters };
+        return { ...current, draft: { ...current.draft, ...patch } };
+      });
+    },
+    [filtersPropKey, initialFilters]
+  );
 
   const updateSearch = useCallback((value: string) => {
     setSearch(value);
@@ -362,27 +369,25 @@ export function useOrdersBoardState({
 
   const applyDraftFilters = useCallback(() => {
     if (!filtersDirty) return;
-    setActiveFilters(draftFilters);
+    setFiltersState({ key: filtersPropKey, draft: draftFilters, active: draftFilters });
     syncUrl(draftFilters, detailsOrderId);
     setFiltersOpen(false);
-  }, [detailsOrderId, draftFilters, filtersDirty, syncUrl]);
+  }, [detailsOrderId, draftFilters, filtersDirty, filtersPropKey, syncUrl]);
 
   const clearFilters = useCallback(() => {
-    setDraftFilters(CLEARED_FILTERS);
-    setActiveFilters(CLEARED_FILTERS);
+    setFiltersState({ key: filtersPropKey, draft: CLEARED_FILTERS, active: CLEARED_FILTERS });
     setSearch('');
     syncUrl(CLEARED_FILTERS, detailsOrderId);
     setFiltersOpen(false);
-  }, [detailsOrderId, syncUrl]);
+  }, [detailsOrderId, filtersPropKey, syncUrl]);
 
   const applyFilterPatch = useCallback(
     (patch: Partial<OrdersBoardFilters>) => {
       const next = { ...activeFilters, ...patch };
-      setDraftFilters(next);
-      setActiveFilters(next);
+      setFiltersState({ key: filtersPropKey, draft: next, active: next });
       syncUrl(next, detailsOrderId);
     },
-    [activeFilters, detailsOrderId, syncUrl]
+    [activeFilters, detailsOrderId, filtersPropKey, syncUrl]
   );
 
   const activeFilterCount = [
@@ -397,21 +402,21 @@ export function useOrdersBoardState({
       chips.push({
         key: 'status',
         label: tStatus(activeFilters.status),
-        clear: { status: 'all' },
+        resetPatch: { status: 'all' },
       });
     }
     if (activeFilters.source !== 'all') {
       chips.push({
         key: 'source',
         label: tSource(activeFilters.source),
-        clear: { source: 'all' },
+        resetPatch: { source: 'all' },
       });
     }
     if (activeFilters.attention !== 'all') {
       chips.push({
         key: 'attention',
         label: t(`attention.${activeFilters.attention}`),
-        clear: { attention: 'all' },
+        resetPatch: { attention: 'all' },
       });
     }
     return chips;
@@ -466,16 +471,16 @@ export function useOrdersBoardState({
   const handleDetailsOpenChange = useCallback(
     (id: string, open: boolean) => {
       if (open) {
-        setDetailsOrderId(id);
+        setDetailsState({ selectedDay, initialOrderId, detailsOrderId: id });
         syncUrl(activeFilters, id);
         return;
       }
       if (detailsOrderId === id) {
-        setDetailsOrderId(null);
+        setDetailsState({ selectedDay, initialOrderId, detailsOrderId: null });
         syncUrl(activeFilters, null);
       }
     },
-    [activeFilters, detailsOrderId, syncUrl]
+    [activeFilters, detailsOrderId, initialOrderId, selectedDay, syncUrl]
   );
 
   return {
@@ -485,7 +490,6 @@ export function useOrdersBoardState({
     activeFilterCount,
     hasFilters,
     filtersDirty,
-    filterQuery,
     search,
     filtersOpen,
     viewMode,

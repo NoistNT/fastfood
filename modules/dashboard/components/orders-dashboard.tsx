@@ -68,11 +68,11 @@ export default function OrdersDashboard({
   const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
   const {
     draftFilters,
+    activeFilters,
     activeChips,
     activeFilterCount,
     hasFilters,
     filtersDirty,
-    filterQuery,
     search,
     filtersOpen,
     viewMode,
@@ -363,7 +363,7 @@ export default function OrdersDashboard({
             selectedDay={selectedDay}
             todayKey={todayKey}
             isAdmin={isAdmin}
-            filterQuery={filterQuery}
+            filters={activeFilters}
           />
         </div>
       </div>
@@ -442,7 +442,7 @@ export default function OrdersDashboard({
                 key={chip.key}
                 label={chip.label}
                 removeLabel={t('removeFilter', { filter: chip.label })}
-                onRemove={() => applyFilterPatch(chip.clear)}
+                onRemove={() => applyFilterPatch(chip.resetPatch)}
               />
             ))}
           </div>

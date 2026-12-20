@@ -79,11 +79,19 @@ describe('buildOrdersBoardDayHref', () => {
   it('canonicalizes today and preserves the active filter query', () => {
     expect(buildOrdersBoardDayHref('2026-12-20', '2026-12-20')).toBe('/dashboard/orders');
     expect(
-      buildOrdersBoardDayHref('2026-12-19', '2026-12-20', 'status=preparing&attention=missing_fee')
+      buildOrdersBoardDayHref('2026-12-19', '2026-12-20', {
+        status: 'preparing',
+        source: 'all',
+        attention: 'missing_fee',
+      })
     ).toBe('/dashboard/orders?date=2026-12-19&status=preparing&attention=missing_fee');
-    expect(buildOrdersBoardDayHref('2026-12-20', '2026-12-20', 'source=phone')).toBe(
-      '/dashboard/orders?source=phone'
-    );
+    expect(
+      buildOrdersBoardDayHref('2026-12-20', '2026-12-20', {
+        status: 'all',
+        source: 'phone',
+        attention: 'all',
+      })
+    ).toBe('/dashboard/orders?source=phone');
   });
 });
 
@@ -116,15 +124,14 @@ describe('useOrdersBoardState', () => {
       source: 'all',
       attention: 'missing_fee',
     });
-    expect(result.current.filterQuery).toBe('status=preparing&attention=missing_fee');
     expect(result.current.activeFilterCount).toBe(2);
     expect(result.current.hasFilters).toBe(true);
     expect(result.current.activeChips).toEqual([
-      { key: 'status', label: 'status.preparing', clear: { status: 'all' } },
+      { key: 'status', label: 'status.preparing', resetPatch: { status: 'all' } },
       {
         key: 'attention',
         label: 'orders.attention.missing_fee',
-        clear: { attention: 'all' },
+        resetPatch: { attention: 'all' },
       },
     ]);
 
@@ -287,6 +294,23 @@ describe('useOrdersBoardState', () => {
     rerender({ ...props, selectedDay: '2026-12-19' });
     expect(result.current.search).toBe('Alice');
     expect(result.current.filteredOrders.map((view) => view.order.id)).toEqual(['order-2']);
+    expect(result.current.detailsOrderId).toBeNull();
+  });
+
+  it('prunes a hidden order detail selection and keeps it closed when the order reappears', () => {
+    const first = makeView('order-1', 'pending', { contactName: 'Jane Smith' });
+    const second = makeView('order-2', 'pending', { contactName: 'Alice Delivery' });
+    const { result } = renderHook(() =>
+      useOrdersBoardState(makeOptions({ orders: [first, second] }))
+    );
+
+    act(() => result.current.handleDetailsOpenChange('order-2', true));
+    expect(result.current.detailsOrderId).toBe('order-2');
+
+    act(() => result.current.updateSearch('Jane'));
+    expect(result.current.detailsOrderId).toBeNull();
+
+    act(() => result.current.updateSearch(''));
     expect(result.current.detailsOrderId).toBeNull();
   });
 

@@ -59,7 +59,7 @@ describe('OrdersDayNav', () => {
         selectedDay="2026-12-19"
         todayKey="2026-12-20"
         isAdmin={false}
-        filterQuery="status=preparing&attention=missing_fee"
+        filters={{ status: 'preparing', source: 'all', attention: 'missing_fee' }}
       />
     );
 
