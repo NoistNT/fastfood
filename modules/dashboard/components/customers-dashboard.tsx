@@ -65,19 +65,6 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     });
   }, [initialCustomers, search]);
 
-  const handleExportCSV = () => {
-    exportDirectoryCSV({
-      rows: filteredCustomers,
-      filename: 'customers.csv',
-      columns: [
-        { header: t('customers.table.columns.name'), value: (customer) => customer.name },
-        { header: t('customers.table.columns.phone'), value: (customer) => customer.phoneNumber },
-        { header: t('customers.table.columns.address'), value: (customer) => customer.address },
-        { header: t('customers.table.columns.notes'), value: (customer) => customer.notes },
-      ],
-    });
-  };
-
   const handleNewCustomer = () => {
     setEditingCustomer(null);
     setDialogOpen(true);
@@ -104,6 +91,14 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     [t, tTable, handleEditCustomer, handleMergeCustomer]
   );
   const table = useDirectoryTable({ columns, data: filteredCustomers });
+
+  const handleExportCSV = () => {
+    exportDirectoryCSV({
+      rows: filteredCustomers,
+      filename: 'customers.csv',
+      columns,
+    });
+  };
 
   const clearSearch = () => {
     setSearch('');

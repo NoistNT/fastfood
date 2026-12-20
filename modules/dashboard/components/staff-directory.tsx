@@ -70,23 +70,7 @@ export function StaffDirectory({ initialStaff, currentUserId }: StaffDirectoryPr
     exportDirectoryCSV({
       rows: filteredStaff,
       filename: 'staff.csv',
-      columns: [
-        { header: t('columns.name'), value: (member) => member.name },
-        { header: t('columns.email'), value: (member) => member.email },
-        {
-          header: t('columns.role'),
-          value: (member) => (member.role ? getStaffRoleLabel(t, member.role) : ''),
-        },
-        {
-          header: t('columns.active'),
-          value: (member) => (member.active ? t('active') : t('inactive')),
-        },
-        {
-          header: t('columns.lastLogin'),
-          value: (member) =>
-            member.lastLoginAt ? formatDate(new Date(member.lastLoginAt), { locale }) : t('never'),
-        },
-      ],
+      columns,
     });
   };
 

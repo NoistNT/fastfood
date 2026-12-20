@@ -12,6 +12,7 @@ import { ProductIngredients } from '@/modules/dashboard/components/product-ingre
 
 interface ProductColumnsOptions {
   tTable: (key: string) => string;
+  tCommon: (key: string) => string;
   locale: string;
   canManage: boolean;
   onEdit: (product: ProductCatalogItem) => void;
@@ -20,6 +21,7 @@ interface ProductColumnsOptions {
 
 export const createColumns = ({
   tTable,
+  tCommon,
   locale,
   canManage,
   onEdit,
@@ -33,6 +35,8 @@ export const createColumns = ({
     status: tTable('columns.status'),
     actions: tTable('columns.actions'),
   };
+
+  const formatPrice = (product: ProductCatalogItem) => formatMoney(product.price, { locale });
 
   const columns: DataTableColumnDef<ProductCatalogItem>[] = [
     {
@@ -65,7 +69,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'price',
-      meta: { label: labels.price },
+      meta: {
+        label: labels.price,
+        exportValue: formatPrice,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -73,17 +80,17 @@ export const createColumns = ({
           className="justify-end"
         />
       ),
-      cell: ({ row }) => {
-        const price: string = row.getValue('price');
-        return (
-          <div className="text-right font-mono font-medium">{formatMoney(price, { locale })}</div>
-        );
-      },
+      cell: ({ row }) => (
+        <div className="text-right font-mono font-medium">{formatPrice(row.original)}</div>
+      ),
     },
     {
       accessorKey: 'ingredients',
       enableSorting: false,
-      meta: { label: labels.ingredients },
+      meta: {
+        label: labels.ingredients,
+        exportValue: (product) => product.ingredients.join(', '),
+      },
       header: labels.ingredients,
       cell: ({ row }) => {
         const ingredients: string[] = row.getValue('ingredients');
@@ -93,7 +100,11 @@ export const createColumns = ({
     {
       accessorKey: 'available',
       enableSorting: false,
-      meta: { label: labels.status },
+      meta: {
+        label: labels.status,
+        exportValue: (product) =>
+          tCommon(product.available ? 'status.products.available' : 'status.products.unavailable'),
+      },
       header: labels.status,
       cell: ({ row }) => {
         const available: boolean = row.getValue('available');

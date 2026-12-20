@@ -46,6 +46,9 @@ export const createColumns = ({
     actions: tTable('columns.actions'),
   };
 
+  const formatLastUpdated = (item: InventoryTableItem) =>
+    formatDate(new Date(item.lastUpdated), { locale });
+
   return [
     {
       accessorKey: 'ingredientName',
@@ -96,7 +99,10 @@ export const createColumns = ({
     {
       accessorKey: 'status',
       enableSorting: false,
-      meta: { label: labels.status },
+      meta: {
+        label: labels.status,
+        exportValue: (item) => inventoryStatusLabel(t, item.status),
+      },
       header: labels.status,
       cell: ({ row }) => (
         <Badge variant={inventoryStatusVariant(row.original.status)}>
@@ -106,7 +112,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'lastUpdated',
-      meta: { label: labels.lastUpdated },
+      meta: {
+        label: labels.lastUpdated,
+        exportValue: formatLastUpdated,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -114,9 +123,7 @@ export const createColumns = ({
         />
       ),
       cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">
-          {formatDate(new Date(row.original.lastUpdated), { locale })}
-        </span>
+        <span className="text-sm text-muted-foreground">{formatLastUpdated(row.original)}</span>
       ),
     },
     {

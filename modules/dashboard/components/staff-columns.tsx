@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/dates';
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { Badge } from '@/modules/core/ui/badge';
 import { StaffRowActions } from '@/modules/dashboard/components/staff-row-actions';
+import { getStaffRoleLabel } from '@/modules/dashboard/components/staff-role';
 import { UserRoleBadge } from '@/modules/dashboard/components/user-role-badge';
 
 interface StaffColumnsOptions {
@@ -36,6 +37,13 @@ export const createColumns = ({
     actions: tTable('columns.actions'),
   };
 
+  const formatRole = (member: StaffRow) =>
+    member.role ? getStaffRoleLabel(tStaff, member.role) : '';
+  const formatActive = (member: StaffRow) =>
+    member.active ? tStaff('active') : tStaff('inactive');
+  const formatLastLogin = (member: StaffRow) =>
+    member.lastLoginAt ? formatDate(new Date(member.lastLoginAt), { locale }) : tStaff('never');
+
   return [
     {
       accessorKey: 'name',
@@ -63,7 +71,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'role',
-      meta: { label: labels.role },
+      meta: {
+        label: labels.role,
+        exportValue: formatRole,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -74,7 +85,10 @@ export const createColumns = ({
     },
     {
       accessorKey: 'active',
-      meta: { label: labels.active },
+      meta: {
+        label: labels.active,
+        exportValue: formatActive,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -83,13 +97,16 @@ export const createColumns = ({
       ),
       cell: ({ row }) => (
         <Badge variant={row.original.active ? 'success' : 'secondary'}>
-          {row.original.active ? tStaff('active') : tStaff('inactive')}
+          {formatActive(row.original)}
         </Badge>
       ),
     },
     {
       accessorKey: 'lastLoginAt',
-      meta: { label: labels.lastLogin },
+      meta: {
+        label: labels.lastLogin,
+        exportValue: formatLastLogin,
+      },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -97,11 +114,7 @@ export const createColumns = ({
         />
       ),
       cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">
-          {row.original.lastLoginAt
-            ? formatDate(new Date(row.original.lastLoginAt), { locale })
-            : tStaff('never')}
-        </span>
+        <span className="text-sm text-muted-foreground">{formatLastLogin(row.original)}</span>
       ),
     },
     {

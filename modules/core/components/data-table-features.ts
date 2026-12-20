@@ -13,13 +13,16 @@ import {
   tableFeatures,
 } from '@tanstack/react-table';
 
-export interface DataTableColumnMeta {
+export type DataTableCSVValue = string | number | boolean | null | undefined;
+
+export interface DataTableColumnMeta<TData = unknown> {
   label: string;
+  exportValue?: (row: TData) => DataTableCSVValue;
 }
 
 export const dataTableFeatures = tableFeatures({
   columnVisibilityFeature,
-  columnMeta: {} as DataTableColumnMeta,
+  columnMeta: {} as DataTableColumnMeta<never>,
   paginatedRowModel: createPaginatedRowModel(),
   rowPaginationFeature,
   rowSortingFeature,
@@ -34,6 +37,11 @@ export const dataTableFeatures = tableFeatures({
 
 export type DataTableFeatures = typeof dataTableFeatures;
 
-export type DataTableColumnDef<TData extends RowData> = ColumnDef<DataTableFeatures, TData> & {
-  meta: DataTableColumnMeta;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export type DataTableColumnDef<TData extends RowData> = DistributiveOmit<
+  ColumnDef<DataTableFeatures, TData>,
+  'meta'
+> & {
+  meta: DataTableColumnMeta<TData>;
 };

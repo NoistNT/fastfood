@@ -444,26 +444,36 @@ export function DirectoryTableSurface<TData extends RowData>({
   );
 }
 
-export interface DirectoryCSVColumn<T> {
-  header: string;
-  value: (row: T) => string | number | null | undefined;
+function getColumnExportValue<TData extends RowData>(
+  column: DataTableColumnDef<TData>
+): ((row: TData) => unknown) | undefined {
+  if (column.meta.exportValue) return column.meta.exportValue;
+  if (!('accessorKey' in column)) return undefined;
+  const accessorKey = String(column.accessorKey);
+  return (row) => (row as Record<string, unknown>)[accessorKey];
 }
 
-export function exportDirectoryCSV<T>({
+export function exportDirectoryCSV<TData extends RowData>({
   rows,
   filename,
   columns,
 }: {
-  rows: T[];
+  rows: TData[];
   filename: string;
-  columns: DirectoryCSVColumn<T>[];
+  columns: DataTableColumnDef<TData>[];
 }) {
   if (rows.length === 0) return;
 
-  const headers = columns.map((column) => column.header);
+  const exportColumns = columns.flatMap((column) => {
+    const value = getColumnExportValue(column);
+    if (!value) return [];
+    return [{ header: column.meta.label, value }];
+  });
+
+  const headers = exportColumns.map((column) => column.header);
   const mappedRows = rows.map((row) => {
     const record: Record<string, string> = {};
-    for (const column of columns) {
+    for (const column of exportColumns) {
       const value = column.value(row);
       record[column.header] = value === null || value === undefined ? '' : String(value);
     }

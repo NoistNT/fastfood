@@ -169,29 +169,7 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
     exportDirectoryCSV({
       rows: filteredItems,
       filename: 'inventory.csv',
-      columns: [
-        {
-          header: t('inventoryTable.columns.ingredient'),
-          value: (item) => item.ingredientName,
-        },
-        {
-          header: t('inventoryTable.columns.currentStock'),
-          value: (item) => item.quantity,
-        },
-        {
-          header: t('inventoryTable.columns.minThreshold'),
-          value: (item) => item.minThreshold,
-        },
-        { header: t('inventoryTable.columns.unit'), value: (item) => item.unit },
-        {
-          header: t('inventoryTable.columns.status'),
-          value: (item) => inventoryStatusLabel(t, item.status),
-        },
-        {
-          header: t('inventoryTable.columns.lastUpdated'),
-          value: (item) => formatDate(new Date(item.lastUpdated), { locale }),
-        },
-      ],
+      columns,
     });
   };
 
