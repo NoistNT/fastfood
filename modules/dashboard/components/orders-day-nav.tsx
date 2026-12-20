@@ -13,6 +13,7 @@ import {
   getOrdersDayPopoverGeometry,
   type OrdersDayPopoverGeometry,
 } from '@/modules/dashboard/orders-day-calendar';
+import { buildOrdersBoardDayHref } from '@/modules/dashboard/orders-board-state';
 
 const loadOrdersDayPopoverContent = () =>
   import('@/modules/dashboard/components/orders-day-popover-content').then(
@@ -73,9 +74,7 @@ export function OrdersDayNav({
   const goToDay = (dayKey: string | null) => {
     if (!dayKey) return;
     setOpen(false);
-    const base = dayKey === todayKey ? '/dashboard/orders' : `/dashboard/orders?date=${dayKey}`;
-    const suffix = filterQuery ? `${base.includes('?') ? '&' : '?'}${filterQuery}` : '';
-    router.push(`${base}${suffix}`, { scroll: false });
+    router.push(buildOrdersBoardDayHref(dayKey, todayKey, filterQuery), { scroll: false });
   };
 
   return (
