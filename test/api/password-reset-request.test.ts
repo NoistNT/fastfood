@@ -17,6 +17,7 @@ import { sendPasswordResetEmail } from '@/lib/mail';
 import { sanitizeInput } from '@/lib/sanitize';
 import { apiSuccess, apiError } from '@/lib/api-response';
 import { db } from '@/db/drizzle';
+import { identityRow } from '@/test/utils/identity-fixtures';
 
 const mockPasswordResetRateLimit = vi.mocked(passwordResetRateLimit);
 const mockSendPasswordResetEmail = vi.mocked(sendPasswordResetEmail);
@@ -111,8 +112,7 @@ describe('/api/auth/password-reset/request', () => {
 
   describe('POST /api/auth/password-reset/request', () => {
     it('should send reset email for existing user', async () => {
-      const mockUser = { id: 'user-1', email: 'user@example.com' };
-      mockUserLookup([mockUser]);
+      mockUserLookup([identityRow({ id: 'user-1', email: 'user@example.com' })]);
 
       const response = await requestPasswordReset(
         new Request('http://localhost:3000/api/auth/password-reset/request', {
@@ -136,7 +136,7 @@ describe('/api/auth/password-reset/request', () => {
     });
 
     it('looks up users case-insensitively via lower(email) like login', async () => {
-      const where = mockUserLookup([{ id: 'user-1', email: 'Mixed@Example.com' }]);
+      const where = mockUserLookup([identityRow({ id: 'user-1', email: 'Mixed@Example.com' })]);
 
       const response = await requestPasswordReset(
         new Request('http://localhost:3000/api/auth/password-reset/request', {

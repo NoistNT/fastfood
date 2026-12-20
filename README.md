@@ -306,8 +306,11 @@ opener, and toasts are localized live regions with accessible close controls.
 
 ### Quality pipeline (on push/PR to `main`/`dev`)
 
+`ci.yml` `quality-check` and `vercel-production.yml` `quality-gates` both call
+the shared composite action `.github/actions/quality-gates` after checkout:
 `pnpm lint` → `pnpm i18n:check` → `pnpm test:run` → `pnpm build` → start
-server → Playwright chromium E2E. A separate `security.yml` workflow runs
+server → Playwright chromium E2E; production passes `performance: 'true'` to
+add the blocking Lighthouse audit. A separate `security.yml` workflow runs
 `pnpm audit --audit-level moderate` on push/PR + weekly. An `e2e-journey` job
 runs the database-backed user journey and admin flows against the `ci-e2e`
 Neon branch (skipped until `CI_E2E_DB_URL` + `CI_E2E_SESSION_SECRET` secrets

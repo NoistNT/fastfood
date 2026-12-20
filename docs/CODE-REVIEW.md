@@ -57,7 +57,10 @@ real shipped-or-caught bug; check the file, not the intent.
   recreated per request (the in-memory fallback's hit map lives on the
   limiter instance, so a new instance silently resets the lockout).
 - Login/session responses and JWT payloads use the `SafeUser` projection —
-  `passwordHash` never leaves the server.
+  `passwordHash` never leaves the server. Account lookups, fresh-role loading,
+  credential verification, and `SafeUser` shaping live in `lib/auth/identity.ts`
+  (login, session liveness, reset requests, staff paths) — never duplicate
+  account lookups, auth role loading, or hash stripping outside it.
 - No PII in URLs, logs, or error responses? (register-URL params →
   sessionStorage → removed entirely — #60; same-device local drafts are
   governed by the Privacy rule — #88)
@@ -104,14 +107,15 @@ real shipped-or-caught bug; check the file, not the intent.
 - Malformed JSON bodies answer 400, never 500? (#81) — includes login and
   password-reset routes.
 - Password reset and staff setup links are owned by `lib/auth/reset-tokens.ts`
-  (token issuance/TTL, reset-link URL shape, demo/email gates, active-account
-  lookups, validation schemas, and consumption); auth/staff routes stay
-  throttling/CSRF/envelope adapters and `lib/mail.ts` only sends the ready link
-  it is handed. Tokens are consumed atomically in one data-modifying CTE
-  (delete valid unexpired token `RETURNING user_id`, update password from that
-  set, hash before the statement) so concurrent reuse fails with 400; account
-  email lookups use `lower(email)` consistently between login and reset request
-  (audit C5; ownership rule, no originating issue).
+  (token issuance/TTL, reset-link URL shape, demo/email gates, validation
+  schemas, and consumption; account lookups come from `lib/auth/identity.ts`);
+  auth/staff routes stay throttling/CSRF/envelope adapters and `lib/mail.ts`
+  only sends the ready link it is handed. Tokens are consumed atomically in one
+  data-modifying CTE (delete valid unexpired token `RETURNING user_id`, update
+  password from that set, hash before the statement) so concurrent reuse fails
+  with 400; account email lookups share one case-insensitive `lower(email)`
+  predicate in `lib/auth/identity.ts` across login, reset request, and staff
+  uniqueness (audit C5; ownership rule, no originating issue).
 - Outages never fabricate data or leak DB driver error details: `/api/health` returns
   503 with `database.connected: false` and a generic body (no raw DB error),
   while analytics/chart routes return a generic error envelope (not mock
@@ -374,9 +378,12 @@ real shipped-or-caught bug; check the file, not the intent.
   while visible with a manual Updated/Refresh affordance.
 - CI/tooling changes keep gates truthful: use `pnpm exec` for repo tools
   (never `npx`/`npm`), gate secret-dependent jobs honestly, serialize
-  shared-DB runs (`ci-shared-db`), run Lighthouse against a production server
-  on its own port (no `continue-on-error` hiding failures), and copy verified
-  senders/secret names into workflows — never invent them.
+  shared-DB runs (`ci-shared-db`), keep the CI/release gate order in
+  `.github/actions/quality-gates` (called after checkout; `performance: 'true'`
+  adds release Lighthouse) instead of duplicating steps across workflows, run
+  Lighthouse against a production server on its own port (no
+  `continue-on-error` hiding failures), and copy verified senders/secret names
+  into workflows — never invent them.
 - E2E environment contract lives in one dependency-free, test-only module
   (`e2e/environment.ts`): fixed visual clock (`VISUAL_FIXED_NOW`), test-server
   env (`createE2EServerEnv`: blank Upstash + `E2E_*` auth limit overrides with

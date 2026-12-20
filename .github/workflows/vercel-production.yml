@@ -26,46 +26,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup environment
-        uses: ./.github/actions/setup
+      - name: Run quality gates
+        uses: ./.github/actions/quality-gates
         with:
-          frozen-lockfile: 'true'
-
-      - name: Install Playwright browsers
-        uses: ./.github/actions/playwright
-        with:
-          browsers: chromium
-
-      - name: Lint and Type Check
-        run: pnpm lint
-
-      - name: Verify i18n key sync
-        run: pnpm i18n:check
-
-      - name: Unit Tests
-        run: pnpm test:run
-
-      - name: Build Application
-        run: pnpm build
-
-      - name: Start server for E2E tests
-        run: pnpm exec tsx scripts/start-e2e-server.ts &
-
-      - name: Wait for server to be ready
-        run: pnpm exec wait-on http://localhost:3000 --timeout 60000
-
-      - name: E2E Tests
-        run: pnpm exec playwright test --project=chromium
-        env:
-          CI: true
-
-      # lighthouserc.json owns its production server on port 3100 (the E2E
-      # server above stays on 3000); failures block the production deploy.
-      - name: Performance Audit
-        run: pnpm test:performance
-        env:
-          UPSTASH_REDIS_REST_URL: ''
-          UPSTASH_REDIS_REST_TOKEN: ''
+          performance: 'true'
 
   deploy-production:
     needs: quality-gates
