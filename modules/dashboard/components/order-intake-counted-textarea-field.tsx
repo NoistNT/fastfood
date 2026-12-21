@@ -11,7 +11,7 @@ import { shouldShowCounter } from '@/modules/dashboard/intake-schema';
 import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 type CountedLongTextName =
-  'personAddress' | 'personNotes' | 'deliveryAddress' | 'deliveryNotes' | 'notes';
+  'personAddress' | 'personDirections' | 'deliveryAddress' | 'deliveryNotes' | 'notes';
 
 interface IntakeCountedTextareaFieldProps {
   control: Control<OrderIntakeFormValues>;

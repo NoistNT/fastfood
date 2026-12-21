@@ -25,7 +25,7 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
-import { customers, orderItem, orders } from '@/db/schema';
+import { customerAddresses, customers, orderItem, orders } from '@/db/schema';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import {
@@ -54,8 +54,7 @@ const customer = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
 interface OrderValues {
@@ -102,6 +101,7 @@ function mockAtomicWrites() {
   const batches: unknown[][] = [];
   const ordersValues: OrderValues[] = [];
   const customerValues: Record<string, unknown>[] = [];
+  const addressValues: Record<string, unknown>[] = [];
   const dependentValues: { orderId: string }[] = [];
   const orderItemValues: Record<string, unknown>[] = [];
 
@@ -109,6 +109,10 @@ function mockAtomicWrites() {
     values: (values: Record<string, unknown>) => {
       if (table === customers) {
         customerValues.push(values);
+      } else if (table === customerAddresses) {
+        addressValues.push(
+          ...(Array.isArray(values) ? (values as Record<string, unknown>[]) : [values])
+        );
       } else if (table === orders) {
         ordersValues.push(values);
       } else if (Array.isArray(values)) {
@@ -129,20 +133,42 @@ function mockAtomicWrites() {
     return Promise.resolve(queries.map(() => []));
   }) as never);
 
-  return { batches, customerValues, ordersValues, dependentValues, orderItemValues };
+  return { batches, customerValues, addressValues, ordersValues, dependentValues, orderItemValues };
 }
 
 describe('createIntakeOrder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     findCustomerByIdMock.mockResolvedValue(customer);
-    prepareNewCustomerMock.mockImplementation(async (input) => ({
-      id: 'c1',
-      name: input.name?.trim() ?? '',
-      phoneNumber: input.phoneNumber?.replace(/\D+/g, '') ?? null,
-      address: input.address?.trim() ?? null,
-      notes: input.notes?.trim() ?? null,
-    }));
+    prepareNewCustomerMock.mockImplementation(async (input) => {
+      const name = input.name?.trim() ?? '';
+      const phoneNumber = input.phoneNumber?.replace(/\D+/g, '') ?? null;
+      const addresses = (input.addresses ?? []).map((address, index) => ({
+        id: `addr-${index + 1}`,
+        address: address.address.trim(),
+        directions: address.directions?.trim() ?? '',
+        isDefault: index === 0,
+      }));
+      const pendingDirections = input.pendingDirections?.trim() ?? null;
+      const normalizedPendingDirections =
+        pendingDirections && pendingDirections.length > 0 ? pendingDirections : null;
+      return {
+        customer: { id: 'c1', name, phoneNumber, addresses },
+        customerValues: {
+          id: 'c1',
+          name,
+          phoneNumber,
+          pendingDirections: addresses.length === 0 ? normalizedPendingDirections : null,
+        },
+        addressValues: addresses.map((address) => ({
+          id: address.id,
+          customerId: 'c1',
+          address: address.address,
+          directions: address.directions,
+          isDefault: address.isDefault,
+        })),
+      };
+    });
     duplicatePhoneErrorMock.mockResolvedValue(null);
     mockCatalog([
       { id: 1, price: '10.00', available: true },
@@ -162,8 +188,8 @@ describe('createIntakeOrder', () => {
     expect(prepareNewCustomerMock).not.toHaveBeenCalled();
   });
 
-  it('creates a new customer in the same atomic batch as the order', async () => {
-    const { batches, customerValues, ordersValues } = mockAtomicWrites();
+  it('creates a new customer and saved address in the same atomic batch as the order', async () => {
+    const { batches, customerValues, addressValues, ordersValues } = mockAtomicWrites();
 
     const result = await createIntakeOrder(
       intakeInput({
@@ -171,8 +197,7 @@ describe('createIntakeOrder', () => {
         customer: {
           name: 'Beto',
           phoneNumber: '+54 9 11 2222-2222',
-          address: 'Calle 2',
-          notes: 'Timbre 2',
+          addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
         },
       })
     );
@@ -180,17 +205,24 @@ describe('createIntakeOrder', () => {
     expect(prepareNewCustomerMock).toHaveBeenCalledWith({
       name: 'Beto',
       phoneNumber: '+54 9 11 2222-2222',
-      address: 'Calle 2',
-      notes: 'Timbre 2',
+      addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
     });
-    expect(batches[0]).toHaveLength(5);
+    expect(batches[0]).toHaveLength(6);
     expect(customerValues).toEqual([
       {
         id: 'c1',
         name: 'Beto',
         phoneNumber: '5491122222222',
+        pendingDirections: null,
+      },
+    ]);
+    expect(addressValues).toEqual([
+      {
+        id: 'addr-1',
+        customerId: 'c1',
         address: 'Calle 2',
-        notes: 'Timbre 2',
+        directions: 'Timbre 2',
+        isDefault: true,
       },
     ]);
     expect(ordersValues[0].customerId).toBe('c1');

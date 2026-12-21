@@ -125,7 +125,7 @@ describe('/api/customers/merge', () => {
         winner: { id: WINNER_ID, name: 'Ana Real' },
         loser: { id: LOSER_ID, name: 'Ana Dupe' },
         ordersMoving: 2,
-        fieldsFilling: ['phoneNumber', 'address', 'notes'],
+        fieldsFilling: ['phoneNumber', 'addresses'],
       };
       mockPreviewCustomerMerge.mockResolvedValue(preview);
 
@@ -187,7 +187,7 @@ describe('/api/customers/merge', () => {
         winnerId: WINNER_ID,
         loserId: LOSER_ID,
         ordersMoved: 2,
-        fieldsFilled: ['phoneNumber', 'address', 'notes'],
+        fieldsFilled: ['phoneNumber', 'addresses'],
       };
       mockMergeCustomers.mockResolvedValue(merged);
 

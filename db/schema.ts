@@ -118,8 +118,8 @@ export const customers = pgTable(
     // Normalized digits-only phone; optional on the contact, required for
     // phone/text and delivery orders. Unique among live customers.
     phoneNumber: text('phone_number'),
-    address: text('address'),
-    notes: text('notes'),
+    // Legacy customer notes kept until the first saved address consumes them as directions.
+    pendingDirections: text('pending_directions'),
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -134,6 +134,35 @@ export const customers = pgTable(
 
 export const customersRelations = relations(customers, ({ many }) => ({
   orders: many(orders),
+  addresses: many(customerAddresses),
+}));
+
+export const customerAddresses = pgTable(
+  'customer_addresses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    address: text('address').notNull(),
+    directions: text('directions').notNull().default(''),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('customer_addresses_customer_id_idx').on(table.customerId),
+    uniqueIndex('customer_addresses_one_default_idx')
+      .on(table.customerId)
+      .where(sql`${table.isDefault}`),
+  ]
+);
+
+export const customerAddressesRelations = relations(customerAddresses, ({ one }) => ({
+  customer: one(customers, {
+    fields: [customerAddresses.customerId],
+    references: [customers.id],
+  }),
 }));
 
 export const productIngredients = pgTable(

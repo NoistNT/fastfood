@@ -111,13 +111,12 @@ describe('POST /api/customers', () => {
     expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('creates a customer with contact fields', async () => {
+  it('creates a customer with saved addresses', async () => {
     const customer = {
       id: 'c1',
       name: 'Ana',
       phoneNumber: '5491111111111',
-      address: 'Calle 1',
-      notes: 'Portón verde',
+      addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
     };
     mockCreateCustomer.mockResolvedValue(customer);
 
@@ -125,8 +124,7 @@ describe('POST /api/customers', () => {
       postRequest({
         name: 'Ana',
         phoneNumber: '+54 9 11 1111 1111',
-        address: 'Calle 1',
-        notes: 'Portón verde',
+        addresses: [{ address: ' Calle 1 ', directions: ' Portón verde ' }],
       })
     );
     const result = await response.json();
@@ -135,10 +133,23 @@ describe('POST /api/customers', () => {
     expect(mockCreateCustomer).toHaveBeenCalledWith({
       name: 'Ana',
       phoneNumber: '+54 9 11 1111 1111',
-      address: 'Calle 1',
-      notes: 'Portón verde',
+      addresses: [{ address: 'Calle 1', directions: 'Portón verde' }],
     });
     expect(result.data).toEqual({ customer });
+  });
+
+  it('rejects multiple usual saved addresses and blank addresses', async () => {
+    for (const addresses of [
+      [
+        { address: 'Calle 1', isDefault: true },
+        { address: 'Calle 2', isDefault: true },
+      ],
+      [{ address: '   ' }],
+    ]) {
+      const response = await createCustomerRoute(postRequest({ name: 'Ana', addresses }));
+      expect(response.status).toBe(400);
+      expect(mockCreateCustomer).not.toHaveBeenCalled();
+    }
   });
 
   it('rejects a duplicate phone with the existing customer details', async () => {
@@ -146,8 +157,7 @@ describe('POST /api/customers', () => {
       id: 'c-existing',
       name: 'Ana Real',
       phoneNumber: '5491111111111',
-      address: null,
-      notes: null,
+      addresses: [],
     };
     mockCreateCustomer.mockRejectedValue(new DuplicateCustomerPhoneError(existing));
 

@@ -33,8 +33,14 @@ function makeCustomer(index: number): CustomerRow {
     id: `customer-${suffix}`,
     name: `Customer ${suffix}`,
     phoneNumber: `+54 9 11 0000-00${suffix}`,
-    address: index === 2 ? 'Calle Falsa 123' : `Av. Example ${index}`,
-    notes: index === 2 ? 'Ring twice at the green gate' : null,
+    addresses: [
+      {
+        id: `address-${suffix}`,
+        address: index === 2 ? 'Calle Falsa 123' : `Av. Example ${index}`,
+        directions: index === 2 ? 'Ring twice at the green gate' : '',
+        isDefault: true,
+      },
+    ],
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
   };
@@ -98,16 +104,16 @@ describe('CustomersDashboard', () => {
         {
           'Features.dashboard.customers.table.columns.name': 'Customer 02',
           'Features.dashboard.customers.table.columns.phone': '+54 9 11 0000-0002',
-          'Features.dashboard.customers.table.columns.address': 'Calle Falsa 123',
-          'Features.dashboard.customers.table.columns.notes': 'Ring twice at the green gate',
+          'Features.dashboard.customers.table.columns.usualAddress': 'Calle Falsa 123',
+          'Features.dashboard.customers.table.columns.directions': 'Ring twice at the green gate',
         },
       ],
       'customers.csv',
       [
         'Features.dashboard.customers.table.columns.name',
         'Features.dashboard.customers.table.columns.phone',
-        'Features.dashboard.customers.table.columns.address',
-        'Features.dashboard.customers.table.columns.notes',
+        'Features.dashboard.customers.table.columns.usualAddress',
+        'Features.dashboard.customers.table.columns.directions',
       ]
     );
 
@@ -208,12 +214,12 @@ describe('CustomersDashboard', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitemcheckbox', {
-        name: 'Features.dashboard.customers.table.columns.address',
+        name: 'Features.dashboard.customers.table.columns.usualAddress',
       })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitemcheckbox', {
-        name: 'Features.dashboard.customers.table.columns.notes',
+        name: 'Features.dashboard.customers.table.columns.directions',
       })
     ).toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'phoneNumber' })).not.toBeInTheDocument();

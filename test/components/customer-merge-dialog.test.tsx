@@ -20,8 +20,7 @@ const loser = {
   id: 'loser-1',
   name: 'Ana Dupe',
   phoneNumber: null,
-  address: null,
-  notes: null,
+  addresses: [],
 };
 
 function jsonResponse(payload: unknown, ok = true) {
@@ -35,8 +34,7 @@ const candidate = {
   id: 'winner-1',
   name: 'Ana Real',
   phoneNumber: '5491111111111',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
 describe('CustomerMergeDialog', () => {
@@ -95,7 +93,7 @@ describe('CustomerMergeDialog', () => {
           winner: { id: 'winner-1', name: 'Ana Real' },
           loser: { id: 'loser-1', name: 'Ana Dupe' },
           ordersMoving: 2,
-          fieldsFilling: ['address'],
+          fieldsFilling: ['addresses'],
         },
       })
     );

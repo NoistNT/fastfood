@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { getUsualAddress } from '@/modules/customers/addresses';
 import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
 import { INTAKE_LIMITS, isNewCustomerSelection } from '@/modules/orders/intake-contract';
 
@@ -165,33 +166,38 @@ export function OrderIntakeCustomerPicker({
               aria-label={t('customer')}
               className="divide-y divide-border overflow-hidden rounded-lg border bg-background"
             >
-              {visibleResults.map((result, index) => (
-                <li
-                  key={result.id}
-                  id={`customer-option-${result.id}`}
-                  role="option"
-                  aria-selected={index === activeResultIndex}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectCustomer(result)}
-                  onMouseEnter={() => activateResult(index)}
-                  className={`flex min-h-11 cursor-pointer flex-col justify-center gap-1 px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent ${
-                    index === activeResultIndex ? 'bg-accent' : ''
-                  }`}
-                >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className="font-medium">{result.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {result.phoneNumber ?? '—'}
+              {visibleResults.map((result, index) => {
+                const usual = getUsualAddress(result.addresses);
+                return (
+                  <li
+                    key={result.id}
+                    id={`customer-option-${result.id}`}
+                    role="option"
+                    aria-selected={index === activeResultIndex}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectCustomer(result)}
+                    onMouseEnter={() => activateResult(index)}
+                    className={`flex min-h-11 cursor-pointer flex-col justify-center gap-1 px-3 py-2.5 text-left text-sm transition-colors hover:bg-accent ${
+                      index === activeResultIndex ? 'bg-accent' : ''
+                    }`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span className="font-medium">{result.name}</span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {result.phoneNumber ?? '—'}
+                      </span>
                     </span>
-                  </span>
-                  {result.address && (
-                    <span className="text-xs text-muted-foreground">{result.address}</span>
-                  )}
-                  {result.notes && (
-                    <span className="text-xs italic text-muted-foreground">“{result.notes}”</span>
-                  )}
-                </li>
-              ))}
+                    {usual && (
+                      <span className="text-xs text-muted-foreground">{usual.address}</span>
+                    )}
+                    {usual?.directions && (
+                      <span className="text-xs italic text-muted-foreground">
+                        “{usual.directions}”
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -265,10 +271,10 @@ export function OrderIntakeCustomerPicker({
             />
             <IntakeCountedTextareaField
               control={form.control}
-              name="personNotes"
-              id="intake-customer-notes"
-              label={t('customerNotes')}
-              placeholder={t('customerNotesPlaceholder')}
+              name="personDirections"
+              id="intake-customer-directions"
+              label={t('customerDirections')}
+              placeholder={t('customerDirectionsPlaceholder')}
               optional
             />
           </div>
@@ -290,12 +296,18 @@ export function OrderIntakeCustomerPicker({
             <p className="font-mono text-xs text-muted-foreground">
               {selectedCustomer.phoneNumber ?? t('noPhone')}
             </p>
-            {selectedCustomer.address && (
-              <p className="text-xs text-muted-foreground">{selectedCustomer.address}</p>
-            )}
-            {selectedCustomer.notes && (
-              <p className="text-xs italic text-muted-foreground">“{selectedCustomer.notes}”</p>
-            )}
+            {(() => {
+              const usual = getUsualAddress(selectedCustomer.addresses);
+              if (!usual) return null;
+              return (
+                <>
+                  <p className="text-xs text-muted-foreground">{usual.address}</p>
+                  {usual.directions && (
+                    <p className="text-xs italic text-muted-foreground">“{usual.directions}”</p>
+                  )}
+                </>
+              );
+            })()}
             {selectedPhoneMissing && (
               <div className="space-y-2 pt-1">
                 <p

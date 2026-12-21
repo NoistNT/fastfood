@@ -10,6 +10,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
+import { getUsualAddress } from '@/modules/customers/addresses';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { hasStoredCustomerPhone, isDeliveryOrder } from '@/modules/orders/intake-contract';
 
@@ -64,9 +65,10 @@ export function findExactPhoneMatch(
 
 /** Seed a replacement new-customer draft from a selected phone-less customer. */
 export function createCustomerDraftFromSelected(customer: CustomerRecord): CreateCustomerDraft {
+  const usual = getUsualAddress(customer.addresses);
   return {
     personName: customer.name,
-    ...(customer.address ? { personAddress: customer.address } : {}),
+    ...(usual ? { personAddress: usual.address } : {}),
   };
 }
 
@@ -92,7 +94,7 @@ export function deliveryAddressPrefill(
   selectedCustomer: CustomerRecord | null
 ): string | null {
   if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
-  return selectedCustomer.address ?? '';
+  return getUsualAddress(selectedCustomer.addresses)?.address ?? '';
 }
 
 export function applyDeliveryAddressPrefill(
@@ -127,7 +129,7 @@ export function clearNewCustomerFields(
   form.setValue('personName', '');
   form.setValue('personPhone', '');
   form.setValue('personAddress', '');
-  form.setValue('personNotes', '');
+  form.setValue('personDirections', '');
 }
 
 export function applyCreateCustomerDraft(
@@ -137,7 +139,7 @@ export function applyCreateCustomerDraft(
   form.resetField('personName');
   form.resetField('personPhone');
   form.resetField('personAddress');
-  form.resetField('personNotes');
+  form.resetField('personDirections');
   if (draft.personName !== undefined) {
     form.setValue('personName', draft.personName);
   }

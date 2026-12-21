@@ -1,9 +1,9 @@
 -- ============================================================
 -- dev-seed-minimal · FastFood minimal representative seed
 -- Requires the R1 schema (scripts/sql/dev-reset.sql).
--- Covers: admin/staff roles · staff accounts · customer contacts with phone/
--- address/notes · pickup/delivery × phone/text/walk-in × cash/transfer ×
--- paid/unpaid · contact snapshots · status history.
+-- Covers: admin/staff roles · staff accounts · customer contacts with phone and
+-- saved addresses (directions) · pickup/delivery × phone/text/walk-in ×
+-- cash/transfer × paid/unpaid · contact snapshots · status history.
 --
 -- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
 -- Applied by both `pnpm db:reset` (showcase) and `pnpm db:reset:minimal`
@@ -44,11 +44,15 @@ INSERT INTO public.user_roles VALUES
   ((SELECT id FROM public.users WHERE email='john.doe@example.com'), 1),
   ((SELECT id FROM public.users WHERE email='bob.brown@example.com'), 2);
 
-INSERT INTO public.customers (id, name, phone_number, address, notes) VALUES
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Jane Smith','5491133333333',
-   'Av. Siempre Viva 742, Buenos Aires','Portón verde, tocar timbre 3'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Alice Johnson','5491144444444',
-   'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería');
+INSERT INTO public.customers (id, name, phone_number) VALUES
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Jane Smith','5491133333333'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Alice Johnson','5491144444444');
+
+INSERT INTO public.customer_addresses (id, customer_id, address, directions, is_default) VALUES
+  ('a0000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   'Av. Siempre Viva 742, Buenos Aires','Portón verde, tocar timbre 3',true),
+  ('a0000000-0000-4000-8000-000000000002','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+   'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería',true);
 
 INSERT INTO public.orders
   (id,customer_id,taken_by_id,delivered_by_id,subtotal,delivery_fee,total,status,order_type,source,payment_method,payment_status,contact_name,contact_phone,delivery_address,notes,created_at)

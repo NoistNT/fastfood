@@ -244,8 +244,7 @@
         "phone": "Teléfono",
         "phonePlaceholder": "+54 9 11 555-0100",
         "phoneRequired": "El teléfono es obligatorio para pedidos por teléfono o mensaje y para envíos",
-        "customerAddress": "Dirección del cliente",
-        "customerNotes": "Notas del cliente",
+        "customerAddress": "Dirección",
         "customerRequired": "Seleccioná un cliente o elegí Crear cliente",
         "customerNameRequired": "Ingresá el nombre del cliente",
         "items": "Productos",
@@ -304,7 +303,6 @@
         "discardDraft": "Descartar borrador",
         "characterCount": "{count}/{max}",
         "eyebrow": "Ticket de mostrador",
-        "customerNotesPlaceholder": "Indicaciones para su dirección habitual, ej. portón negro…",
         "searchMinChars": "Escribí al menos 2 caracteres para buscar.",
         "editPhone": "Editar teléfono",
         "productQuickAddPlaceholder": "Buscar en el menú para agregar…",
@@ -321,7 +319,9 @@
         "totalExclDelivery": "Total sin envío",
         "deliveryFeeInvalidShort": "Envío inválido",
         "draftDiscarded": "Borrador descartado",
-        "undo": "Deshacer"
+        "undo": "Deshacer",
+        "customerDirections": "Indicaciones de dirección",
+        "customerDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…"
       },
       "details": {
         "items": "Productos",
@@ -375,7 +375,7 @@
         "newPerson": "Nuevo cliente",
         "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscá por nombre, teléfono, dirección o notas…",
+          "placeholder": "Buscá por nombre, teléfono, dirección o indicaciones…",
           "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
@@ -383,8 +383,8 @@
           "columns": {
             "name": "Nombre",
             "phone": "Teléfono",
-            "address": "Dirección",
-            "notes": "Notas",
+            "usualAddress": "Dirección habitual",
+            "directions": "Indicaciones de dirección",
             "actions": "Acciones"
           }
         },
@@ -398,7 +398,7 @@
         "merge": {
           "action": "Unificar",
           "title": "Unificar cliente duplicado",
-          "description": "Unificá {name} en el cliente que queda. Los pedidos se mueven, los campos vacíos se completan y el duplicado se retira.",
+          "description": "Unificá {name} en el cliente que queda. Los pedidos se mueven, las direcciones guardadas se combinan, los campos vacíos se completan y el duplicado se retira.",
           "descriptionNoLoser": "Seleccioná primero el cliente duplicado a retirar.",
           "searchPlaceholder": "Buscá el cliente que queda…",
           "searching": "Buscando…",
@@ -420,22 +420,19 @@
           "noMatches": "No se encontraron clientes.",
           "fields": {
             "phone": "Teléfono",
-            "address": "Dirección",
-            "notes": "Notas"
+            "addresses": "Direcciones guardadas"
           }
         },
         "form": {
           "titleCreate": "Agregar cliente",
           "titleEdit": "Editar cliente",
-          "description": "Datos de contacto para el directorio de clientes. Cada teléfono puede pertenecer a un solo cliente.",
+          "description": "Datos de contacto y direcciones guardadas para el directorio de clientes. Cada teléfono puede pertenecer a un solo cliente.",
           "fullName": "Nombre",
           "fullNamePlaceholder": "María García",
           "phone": "Teléfono",
           "phonePlaceholder": "+54 9 11 555-0100",
           "address": "Dirección",
           "addressPlaceholder": "Calle Falsa 123, Depto. 4B",
-          "notes": "Notas",
-          "notesPlaceholder": "Código de portón, horario preferido…",
           "nameRequired": "El nombre es obligatorio",
           "save": "Guardar cliente",
           "saving": "Guardando…",
@@ -443,12 +440,25 @@
           "saveFailed": "No se pudo guardar el cliente.",
           "duplicatePhone": "El teléfono ya pertenece a {name}.",
           "openExisting": "Abrir cliente existente",
-          "optional": "opcional",
           "nameTooLong": "El nombre debe tener 120 caracteres o menos",
           "phoneTooLong": "El teléfono debe tener 40 caracteres o menos",
           "addressTooLong": "La dirección debe tener 500 caracteres o menos",
-          "notesTooLong": "Las notas deben tener 500 caracteres o menos",
-          "mergeFromForm": "Unificar duplicado"
+          "mergeFromForm": "Unificar duplicado",
+          "directions": "Indicaciones de dirección",
+          "directionsPlaceholder": "Código de portón, punto de referencia, acceso…",
+          "addressRequired": "La dirección es obligatoria",
+          "directionsTooLong": "Las indicaciones deben tener 500 caracteres o menos",
+          "savedAddresses": "Direcciones guardadas",
+          "savedAddressesDescription": "Lugares de envío de este cliente. Marcá una como habitual para preseleccionarla.",
+          "noSavedAddresses": "Todavía no hay direcciones guardadas.",
+          "addAddress": "Agregar dirección",
+          "addressNumber": "Dirección {number}",
+          "usual": "Habitual",
+          "setAsUsual": "Marcar como habitual",
+          "removeAddress": "Quitar dirección",
+          "similarAddressPrompt": "Esta dirección es similar a una dirección guardada: {address}.",
+          "useSavedAddress": "Usar dirección guardada",
+          "saveAsSeparate": "Guardar por separado"
         },
         "roleBadges": {
           "admin": "Admin",
@@ -1142,14 +1152,16 @@
     "description": "Registro del directorio de este cliente.",
     "contact": "Contacto",
     "phone": "Teléfono",
-    "address": "Dirección",
-    "notes": "Notas",
     "notProvided": "Sin datos",
     "recentOrders": "Pedidos recientes",
     "noRecentOrders": "Este cliente todavía no tiene pedidos.",
     "edit": "Editar",
     "viewOrderHistory": "Ver historial de pedidos",
-    "totalOrders": "Pedidos totales: {count}"
+    "totalOrders": "Pedidos totales: {count}",
+    "savedAddresses": "Direcciones guardadas",
+    "noSavedAddresses": "Todavía no hay direcciones guardadas.",
+    "usual": "Habitual",
+    "directions": "Indicaciones de dirección"
   },
   "ComponentsTest": {
     "title": "Página de prueba visual de componentes",

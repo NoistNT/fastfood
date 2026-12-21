@@ -233,8 +233,7 @@ describe('POST /api/dashboard/orders', () => {
           customer: {
             name: 'Beto',
             phoneNumber: '+54 9 11 2222-2222',
-            address: 'Calle 2',
-            notes: 'Timbre 2',
+            addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
           },
         })
       )
@@ -246,8 +245,7 @@ describe('POST /api/dashboard/orders', () => {
         customer: {
           name: 'Beto',
           phoneNumber: '+54 9 11 2222-2222',
-          address: 'Calle 2',
-          notes: 'Timbre 2',
+          addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
         },
       })
     );
@@ -259,8 +257,7 @@ describe('POST /api/dashboard/orders', () => {
       id: 'c-existing',
       name: 'Ana Real',
       phoneNumber: '5491111111111',
-      address: null,
-      notes: null,
+      addresses: [],
     };
     createIntakeOrderMock.mockRejectedValue(new DuplicateCustomerPhoneError(existing));
 

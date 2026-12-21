@@ -37,15 +37,13 @@ const customers = [
     id: 'c1',
     name: 'Ana',
     phoneNumber: '5491123456789',
-    address: 'Calle 1',
-    notes: 'Portón verde',
+    addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
   },
   {
     id: 'c2',
     name: 'Beto',
     phoneNumber: null,
-    address: null,
-    notes: null,
+    addresses: [],
   },
 ];
 
@@ -219,7 +217,7 @@ describe('OrderIntakeForm', () => {
       'In front of the workshop '
     );
     await user.type(await screen.findByLabelText(/^kitchenNotes/), 'No tomato ');
-    await user.type(await screen.findByLabelText(/^customerNotes/), 'Preferred pickup time');
+    await user.type(await screen.findByLabelText(/^customerDirections/), 'Preferred pickup time');
     await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
@@ -231,8 +229,8 @@ describe('OrderIntakeForm', () => {
     expect(body.customer).toEqual({
       name: 'Carla',
       phoneNumber: '5491123456789',
-      address: null,
-      notes: 'Preferred pickup time',
+      addresses: [],
+      pendingDirections: 'Preferred pickup time',
     });
     expect(body.deliveryNotes).toBe('In front of the workshop');
     expect(body.notes).toBe('No tomato');
@@ -460,7 +458,7 @@ describe('OrderIntakeForm', () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');
     expect(screen.queryByText(/characterCount/)).not.toBeInTheDocument();
-    const notes = screen.getByLabelText(/^customerNotes/);
+    const notes = screen.getByLabelText(/^customerDirections/);
     fireEvent.change(notes, { target: { value: 'x'.repeat(401) } });
     expect(screen.getByText(/characterCount/)).toBeInTheDocument();
   });

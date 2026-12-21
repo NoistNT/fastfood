@@ -64,6 +64,13 @@
       "when": 1797864125543,
       "tag": "0008_payment_and_delivery_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797873393249,
+      "tag": "0009_customer_saved_addresses",
+      "breakpoints": true
     }
   ]
 }

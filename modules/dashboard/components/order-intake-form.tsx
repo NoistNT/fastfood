@@ -63,7 +63,7 @@ const DEFAULT_VALUES: OrderIntakeFormValues = {
   personName: '',
   personPhone: '',
   personAddress: '',
-  personNotes: '',
+  personDirections: '',
   items: [],
   orderType: 'pickup',
   source: 'phone',
@@ -79,7 +79,7 @@ const DRAFT_STRING_KEYS = [
   'personName',
   'personPhone',
   'personAddress',
-  'personNotes',
+  'personDirections',
   'deliveryAddress',
   'deliveryNotes',
   'deliveryFee',
@@ -457,8 +457,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     if (errors.personAddress) {
       errorItems.push({ id: 'intake-customer-address', label: t('customerAddress') });
     }
-    if (errors.personNotes) {
-      errorItems.push({ id: 'intake-customer-notes', label: t('customerNotes') });
+    if (errors.personDirections) {
+      errorItems.push({ id: 'intake-customer-directions', label: t('customerDirections') });
     }
     if (errors.items) {
       items.forEach((_, index) => {
@@ -505,14 +505,20 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     setIsSaving(true);
     setDuplicateCustomer(null);
     try {
+      const newCustomerAddress = optionalText(values.personAddress);
+      const newCustomerDirections = optionalText(values.personDirections);
       const customerPayload = selectedCustomer
         ? { customerId: selectedCustomer.id }
         : {
             customer: {
               name: values.personName?.trim() ?? '',
               phoneNumber: optionalText(values.personPhone),
-              address: optionalText(values.personAddress),
-              notes: optionalText(values.personNotes),
+              addresses: newCustomerAddress
+                ? [{ address: newCustomerAddress, directions: newCustomerDirections ?? '' }]
+                : [],
+              ...(!newCustomerAddress && newCustomerDirections
+                ? { pendingDirections: newCustomerDirections }
+                : {}),
             },
           };
       if (classifyCustomerModeSelection(customer.mode, Boolean(selectedCustomer)) === 'missing') {

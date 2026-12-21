@@ -25,6 +25,7 @@ import { POST as editCustomerRoute } from '@/app/api/customers/[id]/edit/route';
 import { requireAdmin } from '@/lib/auth/guards';
 import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { updateCustomer, DuplicateCustomerPhoneError } from '@/modules/customers/customers';
+import { CustomerAddressNotFoundError } from '@/modules/customers/addresses';
 import { apiSuccess, apiError } from '@/lib/api-response';
 
 const mockRequireAdmin = vi.mocked(requireAdmin);
@@ -112,18 +113,17 @@ describe('POST /api/customers/[id]/edit', () => {
     expect(mockUpdateCustomer).not.toHaveBeenCalled();
   });
 
-  it('clears optional contact fields sent as blank strings', async () => {
+  it('clears the optional phone sent as a blank string', async () => {
     const updated = {
       id: CUSTOMER_ID,
       name: 'Ana',
       phoneNumber: null,
-      address: null,
-      notes: null,
+      addresses: [],
     };
     mockUpdateCustomer.mockResolvedValue(updated);
 
     const response = await editCustomerRoute(
-      postRequest(CUSTOMER_ID, { name: 'Ana', phoneNumber: '', address: '', notes: '' }),
+      postRequest(CUSTOMER_ID, { name: 'Ana', phoneNumber: '' }),
       { params: Promise.resolve({ id: CUSTOMER_ID }) }
     );
     const result = await response.json();
@@ -132,10 +132,78 @@ describe('POST /api/customers/[id]/edit', () => {
     expect(mockUpdateCustomer).toHaveBeenCalledWith(CUSTOMER_ID, {
       name: 'Ana',
       phoneNumber: null,
-      address: null,
-      notes: null,
     });
     expect(result.data).toEqual({ customer: updated });
+  });
+
+  it('validates and passes saved address updates for reconciliation', async () => {
+    const addressId = '550e8400-e29b-41d4-a716-446655440099';
+    const updated = {
+      id: CUSTOMER_ID,
+      name: 'Ana',
+      phoneNumber: null,
+      addresses: [
+        {
+          id: addressId,
+          address: 'Calle 2',
+          directions: 'Timbre 3',
+          isDefault: true,
+        },
+      ],
+    };
+    mockUpdateCustomer.mockResolvedValue(updated);
+
+    const response = await editCustomerRoute(
+      postRequest(CUSTOMER_ID, {
+        addresses: [
+          { id: addressId, address: ' Calle 2 ', directions: ' Timbre 3 ', isDefault: true },
+        ],
+      }),
+      { params: Promise.resolve({ id: CUSTOMER_ID }) }
+    );
+    const result = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(mockUpdateCustomer).toHaveBeenCalledWith(CUSTOMER_ID, {
+      addresses: [{ id: addressId, address: 'Calle 2', directions: 'Timbre 3', isDefault: true }],
+    });
+    expect(result.data).toEqual({ customer: updated });
+  });
+
+  it('rejects malformed saved address payloads', async () => {
+    for (const body of [
+      { addresses: [{ id: 'not-a-uuid', address: 'Calle 1' }] },
+      {
+        addresses: [
+          { address: 'Calle 1', isDefault: true },
+          { address: 'Calle 2', isDefault: true },
+        ],
+      },
+      { addresses: [{ address: '  ' }] },
+    ]) {
+      const response = await editCustomerRoute(postRequest(CUSTOMER_ID, body), {
+        params: Promise.resolve({ id: CUSTOMER_ID }),
+      });
+      expect(response.status).toBe(400);
+      expect(mockUpdateCustomer).not.toHaveBeenCalled();
+    }
+  });
+
+  it('maps a foreign saved address id to a validation error', async () => {
+    mockUpdateCustomer.mockRejectedValue(new CustomerAddressNotFoundError('missing'));
+    const response = await editCustomerRoute(
+      postRequest(CUSTOMER_ID, {
+        addresses: [
+          {
+            id: '550e8400-e29b-41d4-a716-446655440099',
+            address: 'Calle 1',
+          },
+        ],
+      }),
+      { params: Promise.resolve({ id: CUSTOMER_ID }) }
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
   it('returns 404 for unknown or deleted customers', async () => {
@@ -153,8 +221,7 @@ describe('POST /api/customers/[id]/edit', () => {
       id: 'c-existing',
       name: 'Ana Real',
       phoneNumber: '5491111111111',
-      address: null,
-      notes: null,
+      addresses: [],
     };
     mockUpdateCustomer.mockRejectedValue(new DuplicateCustomerPhoneError(existing));
 
@@ -176,8 +243,7 @@ describe('POST /api/customers/[id]/edit', () => {
       id: CUSTOMER_ID,
       name: 'Ana Updated',
       phoneNumber: null,
-      address: null,
-      notes: null,
+      addresses: [],
     };
     mockUpdateCustomer.mockResolvedValue(updated);
 

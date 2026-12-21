@@ -33,14 +33,22 @@ function sessionWith(...roleNames: string[]): UserWithRoles {
   };
 }
 
-function mockSearchResult(rows: Record<string, unknown>[]) {
-  const limit = vi.fn().mockResolvedValue(rows);
-  dbMock.select.mockImplementation(
-    () =>
-      ({
-        from: () => ({ where: () => ({ orderBy: () => ({ limit }) }) }),
-      }) as never
-  );
+function mockSelectResults(results: Record<string, unknown>[][]) {
+  const queue = [...results];
+  dbMock.select.mockImplementation((() => {
+    const rows = queue.shift() ?? [];
+    const builder: Record<string, unknown> = {};
+    builder.from = () => builder;
+    builder.where = () => builder;
+    builder.orderBy = () => builder;
+    builder.limit = async () => rows;
+    builder.then = (resolve: unknown, reject: unknown) =>
+      Promise.resolve(rows).then(
+        resolve as (value: unknown) => unknown,
+        reject as (reason: unknown) => unknown
+      );
+    return builder;
+  }) as never);
 }
 
 function requestFor(query: string) {
@@ -55,8 +63,7 @@ const customer = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
 describe('POST /api/customers/search', () => {
@@ -116,7 +123,10 @@ describe('POST /api/customers/search', () => {
 
   it('returns customer contact details for operational roles', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
-    mockSearchResult([customer]);
+    mockSelectResults([
+      [{ id: 'c1', name: 'Ana', phoneNumber: '5491123456789' }],
+      [{ customerId: 'c1', ...customer.addresses[0] }],
+    ]);
 
     const response = await POST(requestFor('ana'));
     const body = await response.json();

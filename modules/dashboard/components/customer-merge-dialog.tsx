@@ -16,6 +16,7 @@ import {
 } from '@/modules/core/ui/dialog';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { getUsualAddress } from '@/modules/customers/addresses';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
 import {
@@ -181,30 +182,35 @@ export function CustomerMergeDialog({
             <ul className="space-y-2">
               {candidates
                 .filter((candidate) => candidate.id !== loser?.id)
-                .map((candidate) => (
-                  <li
-                    key={candidate.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium">{candidate.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {[candidate.phoneNumber, candidate.address].filter(Boolean).join(' · ') ||
-                          t('noContact')}
-                      </p>
-                      {candidate.notes && (
-                        <p className="text-xs italic text-muted-foreground">“{candidate.notes}”</p>
-                      )}
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => loadPreview(candidate)}
+                .map((candidate) => {
+                  const usual = getUsualAddress(candidate.addresses);
+                  return (
+                    <li
+                      key={candidate.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border p-3"
                     >
-                      {t('select')}
-                    </Button>
-                  </li>
-                ))}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium">{candidate.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {[candidate.phoneNumber, usual?.address].filter(Boolean).join(' · ') ||
+                            t('noContact')}
+                        </p>
+                        {usual?.directions && (
+                          <p className="text-xs italic text-muted-foreground">
+                            “{usual.directions}”
+                          </p>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => loadPreview(candidate)}
+                      >
+                        {t('select')}
+                      </Button>
+                    </li>
+                  );
+                })}
             </ul>
           </div>
         ) : (
@@ -232,8 +238,7 @@ export function CustomerMergeDialog({
                       ? preview.fieldsFilling
                           .map((field) => {
                             if (field === 'phoneNumber') return t('fields.phone');
-                            if (field === 'address') return t('fields.address');
-                            if (field === 'notes') return t('fields.notes');
+                            if (field === 'addresses') return t('fields.addresses');
                             return field;
                           })
                           .join(', ')

@@ -25,8 +25,7 @@ const phoneCustomer: CustomerRecord = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: null,
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: '', isDefault: true }],
 };
 
 const CUSTOMER_ID = '550e8400-e29b-41d4-a716-446655440001';
@@ -44,7 +43,7 @@ function clientValues(overrides: Record<string, unknown> = {}) {
     personName: 'Ana',
     personPhone: '',
     personAddress: '',
-    personNotes: '',
+    personDirections: '',
     items: [{ productId: 1, quantity: 1 }],
     orderType: ORDER_TYPE.PICKUP,
     source: ORDER_SOURCE.WALK_IN,
@@ -189,7 +188,7 @@ describe('client and server intake schema parity', () => {
       ).success
     ).toBe(false);
 
-    for (const field of ['personAddress', 'personNotes'] as const) {
+    for (const field of ['personAddress', 'personDirections'] as const) {
       expect(
         clientCreate.safeParse(clientValues({ [field]: 'B'.repeat(INTAKE_LIMITS.longText) }))
           .success
@@ -220,26 +219,39 @@ describe('client and server intake schema parity', () => {
         ).success
       ).toBe(false);
     }
-    for (const field of ['address', 'notes'] as const) {
-      expect(
-        intakeOrderSchema.safeParse(
-          serverValues({
-            customerId: null,
-            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.longText) },
-            source: ORDER_SOURCE.WALK_IN,
-          })
-        ).success
-      ).toBe(true);
-      expect(
-        intakeOrderSchema.safeParse(
-          serverValues({
-            customerId: null,
-            customer: { name: 'Ana', [field]: 'D'.repeat(INTAKE_LIMITS.longText + 1) },
-            source: ORDER_SOURCE.WALK_IN,
-          })
-        ).success
-      ).toBe(false);
-    }
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          customerId: null,
+          customer: {
+            name: 'Ana',
+            addresses: [{ address: 'Calle 1', directions: 'D'.repeat(INTAKE_LIMITS.longText) }],
+          },
+          source: ORDER_SOURCE.WALK_IN,
+        })
+      ).success
+    ).toBe(true);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          customerId: null,
+          customer: {
+            name: 'Ana',
+            addresses: [{ address: 'Calle 1', directions: 'D'.repeat(INTAKE_LIMITS.longText + 1) }],
+          },
+          source: ORDER_SOURCE.WALK_IN,
+        })
+      ).success
+    ).toBe(false);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          customerId: null,
+          customer: { name: 'Ana', pendingDirections: 'D'.repeat(INTAKE_LIMITS.longText) },
+          source: ORDER_SOURCE.WALK_IN,
+        })
+      ).success
+    ).toBe(true);
   });
 
   it('shares quantity bounds and the item cap', () => {

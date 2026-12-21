@@ -19,8 +19,7 @@ const ana: CustomerRecord = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
 function pickerModel(
@@ -56,7 +55,7 @@ function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
       personName: '',
       personPhone: '',
       personAddress: '',
-      personNotes: '',
+      personDirections: '',
       items: [],
       orderType: 'pickup',
       source: 'phone',
@@ -138,7 +137,7 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^customerAddress/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^customerNotes/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^customerDirections/)).toBeInTheDocument();
     expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
     expect(screen.getByLabelText(/^name/)).toHaveAttribute('maxlength', '120');
     expect(screen.getByLabelText(/^phone/)).toHaveAttribute('maxlength', '40');
@@ -180,7 +179,7 @@ describe('OrderIntakeCustomerPicker', () => {
           personName: '',
           personPhone: '',
           personAddress: '',
-          personNotes: '',
+          personDirections: '',
           items: [],
           orderType: 'pickup',
           source: 'phone',
@@ -245,5 +244,22 @@ describe('OrderIntakeCustomerPicker', () => {
     const selected = pickerModel({ selectedCustomer: ana });
     render(<PickerHarness customer={selected} />);
     expect(screen.getByText('5491123456789')).toBeInTheDocument();
+  });
+
+  it('shows the usual saved address and directions, not other saved addresses', () => {
+    const multi = {
+      ...ana,
+      addresses: [
+        { id: 'a1', address: 'Calle 1', directions: 'Portón viejo', isDefault: false },
+        { id: 'a2', address: 'Calle 2', directions: 'Timbre 4', isDefault: true },
+      ],
+    };
+    const selected = pickerModel({ selectedCustomer: multi });
+    render(<PickerHarness customer={selected} />);
+
+    expect(screen.getByText('Calle 2')).toBeInTheDocument();
+    expect(screen.getByText(/Timbre 4/)).toBeInTheDocument();
+    expect(screen.queryByText('Calle 1')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Portón viejo/)).not.toBeInTheDocument();
   });
 });

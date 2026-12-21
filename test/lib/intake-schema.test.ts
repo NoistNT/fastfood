@@ -12,16 +12,14 @@ const phoneCustomer: CustomerRecord = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: null,
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: '', isDefault: true }],
 };
 
 const phoneLessCustomer: CustomerRecord = {
   id: 'c2',
   name: 'Beto',
   phoneNumber: null,
-  address: null,
-  notes: null,
+  addresses: [],
 };
 
 function intakeValues(source: OrderSource, orderType: OrderType) {
@@ -134,6 +132,7 @@ describe('createIntakeSchema phone requirement parity', () => {
       personName: 'A'.repeat(121),
       personPhone: '1'.repeat(41),
       personAddress: 'B'.repeat(501),
+      personDirections: 'D'.repeat(501),
       notes: 'C'.repeat(501),
       items: [{ productId: 0, quantity: 1 }],
     });
@@ -143,6 +142,9 @@ describe('createIntakeSchema phone requirement parity', () => {
     expect(issues.find((issue) => issue.path[0] === 'personName')?.message).toBe('fieldTooLong');
     expect(issues.find((issue) => issue.path[0] === 'personPhone')?.message).toBe('fieldTooLong');
     expect(issues.find((issue) => issue.path[0] === 'personAddress')?.message).toBe('fieldTooLong');
+    expect(issues.find((issue) => issue.path[0] === 'personDirections')?.message).toBe(
+      'fieldTooLong'
+    );
     expect(issues.find((issue) => issue.path[0] === 'notes')?.message).toBe('fieldTooLong');
     expect(issues.find((issue) => issue.path[0] === 'items' && issue.path[1] === 0)?.message).toBe(
       'itemPlaceholder'

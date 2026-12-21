@@ -5,6 +5,7 @@ import { revalidateTag } from 'next/cache';
 
 import { db } from '@/db/drizzle';
 import {
+  customerAddresses,
   customers,
   orderItem,
   orderPaymentHistory,
@@ -23,6 +24,7 @@ import {
   findCustomerById,
   prepareNewCustomer,
   type CustomerInput,
+  type NewCustomerPrepared,
 } from '@/modules/customers/customers';
 import {
   TERMINAL_ORDER_STATUSES,
@@ -162,7 +164,7 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
 
 async function resolveCustomer(input: IntakeOrderInput): Promise<{
   customer: CustomerRecord;
-  newCustomer: CustomerRecord | null;
+  newCustomer: NewCustomerPrepared | null;
 }> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
@@ -183,8 +185,8 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<{
     throw new CustomerPhoneRequiredError();
   }
 
-  const customer = await prepareNewCustomer(input.customer);
-  return { customer, newCustomer: customer };
+  const prepared = await prepareNewCustomer(input.customer);
+  return { customer: prepared.customer, newCustomer: prepared };
 }
 
 /**
@@ -256,13 +258,19 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   ] as const;
 
   const statements = newCustomer
-    ? ([db.insert(customers).values(newCustomer), ...orderStatements] as const)
+    ? ([
+        db.insert(customers).values(newCustomer.customerValues),
+        ...(newCustomer.addressValues.length > 0
+          ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
+          : []),
+        ...orderStatements,
+      ] as const)
     : orderStatements;
 
   try {
     await db.batch(statements);
   } catch (error) {
-    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.phoneNumber);
+    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.customer.phoneNumber);
     if (duplicate) throw duplicate;
     throw error;
   }

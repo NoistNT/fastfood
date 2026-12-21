@@ -44,11 +44,23 @@ describe('intake-customer helpers', () => {
     expect(createCustomerDraftFromSelected(customers[1])).toEqual({ personName: 'Beto' });
   });
 
-  it('centralizes delivery-address prefill policy', () => {
+  it('centralizes delivery-address prefill policy on the usual saved address', () => {
     expect(deliveryAddressPrefill('pickup', customers[0])).toBeNull();
     expect(deliveryAddressPrefill('delivery', null)).toBeNull();
     expect(deliveryAddressPrefill('delivery', customers[0])).toBe('Calle 1');
     expect(deliveryAddressPrefill('delivery', customers[1])).toBe('');
+    const multi = {
+      ...customers[0],
+      addresses: [
+        { id: 'a1', address: 'Calle 1', directions: '', isDefault: false },
+        { id: 'a2', address: 'Calle 2', directions: '', isDefault: true },
+      ],
+    };
+    expect(deliveryAddressPrefill('delivery', multi)).toBe('Calle 2');
+    expect(createCustomerDraftFromSelected(multi)).toEqual({
+      personName: 'Ana',
+      personAddress: 'Calle 2',
+    });
   });
 
   it('resolves mode and phone-missing helpers', () => {

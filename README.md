@@ -168,6 +168,8 @@ live in the customer directory and cannot sign in.
   footer, searchable product quick-add, deliverable-address instructions separate
   from kitchen notes, a conditional payment method (only once paid), per-user
   drafts with undo discard, linked error summaries, and duplicate-phone recovery.
+  Customer results show the usual saved address and its directions; delivery
+  prefills that usual address until the destination selector lands.
   Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
   delivery instructions, one receipt surface, an activity rail, and cancel in an
@@ -195,8 +197,15 @@ live in the customer directory and cannot sign in.
   action menu. Full behavior contract: [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
 - CSV exports derive localized, user-facing headers and values from the column
   definitions (never raw IDs or timestamps).
-- **Customers** search name/phone/address/notes, merge duplicates, soft-delete,
-  and show contact details plus recent orders and an order-history link.
+- **Customers** search name/phone/saved addresses/directions and keep a saved
+  address book per customer (`customer_addresses`): add, edit, remove, set the
+  usual address, and edit per-address directions, with a non-blocking
+  similar-address prompt (`Use saved address` / `Save as separate`) and exact
+  normalized duplicates reusing the saved row. Settings show saved addresses by
+  their address text with a `Usual` marker (no Home/Work labels); merges
+  combine and dedupe saved addresses while keeping one usual address, and the
+  detail page shows saved addresses, contact details, recent orders, and an
+  order-history link. Soft delete keeps order history intact.
 - **Staff** covers add, role changes, deactivate/reactivate, and setup/reset
   links with a copyable fallback. Self-demotion, self-deactivation, last-admin
   removal, and hard deletes are blocked.

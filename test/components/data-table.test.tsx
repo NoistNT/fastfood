@@ -164,8 +164,8 @@ describe('shared directory table', () => {
     expect(customerColumns.map((column) => column.meta?.label)).toEqual([
       translate(messages.Features.dashboard, 'customers.table.columns.name'),
       translate(messages.Features.dashboard, 'customers.table.columns.phone'),
-      translate(messages.Features.dashboard, 'customers.table.columns.address'),
-      translate(messages.Features.dashboard, 'customers.table.columns.notes'),
+      translate(messages.Features.dashboard, 'customers.table.columns.usualAddress'),
+      translate(messages.Features.dashboard, 'customers.table.columns.directions'),
       translate(messages.Common.table, 'columns.actions'),
     ]);
   });
@@ -216,12 +216,12 @@ describe('shared directory table', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitemcheckbox', {
-        name: tDashboard('customers.table.columns.address'),
+        name: tDashboard('customers.table.columns.usualAddress'),
       })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitemcheckbox', {
-        name: tDashboard('customers.table.columns.notes'),
+        name: tDashboard('customers.table.columns.directions'),
       })
     ).toBeInTheDocument();
     expect(screen.queryByRole('menuitemcheckbox', { name: 'phoneNumber' })).not.toBeInTheDocument();

@@ -29,8 +29,14 @@ const customer = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491111111111',
-  address: 'Calle 1',
-  notes: null,
+  addresses: [
+    {
+      id: '550e8400-e29b-41d4-a716-446655440001',
+      address: 'Calle 1',
+      directions: 'Portón verde',
+      isDefault: true,
+    },
+  ],
 };
 
 describe('CustomerEditButton', () => {
@@ -46,7 +52,18 @@ describe('CustomerEditButton', () => {
       }
       return jsonResponse({
         success: true,
-        data: { customer: { ...customer, address: 'Calle 2' } },
+        data: {
+          customer: {
+            ...customer,
+            addresses: [
+              {
+                ...customer.addresses[0],
+                address: 'Calle 2',
+                directions: 'New directions',
+              },
+            ],
+          },
+        },
       });
     }) as never;
 
@@ -55,12 +72,13 @@ describe('CustomerEditButton', () => {
     await user.click(screen.getByRole('button', { name: 'edit' }));
     expect(await screen.findByLabelText('fullName')).toHaveValue('Ana');
     expect(screen.getByLabelText(/phone/)).toHaveValue('5491111111111');
-    expect(screen.getByLabelText(/address/)).toHaveValue('Calle 1');
-    expect(screen.getByLabelText(/notes/)).toHaveValue('');
+    expect(screen.getByLabelText(/^address/)).toHaveValue('Calle 1');
+    expect(screen.getByLabelText(/^directions/)).toHaveValue('Portón verde');
 
-    await user.clear(screen.getByLabelText(/address/));
-    await user.type(screen.getByLabelText(/address/), 'Calle 2');
-    await user.type(screen.getByLabelText(/notes/), 'New note');
+    await user.clear(screen.getByLabelText(/^address/));
+    await user.type(screen.getByLabelText(/^address/), 'Calle 2');
+    await user.clear(screen.getByLabelText(/^directions/));
+    await user.type(screen.getByLabelText(/^directions/), 'New directions');
     await user.click(screen.getByRole('button', { name: 'save' }));
 
     await waitFor(() => expect(refreshMock).toHaveBeenCalled());
@@ -73,18 +91,24 @@ describe('CustomerEditButton', () => {
     expect(init.method).toBe('POST');
     expect(JSON.parse(String(init.body))).toMatchObject({
       name: 'Ana',
-      address: 'Calle 2',
-      notes: 'New note',
+      addresses: [
+        {
+          id: customer.addresses[0].id,
+          address: 'Calle 2',
+          directions: 'New directions',
+          isDefault: true,
+        },
+      ],
     });
   });
+
   it('offers merging persisted duplicate customers from the detail edit flow', async () => {
     const user = userEvent.setup();
     const existing = {
       id: 'c-existing',
       name: 'Ana Real',
       phoneNumber: '5491111111111',
-      address: 'Calle 1',
-      notes: null,
+      addresses: [],
     };
     global.fetch = vi.fn((input: RequestInfo | URL) => {
       if (String(input) === '/api/csrf') {

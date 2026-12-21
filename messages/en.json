@@ -244,8 +244,7 @@
         "phone": "Phone number",
         "phonePlaceholder": "+54 9 11 555-0100",
         "phoneRequired": "Phone number is required for phone/text orders and deliveries",
-        "customerAddress": "Customer address",
-        "customerNotes": "Customer notes",
+        "customerAddress": "Address",
         "customerRequired": "Select a customer or choose Create customer",
         "customerNameRequired": "Enter a customer name",
         "items": "Items",
@@ -304,7 +303,6 @@
         "discardDraft": "Discard draft",
         "characterCount": "{count}/{max}",
         "eyebrow": "Counter ticket",
-        "customerNotesPlaceholder": "Directions to their usual address, e.g. black gates…",
         "searchMinChars": "Type at least 2 characters to search.",
         "editPhone": "Edit phone",
         "productQuickAddPlaceholder": "Search menu to add…",
@@ -321,7 +319,9 @@
         "totalExclDelivery": "Total excl. delivery",
         "deliveryFeeInvalidShort": "Invalid fee",
         "draftDiscarded": "Draft discarded",
-        "undo": "Undo"
+        "undo": "Undo",
+        "customerDirections": "Address directions",
+        "customerDirectionsPlaceholder": "Gate code, landmark, access notes…"
       },
       "details": {
         "items": "Items",
@@ -375,7 +375,7 @@
         "newPerson": "New customer",
         "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# customer} other {# customers}}",
         "search": {
-          "placeholder": "Search name, phone, address, or notes...",
+          "placeholder": "Search name, phone, address, or directions...",
           "clear": "Clear search"
         },
         "actionsMenu": "Actions for {name}",
@@ -383,8 +383,8 @@
           "columns": {
             "name": "Name",
             "phone": "Phone",
-            "address": "Address",
-            "notes": "Notes",
+            "usualAddress": "Usual address",
+            "directions": "Address directions",
             "actions": "Actions"
           }
         },
@@ -398,7 +398,7 @@
         "merge": {
           "action": "Merge",
           "title": "Merge duplicate customer",
-          "description": "Merge {name} into the surviving customer. Orders move, empty contact fields are filled, and the duplicate is retired.",
+          "description": "Merge {name} into the surviving customer. Orders move, saved addresses are combined, empty contact fields are filled, and the duplicate is retired.",
           "descriptionNoLoser": "Select the duplicate customer to merge away first.",
           "searchPlaceholder": "Search the surviving customer…",
           "searching": "Searching…",
@@ -420,22 +420,19 @@
           "noMatches": "No matching customers found.",
           "fields": {
             "phone": "Phone",
-            "address": "Address",
-            "notes": "Notes"
+            "addresses": "Saved addresses"
           }
         },
         "form": {
           "titleCreate": "Add customer",
           "titleEdit": "Edit customer",
-          "description": "Contact details for the customer directory. A phone number can belong to only one customer.",
+          "description": "Contact details and saved addresses for the customer directory. A phone number can belong to only one customer.",
           "fullName": "Name",
           "fullNamePlaceholder": "Jane Doe",
           "phone": "Phone number",
           "phonePlaceholder": "+54 9 11 555-0100",
           "address": "Address",
           "addressPlaceholder": "123 Main St, Apt 4B",
-          "notes": "Notes",
-          "notesPlaceholder": "Gate code, preferred pickup time…",
           "nameRequired": "Name is required",
           "save": "Save customer",
           "saving": "Saving…",
@@ -443,12 +440,25 @@
           "saveFailed": "Could not save the customer.",
           "duplicatePhone": "Phone number already belongs to {name}.",
           "openExisting": "Open existing customer",
-          "optional": "optional",
           "nameTooLong": "Name must be 120 characters or less",
           "phoneTooLong": "Phone must be 40 characters or less",
           "addressTooLong": "Address must be 500 characters or less",
-          "notesTooLong": "Notes must be 500 characters or less",
-          "mergeFromForm": "Merge duplicate"
+          "mergeFromForm": "Merge duplicate",
+          "directions": "Directions",
+          "directionsPlaceholder": "Gate code, landmark, access notes…",
+          "addressRequired": "Address is required",
+          "directionsTooLong": "Directions must be 500 characters or less",
+          "savedAddresses": "Saved addresses",
+          "savedAddressesDescription": "Delivery places for this customer. Mark one as usual to preselect it.",
+          "noSavedAddresses": "No saved addresses yet.",
+          "addAddress": "Add address",
+          "addressNumber": "Address {number}",
+          "usual": "Usual",
+          "setAsUsual": "Set as usual",
+          "removeAddress": "Remove address",
+          "similarAddressPrompt": "This address is similar to a saved address: {address}.",
+          "useSavedAddress": "Use saved address",
+          "saveAsSeparate": "Save as separate"
         },
         "roleBadges": {
           "admin": "Admin",
@@ -1142,14 +1152,16 @@
     "description": "Directory record for this customer.",
     "contact": "Contact",
     "phone": "Phone",
-    "address": "Address",
-    "notes": "Notes",
     "notProvided": "Not provided",
     "recentOrders": "Recent orders",
     "noRecentOrders": "No orders for this customer yet.",
     "edit": "Edit",
     "viewOrderHistory": "View order history",
-    "totalOrders": "Total orders: {count}"
+    "totalOrders": "Total orders: {count}",
+    "savedAddresses": "Saved addresses",
+    "noSavedAddresses": "No saved addresses yet.",
+    "usual": "Usual",
+    "directions": "Address directions"
   },
   "ComponentsTest": {
     "title": "Component Visual Test Page",

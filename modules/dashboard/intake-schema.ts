@@ -112,7 +112,7 @@ export function createIntakeSchema(
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
-      personNotes: z
+      personDirections: z
         .string()
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
