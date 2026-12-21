@@ -62,7 +62,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
                     <p className="truncate text-sm font-medium">
                       {order.contactName || tRow('unnamedCustomer')}
                     </p>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                       #{order.id.slice(0, 6).toUpperCase()} ·{' '}
                       {formatTime(order.createdAt, { locale })}
                     </p>
