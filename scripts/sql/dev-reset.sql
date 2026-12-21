@@ -13,7 +13,6 @@
 BEGIN;
 
 -- ============ NUKE ============
-DROP TABLE IF EXISTS public.inventory_alerts      CASCADE;
 DROP TABLE IF EXISTS public.inventory_movements   CASCADE;
 DROP TABLE IF EXISTS public.inventory             CASCADE;
 DROP TABLE IF EXISTS public.password_reset_tokens CASCADE;
@@ -196,18 +195,5 @@ CREATE TABLE public.inventory_movements (
 CREATE INDEX inventory_movements_inventory_id_idx ON public.inventory_movements (inventory_id);
 CREATE INDEX inventory_movements_type_idx         ON public.inventory_movements (type);
 CREATE INDEX inventory_movements_created_at_idx   ON public.inventory_movements (created_at);
-
-CREATE TABLE public.inventory_alerts (
-  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "inventory_id" uuid NOT NULL REFERENCES public.inventory(id) ON DELETE CASCADE,
-  "type" text NOT NULL,
-  "message" text NOT NULL,
-  "is_resolved" boolean NOT NULL DEFAULT false,
-  "resolved_at" timestamp,
-  "created_at" timestamp NOT NULL DEFAULT now()
-);
-CREATE INDEX inventory_alerts_inventory_id_idx ON public.inventory_alerts (inventory_id);
-CREATE INDEX inventory_alerts_type_idx         ON public.inventory_alerts (type);
-CREATE INDEX inventory_alerts_resolved_idx     ON public.inventory_alerts (is_resolved);
 
 COMMIT;

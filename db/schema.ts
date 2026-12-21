@@ -381,7 +381,6 @@ export const inventoryRelations = relations(inventory, ({ one, many }) => ({
     references: [ingredients.id],
   }),
   movements: many(inventoryMovements),
-  alerts: many(inventoryAlerts),
 }));
 
 export const inventoryMovements = pgTable(
@@ -413,33 +412,5 @@ export const inventoryMovementsRelations = relations(inventoryMovements, ({ one 
   createdByUser: one(users, {
     fields: [inventoryMovements.createdBy],
     references: [users.id],
-  }),
-}));
-
-// Add inventory alerts table
-export const inventoryAlerts = pgTable(
-  'inventory_alerts',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    inventoryId: uuid('inventory_id')
-      .notNull()
-      .references(() => inventory.id, { onDelete: 'cascade' }),
-    type: text('type').notNull(), // 'low_stock', 'out_of_stock', 'expired'
-    message: text('message').notNull(),
-    isResolved: boolean('is_resolved').notNull().default(false),
-    resolvedAt: timestamp('resolved_at'),
-    createdAt: timestamp('created_at').notNull().defaultNow(),
-  },
-  (table) => [
-    index('inventory_alerts_inventory_id_idx').on(table.inventoryId),
-    index('inventory_alerts_type_idx').on(table.type),
-    index('inventory_alerts_resolved_idx').on(table.isResolved),
-  ]
-);
-
-export const inventoryAlertsRelations = relations(inventoryAlerts, ({ one }) => ({
-  inventory: one(inventory, {
-    fields: [inventoryAlerts.inventoryId],
-    references: [inventory.id],
   }),
 }));
