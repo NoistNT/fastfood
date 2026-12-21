@@ -8,33 +8,30 @@ import type { FieldErrors } from 'react-hook-form';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { formatTime } from '@/lib/dates';
+import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
+import { isRecord } from '@/lib/type-guards';
+import { useAuth } from '@/modules/auth/context/auth-context';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
+import { Button } from '@/modules/core/ui/button';
+import { Form } from '@/modules/core/ui/form';
+import { ToastAction } from '@/modules/core/ui/toast';
 import {
   isCustomerRecord,
   parseIntakeOrderResult,
   parseDuplicateCustomer,
 } from '@/modules/dashboard/client-contracts';
-import { useIsDesktop } from '@/modules/core/hooks/use-is-desktop';
-import { Form } from '@/modules/core/ui/form';
-import { Button } from '@/modules/core/ui/button';
-import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
-import { isRecord } from '@/lib/type-guards';
-import {
-  classifyCustomerModeSelection,
-  isCustomerMode,
-  isDeliveryOrder,
-  isNewCustomerSelection,
-  requiresPhone,
-} from '@/modules/orders/intake-contract';
+import { FormRequiredMarker } from '@/modules/dashboard/components/form-optional-marker';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
-import { OrderIntakeItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
+import { OrderIntakeItemsEditor as ItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
 import { OrderIntakeOrderOptions } from '@/modules/dashboard/components/order-intake-order-options';
 import { OrderIntakeSummaryBar } from '@/modules/dashboard/components/order-intake-summary-bar';
+import { intakeDraftKey } from '@/modules/dashboard/intake-draft';
 import {
   applyCreateCustomerDraft,
   applyDeliveryAddressPrefill,
@@ -47,15 +44,20 @@ import {
 import {
   countErrorLeaves,
   createIntakeSchema,
+  getFieldErrorMessage,
   getIntakeLineSubtotal,
   getItemRowErrors,
 } from '@/modules/dashboard/intake-schema';
+import {
+  classifyCustomerModeSelection,
+  isDeliveryOrder,
+  isNewCustomerSelection,
+  requiresPhone,
+} from '@/modules/orders/intake-contract';
 
 interface OrderIntakeFormProps {
   products: ProductOption[];
 }
-
-const DRAFT_STORAGE_KEY = 'fastfood.intake.draft.v1';
 
 const DEFAULT_VALUES: OrderIntakeFormValues = {
   personName: '',
@@ -65,9 +67,10 @@ const DEFAULT_VALUES: OrderIntakeFormValues = {
   items: [],
   orderType: 'pickup',
   source: 'phone',
-  paymentMethod: 'cash',
+  paymentMethod: null,
   paymentStatus: 'unpaid',
   deliveryAddress: '',
+  deliveryNotes: '',
   deliveryFee: '',
   notes: '',
 };
@@ -78,6 +81,7 @@ const DRAFT_STRING_KEYS = [
   'personAddress',
   'personNotes',
   'deliveryAddress',
+  'deliveryNotes',
   'deliveryFee',
   'notes',
 ] as const;
@@ -86,11 +90,15 @@ interface IntakeDraft {
   values: Partial<OrderIntakeFormValues>;
   customerMode: CustomerMode;
   selectedCustomer: CustomerRecord | null;
+  savedAt: string;
 }
 
 function isIntakeDraft(value: unknown): value is IntakeDraft {
   if (!isRecord(value) || !isRecord(value.values)) return false;
   if (!isCustomerMode(value.customerMode)) return false;
+  if (typeof value.savedAt !== 'string' || Number.isNaN(new Date(value.savedAt).getTime())) {
+    return false;
+  }
   if (value.selectedCustomer !== null && !isCustomerRecord(value.selectedCustomer)) return false;
   const values = value.values;
   if (
@@ -126,6 +134,7 @@ function isIntakeDraft(value: unknown): value is IntakeDraft {
   }
   if (
     values.paymentMethod !== undefined &&
+    values.paymentMethod !== null &&
     values.paymentMethod !== 'cash' &&
     values.paymentMethod !== 'transfer'
   ) {
@@ -139,6 +148,10 @@ function isIntakeDraft(value: unknown): value is IntakeDraft {
     return false;
   }
   return true;
+}
+
+function isCustomerMode(value: unknown): value is CustomerMode {
+  return value === 'search' || value === 'create';
 }
 
 function focusById(id: string) {
@@ -155,13 +168,16 @@ function focusById(id: string) {
 export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const t = useTranslations('Features.dashboard.intake');
   const router = useRouter();
-  const isDesktop = useIsDesktop();
+  const locale = useLocale();
+  const { user } = useAuth();
+  const draftKey = intakeDraftKey(user?.id ?? 'anonymous');
   const [isSaving, setIsSaving] = useState(false);
   const [duplicateCustomer, setDuplicateCustomer] = useState<CustomerRecord | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftRestoredAt, setDraftRestoredAt] = useState<Date | null>(null);
   const [draftSubmitted, setDraftSubmitted] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const duplicateAlertRef = useRef<HTMLDivElement>(null);
   const skipNextPrefillRef = useRef(false);
 
   const customer = useIntakeCustomer();
@@ -194,7 +210,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       if (cancelled) return;
       let parsedDraft: IntakeDraft | null = null;
       try {
-        const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+        const raw = sessionStorage.getItem(draftKey);
         if (raw) {
           const parsed: unknown = JSON.parse(raw);
           if (isIntakeDraft(parsed)) parsedDraft = parsed;
@@ -206,7 +222,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
         if (parsedDraft.selectedCustomer) skipNextPrefillRef.current = true;
         restoreDraft(parsedDraft.customerMode, parsedDraft.selectedCustomer);
         form.reset({ ...DEFAULT_VALUES, ...parsedDraft.values });
-        setDraftRestored(true);
+        setDraftRestoredAt(new Date(parsedDraft.savedAt));
       }
       setIsHydrated(true);
     }, 0);
@@ -214,7 +230,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [form, restoreDraft]);
+  }, [draftKey, form, restoreDraft]);
 
   const hasDraftContent = useMemo(() => {
     if (customer.selectedCustomer || customer.mode === 'create') return true;
@@ -223,12 +239,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       return true;
     }
     if (allValues?.source !== undefined && allValues.source !== DEFAULT_VALUES.source) return true;
-    if (
-      allValues?.paymentMethod !== undefined &&
-      allValues.paymentMethod !== DEFAULT_VALUES.paymentMethod
-    ) {
-      return true;
-    }
+    if (allValues?.paymentMethod !== undefined && allValues.paymentMethod !== null) return true;
     if (
       allValues?.paymentStatus !== undefined &&
       allValues.paymentStatus !== DEFAULT_VALUES.paymentStatus
@@ -245,15 +256,16 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     if (!isHydrated || draftSubmitted) return;
     try {
       if (!hasDraftContent) {
-        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+        sessionStorage.removeItem(draftKey);
         return;
       }
       const draft: IntakeDraft = {
         values: form.getValues(),
         customerMode: customer.mode,
         selectedCustomer: customer.selectedCustomer,
+        savedAt: new Date().toISOString(),
       };
-      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
     } catch {
       // Storage may be unavailable (private mode); the form still works.
     }
@@ -261,6 +273,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     allValues,
     customer.mode,
     customer.selectedCustomer,
+    draftKey,
     draftSubmitted,
     form,
     hasDraftContent,
@@ -294,6 +307,17 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     }
   }, [form, needsPhone]);
 
+  useEffect(() => {
+    if (!duplicateCustomer) return;
+    const timer = setTimeout(() => {
+      const alert = duplicateAlertRef.current;
+      if (!alert) return;
+      alert.focus();
+      if (typeof alert.scrollIntoView === 'function') alert.scrollIntoView({ block: 'center' });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [duplicateCustomer]);
+
   const changeCustomer = () => {
     customer.changeCustomer();
     clearNewCustomerFields(form);
@@ -325,22 +349,47 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   };
 
   const discardDraft = () => {
+    const snapshot = {
+      values: form.getValues(),
+      customerMode: customer.mode,
+      selectedCustomer: customer.selectedCustomer,
+      savedAt: draftRestoredAt ?? new Date(),
+    };
     form.reset(DEFAULT_VALUES);
     customer.restoreDraft('search', null);
     setDuplicateCustomer(null);
-    setDraftRestored(false);
+    setDraftRestoredAt(null);
     try {
-      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(draftKey);
     } catch {
       // Storage may be unavailable (private mode).
     }
+    toast({
+      description: t('draftDiscarded'),
+      action: (
+        <ToastAction
+          altText={t('undo')}
+          onClick={() => {
+            form.reset(snapshot.values);
+            customer.restoreDraft(snapshot.customerMode, snapshot.selectedCustomer);
+            setDraftRestoredAt(snapshot.savedAt);
+            setDraftSubmitted(false);
+          }}
+        >
+          {t('undo')}
+        </ToastAction>
+      ),
+    });
   };
 
-  const addItemRow = () => {
-    if (products.length === 0) return;
-    form.setValue('items', [...items, { productId: 0, quantity: 1 }], {
-      shouldValidate: false,
-    });
+  const addProduct = (productId: number) => {
+    const existingIndex = items.findIndex((item) => item.productId === productId);
+    if (existingIndex >= 0) {
+      updateItemRow(existingIndex, { quantity: items[existingIndex].quantity + 1 });
+      return;
+    }
+    form.setValue('items', [...items, { productId, quantity: 1 }], { shouldValidate: false });
+    form.clearErrors('items');
   };
 
   const updateItemRow = (
@@ -350,8 +399,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.setValue(
       'items',
       items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-      { shouldValidate: true }
+      { shouldValidate: false }
     );
+    form.clearErrors('items');
   };
 
   const removeItemRow = (index: number) => {
@@ -362,9 +412,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   };
 
-  // Preview policy: draft rows outside the intake contract (missing product,
-  // malformed price, or invalid quantity) contribute 0.00; server pricing is
-  // strict.
   const estimatedSubtotal = useMemo(() => {
     return sumMoney(
       items.map((item) => {
@@ -374,6 +421,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     );
   }, [items, products]);
 
+  const hasDeliveryFeeInput = Boolean(deliveryFeeInput?.trim());
   const hasValidDeliveryFee = useMemo(() => {
     const trimmed = deliveryFeeInput?.trim() ?? '';
     return isDeliveryOrder(orderType) && trimmed.length > 0 && isValidDeliveryFee(trimmed);
@@ -410,6 +458,14 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       }
       return;
     }
+    if (errors.personAddress) {
+      focusById('intake-customer-address');
+      return;
+    }
+    if (errors.personNotes) {
+      focusById('intake-customer-notes');
+      return;
+    }
     const itemsErrors: unknown = errors.items;
     if (itemsErrors) {
       for (let index = 0; index < items.length; index += 1) {
@@ -419,19 +475,43 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           return;
         }
         if (row.productError) {
-          focusById(`intake-item-product-${index}`);
+          focusById('intake-product-search');
           return;
         }
       }
-      focusById('intake-add-item');
+      focusById('intake-product-search');
+      return;
+    }
+    if (errors.orderType) {
+      focusById('intake-order-type-pickup');
+      return;
+    }
+    if (errors.source) {
+      focusById('intake-source-phone');
+      return;
+    }
+    if (errors.paymentStatus) {
+      focusById('intake-payment-status-unpaid');
+      return;
+    }
+    if (errors.paymentMethod) {
+      focusById('intake-payment-method-cash');
       return;
     }
     if (errors.deliveryAddress) {
       focusById('intake-address');
       return;
     }
+    if (errors.deliveryNotes) {
+      focusById('intake-delivery-notes');
+      return;
+    }
     if (errors.deliveryFee) {
       focusById('intake-delivery-fee');
+      return;
+    }
+    if (errors.notes) {
+      focusById('intake-notes');
       return;
     }
     focusById('intake-error-summary');
@@ -461,9 +541,10 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           items: values.items,
           orderType: values.orderType,
           source: values.source,
-          paymentMethod: values.paymentMethod,
+          paymentMethod: values.paymentStatus === 'paid' ? (values.paymentMethod ?? null) : null,
           paymentStatus: values.paymentStatus,
           deliveryAddress: isDelivery ? values.deliveryAddress?.trim() : null,
+          deliveryNotes: isDelivery ? optionalText(values.deliveryNotes) : null,
           deliveryFee: isDelivery ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
         },
@@ -472,8 +553,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       });
 
       setDraftSubmitted(true);
+      setDraftRestoredAt(null);
       try {
-        sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+        sessionStorage.removeItem(draftKey);
       } catch {
         // Storage may be unavailable (private mode).
       }
@@ -507,116 +589,198 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     changeCustomer,
   };
 
-  const errorCount = countErrorLeaves(form.formState.errors);
+  const errors = form.formState.errors;
+  const errorCount = countErrorLeaves(errors);
+  const errorItems: Array<{ id: string; label: string }> = [];
+  if (errors.personName) {
+    errorItems.push({
+      id: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
+        ? 'intake-name'
+        : 'intake-customer-search',
+      label: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
+        ? t('name')
+        : t('customer'),
+    });
+  }
+  if (errors.personPhone) {
+    errorItems.push({
+      id: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
+        ? 'intake-phone'
+        : 'intake-create-with-phone',
+      label: t('phone'),
+    });
+  }
+  if (errors.personAddress)
+    errorItems.push({ id: 'intake-customer-address', label: t('customerAddress') });
+  if (errors.personNotes)
+    errorItems.push({ id: 'intake-customer-notes', label: t('customerNotes') });
+  if (errors.items) {
+    const rootMessage = getFieldErrorMessage(errors.items);
+    if (rootMessage) errorItems.push({ id: 'intake-product-search', label: t('items') });
+    items.forEach((_, index) => {
+      const row = getItemRowErrors(errors.items, index);
+      if (row.productError || row.quantityError) {
+        errorItems.push({
+          id: row.quantityError ? `intake-item-quantity-${index}` : 'intake-product-search',
+          label: `${t('items')} ${index + 1}`,
+        });
+      }
+    });
+  }
+  if (errors.orderType) errorItems.push({ id: 'intake-order-type-pickup', label: t('orderType') });
+  if (errors.source) errorItems.push({ id: 'intake-source-phone', label: t('source') });
+  if (errors.paymentStatus) {
+    errorItems.push({ id: 'intake-payment-status-unpaid', label: t('paymentStatus') });
+  }
+  if (errors.paymentMethod) {
+    errorItems.push({ id: 'intake-payment-method-cash', label: t('paymentMethod') });
+  }
+  if (errors.deliveryAddress) errorItems.push({ id: 'intake-address', label: t('address') });
+  if (errors.deliveryNotes) {
+    errorItems.push({ id: 'intake-delivery-notes', label: t('deliveryInstructions') });
+  }
+  if (errors.deliveryFee) errorItems.push({ id: 'intake-delivery-fee', label: t('deliveryFee') });
+  if (errors.notes) errorItems.push({ id: 'intake-notes', label: t('kitchenNotes') });
 
-  const summaryBar = (variant: 'inline' | 'sticky') => (
-    <OrderIntakeSummaryBar
-      variant={variant}
-      estimatedTotal={estimatedTotal}
-      estimatedSubtotal={estimatedSubtotal}
-      estimatedDeliveryFee={estimatedDeliveryFee}
-      hasValidDeliveryFee={hasValidDeliveryFee}
-      orderType={orderType}
-      isSaving={isSaving}
-      hasProducts={products.length > 0}
-    />
-  );
+  const hasItems = items.length > 0;
 
   return (
-    <div className="min-w-0 space-y-6">
-      <Form {...form}>
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="min-w-0 space-y-4 pb-2"
-        >
-          {draftRestored && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/50 px-3 py-2 text-sm"
-            >
-              <span>{t('draftRestored')}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={discardDraft}
+    <Form {...form}>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+      >
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+          <div className="space-y-3">
+            {draftRestoredAt && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2 text-sm"
               >
-                {t('discardDraft')}
-              </Button>
-            </div>
-          )}
-          {errorCount > 0 && (
-            <div
-              id="intake-error-summary"
-              tabIndex={-1}
-              role="alert"
-              className="scroll-mb-24 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t('validationErrorCount', { count: errorCount })}
-            </div>
-          )}
-          {duplicateCustomer && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
-            >
-              <p>{t('duplicatePhone', { name: duplicateCustomer.name })}</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  customer.selectCustomer(duplicateCustomer);
-                  setDuplicateCustomer(null);
-                }}
-              >
-                {t('duplicatePhoneAction')}
-              </Button>
-            </div>
-          )}
-          <div className="grid min-w-0 gap-6 lg:grid-cols-12">
-            <div className="min-w-0 space-y-6 lg:col-span-7">
-              <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
-                <legend className="px-1 text-sm font-medium">
-                  {t('customer')}
-                  <span
-                    className="ml-0.5 text-destructive"
-                    aria-hidden="true"
-                  >
-                    *
+                <span>
+                  {t('draftRestored')}{' '}
+                  <span className="font-mono text-xs text-muted-foreground">
+                    · {formatTime(draftRestoredAt, { locale })}
                   </span>
-                  <span className="sr-only"> ({t('required')})</span>
-                </legend>
-                <OrderIntakeCustomerPicker
-                  form={form}
-                  searchInputRef={searchInputRef}
-                  customer={pickerCustomer}
-                />
-              </fieldset>
-              <OrderIntakeItemsEditor
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={discardDraft}
+                >
+                  {t('discardDraft')}
+                </Button>
+              </div>
+            )}
+            {errorCount > 0 && (
+              <div
+                id="intake-error-summary"
+                tabIndex={-1}
+                role="alert"
+                className="scroll-mb-24 space-y-2 rounded-lg bg-destructive/5 px-3 py-2 text-sm text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <p>{t('validationErrorCount', { count: errorCount })}</p>
+                {errorItems.length > 0 && (
+                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                    {errorItems.map((item, index) => (
+                      <li key={`${item.id}-${index}`}>
+                        <button
+                          type="button"
+                          className="underline underline-offset-2 hover:text-foreground"
+                          onClick={() => focusById(item.id)}
+                        >
+                          {item.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {duplicateCustomer && (
+              <div
+                ref={duplicateAlertRef}
+                id="intake-duplicate-phone"
+                role="alert"
+                tabIndex={-1}
+                className="flex flex-col gap-2 rounded-lg bg-destructive/5 px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>{t('duplicatePhone', { name: duplicateCustomer.name })}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setDuplicateCustomer(null);
+                      focusById('intake-phone');
+                    }}
+                  >
+                    {t('editPhone')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      customer.selectCustomer(duplicateCustomer);
+                      setDuplicateCustomer(null);
+                    }}
+                  >
+                    {t('duplicatePhoneAction')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 divide-y divide-border rounded-xl border bg-card">
+            <section className="min-w-0 space-y-3 p-4 sm:p-5">
+              <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {t('customer')}
+                <FormRequiredMarker label={t('required')} />
+              </h2>
+              <OrderIntakeCustomerPicker
+                form={form}
+                searchInputRef={searchInputRef}
+                customer={pickerCustomer}
+              />
+            </section>
+            <section className="min-w-0 p-4 sm:p-5">
+              <ItemsEditor
                 form={form}
                 items={items}
                 products={products}
-                onAddItem={addItemRow}
+                onAddProduct={addProduct}
                 onUpdateItem={updateItemRow}
                 onRemoveItem={removeItemRow}
               />
-            </div>
-
-            <div className="min-w-0 space-y-6 lg:col-span-5 lg:self-start">
-              {isDesktop && summaryBar('inline')}
+            </section>
+            <section className="min-w-0 p-4 sm:p-5">
               <OrderIntakeOrderOptions
                 form={form}
                 orderType={orderType}
                 selectedCustomer={selectedCustomer}
               />
-            </div>
+            </section>
           </div>
+        </div>
 
-          {!isDesktop && summaryBar('sticky')}
-        </form>
-      </Form>
-    </div>
+        <div className="mt-4 shrink-0">
+          <OrderIntakeSummaryBar
+            estimatedTotal={estimatedTotal}
+            estimatedSubtotal={estimatedSubtotal}
+            estimatedDeliveryFee={estimatedDeliveryFee}
+            hasValidDeliveryFee={hasValidDeliveryFee}
+            hasDeliveryFeeInput={hasDeliveryFeeInput}
+            orderType={orderType}
+            isSaving={isSaving}
+            hasProducts={products.length > 0}
+            hasItems={hasItems}
+          />
+        </div>
+      </form>
+    </Form>
   );
 }

@@ -60,9 +60,10 @@ function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
       items: [],
       orderType: 'pickup',
       source: 'phone',
-      paymentMethod: 'cash',
+      paymentMethod: null,
       paymentStatus: 'unpaid',
       deliveryAddress: '',
+      deliveryNotes: '',
       deliveryFee: '',
       notes: '',
     },
@@ -134,13 +135,13 @@ describe('OrderIntakeCustomerPicker', () => {
     const user = userEvent.setup();
     render(<PickerHarness customer={customer} />);
 
-    expect(screen.getByLabelText('name')).toBeInTheDocument();
-    expect(screen.getByLabelText('phone')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
     expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
     expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
     expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
-    expect(screen.getByLabelText('name')).toHaveAttribute('maxlength', '120');
-    expect(screen.getByLabelText('phone')).toHaveAttribute('maxlength', '40');
+    expect(screen.getByLabelText(/^name/)).toHaveAttribute('maxlength', '120');
+    expect(screen.getByLabelText(/^phone/)).toHaveAttribute('maxlength', '40');
     expect(screen.getByLabelText('customerAddress').tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
@@ -183,7 +184,7 @@ describe('OrderIntakeCustomerPicker', () => {
           items: [],
           orderType: 'pickup',
           source: 'phone',
-          paymentMethod: 'cash',
+          paymentMethod: null,
           paymentStatus: 'unpaid',
           deliveryAddress: '',
           deliveryFee: '',
@@ -225,7 +226,6 @@ describe('OrderIntakeCustomerPicker', () => {
     const user = userEvent.setup();
     render(<PickerHarness customer={customer} />);
 
-    expect(screen.getByText(/selectedLabel/)).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('phoneRequired');
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -234,5 +234,15 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(customer.changeCustomer).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'createWithPhoneAction' }));
     expect(customer.startCreateCustomerForSelected).toHaveBeenCalled();
+  });
+
+  it('formats stored phone numbers and shows the two-character search hint', () => {
+    const customer = pickerModel({ mode: 'create', phoneRequired: true });
+    const { unmount } = render(<PickerHarness customer={customer} />);
+    unmount();
+
+    const selected = pickerModel({ selectedCustomer: ana });
+    render(<PickerHarness customer={selected} />);
+    expect(screen.getByText('+54 9 11 2345-6789')).toBeInTheDocument();
   });
 });

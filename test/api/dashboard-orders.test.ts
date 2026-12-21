@@ -16,6 +16,7 @@ vi.mock('@/modules/orders/writes', () => ({
   createIntakeOrder: vi.fn(),
   CustomerNotFoundError: class CustomerNotFoundError extends Error {},
   CustomerPhoneRequiredError: class CustomerPhoneRequiredError extends Error {},
+  PaymentMethodRequiredError: class PaymentMethodRequiredError extends Error {},
 }));
 
 vi.mock('@/modules/customers/customers', () => {

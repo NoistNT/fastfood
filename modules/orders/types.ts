@@ -92,11 +92,12 @@ export interface OrderDetailsData {
   status: OrderStatus;
   source: OrderSource;
   orderType: OrderType;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
   contactName: string;
   contactPhone: string;
   deliveryAddress: string;
+  deliveryNotes: string;
   notes: string;
   createdAt: Date;
   takenBy: OrderActor | null;
@@ -106,7 +107,13 @@ export interface OrderDetailsData {
 export type OrderDetailsPatch = Partial<
   Pick<
     OrderDetailsData,
-    'status' | 'paymentStatus' | 'deliveryFee' | 'deliveredBy' | 'subtotal' | 'total'
+    | 'status'
+    | 'paymentStatus'
+    | 'paymentMethod'
+    | 'deliveryFee'
+    | 'deliveredBy'
+    | 'subtotal'
+    | 'total'
   >
 >;
 

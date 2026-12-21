@@ -125,7 +125,12 @@ describe('order writes', () => {
 
   it('records payment history and expires the orders tag', async () => {
     await expect(
-      changePaymentStatus({ orderId: 'o1', paymentStatus: 'paid', actorId: 'u1' })
+      changePaymentStatus({
+        orderId: 'o1',
+        paymentStatus: 'paid',
+        paymentMethod: 'cash',
+        actorId: 'u1',
+      })
     ).resolves.toEqual({ ok: true });
     expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
@@ -134,7 +139,12 @@ describe('order writes', () => {
     executeMock.mockResolvedValue({ rows: [] });
 
     await expect(
-      changePaymentStatus({ orderId: 'missing', paymentStatus: 'paid', actorId: 'u1' })
+      changePaymentStatus({
+        orderId: 'missing',
+        paymentStatus: 'paid',
+        paymentMethod: 'cash',
+        actorId: 'u1',
+      })
     ).resolves.toEqual({ ok: false, reason: 'orderNotFound' });
     expect(revalidateTagMock).not.toHaveBeenCalled();
   });

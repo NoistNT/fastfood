@@ -453,7 +453,7 @@ function isDashboardOrderView(value: unknown): value is OrderHistoryResult['orde
     typeof order.total === 'string' &&
     isOrderType(order.orderType) &&
     isOrderSource(order.source) &&
-    isPaymentMethod(order.paymentMethod) &&
+    (order.paymentMethod === null || isPaymentMethod(order.paymentMethod)) &&
     isPaymentStatus(order.paymentStatus) &&
     typeof order.contactName === 'string' &&
     typeof order.contactPhone === 'string' &&
@@ -533,7 +533,7 @@ export function parseIntakeOrderResult(data: unknown): IntakeOrderResult {
     data.status !== ORDER_STATUS.PENDING ||
     !isOrderType(data.orderType) ||
     !isOrderSource(data.source) ||
-    !isPaymentMethod(data.paymentMethod) ||
+    !(data.paymentMethod === null || isPaymentMethod(data.paymentMethod)) ||
     !isPaymentStatus(data.paymentStatus)
   ) {
     invalidContract('intake order');

@@ -41,7 +41,8 @@
         "deliveryDriverInvalid": "Elegí un repartidor activo.",
         "assignmentNotDelivery": "Solo se puede asignar un repartidor a pedidos de envío.",
         "assignmentLocked": "El repartidor no se puede cambiar después de completar o cancelar el pedido.",
-        "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de repartidor."
+        "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de repartidor.",
+        "paymentMethodRequired": "Elige Efectivo o Transferencia al marcar un pedido como pagado."
       }
     },
     "dashboard": {
@@ -244,8 +245,8 @@
         "phone": "Teléfono",
         "phonePlaceholder": "+54 9 11 555-0100",
         "phoneRequired": "El teléfono es obligatorio para pedidos por teléfono o mensaje y para envíos",
-        "customerAddress": "Dirección (opcional)",
-        "customerNotes": "Notas (opcional)",
+        "customerAddress": "Dirección del cliente (opcional)",
+        "customerNotes": "Notas del cliente (opcional)",
         "customerRequired": "Seleccioná un cliente o elegí Crear cliente",
         "customerNameRequired": "Ingresá el nombre del cliente",
         "items": "Productos",
@@ -310,7 +311,26 @@
         "duplicatePhoneAction": "Usar cliente existente",
         "draftRestored": "Borrador restaurado",
         "discardDraft": "Descartar borrador",
-        "characterCount": "{count}/{max}"
+        "characterCount": "{count}/{max}",
+        "eyebrow": "Ticket de mostrador",
+        "customerNotesPlaceholder": "Horario preferido, Portón, referencia…",
+        "searchMinChars": "Escribe al menos 2 caracteres para buscar.",
+        "editPhone": "Editar teléfono",
+        "productQuickAddPlaceholder": "Buscar en el menú para agregar…",
+        "searchMenuHint": "Busca en el menú para agregar",
+        "noItemsYet": "Aún no hay productos — busca en el menú para agregar el primero.",
+        "deliverySection": "Envío",
+        "deliveryInstructions": "Indicaciones de envío",
+        "deliveryInstructionsPlaceholder": "Frente al taller, portón 4…",
+        "kitchenNotes": "Notas para cocina",
+        "kitchenNotesPlaceholder": "Sin tomate, sin cebolla…",
+        "paymentMethod": "Método de pago",
+        "paymentMethodRequired": "Elige Efectivo o Transferencia al marcar un pedido como pagado.",
+        "total": "Total",
+        "totalExclDelivery": "Total sin envío",
+        "deliveryFeeInvalidShort": "Envío inválido",
+        "draftDiscarded": "Borrador descartado",
+        "undo": "Deshacer"
       },
       "details": {
         "items": "Productos",
@@ -327,7 +347,7 @@
         },
         "phone": "Teléfono",
         "deliveryAddress": "Dirección de envío",
-        "notes": "Notas",
+        "notes": "Notas para cocina",
         "markPaid": "Marcar pagado",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
@@ -355,7 +375,8 @@
         "removeFeeConfirm": "Quitar costo de envío",
         "removeFeeCancel": "Mantener costo de envío",
         "activityStatusVerb": "Estado cambiado a",
-        "activityPaymentVerb": "Pago marcado como"
+        "activityPaymentVerb": "Pago marcado como",
+        "deliveryInstructions": "Indicaciones de envío"
       },
       "customers": {
         "title": "Clientes",
@@ -774,7 +795,7 @@
         "address": "Dirección de envío",
         "phone": "Teléfono",
         "items": "Pedido",
-        "notes": "Notas",
+        "notes": "Notas para cocina",
         "markDelivered": "Marcar como entregado",
         "markDeliveredFailed": "No se pudo marcar este pedido como entregado.",
         "markDeliveredSuccess": "Pedido marcado como entregado",
@@ -796,7 +817,8 @@
         "customerPaid": "El cliente pagó",
         "feeNotSet": "Sin definir",
         "unnamedCustomer": "Cliente sin nombre",
-        "noAddress": "Sin dirección"
+        "noAddress": "Sin dirección",
+        "deliveryInstructions": "Indicaciones de envío"
       },
       "orderHistory": {
         "title": "Historial de pedidos",

@@ -152,15 +152,17 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            {Object.values(PAYMENT_STATUS).map((status) =>
-              Object.values(PAYMENT_METHOD).map((method) => (
-                <PaymentStatusBadge
-                  key={`${status}-${method}`}
-                  status={status}
-                  method={method}
-                />
-              ))
-            )}
+            <PaymentStatusBadge
+              status={PAYMENT_STATUS.UNPAID}
+              method={null}
+            />
+            {Object.values(PAYMENT_METHOD).map((method) => (
+              <PaymentStatusBadge
+                key={`paid-${method}`}
+                status={PAYMENT_STATUS.PAID}
+                method={method}
+              />
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {Object.values(ORDER_SOURCE).map((source) => (

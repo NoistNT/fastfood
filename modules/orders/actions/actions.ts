@@ -6,7 +6,13 @@ import { requireDeliveryRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
 import { isValidStatus } from '@/modules/orders/helpers';
 import { assertOperationalOrderAccess } from '@/modules/orders/operational-guard';
-import { PAYMENT_STATUS, type OrderStatus, type PaymentStatus } from '@/modules/orders/types';
+import {
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+} from '@/modules/orders/types';
 import {
   assignOrderDeliveryDriver,
   changeDeliveryFee,
@@ -59,17 +65,28 @@ export const markOrderDelivered = async (orderId: string) => {
   return { success: true };
 };
 
-export const updatePaymentStatus = async (orderId: string, paymentStatus: PaymentStatus) => {
+export const updatePaymentStatus = async (
+  orderId: string,
+  paymentStatus: PaymentStatus,
+  paymentMethod?: PaymentMethod | null
+) => {
   const user = await assertOperationalOrderAccess();
   await assertDemoActionLimit();
   const t = await getTranslations('Features.orders.errors');
   if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
     throw new Error(t('invalidPaymentStatus'));
   }
+  if (
+    paymentStatus === PAYMENT_STATUS.PAID &&
+    !Object.values(PAYMENT_METHOD).includes(paymentMethod as PaymentMethod)
+  ) {
+    throw new Error(t('paymentMethodRequired'));
+  }
 
   const result = await changePaymentStatus({
     orderId,
     paymentStatus,
+    paymentMethod: paymentStatus === PAYMENT_STATUS.PAID ? (paymentMethod ?? null) : null,
     actorId: user.id,
   });
   if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updatePaymentError');

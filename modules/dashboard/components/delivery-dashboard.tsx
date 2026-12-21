@@ -225,6 +225,16 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                         {order.deliveryAddress || '—'}
                       </dd>
                     </div>
+                    {order.deliveryNotes && (
+                      <div className="flex items-start gap-2">
+                        <dt className="text-xs text-muted-foreground">
+                          {t('deliveryInstructions')}
+                        </dt>
+                        <dd className="flex-1 text-xs text-muted-foreground">
+                          {order.deliveryNotes}
+                        </dd>
+                      </div>
+                    )}
                     {order.contactPhone && (
                       <div className="flex items-center gap-2">
                         <dt className="sr-only">{t('phone')}</dt>
@@ -376,6 +386,11 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                           <p className="break-words text-xs text-muted-foreground">
                             {order.deliveryAddress}
                           </p>
+                          {order.deliveryNotes && (
+                            <p className="break-words text-xs text-muted-foreground">
+                              {order.deliveryNotes}
+                            </p>
+                          )}
                           <p className="text-xs text-muted-foreground">
                             {statusLabel(order.status)}
                           </p>

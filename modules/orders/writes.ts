@@ -41,6 +41,7 @@ import { deliveryFeePresentSql, orderStatusListSql } from '@/modules/orders/requ
 import {
   ORDER_STATUS,
   ORDER_TYPE,
+  PAYMENT_STATUS,
   type OrderSource,
   type OrderStatus,
   type OrderType,
@@ -60,6 +61,7 @@ export type OrderWriteFailure =
   | 'unauthorized'
   | 'invalidDeliveryFee'
   | 'deliveryFeeLocked'
+  | 'paymentMethodRequired'
   | 'writeFailed';
 
 export type OrderWriteResult = { ok: true } | { ok: false; reason: OrderWriteFailure };
@@ -84,9 +86,10 @@ export interface IntakeOrderInput {
   items: IntakeItemInput[];
   orderType: OrderType;
   source: OrderSource;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
   deliveryAddress?: string | null;
+  deliveryNotes?: string | null;
   deliveryFee?: string | null;
   notes?: string | null;
   /** Staff account transcribing the order; set server-side from the session. */
@@ -102,8 +105,15 @@ export interface IntakeOrderResult {
   status: typeof ORDER_STATUS.PENDING;
   orderType: OrderType;
   source: OrderSource;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
+}
+
+export class PaymentMethodRequiredError extends Error {
+  constructor() {
+    super('A payment method is required when marking an order paid');
+    this.name = 'PaymentMethodRequiredError';
+  }
 }
 
 export class CustomerPhoneRequiredError extends Error {
@@ -186,6 +196,10 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       : null;
   const total = orderTotal(subtotal, deliveryFee);
   const customer = await resolveCustomer(input);
+  const paymentMethod = input.paymentStatus === PAYMENT_STATUS.PAID ? input.paymentMethod : null;
+  if (input.paymentStatus === PAYMENT_STATUS.PAID && !paymentMethod) {
+    throw new PaymentMethodRequiredError();
+  }
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
@@ -202,11 +216,12 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       total,
       orderType: input.orderType,
       source: input.source,
-      paymentMethod: input.paymentMethod,
+      paymentMethod,
       paymentStatus: input.paymentStatus,
       contactName: customer.name,
       contactPhone: customer.phoneNumber ?? '',
       deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
+      deliveryNotes: isDelivery ? (input.deliveryNotes?.trim() ?? '') : '',
       notes: input.notes?.trim() ?? '',
     }),
     db.insert(orderStatusHistory).values({
@@ -258,7 +273,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     status: ORDER_STATUS.PENDING,
     orderType: input.orderType,
     source: input.source,
-    paymentMethod: input.paymentMethod,
+    paymentMethod,
     paymentStatus: input.paymentStatus,
   };
 }
@@ -429,15 +444,22 @@ export async function completeDelivery(input: {
 export async function changePaymentStatus(input: {
   orderId: string;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod | null;
   actorId: string;
 }): Promise<OrderWriteResult> {
-  const { orderId, paymentStatus, actorId } = input;
+  const { orderId, paymentStatus, paymentMethod: requestedMethod, actorId } = input;
+  const paymentMethod = paymentStatus === PAYMENT_STATUS.PAID ? (requestedMethod ?? null) : null;
+  if (paymentStatus === PAYMENT_STATUS.PAID && !paymentMethod) {
+    return { ok: false, reason: 'paymentMethodRequired' };
+  }
 
   try {
     const result = await db.execute(sql`
       WITH updated AS (
         UPDATE ${orders}
-        SET payment_status = CAST(${paymentStatus} AS payment_status), updated_at = now()
+        SET payment_status = CAST(${paymentStatus} AS payment_status),
+            payment_method = CAST(${paymentMethod} AS payment_method),
+            updated_at = now()
         WHERE ${orders.id} = ${orderId}
         RETURNING id
       )

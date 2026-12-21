@@ -21,8 +21,8 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 
 - **Source** — how the order arrived: `phone`, `text`, `walk_in`, `other`.
 - **Order type** — `pickup` or `delivery`.
-- **Payment method** — `cash` or `transfer`; recorded manually, never processed online.
-- **Payment status** — `unpaid` or `paid`.
+- **Payment method** — `cash` or `transfer`; recorded manually only when the order is paid. Unpaid orders have no payment method (`orders.payment_method` is `NULL`).
+- **Payment status** — `unpaid` or `paid`; marking an order paid requires choosing `cash` or `transfer`, and marking it unpaid clears the method.
 - **Kitchen status** — `pending → preparing → ready → completed`; `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only, and each entry records its `changed_by_id` actor.
 - **Payment history** — `order_payment_history` records every `payment_status` change with its actor and timestamp.
 - **Taken by** — `orders.taken_by_id`, the staff account that transcribed the order.
@@ -36,6 +36,8 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Activity timeline** — chronological merge of status and payment history events, each carrying its actor and timestamp; shown in order details (read-only in history).
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
 - **Delivery address** — order-specific address; prefilled from the selected customer for that order only when selected on delivery or when switching to delivery, and editable without changing the customer's saved address.
+- **Delivery instructions** — optional order-specific note for the driver (`orders.delivery_notes`, e.g. gate code or landmark), separate from kitchen notes and persistent customer notes.
+- **Kitchen notes** — optional order-specific food/preparation note (`orders.notes`), separate from delivery instructions and persistent customer notes.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 - **Dashboard today counts** — today's non-cancelled orders (`pending + preparing + ready + completed`); cancelled orders are reported separately so the overview counters reconcile with the orders board.
 

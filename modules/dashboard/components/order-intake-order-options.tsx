@@ -5,6 +5,7 @@ import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';
+import { useWatch } from 'react-hook-form';
 
 import {
   FormControl,
@@ -16,10 +17,13 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
+import {
+  FormOptionalMarker,
+  FormRequiredMarker,
+} from '@/modules/dashboard/components/form-optional-marker';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
 import { INTAKE_LIMITS, isDeliveryOrder } from '@/modules/orders/intake-contract';
-
-const radioLabelClass = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm';
+import { PAYMENT_STATUS } from '@/modules/orders/types';
 
 interface OrderIntakeOrderOptionsProps {
   form: UseFormReturn<OrderIntakeFormValues>;
@@ -27,142 +31,203 @@ interface OrderIntakeOrderOptionsProps {
   selectedCustomer: CustomerRecord | null;
 }
 
+const radioPillClass =
+  'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors';
+const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-primary';
+const radioPillIdleClass = 'border-border bg-background text-muted-foreground hover:bg-accent';
+
+const showCounter = (value: string | undefined, max: number) =>
+  (value?.length ?? 0) >= max - Math.max(20, Math.floor(max * 0.2));
+
 export function OrderIntakeOrderOptions({
   form,
   orderType,
   selectedCustomer,
 }: OrderIntakeOrderOptionsProps) {
   const t = useTranslations('Features.dashboard.intake');
+  const paymentStatus = useWatch({ control: form.control, name: 'paymentStatus' });
+  const delivery = isDeliveryOrder(orderType);
+  const paid = paymentStatus === PAYMENT_STATUS.PAID;
 
   return (
-    <>
-      <div className="min-w-0 space-y-6">
-        <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
-          <legend className="px-1 text-sm font-medium">{t('orderType')}</legend>
+    <div className="min-w-0 space-y-6">
+      <div className="space-y-3">
+        <div className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('orderType')}
+          </p>
           <FormField
             control={form.control}
             name="orderType"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="space-y-2">
                 <FormControl>
-                  <div className="flex flex-wrap gap-x-4">
-                    <label className={radioLabelClass}>
-                      <input
-                        type="radio"
-                        name={field.name}
-                        value="pickup"
-                        checked={field.value === 'pickup'}
-                        onChange={() => field.onChange('pickup')}
-                        className="size-4 accent-primary"
-                      />
-                      {t('pickup')}
-                    </label>
-                    <label className={radioLabelClass}>
-                      <input
-                        type="radio"
-                        name={field.name}
-                        value="delivery"
-                        checked={field.value === 'delivery'}
-                        onChange={() => {
-                          field.onChange('delivery');
-                          applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
-                        }}
-                        className="size-4 accent-primary"
-                      />
-                      {t('delivery')}
-                    </label>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('orderType')}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {(['pickup', 'delivery'] as const).map((option) => (
+                      <label
+                        key={option}
+                        className={`${radioPillClass} ${
+                          field.value === option ? radioPillSelectedClass : radioPillIdleClass
+                        }`}
+                      >
+                        <input
+                          id={option === 'pickup' ? 'intake-order-type-pickup' : undefined}
+                          type="radio"
+                          name={field.name}
+                          value={option}
+                          checked={field.value === option}
+                          onChange={() => {
+                            field.onChange(option);
+                            if (option === 'delivery') {
+                              applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
+                            }
+                          }}
+                          className="sr-only"
+                        />
+                        {t(option)}
+                      </label>
+                    ))}
                   </div>
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+        </div>
 
-          {isDeliveryOrder(orderType) && (
-            <div className="min-w-0 space-y-3">
-              <FormField
-                control={form.control}
-                name="deliveryAddress"
-                render={({ field }) => (
-                  <FormItem className="min-w-0">
-                    <div className="flex items-center gap-1">
-                      <FormLabel htmlFor="intake-address">{t('address')}</FormLabel>
-                      <span
-                        className="text-xs text-destructive"
-                        aria-hidden="true"
+        <div className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('source')}
+          </p>
+          <FormField
+            control={form.control}
+            name="source"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <FormControl>
+                  <div
+                    role="radiogroup"
+                    aria-label={t('source')}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {(['phone', 'text', 'walk_in', 'other'] as const).map((sourceOption) => (
+                      <label
+                        key={sourceOption}
+                        className={`${radioPillClass} ${
+                          field.value === sourceOption ? radioPillSelectedClass : radioPillIdleClass
+                        }`}
                       >
-                        *
-                      </span>
-                      <span className="sr-only">({t('required')})</span>
-                    </div>
-                    <FormControl>
-                      <Textarea
-                        id="intake-address"
-                        placeholder={t('addressPlaceholder')}
-                        maxLength={INTAKE_LIMITS.longText}
-                        aria-required="true"
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    <p className="text-right text-xs text-muted-foreground">
-                      {t('characterCount', {
-                        count: field.value?.length ?? 0,
-                        max: INTAKE_LIMITS.longText,
-                      })}
-                    </p>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="deliveryFee"
-                render={({ field }) => (
-                  <FormItem className="min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <FormLabel htmlFor="intake-delivery-fee">{t('deliveryFee')}</FormLabel>
-                      <span className="text-xs text-muted-foreground">({t('optional')})</span>
-                    </div>
-                    <FormControl>
-                      <Input
-                        id="intake-delivery-fee"
-                        inputMode="decimal"
-                        placeholder={t('deliveryFeePlaceholder')}
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormDescription>{t('deliveryFeeHint')}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          )}
-        </fieldset>
+                        <input
+                          id={sourceOption === 'phone' ? 'intake-source-phone' : undefined}
+                          type="radio"
+                          name={field.name}
+                          value={sourceOption}
+                          checked={field.value === sourceOption}
+                          onChange={() => field.onChange(sourceOption)}
+                          className="sr-only"
+                        />
+                        {t(
+                          sourceOption === 'phone'
+                            ? 'sourcePhone'
+                            : sourceOption === 'text'
+                              ? 'sourceText'
+                              : sourceOption === 'walk_in'
+                                ? 'sourceWalkIn'
+                                : 'sourceOther'
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </div>
 
-        <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
-          <legend className="px-1 text-sm font-medium">{t('payment')}</legend>
+      <div className="space-y-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {t('payment')}
+        </p>
+        <FormField
+          control={form.control}
+          name="paymentStatus"
+          render={({ field }) => (
+            <FormItem className="space-y-2">
+              <FormLabel className="sr-only">{t('paymentStatus')}</FormLabel>
+              <FormControl>
+                <div
+                  role="radiogroup"
+                  aria-label={t('paymentStatus')}
+                  className="flex flex-wrap gap-2"
+                >
+                  {(['unpaid', 'paid'] as const).map((status) => (
+                    <label
+                      key={status}
+                      className={`${radioPillClass} ${
+                        field.value === status ? radioPillSelectedClass : radioPillIdleClass
+                      }`}
+                    >
+                      <input
+                        id={status === 'unpaid' ? 'intake-payment-status-unpaid' : undefined}
+                        type="radio"
+                        name={field.name}
+                        value={status}
+                        checked={field.value === status}
+                        onChange={() => {
+                          field.onChange(status);
+                          if (status === PAYMENT_STATUS.UNPAID) {
+                            form.setValue('paymentMethod', null, { shouldValidate: true });
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                      {t(status)}
+                    </label>
+                  ))}
+                </div>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {paid && (
           <FormField
             control={form.control}
             name="paymentMethod"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="space-y-2">
+                <FormLabel className="text-xs text-muted-foreground">
+                  {t('paymentMethod')}
+                  <FormRequiredMarker label={t('required')} />
+                </FormLabel>
                 <FormControl>
-                  <div className="flex flex-wrap gap-x-4">
+                  <div
+                    role="radiogroup"
+                    aria-label={t('paymentMethod')}
+                    className="flex flex-wrap gap-2"
+                  >
                     {(['cash', 'transfer'] as const).map((method) => (
                       <label
                         key={method}
-                        className={radioLabelClass}
+                        className={`${radioPillClass} ${
+                          field.value === method ? radioPillSelectedClass : radioPillIdleClass
+                        }`}
                       >
                         <input
+                          id={method === 'cash' ? 'intake-payment-method-cash' : undefined}
                           type="radio"
                           name={field.name}
                           value={method}
                           checked={field.value === method}
                           onChange={() => field.onChange(method)}
-                          className="size-4 accent-primary"
+                          className="sr-only"
                         />
                         {t(method)}
                       </label>
@@ -173,110 +238,161 @@ export function OrderIntakeOrderOptions({
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="paymentStatus"
-            render={({ field }) => (
-              <FormItem>
-                <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium">{t('paymentStatus')}</legend>
-                  <div className="flex flex-wrap gap-x-4">
-                    {(['unpaid', 'paid'] as const).map((status) => (
-                      <label
-                        key={status}
-                        className={radioLabelClass}
-                      >
-                        <input
-                          type="radio"
-                          name={field.name}
-                          value={status}
-                          checked={field.value === status}
-                          onChange={() => field.onChange(status)}
-                          className="size-4 accent-primary"
-                        />
-                        {t(status)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </fieldset>
+        )}
       </div>
-      <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
-        <legend className="px-1 text-sm font-medium">{t('source')}</legend>
-        <FormField
-          control={form.control}
-          name="source"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <div className="flex flex-wrap gap-x-4">
-                  {(['phone', 'text', 'walk_in', 'other'] as const).map((sourceOption) => (
-                    <label
-                      key={sourceOption}
-                      className={radioLabelClass}
-                    >
-                      <input
-                        type="radio"
-                        name={field.name}
-                        value={sourceOption}
-                        checked={field.value === sourceOption}
-                        onChange={() => field.onChange(sourceOption)}
-                        className="size-4 accent-primary"
-                      />
-                      {t(
-                        sourceOption === 'phone'
-                          ? 'sourcePhone'
-                          : sourceOption === 'text'
-                            ? 'sourceText'
-                            : sourceOption === 'walk_in'
-                              ? 'sourceWalkIn'
-                              : 'sourceOther'
-                      )}
-                    </label>
-                  ))}
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </fieldset>
 
-      <fieldset className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4">
-        <legend className="px-1 text-sm font-medium">
-          {t('notes')}{' '}
-          <span className="text-xs font-normal text-muted-foreground">({t('optional')})</span>
-        </legend>
+      {delivery && (
+        <div className="space-y-4 border-t border-border/70 pt-4">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('deliverySection')}
+          </p>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="deliveryAddress"
+              render={({ field }) => {
+                const counterId = 'intake-address-count';
+                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                return (
+                  <FormItem className="min-w-0 sm:col-span-2">
+                    <FormLabel htmlFor="intake-address">
+                      {t('address')}
+                      <FormRequiredMarker label={t('required')} />
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        id="intake-address"
+                        placeholder={t('addressPlaceholder')}
+                        maxLength={INTAKE_LIMITS.longText}
+                        aria-required="true"
+                        aria-describedby={show ? counterId : undefined}
+                        className="scroll-mb-24"
+                        {...field}
+                      />
+                    </FormControl>
+                    {show && (
+                      <p
+                        id={counterId}
+                        className="text-right text-xs text-muted-foreground"
+                      >
+                        {t('characterCount', {
+                          count: field.value?.length ?? 0,
+                          max: INTAKE_LIMITS.longText,
+                        })}
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
+            />
+            <FormField
+              control={form.control}
+              name="deliveryNotes"
+              render={({ field }) => {
+                const counterId = 'intake-delivery-notes-count';
+                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                return (
+                  <FormItem className="min-w-0 sm:col-span-2">
+                    <FormLabel htmlFor="intake-delivery-notes">
+                      {t('deliveryInstructions')}
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">
+                        ({t('optional')})
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        id="intake-delivery-notes"
+                        placeholder={t('deliveryInstructionsPlaceholder')}
+                        maxLength={INTAKE_LIMITS.longText}
+                        aria-describedby={show ? counterId : undefined}
+                        className="scroll-mb-24"
+                        {...field}
+                      />
+                    </FormControl>
+                    {show && (
+                      <p
+                        id={counterId}
+                        className="text-right text-xs text-muted-foreground"
+                      >
+                        {t('characterCount', {
+                          count: field.value?.length ?? 0,
+                          max: INTAKE_LIMITS.longText,
+                        })}
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
+            />
+            <FormField
+              control={form.control}
+              name="deliveryFee"
+              render={({ field }) => (
+                <FormItem className="min-w-0 sm:col-span-2">
+                  <FormLabel htmlFor="intake-delivery-fee">
+                    {t('deliveryFee')}
+                    <FormOptionalMarker label={t('optional')} />
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      id="intake-delivery-fee"
+                      inputMode="decimal"
+                      placeholder={t('deliveryFeePlaceholder')}
+                      className="scroll-mb-24 sm:max-w-xs"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>{t('deliveryFeeHint')}</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3 border-t border-border/70 pt-4">
         <FormField
           control={form.control}
           name="notes"
-          render={({ field }) => (
-            <FormItem className="min-w-0">
-              <FormControl>
-                <Textarea
-                  id="intake-notes"
-                  placeholder={t('notesPlaceholder')}
-                  aria-label={`${t('notes')} (${t('optional')})`}
-                  maxLength={INTAKE_LIMITS.longText}
-                  className="scroll-mb-24"
-                  {...field}
-                />
-              </FormControl>
-              <p className="text-right text-xs text-muted-foreground">
-                {t('characterCount', {
-                  count: field.value?.length ?? 0,
-                  max: INTAKE_LIMITS.longText,
-                })}
-              </p>
-              <FormMessage />
-            </FormItem>
-          )}
+          render={({ field }) => {
+            const counterId = 'intake-notes-count';
+            const show = showCounter(field.value, INTAKE_LIMITS.longText);
+            return (
+              <FormItem className="min-w-0">
+                <FormLabel htmlFor="intake-notes">
+                  {t('kitchenNotes')}
+                  <FormOptionalMarker label={t('optional')} />
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    id="intake-notes"
+                    placeholder={t('kitchenNotesPlaceholder')}
+                    maxLength={INTAKE_LIMITS.longText}
+                    aria-describedby={show ? counterId : undefined}
+                    className="scroll-mb-24"
+                    {...field}
+                  />
+                </FormControl>
+                {show && (
+                  <p
+                    id={counterId}
+                    className="text-right text-xs text-muted-foreground"
+                  >
+                    {t('characterCount', {
+                      count: field.value?.length ?? 0,
+                      max: INTAKE_LIMITS.longText,
+                    })}
+                  </p>
+                )}
+                <FormMessage />
+              </FormItem>
+            );
+          }}
         />
-      </fieldset>
-    </>
+      </div>
+    </div>
   );
 }

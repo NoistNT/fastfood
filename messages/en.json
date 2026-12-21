@@ -41,7 +41,8 @@
         "deliveryDriverInvalid": "Choose an active delivery driver.",
         "assignmentNotDelivery": "Delivery drivers can only be assigned to delivery orders.",
         "assignmentLocked": "The delivery driver cannot be changed after the order is completed or cancelled.",
-        "notAssignedToDriver": "This order is not assigned to your delivery account."
+        "notAssignedToDriver": "This order is not assigned to your delivery account.",
+        "paymentMethodRequired": "Choose Cash or Transfer when marking an order paid."
       }
     },
     "dashboard": {
@@ -244,8 +245,8 @@
         "phone": "Phone number",
         "phonePlaceholder": "+54 9 11 555-0100",
         "phoneRequired": "Phone number is required for phone/text orders and deliveries",
-        "customerAddress": "Address (optional)",
-        "customerNotes": "Notes (optional)",
+        "customerAddress": "Customer address (optional)",
+        "customerNotes": "Customer notes (optional)",
         "customerRequired": "Select a customer or choose Create customer",
         "customerNameRequired": "Enter a customer name",
         "items": "Items",
@@ -310,7 +311,26 @@
         "duplicatePhoneAction": "Use existing customer",
         "draftRestored": "Draft restored",
         "discardDraft": "Discard draft",
-        "characterCount": "{count}/{max}"
+        "characterCount": "{count}/{max}",
+        "eyebrow": "Counter ticket",
+        "customerNotesPlaceholder": "Preferred pickup time, gate code, landmark…",
+        "searchMinChars": "Type at least 2 characters to search.",
+        "editPhone": "Edit phone",
+        "productQuickAddPlaceholder": "Search menu to add…",
+        "searchMenuHint": "Search menu to add",
+        "noItemsYet": "No items yet — search the menu to add the first one.",
+        "deliverySection": "Delivery",
+        "deliveryInstructions": "Delivery instructions",
+        "deliveryInstructionsPlaceholder": "In front of the workshop, gate code 4…",
+        "kitchenNotes": "Kitchen notes",
+        "kitchenNotesPlaceholder": "No tomato, no onions…",
+        "paymentMethod": "Payment method",
+        "paymentMethodRequired": "Choose Cash or Transfer when marking an order paid.",
+        "total": "Total",
+        "totalExclDelivery": "Total excl. delivery",
+        "deliveryFeeInvalidShort": "Invalid fee",
+        "draftDiscarded": "Draft discarded",
+        "undo": "Undo"
       },
       "details": {
         "items": "Items",
@@ -327,7 +347,7 @@
         },
         "phone": "Phone",
         "deliveryAddress": "Delivery address",
-        "notes": "Notes",
+        "notes": "Kitchen notes",
         "markPaid": "Mark paid",
         "markUnpaid": "Mark unpaid",
         "errors": {
@@ -355,7 +375,8 @@
         "removeFeeConfirm": "Remove fee",
         "removeFeeCancel": "Keep fee",
         "activityStatusVerb": "Status changed to",
-        "activityPaymentVerb": "Payment marked as"
+        "activityPaymentVerb": "Payment marked as",
+        "deliveryInstructions": "Delivery instructions"
       },
       "customers": {
         "title": "Customers",
@@ -774,7 +795,7 @@
         "address": "Delivery address",
         "phone": "Phone",
         "items": "Order",
-        "notes": "Notes",
+        "notes": "Kitchen notes",
         "markDelivered": "Mark delivered",
         "markDeliveredFailed": "Could not mark this order as delivered",
         "markDeliveredSuccess": "Marked as delivered",
@@ -796,7 +817,8 @@
         "customerPaid": "Customer paid",
         "feeNotSet": "Not set",
         "unnamedCustomer": "Unnamed customer",
-        "noAddress": "No address"
+        "noAddress": "No address",
+        "deliveryInstructions": "Delivery instructions"
       },
       "orderHistory": {
         "title": "Order history",

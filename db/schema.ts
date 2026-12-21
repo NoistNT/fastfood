@@ -224,13 +224,15 @@ export const orders = pgTable(
     status: orderStatusEnum('status').notNull().default(ORDER_STATUS.PENDING),
     orderType: orderTypeEnum('order_type').notNull().default(ORDER_TYPE.PICKUP),
     source: orderSourceEnum('source').notNull().default(ORDER_SOURCE.PHONE),
-    paymentMethod: paymentMethodEnum('payment_method').notNull().default(PAYMENT_METHOD.CASH),
+    // Payment method is known only after payment is recorded; unpaid orders keep it NULL.
+    paymentMethod: paymentMethodEnum('payment_method'),
     paymentStatus: paymentStatusEnum('payment_status').notNull().default(PAYMENT_STATUS.UNPAID),
     // Immutable contact snapshot — the person's details may change later,
     // but an order must preserve who it belonged to when placed.
     contactName: text('contact_name').notNull().default(''),
     contactPhone: text('contact_phone').notNull().default(''),
     deliveryAddress: text('delivery_address').notNull().default(''),
+    deliveryNotes: text('delivery_notes').notNull().default(''),
     notes: text('notes').notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),

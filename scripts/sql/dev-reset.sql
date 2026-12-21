@@ -120,13 +120,14 @@ CREATE TABLE public.orders (
   "status" order_status NOT NULL DEFAULT 'pending',
   "order_type" order_type NOT NULL DEFAULT 'pickup',
   "source" order_source NOT NULL DEFAULT 'phone',
-  "payment_method" payment_method NOT NULL DEFAULT 'cash',
+  "payment_method" payment_method,
   "payment_status" payment_status NOT NULL DEFAULT 'unpaid',
   -- Immutable contact snapshot: the person's details may change later,
   -- but an order must preserve who it belonged to when placed.
   "contact_name" text NOT NULL DEFAULT '',
   "contact_phone" text NOT NULL DEFAULT '',
   "delivery_address" text NOT NULL DEFAULT '',
+  "delivery_notes" text NOT NULL DEFAULT '',
   "notes" text NOT NULL DEFAULT '',
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()

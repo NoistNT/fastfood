@@ -24,6 +24,7 @@ const order: OrderDetailsData = {
   contactName: 'Jane Smith',
   contactPhone: '5491133333333',
   deliveryAddress: 'Calle 1',
+  deliveryNotes: '',
   notes: '',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   takenBy: null,

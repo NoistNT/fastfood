@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { type UserWithRoles } from '@/types/auth';
 import { parseJsonObject, parseSessionPayload } from '@/modules/dashboard/client-contracts';
+import { clearIntakeDrafts } from '@/modules/dashboard/intake-draft';
 import { clearCSRFTokenCache, requestJson } from '@/modules/core/lib/api-client';
 import { type AuthErrorKind, classifyAuthError } from '@/modules/core/lib/auth-errors';
 
@@ -88,6 +89,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
         parse: parseSessionPayload,
       });
       clearCSRFTokenCache();
+      if (typeof window !== 'undefined') clearIntakeDrafts(window.sessionStorage);
       if (mountedRef.current) {
         setUser(payload.user ?? null);
         setLoginError(null);
@@ -118,6 +120,7 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
       // Still clear the session locally even if the request fails.
     } finally {
       clearCSRFTokenCache();
+      if (typeof window !== 'undefined') clearIntakeDrafts(window.sessionStorage);
       if (mountedRef.current) {
         setUser(null);
         router.push('/login');

@@ -143,8 +143,8 @@ live in the customer directory and cannot sign in.
   catalog failures, validates quantities (1–99) and the 50-item cap with
   accessible inline errors, and surfaces duplicate-phone customer handling.
 - Kitchen status flow is `pending → preparing → ready → completed`, plus
-  `cancelled`; payment method is `cash` or `transfer` with a manual
-  `unpaid`/`paid` toggle.
+  `cancelled`; payment is manual `unpaid`/`paid`. Unpaid orders carry no
+  payment method; marking an order paid records `cash` or `transfer`.
 
 ### Orders board and details
 
@@ -164,10 +164,15 @@ live in the customer directory and cannot sign in.
 - Filters (including attention) use draft + Apply with removable active chips and
   a mobile Filters sheet; board search survives day navigation. `?order=<id>`
   deep-links details.
-- Order details opens full-screen on small screens with explicit dirty saves,
+- Order intake presents one centered ticket sheet with pinned total/submit
+  footer, searchable product quick-add, deliverable-address instructions separate
+  from kitchen notes, a conditional payment method (only once paid), per-user
+  drafts with undo discard, linked error summaries, and duplicate-phone recovery.
+  Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
-  one receipt surface, an activity rail, and cancel in an overflow menu. Initial
-  focus goes to the title (or the blocked fee/driver field from a card action).
+  delivery instructions, one receipt surface, an activity rail, and cancel in an
+  overflow menu. Initial focus goes to the title (or the blocked fee/driver field
+  from a card action).
 
 ### Delivery orders and driver board
 

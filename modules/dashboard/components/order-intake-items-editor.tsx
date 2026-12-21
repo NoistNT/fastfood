@@ -1,22 +1,23 @@
 'use client';
 
 import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { KeyboardEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
-import { Select } from '@/modules/core/ui/select';
 import {
   getFieldErrorMessage,
   getIntakeLineSubtotal,
   getItemRowErrors,
 } from '@/modules/dashboard/intake-schema';
+import { FormRequiredMarker } from '@/modules/dashboard/components/form-optional-marker';
 import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 export interface ProductOption {
@@ -29,148 +30,196 @@ interface OrderIntakeItemsEditorProps {
   form: UseFormReturn<OrderIntakeFormValues>;
   items: OrderIntakeFormValues['items'];
   products: ProductOption[];
-  onAddItem: () => void;
+  onAddProduct: (productId: number) => void;
   onUpdateItem: (index: number, patch: Partial<{ productId: number; quantity: number }>) => void;
   onRemoveItem: (index: number) => void;
 }
+
+const MAX_QUICK_RESULTS = 8;
 
 export function OrderIntakeItemsEditor({
   form,
   items,
   products,
-  onAddItem,
+  onAddProduct,
   onUpdateItem,
   onRemoveItem,
 }: OrderIntakeItemsEditorProps) {
   const t = useTranslations('Features.dashboard.intake');
   const locale = useLocale();
   const router = useRouter();
-  const [productQuery, setProductQuery] = useState('');
+  const [query, setQuery] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const itemsError = getFieldErrorMessage(form.formState.errors.items);
 
-  const showProductFilter = products.length > 5;
+  const normalizedQuery = query.trim().toLowerCase();
   const filteredProducts = useMemo(() => {
-    const normalized = productQuery.trim().toLowerCase();
-    if (!normalized) return products;
-    return products.filter((product) => product.name.toLowerCase().includes(normalized));
-  }, [productQuery, products]);
+    const matches = normalizedQuery
+      ? products.filter((product) => product.name.toLowerCase().includes(normalizedQuery))
+      : products;
+    return matches.slice(0, MAX_QUICK_RESULTS);
+  }, [normalizedQuery, products]);
+
+  const showResults = focused || normalizedQuery.length > 0;
+
+  const selectProduct = (productId: number) => {
+    onAddProduct(productId);
+    setQuery('');
+    setActiveIndex(-1);
+    form.clearErrors('items');
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' && filteredProducts.length > 0) {
+      event.preventDefault();
+      setActiveIndex((index) => (index < filteredProducts.length - 1 ? index + 1 : 0));
+    } else if (event.key === 'ArrowUp' && filteredProducts.length > 0) {
+      event.preventDefault();
+      setActiveIndex((index) => (index <= 0 ? filteredProducts.length - 1 : index - 1));
+    } else if (event.key === 'Enter' && filteredProducts.length > 0) {
+      event.preventDefault();
+      const product = filteredProducts[activeIndex] ?? filteredProducts[0];
+      if (product) selectProduct(product.id);
+    } else if (event.key === 'Escape' && query.length > 0) {
+      event.preventDefault();
+      setQuery('');
+      setActiveIndex(-1);
+    }
+  };
 
   return (
-    <fieldset
-      className="min-w-0 scroll-mb-24 space-y-3 rounded-md border p-4"
-      aria-describedby={itemsError ? 'intake-items-error' : undefined}
-    >
-      <legend className="px-1 text-sm font-medium">
-        {t('items')}
-        <span
-          className="ml-0.5 text-destructive"
-          aria-hidden="true"
-        >
-          *
-        </span>
-        <span className="sr-only"> ({t('required')})</span>
-      </legend>
+    <div className="min-w-0 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {t('items')}
+          <FormRequiredMarker label={t('required')} />
+        </h2>
+        <span className="text-xs text-muted-foreground">{t('searchMenuHint')}</span>
+      </div>
 
-      {showProductFilter && (
-        <div className="min-w-0 space-y-1">
-          <label
-            htmlFor="intake-product-search"
-            className="text-xs font-medium text-muted-foreground"
+      {products.length === 0 ? (
+        <div
+          role="status"
+          className="flex flex-col gap-2 rounded-lg bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-sm text-muted-foreground">{t('catalogEmpty')}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => router.refresh()}
           >
-            {t('productSearchLabel')}
-          </label>
-          <Input
-            id="intake-product-search"
-            type="search"
-            value={productQuery}
-            onChange={(event) => setProductQuery(event.target.value)}
-            placeholder={t('productSearchPlaceholder')}
-            className="min-w-0"
-          />
-          {productQuery.trim() && filteredProducts.length === 0 && (
+            {t('retry')}
+          </Button>
+        </div>
+      ) : (
+        <div className="min-w-0">
+          <div className="relative min-w-0">
+            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+            <Input
+              id="intake-product-search"
+              role="combobox"
+              aria-label={t('productSearchLabel')}
+              aria-expanded={showResults && filteredProducts.length > 0}
+              aria-controls={
+                showResults && filteredProducts.length > 0 ? 'intake-product-results' : undefined
+              }
+              aria-autocomplete="list"
+              aria-activedescendant={
+                activeIndex >= 0 && filteredProducts[activeIndex]
+                  ? `intake-product-option-${filteredProducts[activeIndex].id}`
+                  : undefined
+              }
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(-1);
+              }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onKeyDown={handleSearchKeyDown}
+              placeholder={t('productQuickAddPlaceholder')}
+              className="min-w-0 pl-8 scroll-mb-24"
+            />
+          </div>
+          {showResults && normalizedQuery && filteredProducts.length === 0 && (
             <p
               role="status"
-              className="text-xs text-muted-foreground"
+              className="mt-2 text-xs text-muted-foreground"
             >
               {t('productsFilterEmpty')}
             </p>
           )}
+          {showResults && filteredProducts.length > 0 && (
+            <ul
+              id="intake-product-results"
+              role="listbox"
+              aria-label={t('items')}
+              className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border bg-popover shadow-md"
+            >
+              {filteredProducts.map((product, index) => (
+                <li
+                  key={product.id}
+                  id={`intake-product-option-${product.id}`}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectProduct(product.id)}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 text-sm transition-colors hover:bg-accent ${
+                    index === activeIndex ? 'bg-accent' : ''
+                  }`}
+                >
+                  <span className="min-w-0 truncate">{product.name}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {formatMoney(product.price, { locale })}
+                    </span>
+                    <Plus
+                      className="size-3.5 text-primary"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      <ul className="min-w-0 space-y-2">
-        {items.map((item, index) => {
-          const { productError, quantityError } = getItemRowErrors(
-            form.formState.errors.items,
-            index
-          );
-          const selectedProduct = products.find((product) => product.id === item.productId);
-          const visibleProducts =
-            selectedProduct && !filteredProducts.includes(selectedProduct)
-              ? [selectedProduct, ...filteredProducts]
-              : filteredProducts;
-          const subtotal = getIntakeLineSubtotal(selectedProduct, item.quantity);
-          const productId = `intake-item-product-${index}`;
-          const productErrorId = `${productId}-error`;
-          const quantityId = `intake-item-quantity-${index}`;
-          const quantityErrorId = `${quantityId}-error`;
+      {items.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{t('noItemsYet')}</p>
+      ) : (
+        <ul className="min-w-0 divide-y divide-border/70 border-t border-border/70">
+          {items.map((item, index) => {
+            const { productError, quantityError } = getItemRowErrors(
+              form.formState.errors.items,
+              index
+            );
+            const selectedProduct = products.find((product) => product.id === item.productId);
+            const subtotal = getIntakeLineSubtotal(selectedProduct, item.quantity);
+            const quantityId = `intake-item-quantity-${index}`;
+            const quantityErrorId = `${quantityId}-error`;
+            const hasRowError = Boolean(quantityError ?? productError);
 
-          return (
-            <li
-              key={index}
-              className="min-w-0 space-y-2 rounded-md border p-3"
-            >
-              <div className="min-w-0 space-y-1">
-                <label
-                  htmlFor={productId}
-                  className="text-xs font-medium text-muted-foreground"
-                >
-                  {t('itemProduct')}
-                </label>
-                <Select
-                  id={productId}
-                  aria-label={`${t('items')} ${index + 1} · ${t('itemProduct')}`}
-                  value={item.productId}
-                  onChange={(event) =>
-                    onUpdateItem(index, { productId: Number(event.target.value) })
-                  }
-                  className="min-w-0 w-full flex-1 scroll-mb-24"
-                  aria-required="true"
-                  aria-invalid={Boolean(productError)}
-                  aria-describedby={productError ? productErrorId : undefined}
-                >
-                  <option
-                    value={0}
-                    disabled
-                  >
-                    {t('itemPlaceholder')}
-                  </option>
-                  {visibleProducts.map((product) => (
-                    <option
-                      key={product.id}
-                      value={product.id}
-                    >
-                      {product.name} · {formatMoney(product.price, { locale })}
-                    </option>
-                  ))}
-                </Select>
-                {productError && (
-                  <p
-                    id={productErrorId}
-                    role="alert"
-                    className="text-sm text-destructive"
-                  >
-                    {productError}
-                  </p>
-                )}
-              </div>
-              <div className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3">
-                <div className="min-w-0 space-y-1">
+            return (
+              <li
+                key={index}
+                className="flex min-w-0 flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="font-mono text-xs text-muted-foreground">{item.quantity}×</span>
+                  <span className="min-w-0 truncate text-sm font-medium">
+                    {selectedProduct?.name ?? t('itemPlaceholder')}
+                  </span>
+                </div>
+                <div className="flex min-w-0 shrink-0 items-center justify-end gap-2">
                   <label
                     htmlFor={quantityId}
-                    className="text-xs font-medium text-muted-foreground"
+                    className="sr-only"
                   >
-                    {t('quantity')}
+                    {t('quantity')} {index + 1}
                   </label>
                   <Input
                     id={quantityId}
@@ -184,87 +233,63 @@ export function OrderIntakeItemsEditor({
                     onChange={(event) =>
                       onUpdateItem(index, { quantity: Number(event.target.value) })
                     }
+                    onBlur={() => void form.trigger('items')}
                     aria-required="true"
                     aria-invalid={Boolean(quantityError)}
                     aria-describedby={quantityError ? quantityErrorId : undefined}
-                    className="w-full min-w-0 scroll-mb-24"
+                    className="h-9 w-16 text-center font-mono text-xs scroll-mb-24"
                   />
-                </div>
-                <div className="min-w-0 pb-1.5">
-                  <p className="text-xs text-muted-foreground">{t('lineSubtotal')}</p>
-                  <p className="truncate font-mono text-sm">
+                  <span className="w-16 text-right font-mono text-xs">
                     {subtotal !== null ? formatMoney(subtotal, { locale }) : '—'}
-                  </p>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`${t('removeItem')} ${index + 1}`}
+                    onClick={() => onRemoveItem(index)}
+                  >
+                    <X
+                      className="size-4"
+                      aria-hidden="true"
+                    />
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`${t('removeItem')} ${index + 1}`}
-                  onClick={() => onRemoveItem(index)}
-                >
-                  <X
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  />
-                </Button>
-              </div>
-              {quantityError && (
-                <p
-                  id={quantityErrorId}
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {quantityError}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button
-          id="intake-add-item"
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onAddItem}
-          disabled={products.length === 0}
-          className="scroll-mb-24"
-        >
-          <Plus
-            className="mr-1 h-4 w-4"
-            aria-hidden="true"
-          />
-          {t('addItem')}
-        </Button>
-      </div>
+                {hasRowError && (
+                  <div className="w-full space-y-1 sm:basis-full">
+                    {productError && (
+                      <p
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {productError}
+                      </p>
+                    )}
+                    {quantityError && (
+                      <p
+                        id={quantityErrorId}
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
+                        {quantityError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {itemsError && (
         <p
           id="intake-items-error"
           role="alert"
-          className="scroll-mb-24 text-sm text-destructive"
+          className="scroll-mb-24 text-xs text-destructive"
         >
           {itemsError}
         </p>
       )}
-      {products.length === 0 && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed p-3"
-        >
-          <p className="text-sm text-muted-foreground">{t('catalogEmpty')}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => router.refresh()}
-          >
-            {t('retry')}
-          </Button>
-        </div>
-      )}
-    </fieldset>
+    </div>
   );
 }

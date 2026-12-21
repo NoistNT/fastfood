@@ -1,7 +1,12 @@
 'use client';
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
-import type { OrderDetailsPatch, OrderStatus, PaymentStatus } from '@/modules/orders/types';
+import type {
+  OrderDetailsPatch,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from '@/modules/orders/types';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -76,19 +81,19 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
       errorTitle
     )) !== null;
 
-  const togglePayment = async (
+  const changePayment = async (
     orderId: string,
-    currentPaymentStatus: PaymentStatus,
+    paymentStatus: PaymentStatus,
+    paymentMethod: PaymentMethod | null,
     errorTitle: string
   ): Promise<boolean> => {
-    const nextPayment =
-      currentPaymentStatus === PAYMENT_STATUS.PAID ? PAYMENT_STATUS.UNPAID : PAYMENT_STATUS.PAID;
+    const normalizedMethod = paymentStatus === PAYMENT_STATUS.PAID ? paymentMethod : null;
     return (
       (await runMutation(
         () => setIsUpdating(true),
         () => setIsUpdating(false),
-        () => updatePaymentStatus(orderId, nextPayment),
-        () => onUpdated?.(orderId, { paymentStatus: nextPayment }),
+        () => updatePaymentStatus(orderId, paymentStatus, normalizedMethod),
+        () => onUpdated?.(orderId, { paymentStatus, paymentMethod: normalizedMethod }),
         errorTitle
       )) !== null
     );
@@ -141,7 +146,7 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
     busy: isUpdating || isFeeSaving || isDriverSaving,
     deliveringId,
     changeStatus,
-    togglePayment,
+    changePayment,
     saveDeliveryFee,
     changeDriver,
     markDelivered,

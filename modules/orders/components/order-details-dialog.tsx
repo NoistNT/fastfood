@@ -44,7 +44,13 @@ import {
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
 import { getNextStepBlockers } from '@/modules/orders/requirements';
-import { ORDER_STATUS, ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
+import {
+  ORDER_STATUS,
+  ORDER_TYPE,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
+  type PaymentMethod,
+} from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
@@ -127,7 +133,7 @@ export function OrderDetailsDialog({
     isDriverSaving,
     busy,
     changeStatus: runChangeStatus,
-    togglePayment: runTogglePayment,
+    changePayment: runChangePayment,
     saveDeliveryFee: runSaveDeliveryFee,
     changeDriver: runChangeDriver,
   } = useOrderMutations({ drivers, onUpdated });
@@ -157,7 +163,8 @@ export function OrderDetailsDialog({
   const changeStatus = (newStatus: OrderStatus): Promise<boolean> =>
     runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
 
-  const togglePayment = () => runTogglePayment(order.id, paymentStatus, t('errors.updatePayment'));
+  const changePayment = (status: PaymentStatus, method: PaymentMethod | null) =>
+    runChangePayment(order.id, status, method, t('errors.updatePayment'));
 
   const saveDeliveryFeeValue = async (value: string): Promise<boolean> => {
     const result = await runSaveDeliveryFee(order.id, value, t('errors.updateDeliveryFee'));
@@ -351,15 +358,41 @@ export function OrderDetailsDialog({
                 </p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void togglePayment()}
-                  disabled={busy}
-                >
-                  {paymentStatus === PAYMENT_STATUS.PAID ? t('markUnpaid') : t('markPaid')}
-                </Button>
+                {paymentStatus === PAYMENT_STATUS.PAID ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void changePayment(PAYMENT_STATUS.UNPAID, null)}
+                    disabled={busy}
+                  >
+                    {t('markUnpaid')}
+                  </Button>
+                ) : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                      >
+                        {t('markPaid')}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
+                        <DropdownMenuItem
+                          key={method}
+                          disabled={busy}
+                          onSelect={() => void changePayment(PAYMENT_STATUS.PAID, method)}
+                        >
+                          {tRow(`paymentMethod.${method}`)}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
                 <div className="flex items-center gap-2">
                   {canCancel(status) && (
                     <DropdownMenu>

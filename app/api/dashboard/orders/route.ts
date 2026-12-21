@@ -22,6 +22,7 @@ import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
+  PaymentMethodRequiredError,
 } from '@/modules/orders/writes';
 
 export const intakeOrderSchema = z
@@ -41,13 +42,12 @@ export const intakeOrderSchema = z
     source: z
       .enum([ORDER_SOURCE.PHONE, ORDER_SOURCE.TEXT, ORDER_SOURCE.WALK_IN, ORDER_SOURCE.OTHER])
       .default(ORDER_SOURCE.PHONE),
-    paymentMethod: z
-      .enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER])
-      .default(PAYMENT_METHOD.CASH),
+    paymentMethod: z.enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER]).optional().nullable(),
     paymentStatus: z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
     deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
+    deliveryNotes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
       z
@@ -93,6 +93,13 @@ export const intakeOrderSchema = z
         path: ['deliveryAddress'],
       });
     }
+    if (value.paymentStatus === PAYMENT_STATUS.PAID && !value.paymentMethod) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Payment method is required when marking an order paid',
+        path: ['paymentMethod'],
+      });
+    }
   });
 
 /**
@@ -108,7 +115,11 @@ export async function POST(request: NextRequest) {
     const parsed = await parseJsonRequest(request, intakeOrderSchema);
     if (!parsed.ok) return parsed.response;
 
-    const order = await createIntakeOrder({ ...parsed.data, takenById: auth.user.id });
+    const order = await createIntakeOrder({
+      ...parsed.data,
+      paymentMethod: parsed.data.paymentMethod ?? null,
+      takenById: auth.user.id,
+    });
 
     return apiSuccess(order, { status: 201 });
   } catch (error) {
@@ -130,6 +141,7 @@ export async function POST(request: NextRequest) {
         if (
           err instanceof CustomerPhoneRequiredError ||
           err instanceof CustomerNotFoundError ||
+          err instanceof PaymentMethodRequiredError ||
           err instanceof InvalidOrderProductError
         ) {
           return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });

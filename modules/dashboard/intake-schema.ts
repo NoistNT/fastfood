@@ -72,6 +72,7 @@ type IntakeSchemaMessageKey =
   | 'quantityInvalid'
   | 'addressRequired'
   | 'deliveryFeeInvalid'
+  | 'paymentMethodRequired'
   | 'fieldTooLong';
 
 type IntakeTranslator = (
@@ -121,7 +122,7 @@ export function createIntakeSchema(
         .max(INTAKE_LIMITS.maxItems, t('itemsTooMany', { max: INTAKE_LIMITS.maxItems })),
       orderType: z.enum(['pickup', 'delivery']),
       source: z.enum(['phone', 'text', 'walk_in', 'other']),
-      paymentMethod: z.enum(['cash', 'transfer']),
+      paymentMethod: z.enum(['cash', 'transfer']).nullable().optional(),
       paymentStatus: z.enum(['unpaid', 'paid']),
       deliveryAddress: z
         .string()
@@ -129,6 +130,11 @@ export function createIntakeSchema(
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
       deliveryFee: z.string().trim().optional(),
+      deliveryNotes: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
       notes: z
         .string()
         .trim()
@@ -202,6 +208,14 @@ export function createIntakeSchema(
           code: 'custom',
           path: ['deliveryFee'],
           message: t('deliveryFeeInvalid'),
+        });
+      }
+
+      if (value.paymentStatus === 'paid' && !value.paymentMethod) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paymentMethod'],
+          message: t('paymentMethodRequired'),
         });
       }
     });

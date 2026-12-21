@@ -201,8 +201,18 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.markPaid' }));
-    await waitFor(() => expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid'));
-    expect(onUpdated).toHaveBeenCalledWith('order-12345678', { paymentStatus: 'paid' });
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.paymentMethod.cash',
+      })
+    );
+    await waitFor(() =>
+      expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid', 'cash')
+    );
+    expect(onUpdated).toHaveBeenCalledWith('order-12345678', {
+      paymentStatus: 'paid',
+      paymentMethod: 'cash',
+    });
 
     const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
     const saveFee = screen.getByRole('button', { name: 'Features.dashboard.details.saveFee' });
