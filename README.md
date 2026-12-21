@@ -128,11 +128,11 @@ live in the customer directory and cannot sign in.
 
 ## Roles and workflows
 
-| Role     | Access                                                                              |
-| -------- | ----------------------------------------------------------------------------------- |
-| Admin    | Everything, including customers, staff, reports, and order history                  |
-| Staff    | Operations dashboard, orders, products (read-only), and inventory stock adjustments |
-| Delivery | Assigned delivery board only (`/dashboard`)                                         |
+| Role     | Access                                                                                 |
+| -------- | -------------------------------------------------------------------------------------- |
+| Admin    | All operational/admin surfaces, including customers, staff, reports, and order history |
+| Staff    | Operations dashboard, orders, products (read-only), and inventory stock adjustments    |
+| Delivery | Assigned delivery board only (`/dashboard`)                                            |
 
 ### Orders and intake
 
@@ -164,11 +164,10 @@ live in the customer directory and cannot sign in.
 - Filters (including attention) use draft + Apply with removable active chips and
   a mobile Filters sheet; board search survives day navigation. `?order=<id>`
   deep-links details.
-- Order details opens full-screen on small screens, focuses the non-mutating
-  title (or fee/driver control from a blocked card action), uses explicit dirty
-  saves, inline fee validation, removal confirmation, merged contact/fulfillment
-  details, one receipt surface, and a dotted activity rail. Cancel lives in an
-  overflow menu on every breakpoint.
+- Order details opens full-screen on small screens with explicit dirty saves,
+  inline fee validation, removal confirmation, merged contact/fulfillment,
+  one receipt surface, an activity rail, and cancel in an overflow menu. Initial
+  focus goes to the title (or the blocked fee/driver field from a card action).
 
 ### Delivery orders and driver board
 
@@ -187,9 +186,8 @@ live in the customer directory and cannot sign in.
 
 - **Customers, Staff, Products, and Inventory** share one directory grammar:
   page header + toolbar card (search, CSV export, column visibility, primary
-  CTA), table at `xl+` with compact rows below `xl`, sortable headers with
-  `aria-sort`, 10 rows/page with live count info, sr-only action headers, and a
-  three-dot action menu.
+  CTA), responsive table/card rows, sorting, pagination, and a three-dot row
+  action menu. Full behavior contract: [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
 - CSV exports derive localized, user-facing headers and values from the column
   definitions (never raw IDs or timestamps).
 - **Customers** search name/phone/address/notes, merge duplicates, soft-delete,
@@ -235,7 +233,7 @@ below reflects the current repository layout.
 ```text
 .
 ├── app/                          # Next.js App Router: pages + API routes
-│   ├── api/                      #   auth, orders, products, customers, staff, inventory, health
+│   ├── api/                      #   auth, csrf, dashboard, orders, products, ingredients, customers, staff, inventory, health
 │   ├── dashboard/                #   orders, history, new order, customers, staff, products, inventory, reports
 │   ├── components-test/          #   Primitive fixture + visual-regression baseline
 │   └── login/ forgot-password/ reset-password/ forbidden/
@@ -245,9 +243,9 @@ below reflects the current repository layout.
 │   ├── auth/                     #   Auth context and components
 │   ├── orders/                   #   Order types, actions, writes, queries, dialogs, money helpers
 │   ├── products/                 #   Product catalog + ingredient modules
-│   ├── customers/                #   Customer directory + forms
-│   ├── staff/                    #   Staff accounts + directory
-│   └── dashboard/                #   Board views, overview, reports, history client state
+│   ├── customers/                #   Customer domain: lookups, validation, types
+│   ├── staff/                    #   Staff account domain module
+│   └── dashboard/                #   Board views, overview, reports, history, directory + form UI, client state
 │
 ├── db/                           # Drizzle schema + Neon client
 ├── drizzle/                      #   Tracked migrations + meta/
@@ -256,11 +254,12 @@ below reflects the current repository layout.
 ├── messages/                     #   next-intl catalogs: en.json, es.json
 ├── i18n/                         #   Locale request config
 ├── scripts/                      #   Ops + reset/seed scripts, scripts/sql/
-├── test/                         #   Vitest: api/, components/, hooks/, integration/, lib/, workflows/
+├── test/                         #   Vitest: api/, components/, hooks/, integration/, lib/, utils/, workflows/
 ├── e2e/                          #   Playwright specs, helpers, visual baselines
 ├── public/                       #   Static assets (logo)
 ├── docs/                         #   FORK, ENVIRONMENTS, CODE-REVIEW, UI-REVIEW
 ├── .github/                      #   Workflows, composite actions, labeler, dependabot
+├── .agents/                      #   Local agent skill links
 ├── .impeccable/                  #   Design-system sidecar + config
 ├── .opencode/                    #   OpenCode config + quality-gate plugin
 ├── AGENTS.md                     #   Agent instructions
@@ -329,19 +328,21 @@ chips.
   public. `proxy.ts` plus `requireAdmin` / `requireOperationalRole` /
   `requireDeliveryRole` enforce roles; `/dashboard` admits operators and
   delivery accounts, other dashboard surfaces need operational roles, and
-  `reports`, `customers`, and `staff` need `ADMIN`.
+  `reports`, `customers`, `staff`, and order history need `ADMIN`.
 - **Auth forms:** `method="post"`, autocomplete hints, password reveal, inline
   localized error alerts mapped from API/rate-limit/network failures, and
   locked signing-in state. Forgot/reset use localized error toasts.
-- **CSRF and transport:** state-changing API calls use the shared
-  `x-csrf-token` header, fetched single-flight and cleared on auth/session
-  changes and across tabs. Client reads use the shared transport and runtime
+- **CSRF and transport:** CSRF-protected mutations use the shared client
+  transport (`mutateJson`) with the `x-csrf-token` header, fetched single-flight
+  and cleared on auth/session changes and across tabs. CSRF-exempt auth POSTs
+  (login, logout, password reset) and safe reads use `requestJson` with runtime
   contracts (`modules/core/lib/api-client.ts`,
   `modules/dashboard/client-contracts.ts`).
 - **Privacy:** customer search sends free-text terms in a JSON body so PII never
   appears in URLs or access logs. Input sanitization lives in `lib/sanitize.ts`.
-- **Rate limiting:** Upstash Redis with an in-memory fallback; auth endpoints
-  layer IP and normalized-account keys.
+- **Rate limiting:** Upstash Redis with an in-memory fallback. Login layers IP
+  and normalized-account keys; password-reset requests are IP-limited; demo mode
+  adds mutation caps.
 - **Logging:** `logError()` allowlist in `lib/log-error.ts`; allowlisted
   correlation IDs and error class/code only, never raw messages or PII.
 - **Health:** `/api/health` checks DB connectivity and returns `503` with a
