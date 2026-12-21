@@ -163,14 +163,14 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('searches customers, shows stored phone digits, and submits the selected id', async () => {
+  it('searches customers, formats phone numbers, and submits the selected id', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;
 
     await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
 
     expect(await screen.findByText('Calle 1')).toBeInTheDocument();
-    expect(screen.getByText('5491123456789')).toBeInTheDocument();
+    expect(screen.getByText('5 491 123 456 789')).toBeInTheDocument();
     expect(screen.getByText(/Portón verde/)).toBeInTheDocument();
     const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
       String(url).startsWith('/api/customers/search')

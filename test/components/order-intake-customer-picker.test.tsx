@@ -263,7 +263,7 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(customer.startCreateCustomerForSelected).toHaveBeenCalled();
   });
 
-  it('shows the two-character search hint and stored phone digits', () => {
+  it('shows the two-character search hint and formatted phone numbers', () => {
     const hint = pickerModel({ query: 'a' });
     const { unmount } = render(<PickerHarness customer={hint} />);
     expect(screen.getByText('searchMinChars')).toBeInTheDocument();
@@ -271,7 +271,7 @@ describe('OrderIntakeCustomerPicker', () => {
 
     const selected = pickerModel({ selectedCustomer: ana });
     render(<PickerHarness customer={selected} />);
-    expect(screen.getByText('5491123456789')).toBeInTheDocument();
+    expect(screen.getByText('5 491 123 456 789')).toBeInTheDocument();
   });
 
   it('shows the usual saved address and directions, not other saved addresses', () => {

@@ -68,7 +68,7 @@ describe('CustomerFormDialog', () => {
       />
     );
 
-    await user.type(await screen.findByLabelText('fullName'), 'Ana');
+    await user.type(await screen.findByLabelText(/^fullName/), 'Ana');
     expect(screen.getByLabelText(/phone/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'addAddress' }));
     await user.type(screen.getByLabelText(/^address/), 'Calle 1');
@@ -135,7 +135,7 @@ describe('CustomerFormDialog', () => {
       />
     );
 
-    await user.type(await screen.findByLabelText('fullName'), 'Ana');
+    await user.type(await screen.findByLabelText(/^fullName/), 'Ana');
     await user.type(screen.getByLabelText(/phone/), '5491111111111');
     await user.click(screen.getByRole('button', { name: 'save' }));
 
@@ -167,7 +167,7 @@ describe('CustomerFormDialog', () => {
       />
     );
 
-    await user.type(await screen.findByLabelText('fullName'), 'Ana');
+    await user.type(await screen.findByLabelText(/^fullName/), 'Ana');
     await user.click(screen.getByRole('button', { name: 'save' }));
 
     await waitFor(() =>
@@ -196,12 +196,12 @@ describe('CustomerFormDialog', () => {
       />
     );
 
-    await user.type(await screen.findByLabelText('fullName'), '   ');
+    await user.type(await screen.findByLabelText(/^fullName/), '   ');
     await user.click(screen.getByRole('button', { name: 'save' }));
     expect(await screen.findByText('nameRequired')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('fullName'), {
+    fireEvent.change(screen.getByLabelText(/^fullName/), {
       target: { value: 'a'.repeat(121) },
     });
     await user.click(screen.getByRole('button', { name: 'save' }));

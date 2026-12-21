@@ -834,8 +834,7 @@
         "deliveryInstructions": "Delivery instructions",
         "confirmDeliveredInstructions": "Delivery instructions: {instructions}",
         "addressDirections": "Address directions",
-        "confirmDeliveredDirections": "Address directions: {directions}",
-        "confirmDeliveredKitchenNotes": "Kitchen notes: {notes}"
+        "confirmDeliveredDirections": "Address directions: {directions}"
       },
       "orderHistory": {
         "title": "Order history",

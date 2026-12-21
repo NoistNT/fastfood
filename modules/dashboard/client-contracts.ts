@@ -1,4 +1,9 @@
-import type { CustomerAddress, CustomerRecord } from '@/modules/customers/types';
+import type {
+  CustomerAddress,
+  CustomerMergeField,
+  CustomerMergePreview,
+  CustomerRecord,
+} from '@/modules/customers/types';
 import type {
   DashboardChartsPayload,
   RevenuePoint,
@@ -182,15 +187,6 @@ export function parseCustomerSearchResult(data: unknown): CustomerRecord[] {
 export function parseDuplicateCustomer(details: unknown): CustomerRecord | undefined {
   if (!isRecord(details) || !isCustomerRecord(details.customer)) return undefined;
   return details.customer;
-}
-
-export type CustomerMergeField = 'phoneNumber' | 'addresses';
-
-export interface CustomerMergePreview {
-  winner: { id: string; name: string };
-  loser: { id: string; name: string };
-  ordersMoving: number;
-  fieldsFilling: CustomerMergeField[];
 }
 
 const CUSTOMER_MERGE_FIELDS = [

@@ -8,6 +8,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
 
+import { formatPhoneNumber } from '@/lib/phone';
 import { Button } from '@/modules/core/ui/button';
 import {
   FormControl,
@@ -186,7 +187,7 @@ export function OrderIntakeCustomerPicker({
                     <span className="flex w-full items-center justify-between gap-2">
                       <span className="font-medium">{result.name}</span>
                       <span className="font-mono text-xs text-muted-foreground">
-                        {result.phoneNumber ?? '—'}
+                        {result.phoneNumber ? formatPhoneNumber(result.phoneNumber) : '—'}
                       </span>
                     </span>
                     {usual && (
@@ -300,7 +301,9 @@ export function OrderIntakeCustomerPicker({
           <div className="min-w-0 space-y-1">
             <p className="font-medium">{selectedCustomer.name}</p>
             <p className="font-mono text-xs text-muted-foreground">
-              {selectedCustomer.phoneNumber ?? t('noPhone')}
+              {selectedCustomer.phoneNumber
+                ? formatPhoneNumber(selectedCustomer.phoneNumber)
+                : t('noPhone')}
             </p>
             {(() => {
               const usual = getUsualAddress(selectedCustomer.addresses);

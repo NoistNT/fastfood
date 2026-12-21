@@ -23,6 +23,7 @@ import { findExactSavedAddress } from '@/modules/customers/addresses';
 import {
   duplicatePhoneErrorFromWrite,
   findCustomerById,
+  findCustomerPendingDirections,
   prepareNewCustomer,
   type CustomerInput,
   type NewCustomerPrepared,
@@ -35,6 +36,7 @@ import {
   normalizePaymentMethodForStatus,
 } from '@/modules/orders/helpers';
 import {
+  getSavedAddressSelectionError,
   hasPhoneNumber,
   hasStoredCustomerPhone,
   isDeliveryOrder,
@@ -223,7 +225,9 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   if (isPaymentMethodMissingForStatus(input.paymentStatus, paymentMethod)) {
     throw new PaymentMethodRequiredError();
   }
-  if (input.savedAddressId && (!isDelivery || !input.customerId)) {
+  if (
+    getSavedAddressSelectionError(input.orderType, input.savedAddressId, input.customerId) !== null
+  ) {
     throw new SavedAddressNotFoundError();
   }
 
@@ -248,7 +252,6 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
                   : [],
               }
             : {}),
-          ...(input.customer.pendingDirections !== undefined ? { pendingDirections: null } : {}),
         }
       : input.customer;
   const { customer, newCustomer } = await resolveCustomer({
@@ -272,20 +275,48 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     }
   }
   const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
-  const existingCustomerSavedAddresses =
+  const savingExistingCustomerAddress =
     !newCustomer &&
     shouldSaveEnteredAddress &&
-    findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined
-      ? [
-          db.insert(customerAddresses).values({
-            id: crypto.randomUUID(),
-            customerId: customer.id,
-            address: enteredDeliveryAddress,
-            directions: enteredDeliveryDirections,
-            isDefault: customer.addresses.length === 0,
-          }),
-        ]
-      : [];
+    findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined;
+  let existingAddressDirections = enteredDeliveryDirections;
+  let clearPendingDirections = false;
+  if (savingExistingCustomerAddress && customer.addresses.length === 0) {
+    const pendingDirections = await findCustomerPendingDirections(customer.id);
+    if (pendingDirections !== null) {
+      clearPendingDirections = true;
+      const cleanedPending = pendingDirections.trim();
+      if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
+        existingAddressDirections = cleanedPending;
+      }
+    }
+  }
+  const existingCustomerSavedAddresses = savingExistingCustomerAddress
+    ? [
+        ...(customer.addresses.length === 0
+          ? [
+              db.execute(
+                sql`SELECT ${customers.id} FROM ${customers} WHERE ${customers.id} = ${customer.id} FOR UPDATE`
+              ),
+            ]
+          : []),
+        db.insert(customerAddresses).values({
+          id: crypto.randomUUID(),
+          customerId: customer.id,
+          address: enteredDeliveryAddress,
+          directions: existingAddressDirections,
+          isDefault: customer.addresses.length === 0,
+        }),
+        ...(clearPendingDirections
+          ? [
+              db
+                .update(customers)
+                .set({ pendingDirections: null, updatedAt: new Date() })
+                .where(eq(customers.id, customer.id)),
+            ]
+          : []),
+      ]
+    : [];
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id

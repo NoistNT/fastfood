@@ -649,14 +649,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.setValue('deliveryAddress', '', { shouldValidate: false });
     form.setValue('deliveryDirections', '', { shouldValidate: false });
     setSimilarAddressPrompt(null);
-    const updatedValues: OrderIntakeFormValues = {
-      ...form.getValues(),
-      savedAddressId: match.id,
-      saveAddress: false,
-      deliveryAddress: '',
-      deliveryDirections: '',
-    };
-    await submitOrder(updatedValues, confirmedSeparate);
+    await form.handleSubmit((values) => submitOrder(values, confirmedSeparate), handleInvalid)();
   };
 
   const handleSaveAsSeparate = async () => {
@@ -665,7 +658,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     nextConfirmed.add(similarAddressPrompt.key);
     setConfirmedSeparate(nextConfirmed);
     setSimilarAddressPrompt(null);
-    await submitOrder(form.getValues(), nextConfirmed);
+    await form.handleSubmit((values) => submitOrder(values, nextConfirmed), handleInvalid)();
   };
 
   const selectedPhoneMissing = isSelectedCustomerPhoneMissing(selectedCustomer, needsPhone);

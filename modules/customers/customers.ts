@@ -1,6 +1,9 @@
 import type {
   CustomerAddress,
   CustomerAddressInput,
+  CustomerMergeField,
+  CustomerMergePreview,
+  CustomerMergeResult,
   CustomerRecord,
 } from '@/modules/customers/types';
 
@@ -37,22 +40,6 @@ export interface CustomerUpdateInput {
   name?: string;
   phoneNumber?: string | null;
   addresses?: CustomerAddressInput[];
-}
-
-export type CustomerMergeField = 'phoneNumber' | 'addresses';
-
-export interface CustomerMergePreview {
-  winner: { id: string; name: string };
-  loser: { id: string; name: string };
-  ordersMoving: number;
-  fieldsFilling: CustomerMergeField[];
-}
-
-export interface CustomerMergeResult {
-  winnerId: string;
-  loserId: string;
-  ordersMoved: number;
-  fieldsFilled: CustomerMergeField[];
 }
 
 export interface CustomerRowValues {
@@ -208,6 +195,14 @@ export async function findCustomerByPhone(
   const normalized = normalizeCustomerPhone(phoneNumber);
   if (!normalized) return null;
   return findLiveCustomerByPhone(normalized);
+}
+
+/** Pending legacy directions awaiting a customer's first saved address. */
+export async function findCustomerPendingDirections(id: string): Promise<string | null> {
+  const found = await findLiveCustomerInternal(
+    and(eq(customers.id, id), isNull(customers.deletedAt))
+  );
+  return found?.pendingDirections ?? null;
 }
 
 /** Finds a live customer by id, or null. */

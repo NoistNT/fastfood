@@ -226,11 +226,9 @@ describe('DeliveryDashboard', () => {
     expect(dialog).toHaveTextContent('Features.dashboard.delivery.confirmDeliveredDirections');
     expect(dialog).toHaveTextContent('"directions":"Portón verde"');
     expect(dialog).toHaveTextContent('"instructions":"Call on arrival"');
-    expect(dialog).toHaveTextContent('Features.dashboard.delivery.confirmDeliveredKitchenNotes');
-    expect(dialog).toHaveTextContent('"notes":"No onions"');
   });
 
-  it('shows address directions, delivery instructions, and kitchen notes distinctly on cards', () => {
+  it('shows address directions and delivery instructions distinctly on driver cards', () => {
     render(
       <DeliveryDashboard
         orders={[
@@ -262,7 +260,7 @@ describe('DeliveryDashboard', () => {
       1
     );
     expect(screen.getByText('“No onions”')).toBeInTheDocument();
-    expect(screen.getByText('Extra cheese')).toBeInTheDocument();
+    expect(screen.queryByText('Extra cheese')).not.toBeInTheDocument();
   });
 
   it('labels completion time from status history and separates customer payment from earnings', () => {

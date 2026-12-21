@@ -297,36 +297,32 @@ export function CustomerFormDialog({
     const match = similarPrompt.matches[0];
     if (!match) return;
     const current = form.getValues('addresses').map((row) => ({ ...row }));
-    let index = similarPrompt.savedId
+    const index = similarPrompt.savedId
       ? current.findIndex((row) => row.id === similarPrompt.savedId)
       : similarPrompt.sourceIndex;
-    if (index < 0 || index >= current.length) index = similarPrompt.sourceIndex;
-
-    if (similarPrompt.savedId) {
-      const original = existingAddresses.find((address) => address.id === similarPrompt.savedId);
-      if (original && index >= 0 && index < current.length) {
-        current[index] = {
-          id: original.id,
-          address: original.address,
-          directions: original.directions,
-          isDefault: current[index].isDefault,
-        };
-      }
-    } else if (index >= 0 && index < current.length) {
+    if (index >= 0 && index < current.length) {
+      const wasDefault = current[index].isDefault;
       current.splice(index, 1);
       if (!current.some((row) => row.id === match.id)) {
-        current.push({
+        current.splice(Math.min(index, current.length), 0, {
           id: match.id,
           address: match.address,
           directions: match.directions,
-          isDefault: false,
+          isDefault: wasDefault,
         });
       }
+    } else if (!current.some((row) => row.id === match.id)) {
+      current.push({
+        id: match.id,
+        address: match.address,
+        directions: match.directions,
+        isDefault: current.length === 0,
+      });
     }
     const next = withSingleDefault(current);
     form.setValue('addresses', next, { shouldValidate: true });
     setSimilarPrompt(null);
-    await submitValues({ ...form.getValues(), addresses: next });
+    await form.handleSubmit((values) => submitValues(values, confirmedSeparate))();
   };
 
   const handleSaveAsSeparate = async () => {
@@ -335,7 +331,7 @@ export function CustomerFormDialog({
     nextConfirmed.add(similarPrompt.key);
     setConfirmedSeparate(nextConfirmed);
     setSimilarPrompt(null);
-    await submitValues(form.getValues(), nextConfirmed);
+    await form.handleSubmit((values) => submitValues(values, nextConfirmed))();
   };
 
   return (
@@ -358,7 +354,12 @@ export function CustomerFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-name">{t('fullName')}</FormLabel>
+                  <FormLabel
+                    htmlFor="customer-name"
+                    required
+                  >
+                    {t('fullName')}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       id="customer-name"

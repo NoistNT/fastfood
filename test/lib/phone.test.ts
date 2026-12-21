@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { normalizePhoneNumber } from '@/lib/phone';
+import { formatPhoneNumber, normalizePhoneNumber } from '@/lib/phone';
 
 describe('normalizePhoneNumber', () => {
   it('strips formatting from local numbers', () => {
@@ -19,5 +19,11 @@ describe('normalizePhoneNumber', () => {
 
   it('keeps already-normalized values untouched', () => {
     expect(normalizePhoneNumber('5491123456789')).toBe('5491123456789');
+  });
+
+  it('formats digits neutrally without assuming a country pattern', () => {
+    expect(formatPhoneNumber('5491123456789')).toBe('5 491 123 456 789');
+    expect(formatPhoneNumber('1234')).toBe('1234');
+    expect(formatPhoneNumber(null)).toBe('');
   });
 });

@@ -91,3 +91,34 @@ export function isDeliveryAddressMissing(
 ): boolean {
   return isDeliveryOrder(orderType) && !deliveryAddress?.trim();
 }
+
+export type SavedAddressSelectionError = 'nonDelivery' | 'missingCustomer';
+
+/** Shared saved-address destination rule for route, client schema, and writes. */
+export function getSavedAddressSelectionError(
+  orderType: OrderType,
+  savedAddressId: string | null | undefined,
+  customerId: string | null | undefined
+): SavedAddressSelectionError | null {
+  if (!savedAddressId?.trim()) return null;
+  if (!isDeliveryOrder(orderType)) return 'nonDelivery';
+  if (!customerId?.trim()) return 'missingCustomer';
+  return null;
+}
+
+/** Saving a delivery address back to the customer is delivery-only. */
+export function isSaveAddressSelectionInvalid(
+  orderType: OrderType,
+  saveAddress: boolean | null | undefined
+): boolean {
+  return Boolean(saveAddress) && !isDeliveryOrder(orderType);
+}
+
+/** Delivery destination is missing when neither a saved id nor an address is supplied. */
+export function isDeliveryDestinationMissing(
+  orderType: OrderType,
+  savedAddressId: string | null | undefined,
+  deliveryAddress: string | null | undefined
+): boolean {
+  return isDeliveryOrder(orderType) && !savedAddressId?.trim() && !deliveryAddress?.trim();
+}

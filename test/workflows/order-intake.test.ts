@@ -5,12 +5,15 @@ vi.mock('@/db/drizzle', () => ({
   db: {
     select: vi.fn(),
     insert: vi.fn(),
+    execute: vi.fn((query: unknown) => ({ query })),
+    update: vi.fn(() => ({ set: () => ({ where: () => ({}) }) })),
     batch: vi.fn(),
   },
 }));
 
 vi.mock('@/modules/customers/customers', () => ({
   findCustomerById: vi.fn(),
+  findCustomerPendingDirections: vi.fn().mockResolvedValue(null),
   prepareNewCustomer: vi.fn(),
   duplicatePhoneErrorFromWrite: vi.fn(),
 }));
@@ -31,6 +34,7 @@ import { InvalidMoneyError, sumMoney } from '@/lib/money';
 import {
   duplicatePhoneErrorFromWrite,
   findCustomerById,
+  findCustomerPendingDirections,
   prepareNewCustomer,
 } from '@/modules/customers/customers';
 import { mapOrder } from '@/modules/orders/mappers';
@@ -46,6 +50,7 @@ import {
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);
+const findCustomerPendingDirectionsMock = vi.mocked(findCustomerPendingDirections);
 const prepareNewCustomerMock = vi.mocked(prepareNewCustomer);
 const duplicatePhoneErrorMock = vi.mocked(duplicatePhoneErrorFromWrite);
 const deductInventoryMock = vi.mocked(deductInventoryForOrder);
@@ -595,6 +600,32 @@ describe('createIntakeOrder', () => {
         customerId: 'c1',
         address: 'Calle 9',
         directions: 'Portón',
+        isDefault: true,
+      }),
+    ]);
+  });
+
+  it('consumes pending legacy directions when saving the first existing-customer address', async () => {
+    const { addressValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+    findCustomerByIdMock.mockResolvedValue({ ...customer, addresses: [] });
+    findCustomerPendingDirectionsMock.mockResolvedValueOnce('Timbre 5');
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle 9',
+        saveAddress: true,
+      })
+    );
+
+    expect(addressValues).toEqual([
+      expect.objectContaining({
+        customerId: 'c1',
+        address: 'Calle 9',
+        directions: 'Timbre 5',
         isDefault: true,
       }),
     ]);

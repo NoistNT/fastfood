@@ -70,7 +70,7 @@ describe('CustomerEditButton', () => {
     render(<CustomerEditButton customer={customer} />);
 
     await user.click(screen.getByRole('button', { name: 'edit' }));
-    expect(await screen.findByLabelText('fullName')).toHaveValue('Ana');
+    expect(await screen.findByLabelText(/^fullName/)).toHaveValue('Ana');
     expect(screen.getByLabelText(/phone/)).toHaveValue('5491111111111');
     expect(screen.getByLabelText(/^address/)).toHaveValue('Calle 1');
     expect(screen.getByLabelText(/^directions/)).toHaveValue('Portón verde');

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/types';
+import type { CustomerMergePreview, CustomerRecord } from '@/modules/customers/types';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -19,10 +19,7 @@ import { Input } from '@/modules/core/ui/input';
 import { getUsualAddress } from '@/modules/customers/addresses';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
-import {
-  parseCustomerMergePreview,
-  type CustomerMergePreview,
-} from '@/modules/dashboard/client-contracts';
+import { parseCustomerMergePreview } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 

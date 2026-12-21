@@ -105,7 +105,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const confirmOrderShort = confirmOrder?.order.id.slice(0, 8).toUpperCase() ?? '';
   const confirmDirections = confirmOrder?.order.deliveryDirections.trim() ?? '';
   const confirmInstructions = confirmOrder?.order.deliveryNotes.trim() ?? '';
-  const confirmKitchenNotes = confirmOrder?.order.notes.trim() ?? '';
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
     const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
@@ -410,11 +409,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                               {order.deliveryNotes}
                             </p>
                           )}
-                          {order.notes && (
-                            <p className="break-words text-xs text-muted-foreground">
-                              <span className="font-medium">{t('notes')}:</span> {order.notes}
-                            </p>
-                          )}
                           <p className="text-xs text-muted-foreground">
                             {statusLabel(order.status)}
                           </p>
@@ -464,9 +458,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
               : []),
             ...(confirmInstructions.length > 0
               ? [t('confirmDeliveredInstructions', { instructions: confirmInstructions })]
-              : []),
-            ...(confirmKitchenNotes.length > 0
-              ? [t('confirmDeliveredKitchenNotes', { notes: confirmKitchenNotes })]
               : []),
           ].join(' ')}
           onConfirm={() => markDelivered(confirmOrder.order.id)}

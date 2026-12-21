@@ -834,8 +834,7 @@
         "deliveryInstructions": "Indicaciones de envío",
         "confirmDeliveredInstructions": "Indicaciones de envío: {instructions}",
         "addressDirections": "Indicaciones de dirección",
-        "confirmDeliveredDirections": "Indicaciones de dirección: {directions}",
-        "confirmDeliveredKitchenNotes": "Notas para cocina: {notes}"
+        "confirmDeliveredDirections": "Indicaciones de dirección: {directions}"
       },
       "orderHistory": {
         "title": "Historial de pedidos",

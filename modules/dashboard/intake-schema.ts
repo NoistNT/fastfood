@@ -10,7 +10,7 @@ import {
   classifyCustomerModeSelection,
   hasPhoneNumber,
   hasStoredCustomerPhone,
-  isDeliveryAddressMissing,
+  isDeliveryDestinationMissing,
   isDeliveryOrder,
   isValidIntakeQuantity,
   requiresPhone,
@@ -221,7 +221,7 @@ export function createIntakeSchema(
           });
         } else if (
           !selectedSavedAddress &&
-          isDeliveryAddressMissing(value.orderType, value.deliveryAddress)
+          isDeliveryDestinationMissing(value.orderType, null, value.deliveryAddress)
         ) {
           ctx.addIssue({
             code: 'custom',

@@ -40,8 +40,7 @@ export function isPaymentMethodMissingForStatus(
 ): boolean {
   return (
     paymentStatus === PAYMENT_STATUS.PAID &&
-    paymentMethod !== PAYMENT_METHOD.CASH &&
-    paymentMethod !== PAYMENT_METHOD.TRANSFER
+    normalizePaymentMethodForStatus(paymentStatus, paymentMethod as PaymentMethod | null) === null
   );
 }
 

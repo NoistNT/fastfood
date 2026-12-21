@@ -23,3 +23,19 @@ export interface CustomerRow extends CustomerRecord {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type CustomerMergeField = 'phoneNumber' | 'addresses';
+
+export interface CustomerMergePreview {
+  winner: { id: string; name: string };
+  loser: { id: string; name: string };
+  ordersMoving: number;
+  fieldsFilling: CustomerMergeField[];
+}
+
+export interface CustomerMergeResult {
+  winnerId: string;
+  loserId: string;
+  ordersMoved: number;
+  fieldsFilled: CustomerMergeField[];
+}

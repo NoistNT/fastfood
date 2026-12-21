@@ -13,8 +13,10 @@ import { newCustomerSchema } from '@/modules/customers/validation';
 import {
   INTAKE_LIMITS,
   classifyIntakeCustomerSelection,
+  getSavedAddressSelectionError,
   hasPhoneNumber,
-  isDeliveryAddressMissing,
+  isDeliveryDestinationMissing,
+  isSaveAddressSelectionInvalid,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
@@ -91,21 +93,26 @@ export const intakeOrderSchema = z
         path: ['customer', 'phoneNumber'],
       });
     }
-    if (value.savedAddressId && value.orderType !== ORDER_TYPE.DELIVERY) {
+    const savedAddressError = getSavedAddressSelectionError(
+      value.orderType,
+      value.savedAddressId,
+      value.customerId
+    );
+    if (savedAddressError === 'nonDelivery') {
       ctx.addIssue({
         code: 'custom',
         message: 'Saved address is only available for delivery orders',
         path: ['savedAddressId'],
       });
     }
-    if (value.savedAddressId && !value.customerId) {
+    if (savedAddressError === 'missingCustomer') {
       ctx.addIssue({
         code: 'custom',
         message: 'Select an existing customer to use a saved address',
         path: ['savedAddressId'],
       });
     }
-    if (value.saveAddress && value.orderType !== ORDER_TYPE.DELIVERY) {
+    if (isSaveAddressSelectionInvalid(value.orderType, value.saveAddress)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Save address is only available for delivery orders',
@@ -113,10 +120,7 @@ export const intakeOrderSchema = z
       });
     }
     if (
-      isDeliveryAddressMissing(
-        value.orderType,
-        value.savedAddressId ? 'saved-address' : value.deliveryAddress
-      )
+      isDeliveryDestinationMissing(value.orderType, value.savedAddressId, value.deliveryAddress)
     ) {
       ctx.addIssue({
         code: 'custom',
