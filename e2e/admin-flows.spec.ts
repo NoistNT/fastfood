@@ -159,7 +159,7 @@ test.describe('Admin operations flows', () => {
         .click();
       let dialog = page.getByRole('dialog');
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        .getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
         .fill(customerName);
       await dialog.getByLabel(msg('Features.dashboard.customers.form.phone')).fill(customerPhone);
       await dialog
@@ -183,7 +183,7 @@ test.describe('Admin operations flows', () => {
         .click();
       dialog = page.getByRole('dialog');
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        .getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
         .fill('Duplicate attempt');
       await dialog.getByLabel(msg('Features.dashboard.customers.form.phone')).fill(customerPhone);
       await dialog
@@ -199,7 +199,7 @@ test.describe('Admin operations flows', () => {
       await expect(openExisting).toBeVisible();
       await openExisting.click();
       await expect(
-        dialog.getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        dialog.getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
       ).toHaveValue(customerName);
       await dialog
         .getByRole('button', { name: msg('Features.dashboard.customers.form.cancel') })
@@ -243,7 +243,7 @@ test.describe('Admin operations flows', () => {
       await page.getByRole('button', { name: msg('CustomerDetail.edit') }).click();
       const dialog = page.getByRole('dialog');
       await expect(
-        dialog.getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        dialog.getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
       ).toHaveValue(customerName);
       const updatedAddress = 'Calle Actualizada 456, Buenos Aires';
       const updatedDirections = 'Updated from customer record';

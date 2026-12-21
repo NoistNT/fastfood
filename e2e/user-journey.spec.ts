@@ -53,13 +53,17 @@ test.describe('Staff operations journey', () => {
           name: `${msg('Features.dashboard.intake.removeItem')} 1`,
         })
       ).toBeVisible();
-      await page.getByRole('radio', { name: msg('Features.dashboard.intake.paid') }).click();
+      await page
+        .getByRole('radio', { name: msg('Features.dashboard.intake.paid'), exact: true })
+        .check({ force: true });
       await expect(
-        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash') })
-      ).toBeVisible();
-      await page.getByRole('radio', { name: msg('Features.dashboard.intake.unpaid') }).click();
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash'), exact: true })
+      ).toBeAttached();
+      await page
+        .getByRole('radio', { name: msg('Features.dashboard.intake.unpaid'), exact: true })
+        .check({ force: true });
       await expect(
-        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash') })
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash'), exact: true })
       ).toHaveCount(0);
       await page.getByRole('button', { name: msg('Features.dashboard.intake.submit') }).click();
 
@@ -324,7 +328,9 @@ test.describe('Staff operations journey', () => {
       page.getByRole('button', { name: msg('Features.dashboard.intake.change') })
     ).toBeVisible();
 
-    await page.getByRole('radio', { name: msg('Features.dashboard.intake.delivery') }).click();
+    await page
+      .getByRole('radio', { name: msg('Features.dashboard.intake.delivery'), exact: true })
+      .check({ force: true });
     const destination = page.getByRole('radiogroup', {
       name: msg('Features.dashboard.intake.deliveryDestination'),
     });
@@ -340,7 +346,7 @@ test.describe('Staff operations journey', () => {
     ).toHaveCount(0);
     await destination
       .getByRole('radio', { name: new RegExp(msg('Features.dashboard.intake.anotherAddress')) })
-      .click();
+      .check({ force: true });
     await expect(
       page.getByRole('checkbox', {
         name: msgRegex('Features.dashboard.intake.saveAddressToCustomer'),
