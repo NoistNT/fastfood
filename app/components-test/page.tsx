@@ -1,4 +1,4 @@
-import { Bell, Package } from 'lucide-react';
+import { Bell, MoreHorizontal, Package } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Avatar, AvatarFallback } from '@/modules/core/ui/avatar';
@@ -116,7 +116,19 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Button variant="destructive">{t('buttons.destructive')}</Button>
             <Button variant="outline">{t('buttons.outline')}</Button>
             <Button variant="secondary">{t('buttons.secondary')}</Button>
-            <Button variant="advance">{t('buttons.advance')}</Button>
+            <Button
+              variant="advance"
+              size="card-action"
+            >
+              {t('buttons.advance')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-compact"
+              aria-label={t('buttons.compactMenu')}
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </Button>
             <Button variant="ghost">{t('buttons.ghost')}</Button>
             <Button variant="link">{t('buttons.link')}</Button>
             <Button disabled>{t('buttons.disabled')}</Button>

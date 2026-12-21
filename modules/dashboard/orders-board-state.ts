@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
-import { formatOrderAge, isTerminalStatus } from '@/modules/orders/helpers';
+import { formatOrderAge, isOrderAgeStale, isTerminalStatus } from '@/modules/orders/helpers';
 import { ACTIVE_ORDER_STATUSES, getOrderAttention } from '@/modules/orders/requirements';
 import { ORDER_SOURCE, ORDER_STATUS } from '@/modules/orders/types';
 
@@ -84,6 +84,7 @@ export interface OrdersBoardState {
   cancelledCount: number;
   oldestFinishedAge: string | null;
   formatAge: (createdAt: Date) => string;
+  isAgeStale: (createdAt: Date) => boolean;
   updateDraftFilters: (patch: Partial<OrdersBoardFilters>) => void;
   setSearch: (value: string) => void;
   setFiltersOpen: (open: boolean) => void;
@@ -430,6 +431,7 @@ export function useOrdersBoardState({
     (createdAt: Date) => formatOrderAge(createdAt, nowMs, t),
     [nowMs, t]
   );
+  const isAgeStale = useCallback((createdAt: Date) => isOrderAgeStale(createdAt, nowMs), [nowMs]);
 
   const lanes = useMemo(
     () =>
@@ -491,6 +493,7 @@ export function useOrdersBoardState({
     cancelledCount,
     oldestFinishedAge,
     formatAge,
+    isAgeStale,
     updateDraftFilters,
     setSearch,
     setFiltersOpen,

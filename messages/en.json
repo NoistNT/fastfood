@@ -220,6 +220,7 @@
           },
           "total": "Total",
           "totalExclDelivery": "Total excl. delivery",
+          "totalInclDelivery": "Total incl. {fee} delivery",
           "foodTotal": "Food",
           "deliveryFee": "Delivery",
           "deliveryFeePending": "fee pending"
@@ -704,6 +705,8 @@
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
         "ageHoursMinutes": "{hours} h {minutes} min",
+        "moreItems": "+{count, plural, one {# more item} other {# more items}}",
+        "noteLabel": "Note",
         "filters": "Filters",
         "searchPlaceholderShort": "Search orders…",
         "attentionFilter": "Filter by attention",
@@ -1193,6 +1196,7 @@
       "outline": "Outline",
       "secondary": "Secondary",
       "advance": "Advance",
+      "compactMenu": "Compact menu",
       "ghost": "Ghost",
       "link": "Link",
       "disabled": "Disabled"

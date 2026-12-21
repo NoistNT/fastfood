@@ -76,6 +76,18 @@ export function getDeliveryFeeBreakdown(order: {
 
 export type OrderAgeKey = 'ageMinutes' | 'ageHours' | 'ageHoursMinutes';
 
+/** Board cards flag orders that have waited longer than this without progressing. */
+export const STALE_ORDER_AGE_MINUTES = 120;
+
+/** True when an order has been waiting past the stale-age threshold. */
+export function isOrderAgeStale(
+  createdAt: Date | string,
+  nowMs: number,
+  thresholdMinutes = STALE_ORDER_AGE_MINUTES
+): boolean {
+  return nowMs - new Date(createdAt).getTime() > thresholdMinutes * 60_000;
+}
+
 /** Shared elapsed-age label for board cards and the details dialog. */
 export function formatOrderAge(
   createdAt: Date | string,

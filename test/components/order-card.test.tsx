@@ -146,10 +146,11 @@ describe('OrderCard', () => {
     const advance = screen.getByRole('button', {
       name: 'Features.dashboard.table.row.actions.preparing',
     });
-    expect(advance).toHaveClass('bg-primary/10', 'text-primary');
+    expect(advance).toHaveClass('bg-primary/[8%]', 'text-primary');
+    expect(advance).toHaveAttribute('data-size', 'card-action');
     const menuButton = screen.getByRole('button', { name: /orderActionsFor/ });
     expect(menuButton).toHaveClass('hover:bg-accent');
-    expect(menuButton).toHaveAttribute('data-size', 'icon-sm');
+    expect(menuButton).toHaveAttribute('data-size', 'icon-compact');
   });
 
   it('turns the primary action into add delivery fee when a fee blocks the next status', async () => {
@@ -359,7 +360,7 @@ describe('OrderCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('omits the pickup delivery breakdown and suppresses pending fees on cancelled deliveries', () => {
+  it('keeps the card money block concise and suppresses pending fees on cancelled deliveries', () => {
     render(
       <>
         <StatefulOrderCard
@@ -411,22 +412,65 @@ describe('OrderCard', () => {
     expect(footers).toHaveLength(4);
     for (const footer of footers) {
       expect(footer.textContent).toContain('Features.dashboard.table.row.total');
+      expect(footer.textContent).not.toContain('Features.dashboard.table.row.foodTotal');
+      expect(footer.textContent).not.toContain('Features.dashboard.table.row.deliveryFee');
     }
-    expect(footers[0].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
-    expect(footers[0].textContent).not.toContain('Features.dashboard.table.row.deliveryFee');
     expect(footers[0].textContent).not.toContain('$0.00');
-    expect(footers[1].textContent).toContain('Features.dashboard.table.row.foodTotal');
-    expect(footers[1].textContent).toContain('Features.dashboard.table.row.deliveryFee');
+    expect(footers[1].textContent).toContain('Features.dashboard.table.row.totalInclDelivery');
     expect(footers[1].textContent).toContain('$3.50');
-    expect(footers[2].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
+    expect(footers[1].querySelector('p')?.textContent).toBe(
+      'Features.dashboard.table.row.totalInclDelivery:{"fee":"$3.50"}'
+    );
+    expect(footers[2].textContent).toContain('$20.00');
     expect(footers[2].textContent).not.toContain('deliveryFeePending');
+    expect(footers[2].textContent).not.toContain('totalExclDelivery');
     expect(footers[3].textContent).toContain('Features.dashboard.table.row.totalExclDelivery');
-    expect(footers[3].textContent).toContain('Features.dashboard.table.row.deliveryFee');
-    expect(footers[3].textContent).toContain('Features.dashboard.table.row.deliveryFeePending');
-    expect(footers[3].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
+    expect(footers[3].textContent).not.toContain('deliveryFeePending');
+    expect(footers[3].querySelector('p')?.textContent).toBe(
+      'Features.dashboard.table.row.totalExclDelivery'
+    );
+    expect(footers[3].querySelector('p')).toHaveClass('font-semibold', 'text-warning');
   });
 
-  it('formats order money with the viewer locale', () => {
+  it('uses the concise payment line with a success check for paid orders and warning ink for unpaid', () => {
+    const { unmount } = render(
+      <StatefulOrderCard
+        view={makeView('pending', {
+          paymentStatus: 'paid',
+          paymentMethod: 'cash',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const paidFooter = document.querySelector('[data-slot="order-footer"]');
+    expect(paidFooter?.textContent).toContain(
+      'Features.dashboard.table.row.paymentStatus.paid · Features.dashboard.table.row.paymentMethod.cash'
+    );
+    expect(paidFooter?.querySelector('.text-success')).not.toBeNull();
+    expect(paidFooter?.querySelector('.bg-warning')).toBeNull();
+    unmount();
+
+    render(
+      <StatefulOrderCard
+        view={makeView('pending', {
+          paymentStatus: 'unpaid',
+          paymentMethod: null,
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+    const unpaidFooter = document.querySelector('[data-slot="order-footer"]');
+    expect(unpaidFooter?.textContent).toContain(
+      'Features.dashboard.table.row.paymentStatus.unpaid'
+    );
+    expect(unpaidFooter?.textContent).not.toContain('paymentMethod');
+    const unpaidLine = unpaidFooter?.querySelector('.text-warning');
+    expect(unpaidLine).toHaveClass('font-semibold', 'text-warning');
+    expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
+  });
+
+  it('formats order money and the included delivery fee with the viewer locale', () => {
     localeState.current = 'es';
     render(
       <StatefulOrderCard
@@ -441,29 +485,135 @@ describe('OrderCard', () => {
       />
     );
 
-    expect(screen.getAllByText(/21,97\s*US\$/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/17,98\s*US\$/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/21,97\s*US\$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Features\.dashboard\.table\.row\.totalInclDelivery:\{"fee":"3,50\s*US\$"\}/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/17,98/)).not.toBeInTheDocument();
     expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
 
-  it('shows an 8-char order ID, order type meta, tappable phone, and elapsed age', () => {
+  it('shows type, source, and time meta plus a top-right elapsed age without ID or phone', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
+        showStatus={false}
         onUpdated={vi.fn()}
         ageLabel="2 h"
       />
     );
 
-    expect(screen.getByText('#ORDER-12')).toBeInTheDocument();
     expect(screen.getByText('Features.dashboard.table.row.type.pickup')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '5491133333333' })).toHaveAttribute(
-      'href',
-      'tel:5491133333333'
+    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
+    expect(document.querySelector('article time')).toHaveAttribute(
+      'dateTime',
+      '2026-12-16T10:00:00.000Z'
     );
+    expect(screen.queryByText(/#ORDER-12/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText('5491133333333')).not.toBeInTheDocument();
     expect(
       screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')
     ).toHaveTextContent('2 h');
+  });
+
+  it('keeps card copy in Inter and reserves font-mono for total, time, age, and quantities', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('pending', { notes: 'No onions' })}
+        showStatus={false}
+        ageLabel="2 h"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const article = document.querySelector('article');
+    expect(article?.querySelector('h2')).not.toHaveClass('font-mono');
+    expect(screen.getByText('$21.97')).toHaveClass('font-mono');
+    expect(article?.querySelector('time')).toHaveClass('font-mono');
+    expect(screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')).toHaveClass(
+      'font-mono'
+    );
+    expect(article?.querySelector('ul li > span')).toHaveClass('font-mono');
+    expect(screen.getByText('Features.dashboard.table.row.type.pickup')).not.toHaveClass(
+      'font-mono'
+    );
+    expect(screen.getByText('No onions')).not.toHaveClass('font-mono');
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    ).not.toHaveClass('font-mono');
+  });
+
+  it('lays desktop list rows out as centered horizontal ticket stubs', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        layout="list"
+        showStatus={false}
+        ageLabel="2 h"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const article = document.querySelector('article[data-layout="list"]');
+    expect(article).toHaveClass('lg:grid-cols-[14.75rem_minmax(0,1fr)_12rem]');
+    expect(article?.querySelector('[data-slot="order-footer"]')).toHaveClass(
+      'lg:flex-col',
+      'lg:items-center'
+    );
+    expect(
+      screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}').parentElement
+    ).toHaveClass('lg:absolute', 'lg:w-48', 'lg:justify-center');
+  });
+
+  it('flags stale elapsed ages and lets the finished status chip replace the age', () => {
+    const { unmount } = render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        showStatus={false}
+        ageLabel="3 h"
+        ageStale
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}')).toHaveClass(
+      'text-warning'
+    );
+    unmount();
+
+    render(
+      <StatefulOrderCard
+        view={makeView('completed')}
+        ageLabel="3 h"
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Features.dashboard.table.row.status.completed')).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}')
+    ).not.toBeInTheDocument();
+  });
+
+  it('caps visible items at three and shows a +N more line', () => {
+    render(
+      <StatefulOrderCard
+        view={{
+          ...makeView('pending'),
+          items: Array.from({ length: 5 }, (_, index) => ({
+            id: index + 1,
+            name: `Item ${index + 1}`,
+            quantity: 1,
+            subtotal: '4.00',
+          })),
+        }}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Item 1')).toBeInTheDocument();
+    expect(screen.getByText('Item 3')).toBeInTheDocument();
+    expect(screen.queryByText('Item 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.orders.moreItems:{"count":2}')).toBeInTheDocument();
   });
 
   it('asks for confirmation before marking a ready order completed', async () => {

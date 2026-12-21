@@ -13,8 +13,7 @@ export const buttonVariants = cva(
         'destructive': 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         'destructive-soft':
           'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 dark:border-destructive/40 dark:bg-destructive/10',
-        'advance':
-          'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 dark:border-primary/35 dark:bg-primary/10',
+        'advance': 'bg-primary/[8%] text-primary hover:bg-primary/[14%]',
         'outline':
           'border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground',
         'secondary': 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
@@ -29,6 +28,8 @@ export const buttonVariants = cva(
         'lg': 'h-10 rounded-md px-8',
         'icon': 'size-9',
         'icon-sm': 'size-8',
+        'icon-compact': 'size-[1.625rem] rounded-sm [&_svg]:size-[0.9375rem]',
+        'card-action': 'h-[1.875rem] gap-1 rounded-sm px-2.5 text-[11px] [&_svg]:size-3',
         'account': 'h-auto w-full justify-start gap-3 px-2 py-2 text-left',
       },
     },

@@ -290,6 +290,7 @@ Every PR follows the gate in `AGENTS.md`:
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
+- Order cards are the approved ticket-stub design in `DESIGN.md` + `docs/UI-REVIEW.md`: keep Inter for names, type/source meta, notes, CTA labels, and payment lines, and JetBrains Mono only for total, time, age, quantities, and chips; don't "fix" cards back to phone links, order IDs, Food/Delivery breakdowns, payment chips, or Unpaid backgrounds (all of that lives in details). The soft-tinted `advance` button is deliberately borderless with a soft fill, not a status chip; keep the 8px `card-action`/`icon-compact` sizes and 44px coarse-pointer growth.
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that

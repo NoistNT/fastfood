@@ -44,6 +44,7 @@ describe('landmark and accessibility CSS structure', () => {
     expect(coarse).toMatch(/a\[data-slot='badge'\]/);
     expect(coarse).toMatch(/\[data-slot='toast-close'\][\s\S]*opacity: 1/);
     expect(coarse).toMatch(/\[data-slot='input'\]/);
+    expect(coarse).toMatch(/\[data-size='icon-compact'\]/);
     expect(coarse).toMatch(/nav a:not\(\.flex\)/);
   });
 });
