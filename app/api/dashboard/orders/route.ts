@@ -49,6 +49,7 @@ export const intakeOrderSchema = z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
     savedAddressId: z.uuid('Invalid saved address ID').optional().nullable(),
+    saveAddress: z.boolean().optional(),
     deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryDirections: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryNotes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
@@ -102,6 +103,13 @@ export const intakeOrderSchema = z
         code: 'custom',
         message: 'Select an existing customer to use a saved address',
         path: ['savedAddressId'],
+      });
+    }
+    if (value.saveAddress && value.orderType !== ORDER_TYPE.DELIVERY) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Save address is only available for delivery orders',
+        path: ['saveAddress'],
       });
     }
     if (

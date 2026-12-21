@@ -26,12 +26,14 @@ interface OrderIntakeCustomerPickerProps {
   form: UseFormReturn<OrderIntakeFormValues>;
   searchInputRef: RefObject<HTMLInputElement | null>;
   customer: IntakeCustomerPickerModel;
+  orderType?: OrderIntakeFormValues['orderType'];
 }
 
 export function OrderIntakeCustomerPicker({
   form,
   searchInputRef,
   customer,
+  orderType = 'pickup',
 }: OrderIntakeCustomerPickerProps) {
   const t = useTranslations('Features.dashboard.intake');
   const { mode, selectedCustomer, selectedPhoneMissing, phoneRequired } = customer;
@@ -261,22 +263,26 @@ export function OrderIntakeCustomerPicker({
                 </FormItem>
               )}
             />
-            <IntakeCountedTextareaField
-              control={form.control}
-              name="personAddress"
-              id="intake-customer-address"
-              label={t('customerAddress')}
-              placeholder={t('addressPlaceholder')}
-              optional
-            />
-            <IntakeCountedTextareaField
-              control={form.control}
-              name="personDirections"
-              id="intake-customer-directions"
-              label={t('customerDirections')}
-              placeholder={t('customerDirectionsPlaceholder')}
-              optional
-            />
+            {orderType !== 'delivery' && (
+              <>
+                <IntakeCountedTextareaField
+                  control={form.control}
+                  name="personAddress"
+                  id="intake-customer-address"
+                  label={t('customerAddress')}
+                  placeholder={t('addressPlaceholder')}
+                  optional
+                />
+                <IntakeCountedTextareaField
+                  control={form.control}
+                  name="personDirections"
+                  id="intake-customer-directions"
+                  label={t('customerDirections')}
+                  placeholder={t('customerDirectionsPlaceholder')}
+                  optional
+                />
+              </>
+            )}
           </div>
           <Button
             type="button"

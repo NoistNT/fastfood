@@ -326,7 +326,13 @@
         "usual": "Habitual",
         "anotherAddress": "Otra dirección",
         "addressDirections": "Indicaciones de dirección",
-        "addressDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…"
+        "addressDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…",
+        "saveAddressToCustomer": "Guardar esta dirección en las direcciones de {name}",
+        "saveAddressToCustomerFallback": "Guardar esta dirección en las direcciones del cliente",
+        "saveAddressHint": "Las direcciones guardadas se usan para futuros envíos. Desmarcá la casilla para usar esta dirección solo en este pedido.",
+        "similarAddressPrompt": "Esta dirección es similar a una dirección guardada: {address}.",
+        "useSavedAddress": "Usar dirección guardada",
+        "saveAsSeparate": "Guardar por separado"
       },
       "details": {
         "items": "Productos",

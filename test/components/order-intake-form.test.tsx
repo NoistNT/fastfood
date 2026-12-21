@@ -33,6 +33,15 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 import { toast } from '@/modules/core/hooks/use-toast';
 import OrderIntakeForm from '@/modules/dashboard/components/order-intake-form';
 
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+);
+
 const customers: CustomerRecord[] = [
   {
     id: 'c1',
@@ -208,10 +217,18 @@ describe('OrderIntakeForm', () => {
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
   });
 
-  it('creates a new customer and submits separate delivery, directions, instructions, and kitchen notes', async () => {
+  it('creates a first-time delivery customer with one address path and default-checked saving', async () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');
     await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    expect(screen.queryByLabelText(/^customerAddress/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerDirections/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'deliveryDestination' })
+    ).not.toBeInTheDocument();
+    const saveCheckbox = screen.getByRole('checkbox', { name: /saveAddressToCustomer/ });
+    expect(saveCheckbox).toBeChecked();
+    expect(screen.getByText('saveAddressHint')).toBeInTheDocument();
     await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Calle 9');
     await user.type(await screen.findByLabelText(/^addressDirections/), 'Portón azul');
     await user.type(
@@ -219,7 +236,6 @@ describe('OrderIntakeForm', () => {
       'In front of the workshop '
     );
     await user.type(await screen.findByLabelText(/^kitchenNotes/), 'No tomato ');
-    await user.type(await screen.findByLabelText(/^customerDirections/), 'Preferred pickup time');
     await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
 
@@ -232,13 +248,35 @@ describe('OrderIntakeForm', () => {
       name: 'Carla',
       phoneNumber: '5491123456789',
       addresses: [],
-      pendingDirections: 'Preferred pickup time',
     });
     expect(body.savedAddressId).toBeNull();
+    expect(body.saveAddress).toBe(true);
     expect(body.deliveryAddress).toBe('Calle 9');
     expect(body.deliveryDirections).toBe('Portón azul');
     expect(body.deliveryNotes).toBe('In front of the workshop');
     expect(body.notes).toBe('No tomato');
+  });
+
+  it('creates a first-time delivery customer with an unchecked one-off address', async () => {
+    const user = await renderReadyForm();
+    await createNewCustomer(user, 'Carla', '5491123456789');
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    await user.click(screen.getByRole('checkbox', { name: /saveAddressToCustomer/ }));
+    expect(screen.getByRole('checkbox', { name: /saveAddressToCustomer/ })).not.toBeChecked();
+    await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Calle 9');
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      customer: { name: 'Carla', phoneNumber: '5491123456789', addresses: [] },
+      saveAddress: false,
+      deliveryAddress: 'Calle 9',
+      deliveryDirections: null,
+    });
   });
 
   it('quick-adds products, increments existing items, and validates quantity on blur', async () => {
@@ -292,6 +330,7 @@ describe('OrderIntakeForm', () => {
     expect(screen.queryByLabelText(/^address(?!Directions)/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^addressDirections/)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/^deliveryInstructions/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await user.type(screen.getByLabelText(/^deliveryInstructions/), 'Call on arrival');
     await addItemWithProduct(user);
     const fee = await screen.findByLabelText(/^deliveryFee/);
@@ -306,6 +345,7 @@ describe('OrderIntakeForm', () => {
     ) as [string, RequestInit];
     expect(JSON.parse(String(call[1].body))).toMatchObject({
       savedAddressId: 'a1',
+      saveAddress: false,
       deliveryAddress: null,
       deliveryDirections: null,
       deliveryNotes: 'Call on arrival',
@@ -358,6 +398,10 @@ describe('OrderIntakeForm', () => {
       name: 'deliveryDestination',
     });
     await user.click(within(destination).getByRole('radio', { name: /anotherAddress/ }));
+    const saveCheckbox = await screen.findByRole('checkbox', {
+      name: /saveAddressToCustomer/,
+    });
+    expect(saveCheckbox).toBeChecked();
     await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Otra calle 9');
     await user.type(screen.getByLabelText(/^addressDirections/), 'Portón azul');
     await user.type(screen.getByLabelText(/^deliveryInstructions/), 'Leave at door');
@@ -369,9 +413,158 @@ describe('OrderIntakeForm', () => {
     ) as [string, RequestInit];
     expect(JSON.parse(String(call[1].body))).toMatchObject({
       savedAddressId: null,
+      saveAddress: true,
       deliveryAddress: 'Otra calle 9',
       deliveryDirections: 'Portón azul',
       deliveryNotes: 'Leave at door',
+    });
+  });
+
+  it('lets staff uncheck saving an another address as a one-off', async () => {
+    const user = await renderReadyForm();
+    await selectExisting(user, 'ana');
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    const destination = await screen.findByRole('radiogroup', {
+      name: 'deliveryDestination',
+    });
+    await user.click(within(destination).getByRole('radio', { name: /anotherAddress/ }));
+    await user.click(screen.getByRole('checkbox', { name: /saveAddressToCustomer/ }));
+    await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Otra calle 9');
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      savedAddressId: null,
+      saveAddress: false,
+      deliveryAddress: 'Otra calle 9',
+    });
+  });
+
+  it('prompts on a similar address during intake and can save it separately', async () => {
+    const user = await renderReadyForm();
+    const similarCustomer: CustomerRecord = {
+      ...customers[0],
+      addresses: [
+        {
+          id: 'a1',
+          address: 'Av. Siempre Viva 742, Buenos Aires',
+          directions: 'Portón verde',
+          isDefault: true,
+        },
+      ],
+    };
+    searchCustomers = [similarCustomer];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
+    await user.click(await screen.findByRole('option', { name: /Ana/ }));
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    const destination = await screen.findByRole('radiogroup', {
+      name: 'deliveryDestination',
+    });
+    await user.click(within(destination).getByRole('radio', { name: /anotherAddress/ }));
+    await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Av. Siempre Viva 742');
+    await user.type(screen.getByLabelText(/^addressDirections/), 'Timbre 9');
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findByText('similarAddressPrompt')).toBeInTheDocument();
+    expect(
+      (global.fetch as ReturnType<typeof vi.fn>).mock.calls.some(
+        ([url]) => String(url) === '/api/dashboard/orders'
+      )
+    ).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'saveAsSeparate' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      savedAddressId: null,
+      saveAddress: true,
+      deliveryAddress: 'Av. Siempre Viva 742',
+      deliveryDirections: 'Timbre 9',
+    });
+  });
+
+  it('uses the saved address from the similarity prompt without saving a new row', async () => {
+    const user = await renderReadyForm();
+    const similarCustomer: CustomerRecord = {
+      ...customers[0],
+      addresses: [
+        {
+          id: 'a1',
+          address: 'Av. Siempre Viva 742, Buenos Aires',
+          directions: 'Portón verde',
+          isDefault: true,
+        },
+      ],
+    };
+    searchCustomers = [similarCustomer];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
+    await user.click(await screen.findByRole('option', { name: /Ana/ }));
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    const destination = await screen.findByRole('radiogroup', {
+      name: 'deliveryDestination',
+    });
+    await user.click(within(destination).getByRole('radio', { name: /anotherAddress/ }));
+    await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Av. Siempre Viva 742');
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    expect(await screen.findByText('similarAddressPrompt')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'useSavedAddress' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      savedAddressId: 'a1',
+      saveAddress: false,
+      deliveryAddress: null,
+      deliveryDirections: null,
+    });
+  });
+
+  it('reuses an exact normalized duplicate address without prompting', async () => {
+    const user = await renderReadyForm();
+    const similarCustomer: CustomerRecord = {
+      ...customers[0],
+      addresses: [
+        {
+          id: 'a1',
+          address: 'Av. Siempre Viva 742, Buenos Aires',
+          directions: 'Portón verde',
+          isDefault: true,
+        },
+      ],
+    };
+    searchCustomers = [similarCustomer];
+    await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
+    await user.click(await screen.findByRole('option', { name: /Ana/ }));
+    await user.click(screen.getByRole('radio', { name: 'delivery' }));
+    const destination = await screen.findByRole('radiogroup', {
+      name: 'deliveryDestination',
+    });
+    await user.click(within(destination).getByRole('radio', { name: /anotherAddress/ }));
+    await user.type(
+      await screen.findByLabelText(/^address(?!Directions)/),
+      'av. siempre viva 742, buenos aires'
+    );
+    await addItemWithProduct(user);
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
+    expect(screen.queryByText('similarAddressPrompt')).not.toBeInTheDocument();
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      savedAddressId: null,
+      saveAddress: true,
+      deliveryAddress: 'av. siempre viva 742, buenos aires',
     });
   });
 
@@ -591,5 +784,49 @@ describe('OrderIntakeForm', () => {
     expect(screen.getByLabelText(/^deliveryInstructions/)).toHaveValue('Call from the gate');
     await user.click(screen.getByRole('button', { name: 'submit' }));
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
+  });
+
+  it('restores an unchecked one-off delivery destination from the per-user draft', async () => {
+    const key = 'fastfood.intake.draft.v1.u-test';
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        values: {
+          orderType: 'delivery',
+          savedAddressId: '',
+          saveAddress: false,
+          deliveryAddress: 'Otra calle 77',
+          deliveryDirections: 'Portón azul',
+          deliveryNotes: 'Leave at door',
+          items: [{ productId: 1, quantity: 1 }],
+          paymentStatus: 'unpaid',
+        },
+        customerMode: 'search',
+        selectedCustomer: customers[0],
+        savedAt: new Date().toISOString(),
+      })
+    );
+    render(<OrderIntakeForm products={productOptions} />);
+    const user = userEvent.setup();
+    expect(await screen.findByText('draftRestored')).toBeInTheDocument();
+    const destination = await screen.findByRole('radiogroup', {
+      name: 'deliveryDestination',
+    });
+    expect(within(destination).getByRole('radio', { name: /anotherAddress/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /saveAddressToCustomer/ })).not.toBeChecked();
+    expect(screen.getByLabelText(/^address(?!Directions)/)).toHaveValue('Otra calle 77');
+    expect(screen.getByLabelText(/^addressDirections/)).toHaveValue('Portón azul');
+    expect(screen.getByLabelText(/^deliveryInstructions/)).toHaveValue('Leave at door');
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalled());
+    const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url) === '/api/dashboard/orders'
+    ) as [string, RequestInit];
+    expect(JSON.parse(String(call[1].body))).toMatchObject({
+      savedAddressId: null,
+      saveAddress: false,
+      deliveryAddress: 'Otra calle 77',
+      deliveryDirections: 'Portón azul',
+    });
   });
 });

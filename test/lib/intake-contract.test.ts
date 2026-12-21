@@ -50,6 +50,7 @@ function clientValues(overrides: Record<string, unknown> = {}) {
     paymentMethod: 'cash',
     paymentStatus: 'unpaid',
     savedAddressId: '',
+    saveAddress: true,
     deliveryAddress: '',
     deliveryDirections: '',
     deliveryNotes: '',
@@ -331,6 +332,24 @@ describe('client and server intake schema parity', () => {
         })
       ).success
     ).toBe(false);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          orderType: ORDER_TYPE.PICKUP,
+          saveAddress: true,
+        })
+      ).success
+    ).toBe(false);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          orderType: ORDER_TYPE.DELIVERY,
+          source: ORDER_SOURCE.WALK_IN,
+          deliveryAddress: 'Calle 9',
+          saveAddress: true,
+        })
+      ).success
+    ).toBe(true);
     expect(
       intakeOrderSchema.safeParse(
         serverValues({

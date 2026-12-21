@@ -326,7 +326,13 @@
         "usual": "Usual",
         "anotherAddress": "Another address",
         "addressDirections": "Address directions",
-        "addressDirectionsPlaceholder": "Gate code, landmark, access notes…"
+        "addressDirectionsPlaceholder": "Gate code, landmark, access notes…",
+        "saveAddressToCustomer": "Save this address to {name}'s addresses",
+        "saveAddressToCustomerFallback": "Save this address to the customer's addresses",
+        "saveAddressHint": "Saved addresses are used for future deliveries. Uncheck to keep this address only on this order.",
+        "similarAddressPrompt": "This address is similar to a saved address: {address}.",
+        "useSavedAddress": "Use saved address",
+        "saveAsSeparate": "Save as separate"
       },
       "details": {
         "items": "Items",

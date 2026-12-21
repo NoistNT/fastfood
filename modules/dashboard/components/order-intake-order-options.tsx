@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl';
 import { useWatch } from 'react-hook-form';
 
 import { Badge } from '@/modules/core/ui/badge';
+import { Button } from '@/modules/core/ui/button';
+import { Checkbox } from '@/modules/core/ui/checkbox';
 import {
   FormControl,
   FormDescription,
@@ -20,7 +22,10 @@ import {
 import { Input } from '@/modules/core/ui/input';
 import { sortAddressesUsualFirst } from '@/modules/customers/addresses';
 import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
-import { applyDeliveryDestinationPrefill } from '@/modules/dashboard/intake-customer';
+import {
+  applyDeliveryDestinationPrefill,
+  type IntakeSimilarAddressPrompt,
+} from '@/modules/dashboard/intake-customer';
 import { isDeliveryOrder } from '@/modules/orders/intake-contract';
 import { PAYMENT_STATUS } from '@/modules/orders/types';
 
@@ -28,6 +33,9 @@ interface OrderIntakeOrderOptionsProps {
   form: UseFormReturn<OrderIntakeFormValues>;
   orderType: OrderIntakeFormValues['orderType'];
   selectedCustomer: CustomerRecord | null;
+  similarAddressPrompt: IntakeSimilarAddressPrompt | null;
+  onUseSavedAddress: () => void;
+  onSaveAsSeparate: () => void;
 }
 
 const radioPillClass =
@@ -67,16 +75,24 @@ export function OrderIntakeOrderOptions({
   form,
   orderType,
   selectedCustomer,
+  similarAddressPrompt,
+  onUseSavedAddress,
+  onSaveAsSeparate,
 }: OrderIntakeOrderOptionsProps) {
   const t = useTranslations('Features.dashboard.intake');
   const paymentStatus = useWatch({ control: form.control, name: 'paymentStatus' });
   const savedAddressId = useWatch({ control: form.control, name: 'savedAddressId' }) ?? '';
+  const personName = useWatch({ control: form.control, name: 'personName' }) ?? '';
   const delivery = isDeliveryOrder(orderType);
   const paid = paymentStatus === PAYMENT_STATUS.PAID;
   const savedAddresses = sortAddressesUsualFirst(selectedCustomer?.addresses ?? []);
   const hasSavedAddresses = savedAddresses.length > 0;
   const selectedSavedAddress =
     savedAddresses.find((address) => address.id === savedAddressId) ?? null;
+  const saveName = selectedCustomer?.name ?? personName.trim();
+  const saveAddressLabel = saveName
+    ? t('saveAddressToCustomer', { name: saveName })
+    : t('saveAddressToCustomerFallback');
 
   return (
     <div className="min-w-0 space-y-6">
@@ -279,6 +295,7 @@ export function OrderIntakeOrderOptions({
                             }
                             onChange={() => {
                               field.onChange(address.id);
+                              form.setValue('saveAddress', false, { shouldValidate: false });
                               form.setValue('deliveryAddress', '', { shouldValidate: false });
                               form.setValue('deliveryDirections', '', { shouldValidate: false });
                             }}
@@ -295,6 +312,7 @@ export function OrderIntakeOrderOptions({
                           ariaLabel={t('anotherAddress')}
                           onChange={() => {
                             field.onChange('');
+                            form.setValue('saveAddress', true, { shouldValidate: false });
                             form.setValue('deliveryAddress', '', { shouldValidate: false });
                             form.setValue('deliveryDirections', '', { shouldValidate: false });
                           }}
@@ -342,6 +360,71 @@ export function OrderIntakeOrderOptions({
                   itemClassName="min-w-0 sm:col-span-2"
                 />
               </>
+            )}
+            {!selectedSavedAddress && (
+              <FormField
+                control={form.control}
+                name="saveAddress"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 sm:col-span-2">
+                    <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
+                      <label
+                        htmlFor="intake-save-address"
+                        className="flex min-h-11 cursor-pointer items-start gap-3 text-sm"
+                      >
+                        <Checkbox
+                          id="intake-save-address"
+                          checked={field.value ?? true}
+                          onCheckedChange={(checked) => field.onChange(checked === true)}
+                          aria-describedby="intake-save-address-hint"
+                          className="mt-0.5"
+                        />
+                        <span className="min-w-0 space-y-1">
+                          <span className="block font-medium">{saveAddressLabel}</span>
+                          <span
+                            id="intake-save-address-hint"
+                            className="block text-xs text-muted-foreground"
+                          >
+                            {t('saveAddressHint')}
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {similarAddressPrompt && (
+              <div
+                role="alert"
+                className="min-w-0 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm sm:col-span-2"
+              >
+                <p>
+                  {t('similarAddressPrompt', {
+                    address:
+                      similarAddressPrompt.matches[0]?.address ?? similarAddressPrompt.address,
+                  })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onUseSavedAddress}
+                  >
+                    {t('useSavedAddress')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onSaveAsSeparate}
+                  >
+                    {t('saveAsSeparate')}
+                  </Button>
+                </div>
+              </div>
             )}
             <IntakeCountedTextareaField
               control={form.control}

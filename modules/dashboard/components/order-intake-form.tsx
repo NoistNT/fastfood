@@ -14,6 +14,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { formatTime } from '@/lib/dates';
 import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
+import { findSimilarSavedAddresses, normalizeAddress } from '@/modules/customers/addresses';
 import { isRecord } from '@/lib/type-guards';
 import { useAuth } from '@/modules/auth/context/auth-context';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -39,6 +40,7 @@ import {
   createCustomerDraftFromSelected,
   isSelectedCustomerPhoneMissing,
   type IntakeCustomerPickerModel,
+  type IntakeSimilarAddressPrompt,
   useIntakeCustomer,
 } from '@/modules/dashboard/intake-customer';
 import {
@@ -71,6 +73,7 @@ const DEFAULT_VALUES: OrderIntakeFormValues = {
   paymentMethod: null,
   paymentStatus: 'unpaid',
   savedAddressId: '',
+  saveAddress: true,
   deliveryAddress: '',
   deliveryDirections: '',
   deliveryNotes: '',
@@ -119,6 +122,9 @@ function isIntakeDraft(value: unknown): value is IntakeDraft {
   if (
     DRAFT_STRING_KEYS.some((key) => values[key] !== undefined && typeof values[key] !== 'string')
   ) {
+    return false;
+  }
+  if (values.saveAddress !== undefined && typeof values.saveAddress !== 'boolean') {
     return false;
   }
   if (
@@ -174,6 +180,9 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const draftKey = intakeDraftKey(user?.id ?? 'anonymous');
   const [isSaving, setIsSaving] = useState(false);
   const [duplicateCustomer, setDuplicateCustomer] = useState<CustomerRecord | null>(null);
+  const [similarAddressPrompt, setSimilarAddressPrompt] =
+    useState<IntakeSimilarAddressPrompt | null>(null);
+  const [confirmedSeparate, setConfirmedSeparate] = useState<Set<string>>(new Set());
   const [isHydrated, setIsHydrated] = useState(false);
   const [draftRestoredAt, setDraftRestoredAt] = useState<Date | null>(null);
   const [draftSubmitted, setDraftSubmitted] = useState(false);
@@ -325,6 +334,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     clearDeliveryDestinationFields(form);
     form.clearErrors(['personName', 'personPhone']);
     setDuplicateCustomer(null);
+    setSimilarAddressPrompt(null);
+    setConfirmedSeparate(new Set());
   };
 
   const startCreateCustomer = () => {
@@ -332,6 +343,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.clearErrors(['personName', 'personPhone']);
     applyCreateCustomerDraft(form, draft);
     clearDeliveryDestinationFields(form);
+    setSimilarAddressPrompt(null);
+    setConfirmedSeparate(new Set());
     setTimeout(() => form.setFocus('personName'), 0);
   };
 
@@ -342,6 +355,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.clearErrors(['personName', 'personPhone']);
     applyCreateCustomerDraft(form, draft);
     clearDeliveryDestinationFields(form);
+    setSimilarAddressPrompt(null);
+    setConfirmedSeparate(new Set());
     setTimeout(() => form.setFocus(selected.name ? 'personPhone' : 'personName'), 0);
   };
 
@@ -350,6 +365,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     clearNewCustomerFields(form);
     clearDeliveryDestinationFields(form);
     form.clearErrors(['personName', 'personPhone']);
+    setSimilarAddressPrompt(null);
+    setConfirmedSeparate(new Set());
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
 
@@ -363,6 +380,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     form.reset(DEFAULT_VALUES);
     customer.restoreDraft('search', null);
     setDuplicateCustomer(null);
+    setSimilarAddressPrompt(null);
+    setConfirmedSeparate(new Set());
     setDraftRestoredAt(null);
     try {
       sessionStorage.removeItem(draftKey);
@@ -516,12 +535,40 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     focusById(first?.id ?? 'intake-error-summary');
   };
 
-  const handleSubmit = form.handleSubmit(async (values: OrderIntakeFormValues) => {
+  const buildSimilarAddressPrompt = (
+    values: OrderIntakeFormValues,
+    confirmed: Set<string>
+  ): IntakeSimilarAddressPrompt | null => {
+    if (!isDeliveryOrder(values.orderType) || !selectedCustomer) return null;
+    if (optionalText(values.savedAddressId)) return null;
+    if (values.saveAddress === false) return null;
+    if (selectedCustomer.addresses.length === 0) return null;
+    const address = values.deliveryAddress?.trim() ?? '';
+    const key = normalizeAddress(address);
+    if (!key || confirmed.has(key)) return null;
+    const matches = findSimilarSavedAddresses(selectedCustomer.addresses, address).map(
+      (match) => match.address
+    );
+    if (matches.length === 0) return null;
+    return { customerId: selectedCustomer.id, key, address, matches };
+  };
+
+  const submitOrder = async (values: OrderIntakeFormValues, confirmed = confirmedSeparate) => {
+    const prompt = buildSimilarAddressPrompt(values, confirmed);
+    if (prompt) {
+      setSimilarAddressPrompt(prompt);
+      return;
+    }
+    setSimilarAddressPrompt(null);
     setIsSaving(true);
     setDuplicateCustomer(null);
     try {
-      const newCustomerAddress = optionalText(values.personAddress);
-      const newCustomerDirections = optionalText(values.personDirections);
+      if (classifyCustomerModeSelection(customer.mode, Boolean(selectedCustomer)) === 'missing') {
+        throw new Error(t('customerRequired'));
+      }
+      const isDelivery = isDeliveryOrder(values.orderType);
+      const newCustomerAddress = isDelivery ? null : optionalText(values.personAddress);
+      const newCustomerDirections = isDelivery ? null : optionalText(values.personDirections);
       const customerPayload = selectedCustomer
         ? { customerId: selectedCustomer.id }
         : {
@@ -536,15 +583,12 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 : {}),
             },
           };
-      if (classifyCustomerModeSelection(customer.mode, Boolean(selectedCustomer)) === 'missing') {
-        throw new Error(t('customerRequired'));
-      }
-      const isDelivery = isDeliveryOrder(values.orderType);
       const savedAddressId = isDelivery ? optionalText(values.savedAddressId) : null;
       const usingSavedAddress = Boolean(
         savedAddressId &&
         selectedCustomer?.addresses.some((address) => address.id === savedAddressId)
       );
+      const saveAddress = isDelivery && !usingSavedAddress ? values.saveAddress !== false : false;
       await mutateJson('/api/dashboard/orders', {
         json: {
           ...customerPayload,
@@ -554,6 +598,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           paymentMethod: values.paymentStatus === 'paid' ? (values.paymentMethod ?? null) : null,
           paymentStatus: values.paymentStatus,
           savedAddressId,
+          saveAddress,
           deliveryAddress:
             isDelivery && !usingSavedAddress ? optionalText(values.deliveryAddress) : null,
           deliveryDirections:
@@ -568,6 +613,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
       setDraftSubmitted(true);
       setDraftRestoredAt(null);
+      setSimilarAddressPrompt(null);
+      setConfirmedSeparate(new Set());
       try {
         sessionStorage.removeItem(draftKey);
       } catch {
@@ -590,7 +637,36 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     } finally {
       setIsSaving(false);
     }
-  }, handleInvalid);
+  };
+
+  const handleSubmit = form.handleSubmit((values) => submitOrder(values), handleInvalid);
+
+  const handleUseSavedAddress = async () => {
+    const match = similarAddressPrompt?.matches[0];
+    if (!match) return;
+    form.setValue('savedAddressId', match.id, { shouldValidate: true });
+    form.setValue('saveAddress', false, { shouldValidate: false });
+    form.setValue('deliveryAddress', '', { shouldValidate: false });
+    form.setValue('deliveryDirections', '', { shouldValidate: false });
+    setSimilarAddressPrompt(null);
+    const updatedValues: OrderIntakeFormValues = {
+      ...form.getValues(),
+      savedAddressId: match.id,
+      saveAddress: false,
+      deliveryAddress: '',
+      deliveryDirections: '',
+    };
+    await submitOrder(updatedValues, confirmedSeparate);
+  };
+
+  const handleSaveAsSeparate = async () => {
+    if (!similarAddressPrompt) return;
+    const nextConfirmed = new Set(confirmedSeparate);
+    nextConfirmed.add(similarAddressPrompt.key);
+    setConfirmedSeparate(nextConfirmed);
+    setSimilarAddressPrompt(null);
+    await submitOrder(form.getValues(), nextConfirmed);
+  };
 
   const selectedPhoneMissing = isSelectedCustomerPhoneMissing(selectedCustomer, needsPhone);
   const pickerCustomer: IntakeCustomerPickerModel = {
@@ -711,6 +787,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 form={form}
                 searchInputRef={searchInputRef}
                 customer={pickerCustomer}
+                orderType={orderType}
               />
             </section>
             <section className="min-w-0 p-4 sm:p-5">
@@ -728,6 +805,13 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 form={form}
                 orderType={orderType}
                 selectedCustomer={selectedCustomer}
+                similarAddressPrompt={
+                  similarAddressPrompt && similarAddressPrompt.customerId === selectedCustomer?.id
+                    ? similarAddressPrompt
+                    : null
+                }
+                onUseSavedAddress={() => void handleUseSavedAddress()}
+                onSaveAsSeparate={() => void handleSaveAsSeparate()}
               />
             </section>
           </div>

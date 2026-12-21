@@ -49,11 +49,13 @@ describe('intake-customer helpers', () => {
     expect(deliveryDestinationPrefill('delivery', null)).toBeNull();
     expect(deliveryDestinationPrefill('delivery', customers[0])).toEqual({
       savedAddressId: 'a1',
+      saveAddress: true,
       deliveryAddress: '',
       deliveryDirections: '',
     });
     expect(deliveryDestinationPrefill('delivery', customers[1])).toEqual({
       savedAddressId: '',
+      saveAddress: true,
       deliveryAddress: '',
       deliveryDirections: '',
     });
@@ -66,6 +68,7 @@ describe('intake-customer helpers', () => {
     };
     expect(deliveryDestinationPrefill('delivery', multi)).toEqual({
       savedAddressId: 'a2',
+      saveAddress: true,
       deliveryAddress: '',
       deliveryDirections: '',
     });

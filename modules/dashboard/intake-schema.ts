@@ -135,6 +135,7 @@ export function createIntakeSchema(
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
+      saveAddress: z.boolean().optional(),
       deliveryAddress: z
         .string()
         .trim()

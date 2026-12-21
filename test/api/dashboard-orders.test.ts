@@ -220,6 +220,32 @@ describe('POST /api/dashboard/orders', () => {
     );
   });
 
+  it('passes the save-address flag for delivery destinations', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockResolvedValue(createdResult);
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          orderType: 'delivery',
+          source: 'walk_in',
+          deliveryAddress: 'Calle 9',
+          deliveryDirections: 'Portón azul',
+          saveAddress: true,
+        })
+      )
+    );
+
+    expect(response.status).toBe(201);
+    expect(createIntakeOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón azul',
+        saveAddress: true,
+      })
+    );
+  });
+
   it('accepts one-off delivery directions snapshots', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     createIntakeOrderMock.mockResolvedValue(createdResult);
@@ -252,6 +278,8 @@ describe('POST /api/dashboard/orders', () => {
 
     for (const body of [
       validBody({ orderType: 'pickup', savedAddressId }),
+      validBody({ orderType: 'pickup', saveAddress: true }),
+      validBody({ orderType: 'delivery', saveAddress: 'yes' }),
       validBody({
         customerId: null,
         customer: { name: 'Beto', phoneNumber: '5491122222222' },

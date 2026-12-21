@@ -463,6 +463,224 @@ describe('createIntakeOrder', () => {
     });
   });
 
+  it('creates a first-time delivery customer with its first usual saved address atomically', async () => {
+    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        customerId: null,
+        customer: {
+          name: 'Beto',
+          phoneNumber: '+54 9 11 2222-2222',
+          addresses: [{ address: 'Stale address', directions: 'Stale' }],
+        },
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón azul',
+        deliveryNotes: 'Call on arrival',
+        saveAddress: true,
+        notes: 'No onions',
+      })
+    );
+
+    expect(prepareNewCustomerMock).toHaveBeenCalledWith({
+      name: 'Beto',
+      phoneNumber: '+54 9 11 2222-2222',
+      addresses: [{ address: 'Calle 9', directions: 'Portón azul' }],
+    });
+    expect(batches[0]).toHaveLength(6);
+    expect(addressValues).toEqual([
+      {
+        id: 'addr-1',
+        customerId: 'c1',
+        address: 'Calle 9',
+        directions: 'Portón azul',
+        isDefault: true,
+      },
+    ]);
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Calle 9',
+      deliveryDirections: 'Portón azul',
+      deliveryNotes: 'Call on arrival',
+      notes: 'No onions',
+    });
+  });
+
+  it('creates a first-time delivery customer without a saved address when unchecked', async () => {
+    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        customerId: null,
+        customer: {
+          name: 'Beto',
+          phoneNumber: '+54 9 11 2222-2222',
+          addresses: [{ address: 'Stale address', directions: 'Stale' }],
+        },
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón azul',
+        saveAddress: false,
+      })
+    );
+
+    expect(prepareNewCustomerMock).toHaveBeenCalledWith({
+      name: 'Beto',
+      phoneNumber: '+54 9 11 2222-2222',
+      addresses: [],
+    });
+    expect(batches[0]).toHaveLength(5);
+    expect(addressValues).toEqual([]);
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Calle 9',
+      deliveryDirections: 'Portón azul',
+    });
+  });
+
+  it('saves an additional address for an existing customer without changing the usual address', async () => {
+    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Otra calle 9',
+        deliveryDirections: 'Timbre 5',
+        saveAddress: true,
+      })
+    );
+
+    expect(batches[0]).toHaveLength(5);
+    expect(addressValues).toEqual([
+      expect.objectContaining({
+        customerId: 'c1',
+        address: 'Otra calle 9',
+        directions: 'Timbre 5',
+        isDefault: false,
+      }),
+    ]);
+    expect(findCustomerByIdMock).toHaveBeenCalledWith('c1');
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Otra calle 9',
+      deliveryDirections: 'Timbre 5',
+    });
+  });
+
+  it('makes a first saved address usual for an existing customer with none', async () => {
+    const { addressValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+    findCustomerByIdMock.mockResolvedValue({ ...customer, addresses: [] });
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón',
+        saveAddress: true,
+      })
+    );
+
+    expect(addressValues).toEqual([
+      expect.objectContaining({
+        customerId: 'c1',
+        address: 'Calle 9',
+        directions: 'Portón',
+        isDefault: true,
+      }),
+    ]);
+  });
+
+  it('reuses an exact normalized duplicate saved address without inserting another row', async () => {
+    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+    findCustomerByIdMock.mockResolvedValue({
+      ...customer,
+      addresses: [
+        {
+          id: 'a1',
+          address: 'Av. Siempre Viva 742, Buenos Aires',
+          directions: 'Portón verde',
+          isDefault: true,
+        },
+      ],
+    });
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'av. siempre viva 742, buenos aires',
+        deliveryDirections: 'Timbre 9',
+        saveAddress: true,
+      })
+    );
+
+    expect(batches[0]).toHaveLength(4);
+    expect(addressValues).toEqual([]);
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'av. siempre viva 742, buenos aires',
+      deliveryDirections: 'Timbre 9',
+    });
+  });
+
+  it('keeps one-off delivery snapshots independent from the usual saved address directions', async () => {
+    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle 1',
+        deliveryDirections: '',
+        saveAddress: false,
+      })
+    );
+
+    expect(batches[0]).toHaveLength(4);
+    expect(addressValues).toEqual([]);
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Calle 1',
+      deliveryDirections: '',
+    });
+  });
+
+  it('validates paid-requires-method before preparing a new delivery customer with address saving', async () => {
+    mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          items: [{ productId: 1, quantity: 1 }],
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+          orderType: 'delivery',
+          source: 'walk_in',
+          deliveryAddress: 'Calle 9',
+          deliveryDirections: 'Portón',
+          saveAddress: true,
+          paymentStatus: 'paid',
+          paymentMethod: null,
+        })
+      )
+    ).rejects.toBeInstanceOf(PaymentMethodRequiredError);
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
+    expect(dbMock.batch).not.toHaveBeenCalled();
+  });
+
   it('rejects a saved address that does not belong to the selected customer', async () => {
     const { batches } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);

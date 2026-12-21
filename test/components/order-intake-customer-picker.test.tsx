@@ -49,7 +49,13 @@ function pickerModel(
   };
 }
 
-function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
+function PickerHarness({
+  customer,
+  orderType = 'pickup',
+}: {
+  customer: IntakeCustomerPickerModel;
+  orderType?: OrderIntakeFormValues['orderType'];
+}) {
   const form = useForm<OrderIntakeFormValues>({
     defaultValues: {
       personName: '',
@@ -57,11 +63,12 @@ function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
       personAddress: '',
       personDirections: '',
       items: [],
-      orderType: 'pickup',
+      orderType,
       source: 'phone',
       paymentMethod: null,
       paymentStatus: 'unpaid',
       savedAddressId: '',
+      saveAddress: true,
       deliveryAddress: '',
       deliveryDirections: '',
       deliveryNotes: '',
@@ -77,6 +84,7 @@ function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
         form={form}
         searchInputRef={searchInputRef}
         customer={customer}
+        orderType={orderType}
       />
     </Form>
   );
@@ -146,6 +154,21 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(screen.getByLabelText(/^customerAddress/).tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
+  });
+
+  it('hides the customer address fields for first-time delivery orders', () => {
+    const customer = pickerModel({ mode: 'create', phoneRequired: true });
+    render(
+      <PickerHarness
+        customer={customer}
+        orderType="delivery"
+      />
+    );
+
+    expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerAddress/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerDirections/)).not.toBeInTheDocument();
   });
 
   it('shows the optional phone helper when phone is not required', () => {

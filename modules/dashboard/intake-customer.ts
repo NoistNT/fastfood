@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/types';
+import type { CustomerAddress, CustomerRecord } from '@/modules/customers/types';
 import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { CustomerMode } from '@/modules/orders/intake-contract';
 import type { OrderType } from '@/modules/orders/types';
@@ -85,8 +85,16 @@ export function createCustomerDraft(query: string): CreateCustomerDraft {
   return draft;
 }
 
+export interface IntakeSimilarAddressPrompt {
+  customerId: string;
+  key: string;
+  address: string;
+  matches: CustomerAddress[];
+}
+
 export interface DeliveryDestinationPrefill {
   savedAddressId: string;
+  saveAddress: boolean;
   deliveryAddress: string;
   deliveryDirections: string;
 }
@@ -103,6 +111,7 @@ export function deliveryDestinationPrefill(
   const usual = getUsualAddress(selectedCustomer.addresses);
   return {
     savedAddressId: usual?.id ?? '',
+    saveAddress: true,
     deliveryAddress: '',
     deliveryDirections: '',
   };
@@ -116,6 +125,7 @@ export function applyDeliveryDestinationPrefill(
   const prefill = deliveryDestinationPrefill(orderType, selectedCustomer);
   if (prefill === null) return;
   form.setValue('savedAddressId', prefill.savedAddressId, { shouldValidate: true });
+  form.setValue('saveAddress', prefill.saveAddress, { shouldValidate: false });
   form.setValue('deliveryAddress', prefill.deliveryAddress, { shouldValidate: true });
   form.setValue('deliveryDirections', prefill.deliveryDirections, { shouldValidate: true });
 }
@@ -124,6 +134,7 @@ export function clearDeliveryDestinationFields(
   form: Pick<UseFormReturn<OrderIntakeFormValues>, 'setValue'>
 ): void {
   form.setValue('savedAddressId', '');
+  form.setValue('saveAddress', true);
   form.setValue('deliveryAddress', '');
   form.setValue('deliveryDirections', '');
   form.setValue('deliveryNotes', '');

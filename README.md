@@ -172,8 +172,14 @@ live in the customer directory and cannot sign in.
   `Usual`) plus `Another address`; saved destinations show their snapshotted
   directions read-only with optional order delivery instructions, and one-off
   destinations accept address + directions without inheriting usual-address
-  directions. Orders snapshot address, directions, delivery instructions, and
-  kitchen notes separately.
+  directions. `Another address` and first-time delivery customers offer a
+  default-checked `Save this address to [Name]'s addresses` checkbox: saving
+  writes the address atomically with the order (first saved address becomes
+  usual, additional addresses leave the usual one unchanged, exact normalized
+  duplicates reuse the saved row), while unchecking keeps a one-off snapshot;
+  similar addresses prompt `Use saved address` / `Save as separate`. Orders
+  snapshot address, directions, delivery instructions, and kitchen notes
+  separately.
   Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
   delivery instructions, one receipt surface, an activity rail, and cancel in an

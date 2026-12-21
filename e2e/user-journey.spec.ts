@@ -338,6 +338,14 @@ test.describe('Staff operations journey', () => {
     await expect(
       page.getByLabel(msgRegex('Features.dashboard.intake.addressDirections'))
     ).toHaveCount(0);
+    await destination
+      .getByRole('radio', { name: new RegExp(msg('Features.dashboard.intake.anotherAddress')) })
+      .click();
+    await expect(
+      page.getByRole('checkbox', {
+        name: msgRegex('Features.dashboard.intake.saveAddressToCustomer'),
+      })
+    ).toBeChecked();
   });
 
   test('dashboard overview info popovers work from the keyboard', async ({ page }) => {

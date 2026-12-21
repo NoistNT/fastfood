@@ -19,6 +19,7 @@ import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
+import { findExactSavedAddress } from '@/modules/customers/addresses';
 import {
   duplicatePhoneErrorFromWrite,
   findCustomerById,
@@ -98,6 +99,7 @@ export interface IntakeOrderInput {
   paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
   savedAddressId?: string | null;
+  saveAddress?: boolean;
   deliveryAddress?: string | null;
   deliveryDirections?: string | null;
   deliveryNotes?: string | null;
@@ -224,7 +226,35 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   if (input.savedAddressId && (!isDelivery || !input.customerId)) {
     throw new SavedAddressNotFoundError();
   }
-  const { customer, newCustomer } = await resolveCustomer(input);
+
+  const enteredDeliveryAddress = isDelivery ? (input.deliveryAddress?.trim() ?? '') : '';
+  const enteredDeliveryDirections = isDelivery ? (input.deliveryDirections?.trim() ?? '') : '';
+  const shouldSaveEnteredAddress =
+    isDelivery &&
+    Boolean(input.saveAddress) &&
+    !input.savedAddressId &&
+    enteredDeliveryAddress.length > 0;
+
+  // For first-time delivery customers the delivery destination path is the
+  // single address source; only save it to customer_addresses when requested.
+  const customerInput =
+    isDelivery && input.customer
+      ? {
+          ...input.customer,
+          ...(shouldSaveEnteredAddress || input.customer.addresses !== undefined
+            ? {
+                addresses: shouldSaveEnteredAddress
+                  ? [{ address: enteredDeliveryAddress, directions: enteredDeliveryDirections }]
+                  : [],
+              }
+            : {}),
+          ...(input.customer.pendingDirections !== undefined ? { pendingDirections: null } : {}),
+        }
+      : input.customer;
+  const { customer, newCustomer } = await resolveCustomer({
+    ...input,
+    customer: customerInput,
+  });
 
   let deliveryAddress = '';
   let deliveryDirections = '';
@@ -237,11 +267,25 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       deliveryAddress = savedAddress.address;
       deliveryDirections = savedAddress.directions;
     } else {
-      deliveryAddress = input.deliveryAddress?.trim() ?? '';
-      deliveryDirections = input.deliveryDirections?.trim() ?? '';
+      deliveryAddress = enteredDeliveryAddress;
+      deliveryDirections = enteredDeliveryDirections;
     }
   }
   const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
+  const existingCustomerSavedAddresses =
+    !newCustomer &&
+    shouldSaveEnteredAddress &&
+    findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined
+      ? [
+          db.insert(customerAddresses).values({
+            id: crypto.randomUUID(),
+            customerId: customer.id,
+            address: enteredDeliveryAddress,
+            directions: enteredDeliveryDirections,
+            isDefault: customer.addresses.length === 0,
+          }),
+        ]
+      : [];
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
@@ -287,18 +331,17 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     ),
   ] as const;
 
-  const statements = newCustomer
-    ? ([
-        db.insert(customers).values(newCustomer.customerValues),
-        ...(newCustomer.addressValues.length > 0
-          ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
-          : []),
-        ...orderStatements,
-      ] as const)
-    : orderStatements;
+  const statements = [
+    ...(newCustomer ? [db.insert(customers).values(newCustomer.customerValues)] : []),
+    ...(newCustomer && newCustomer.addressValues.length > 0
+      ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
+      : []),
+    ...existingCustomerSavedAddresses,
+    ...orderStatements,
+  ];
 
   try {
-    await db.batch(statements);
+    await db.batch(statements as never);
   } catch (error) {
     const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.customer.phoneNumber);
     if (duplicate) throw duplicate;
