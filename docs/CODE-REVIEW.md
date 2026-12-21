@@ -33,8 +33,8 @@ Every PR follows the gate in `AGENTS.md`:
 
 - Every route: authentication level correct for its consumers? (only the
   auth routes `/login`, `/forgot-password`, `/reset-password` are public;
-  dashboard mutations need operational roles — #35/#56; inventory/alerts reads
-  need operational roles too — #198)
+  dashboard mutations need operational roles — #35/#56; inventory reads need
+  operational roles too — #198)
 - Every input validated, including path params and query strings?
   (`params.id` UUID → 400 not 500 — #76; `period` enum coercion — #69)
 - Authenticated API handlers go through the shared route seam in
@@ -240,7 +240,9 @@ Every PR follows the gate in `AGENTS.md`:
   `lib/inventory-status.ts`) and one set-based predicate
   (`stockNeedsAttentionSql()` in `modules/products/ingredients.ts`,
   shared by alerts and dashboard attention): inventory stats split `out` from
-  `low`, while alerts/attention count both at/below threshold — #235
+  `low`, while alerts/attention count both at/below threshold — #235. Low-stock
+  alerts are computed from live inventory only (`getLowStockAlerts`); no
+  persisted `inventory_alerts` table or `/api/inventory/alerts` route
 - Order writes go through `modules/orders/writes.ts` (order creation,
   status/payment/fee/driver mutations): guarded CTEs embed active
   delivery-driver liveness, the `orders` cache tag is expired in the module,
