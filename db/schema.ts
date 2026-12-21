@@ -120,6 +120,9 @@ export const customers = pgTable(
     phoneNumber: text('phone_number'),
     // Legacy customer notes kept until the first saved address consumes them as directions.
     pendingDirections: text('pending_directions'),
+    // Optimistic-concurrency token bumped by every customer/address write so
+    // saved-address plans are re-validated under the row lock before applying.
+    addressesRevision: integer('addresses_revision').notNull().default(0),
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -145,6 +148,9 @@ export const customerAddresses = pgTable(
       .notNull()
       .references(() => customers.id, { onDelete: 'cascade' }),
     address: text('address').notNull(),
+    // Canonical normalizeAddress(address), maintained by the domain writes so
+    // concurrent duplicate checks and dedupe can be enforced by the database.
+    normalizedAddress: text('normalized_address').notNull(),
     directions: text('directions').notNull().default(''),
     isDefault: boolean('is_default').notNull().default(false),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -152,6 +158,10 @@ export const customerAddresses = pgTable(
   },
   (table) => [
     index('customer_addresses_customer_id_idx').on(table.customerId),
+    uniqueIndex('customer_addresses_customer_normalized_idx').on(
+      table.customerId,
+      table.normalizedAddress
+    ),
     uniqueIndex('customer_addresses_one_default_idx')
       .on(table.customerId)
       .where(sql`${table.isDefault}`),

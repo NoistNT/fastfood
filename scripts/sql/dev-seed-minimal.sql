@@ -48,11 +48,11 @@ INSERT INTO public.customers (id, name, phone_number) VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Jane Smith','5491133333333'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','Alice Johnson','5491144444444');
 
-INSERT INTO public.customer_addresses (id, customer_id, address, directions, is_default) VALUES
+INSERT INTO public.customer_addresses (id, customer_id, address, normalized_address, directions, is_default) VALUES
   ('a0000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-   'Av. Siempre Viva 742, Buenos Aires','Portón verde, tocar timbre 3',true),
+   'Av. Siempre Viva 742, Buenos Aires','av siempre viva 742 buenos aires','Portón verde, tocar timbre 3',true),
   ('a0000000-0000-4000-8000-000000000002','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-   'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería',true);
+   'Calle Falsa 123, Buenos Aires','calle falsa 123 buenos aires','Depto 2°B, dejar en portería',true);
 
 INSERT INTO public.orders
   (id,customer_id,taken_by_id,delivered_by_id,subtotal,delivery_fee,total,status,order_type,source,payment_method,payment_status,contact_name,contact_phone,delivery_address,delivery_directions,delivery_notes,notes,created_at)

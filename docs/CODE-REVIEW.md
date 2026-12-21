@@ -365,9 +365,14 @@ Every PR follows the gate in `AGENTS.md`:
   conflicts carrying the live customer, saved-address reconciliation/merge
   dedupe/default invariants (`modules/customers/addresses.ts` owns pure
   normalization, token similarity, and reconcile rules; `customer_addresses`
-  enforces one default via partial unique index), merge preview/execute
-  (`FOR UPDATE` + guarded order move/retire/usual-address batch), and soft
-  delete. Customer routes stay thin guard/CSRF/parse/module-call/error-map
+  stores canonical `normalized_address` unique per customer and enforces one
+  default via partial unique index), merge preview/execute (`FOR UPDATE` +
+  guarded order move/retire/usual-address batch), and soft delete. Saved-address
+  writes (customer edit, intake save, merge) are guarded by the customer
+  `addresses_revision` token under the row lock: a stale plan aborts the batch
+  and replans from fresh state, and inserts/updates/deletes re-check liveness
+  and revision at write time so archived customers cannot receive orphan rows
+  (#295). Customer routes stay thin guard/CSRF/parse/module-call/error-map
   adapters — never raw customer SQL or a second live-customer projection — #236,
   #292.
 - Exports in a `'use server'` file are publicly callable server actions: grep

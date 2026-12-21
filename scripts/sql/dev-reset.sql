@@ -72,6 +72,8 @@ CREATE TABLE public.customers (
   "phone_number" text,
   -- Legacy customer notes kept until the first saved address consumes them as directions.
   "pending_directions" text,
+  -- Optimistic-concurrency token bumped by every customer/address write.
+  "addresses_revision" integer NOT NULL DEFAULT 0,
   "deleted_at" timestamp,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
@@ -85,12 +87,16 @@ CREATE TABLE public.customer_addresses (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "customer_id" uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
   "address" text NOT NULL,
+  -- Canonical normalizeAddress(address), maintained by the domain writes.
+  "normalized_address" text NOT NULL,
   "directions" text NOT NULL DEFAULT '',
   "is_default" boolean NOT NULL DEFAULT false,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );
 CREATE INDEX customer_addresses_customer_id_idx ON public.customer_addresses (customer_id);
+CREATE UNIQUE INDEX customer_addresses_customer_normalized_idx
+  ON public.customer_addresses (customer_id, normalized_address);
 CREATE UNIQUE INDEX customer_addresses_one_default_idx
   ON public.customer_addresses (customer_id)
   WHERE is_default;
