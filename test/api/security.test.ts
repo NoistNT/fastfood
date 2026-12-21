@@ -70,14 +70,14 @@ describe('API Security Testing', () => {
 
     describe('Rate Limit Integration', () => {
       it('auth rate limit allows requests within limits', async () => {
-        (authRateLimit.limit as any).mockResolvedValue({ success: true });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: true } as never);
 
         const result = await authRateLimit.limit('test@example.com');
         expect(result.success).toBe(true);
       });
 
       it('auth rate limit blocks requests over limits', async () => {
-        (authRateLimit.limit as any).mockResolvedValue({ success: false });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: false } as never);
 
         const result = await authRateLimit.limit('test@example.com');
         expect(result.success).toBe(false);
@@ -88,7 +88,7 @@ describe('API Security Testing', () => {
   describe('CSRF Protection', () => {
     describe('generateCSRFToken', () => {
       it('generates token for authenticated user', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         const token = await generateCSRFToken();
         expect(typeof token).toBe('string');
@@ -96,13 +96,13 @@ describe('API Security Testing', () => {
       });
 
       it('throws error for unauthenticated user', async () => {
-        (getSession as any).mockResolvedValue(null);
+        vi.mocked(getSession).mockResolvedValue(null);
 
         await expect(generateCSRFToken()).rejects.toThrow('User must be authenticated');
       });
 
       it('throws error for session without ID', async () => {
-        (getSession as any).mockResolvedValue({});
+        vi.mocked(getSession).mockResolvedValue({} as never);
 
         await expect(generateCSRFToken()).rejects.toThrow('User must be authenticated');
       });
@@ -110,7 +110,7 @@ describe('API Security Testing', () => {
 
     describe('verifyCSRFToken', () => {
       it('verifies valid token', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         // Mock the tokens.verify to return true
         const originalTokens = await import('csrf');
@@ -125,7 +125,7 @@ describe('API Security Testing', () => {
       });
 
       it('rejects invalid token', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         const originalTokens = await import('csrf');
         const mockVerify = vi.fn().mockReturnValue(false);
@@ -138,14 +138,14 @@ describe('API Security Testing', () => {
       });
 
       it('returns false for unauthenticated user', async () => {
-        (getSession as any).mockResolvedValue(null);
+        vi.mocked(getSession).mockResolvedValue(null);
 
         const isValid = await verifyCSRFToken('any-token');
         expect(isValid).toBe(false);
       });
 
       it('handles token verification errors gracefully', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         const originalTokens = await import('csrf');
         const mockVerify = vi.fn().mockImplementation(() => {
@@ -204,8 +204,8 @@ describe('API Security Testing', () => {
     });
 
     it('handles null/undefined input', () => {
-      const result1 = sanitizeInput(null as any, 'text');
-      const result2 = sanitizeInput(undefined as any, 'text');
+      const result1 = sanitizeInput(null as unknown as string, 'text');
+      const result2 = sanitizeInput(undefined as unknown as string, 'text');
 
       expect(result1).toBe(null);
       expect(result2).toBe(undefined);
@@ -218,8 +218,8 @@ describe('API Security Testing', () => {
         // This would test how rate limiting works with authenticated requests
         // Simulating a scenario where authenticated users have different limits
 
-        (authRateLimit.limit as any).mockResolvedValue({ success: true });
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: true } as never);
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         // First, check rate limiting
         const rateLimitResult = await authRateLimit.limit('user-123');
@@ -231,8 +231,8 @@ describe('API Security Testing', () => {
       });
 
       it('handles rate limited authenticated requests', async () => {
-        (authRateLimit.limit as any).mockResolvedValue({ success: false });
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: false } as never);
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         const rateLimitResult = await authRateLimit.limit('user-123');
         expect(rateLimitResult.success).toBe(false);
@@ -245,7 +245,7 @@ describe('API Security Testing', () => {
 
     describe('CSRF + Input Sanitization', () => {
       it('sanitizes input before CSRF token generation', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         // Generate a token
         await generateCSRFToken();
@@ -255,7 +255,7 @@ describe('API Security Testing', () => {
       });
 
       it('handles sanitized CSRF tokens', async () => {
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         const originalTokens = await import('csrf');
         const mockVerify = vi.fn().mockReturnValue(true);
@@ -271,10 +271,10 @@ describe('API Security Testing', () => {
         // Test a complete flow: rate limiting → authentication → CSRF → sanitization
 
         // 1. Rate limiting passes
-        (authRateLimit.limit as any).mockResolvedValue({ success: true });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: true } as never);
 
         // 2. Authentication passes
-        (getSession as any).mockResolvedValue({ id: 'user-123' });
+        vi.mocked(getSession).mockResolvedValue({ id: 'user-123' } as never);
 
         // 3. CSRF verification passes
         const originalTokens = await import('csrf');
@@ -299,10 +299,10 @@ describe('API Security Testing', () => {
         // Test failure scenarios
 
         // Rate limiting fails
-        (authRateLimit.limit as any).mockResolvedValue({ success: false });
+        vi.mocked(authRateLimit.limit).mockResolvedValue({ success: false } as never);
 
         // Authentication fails
-        (getSession as any).mockResolvedValue(null);
+        vi.mocked(getSession).mockResolvedValue(null);
 
         const rateLimitResult = await authRateLimit.limit('bad-user');
         const session = await getSession();

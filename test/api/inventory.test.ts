@@ -51,7 +51,7 @@ describe('/api/inventory', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
 
     mockApiError.mockImplementation(
@@ -64,7 +64,7 @@ describe('/api/inventory', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: options?.status ?? 500,
-        }) as any
+        }) as never
     );
 
     // Mock authentication
@@ -80,9 +80,9 @@ describe('/api/inventory', () => {
           }),
         }),
       }),
-    } as any);
+    } as never);
 
-    mockDb.execute.mockResolvedValue({ rows: [] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [] } as never);
   });
 
   describe('GET /api/inventory', () => {
@@ -129,7 +129,7 @@ describe('/api/inventory', () => {
             orderBy: vi.fn().mockResolvedValue(mockInventory),
           }),
         }),
-      } as any);
+      } as never);
 
       const response = await getInventory();
       const result = await response.json();
@@ -249,7 +249,7 @@ describe('/api/inventory', () => {
     });
 
     it('should return 404 when the atomic update matches no row', async () => {
-      mockDb.execute.mockResolvedValue({ rows: [] } as any);
+      mockDb.execute.mockResolvedValue({ rows: [] } as never);
 
       const request = new NextRequest('http://localhost:3000/api/inventory', {
         method: 'POST',
@@ -278,7 +278,7 @@ describe('/api/inventory', () => {
             adjustment: 10,
           },
         ],
-      } as any);
+      } as never);
 
       const request = new NextRequest('http://localhost:3000/api/inventory', {
         method: 'POST',
@@ -323,7 +323,7 @@ describe('/api/inventory', () => {
             adjustment: -5,
           },
         ],
-      } as any);
+      } as never);
 
       const request = new NextRequest('http://localhost:3000/api/inventory', {
         method: 'POST',

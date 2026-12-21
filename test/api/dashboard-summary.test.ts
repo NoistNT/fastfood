@@ -97,7 +97,7 @@ describe('/api/dashboard/summary', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
 
     mockApiError.mockImplementation(
@@ -110,7 +110,7 @@ describe('/api/dashboard/summary', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: options?.status ?? 500,
-        }) as any
+        }) as never
     );
 
     // Mock authentication
@@ -318,8 +318,11 @@ describe('/api/dashboard/summary', () => {
         cancelledToday: 1,
         activeQueueTotal: 1,
       });
-      expect(sqlWalk(todayWhere!).values).toContain(ORDER_STATUS.CANCELLED);
-      expect(sqlWalk(statusWhere!).values).not.toContain(ORDER_STATUS.CANCELLED);
+      expect(todayWhere).toBeDefined();
+      expect(statusWhere).toBeDefined();
+      if (!todayWhere || !statusWhere) throw new Error('expected summary SQL clauses');
+      expect(sqlWalk(todayWhere).values).toContain(ORDER_STATUS.CANCELLED);
+      expect(sqlWalk(statusWhere).values).not.toContain(ORDER_STATUS.CANCELLED);
     });
 
     it('should handle empty results gracefully', async () => {

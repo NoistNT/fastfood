@@ -53,11 +53,11 @@ export async function priceOrderItems(items: NewOrderRequestItem[]): Promise<Ord
     throw new InvalidOrderProductError(invalidProductIds);
   }
 
-  const pricedItems = items.map(({ productId, quantity }) => ({
-    productId,
-    quantity,
-    unitPrice: priceById.get(productId)!,
-  }));
+  const pricedItems = items.map(({ productId, quantity }) => {
+    const unitPrice = priceById.get(productId);
+    if (unitPrice === undefined) throw new InvalidOrderProductError([productId]);
+    return { productId, quantity, unitPrice };
+  });
   const subtotal = sumMoney(pricedItems.map((item) => lineSubtotal(item.unitPrice, item.quantity)));
   if (!isValidMoney(subtotal)) throw new InvalidMoneyError(subtotal);
   return { subtotal, items: pricedItems };

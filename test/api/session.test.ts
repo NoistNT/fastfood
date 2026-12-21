@@ -39,7 +39,7 @@ describe('/api/auth/session', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
   });
 
