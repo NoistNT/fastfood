@@ -6,9 +6,15 @@ import type { CustomerRow } from '@/modules/customers/types';
 import Link from 'next/link';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
+import { getUsualAddress } from '@/modules/customers/addresses';
 import { CustomerActionsCell } from '@/modules/dashboard/components/customer-actions-cell';
 
 export type { CustomerRow };
+
+function usualAddressDirections(customer: CustomerRow): string | null {
+  const directions = getUsualAddress(customer.addresses)?.directions ?? '';
+  return directions.length > 0 ? directions : null;
+}
 
 export const createColumns = (
   t: (key: string) => string,
@@ -19,8 +25,8 @@ export const createColumns = (
   const labels = {
     name: t('customers.table.columns.name'),
     phoneNumber: t('customers.table.columns.phone'),
-    address: t('customers.table.columns.address'),
-    notes: t('customers.table.columns.notes'),
+    usualAddress: t('customers.table.columns.usualAddress'),
+    directions: t('customers.table.columns.directions'),
     actions: tTable('columns.actions'),
   };
 
@@ -68,37 +74,39 @@ export const createColumns = (
       },
     },
     {
-      accessorKey: 'address',
+      id: 'usualAddress',
+      accessorFn: (customer) => getUsualAddress(customer.addresses)?.address ?? '',
       meta: {
-        label: labels.address,
-        exportValue: (customer) => customer.address,
+        label: labels.usualAddress,
+        exportValue: (customer) => getUsualAddress(customer.addresses)?.address ?? null,
       },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
-          title={labels.address}
+          title={labels.usualAddress}
         />
       ),
       cell: ({ row }) => {
-        const address: string | null = row.getValue('address');
-        return <span className="text-sm text-muted-foreground">{address ?? '—'}</span>;
+        const usual = getUsualAddress(row.original.addresses);
+        return <span className="text-sm text-muted-foreground">{usual?.address ?? '—'}</span>;
       },
     },
     {
-      accessorKey: 'notes',
+      id: 'directions',
+      accessorFn: (customer) => getUsualAddress(customer.addresses)?.directions ?? '',
       meta: {
-        label: labels.notes,
-        exportValue: (customer) => customer.notes,
+        label: labels.directions,
+        exportValue: (customer) => usualAddressDirections(customer),
       },
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
-          title={labels.notes}
+          title={labels.directions}
         />
       ),
       cell: ({ row }) => {
-        const notes: string | null = row.getValue('notes');
-        return <span className="text-sm text-muted-foreground">{notes ?? '—'}</span>;
+        const directions = usualAddressDirections(row.original);
+        return <span className="text-sm text-muted-foreground">{directions ?? '—'}</span>;
       },
     },
     {

@@ -16,6 +16,8 @@ vi.mock('@/modules/orders/writes', () => ({
   createIntakeOrder: vi.fn(),
   CustomerNotFoundError: class CustomerNotFoundError extends Error {},
   CustomerPhoneRequiredError: class CustomerPhoneRequiredError extends Error {},
+  PaymentMethodRequiredError: class PaymentMethodRequiredError extends Error {},
+  SavedAddressNotFoundError: class SavedAddressNotFoundError extends Error {},
 }));
 
 vi.mock('@/modules/customers/customers', () => {
@@ -39,7 +41,11 @@ import { getCSRFTokenFromRequest, verifyCSRFToken } from '@/lib/csrf';
 import { InvalidMoneyError } from '@/lib/money';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
-import { createIntakeOrder, CustomerPhoneRequiredError } from '@/modules/orders/writes';
+import {
+  createIntakeOrder,
+  CustomerPhoneRequiredError,
+  SavedAddressNotFoundError,
+} from '@/modules/orders/writes';
 import { POST } from '@/app/api/dashboard/orders/route';
 
 const getSessionMock = vi.mocked(getSession);
@@ -173,7 +179,7 @@ describe('POST /api/dashboard/orders', () => {
     expect(createIntakeOrderMock).not.toHaveBeenCalled();
   });
 
-  it('requires an address for delivery orders', async () => {
+  it('requires an address for delivery orders without a saved selection', async () => {
     getSessionMock.mockResolvedValue(sessionWith('staff'));
     const response = await POST(
       requestWith(validBody({ orderType: 'delivery', deliveryAddress: null }))
@@ -181,6 +187,129 @@ describe('POST /api/dashboard/orders', () => {
 
     expect(response.status).toBe(400);
     expect(createIntakeOrderMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts a saved address selection without a client address for delivery', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockResolvedValue(createdResult);
+    const savedAddressId = '550e8400-e29b-41d4-a716-446655440099';
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          orderType: 'delivery',
+          source: 'walk_in',
+          savedAddressId,
+          deliveryAddress: null,
+          deliveryDirections: null,
+          deliveryNotes: ' Call on arrival ',
+          notes: ' No onions ',
+        })
+      )
+    );
+
+    expect(response.status).toBe(201);
+    expect(createIntakeOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        savedAddressId,
+        deliveryAddress: null,
+        deliveryDirections: null,
+        deliveryNotes: 'Call on arrival',
+        notes: 'No onions',
+      })
+    );
+  });
+
+  it('passes the save-address flag for delivery destinations', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockResolvedValue(createdResult);
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          orderType: 'delivery',
+          source: 'walk_in',
+          deliveryAddress: 'Calle 9',
+          deliveryDirections: 'Portón azul',
+          saveAddress: true,
+        })
+      )
+    );
+
+    expect(response.status).toBe(201);
+    expect(createIntakeOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón azul',
+        saveAddress: true,
+      })
+    );
+  });
+
+  it('accepts one-off delivery directions snapshots', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockResolvedValue(createdResult);
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          orderType: 'delivery',
+          source: 'walk_in',
+          deliveryAddress: 'Calle 9',
+          deliveryDirections: 'Portón azul',
+          deliveryNotes: 'Leave at door',
+        })
+      )
+    );
+
+    expect(response.status).toBe(201);
+    expect(createIntakeOrderMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deliveryAddress: 'Calle 9',
+        deliveryDirections: 'Portón azul',
+        deliveryNotes: 'Leave at door',
+      })
+    );
+  });
+
+  it('rejects saved-address selections on pickups or without an existing customer', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    const savedAddressId = '550e8400-e29b-41d4-a716-446655440099';
+
+    for (const body of [
+      validBody({ orderType: 'pickup', savedAddressId }),
+      validBody({ orderType: 'pickup', saveAddress: true }),
+      validBody({ orderType: 'delivery', saveAddress: 'yes' }),
+      validBody({
+        customerId: null,
+        customer: { name: 'Beto', phoneNumber: '5491122222222' },
+        orderType: 'delivery',
+        savedAddressId,
+      }),
+      validBody({ orderType: 'delivery', savedAddressId: 'not-a-uuid' }),
+    ]) {
+      const response = await POST(requestWith(body));
+      expect(response.status).toBe(400);
+    }
+    expect(createIntakeOrderMock).not.toHaveBeenCalled();
+  });
+
+  it('maps an unavailable saved address to a validation error', async () => {
+    getSessionMock.mockResolvedValue(sessionWith('staff'));
+    createIntakeOrderMock.mockRejectedValue(new SavedAddressNotFoundError());
+
+    const response = await POST(
+      requestWith(
+        validBody({
+          orderType: 'delivery',
+          source: 'walk_in',
+          savedAddressId: '550e8400-e29b-41d4-a716-446655440099',
+        })
+      )
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
   it('creates the order for a selected customer and returns 201', async () => {
@@ -232,8 +361,7 @@ describe('POST /api/dashboard/orders', () => {
           customer: {
             name: 'Beto',
             phoneNumber: '+54 9 11 2222-2222',
-            address: 'Calle 2',
-            notes: 'Timbre 2',
+            addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
           },
         })
       )
@@ -245,8 +373,7 @@ describe('POST /api/dashboard/orders', () => {
         customer: {
           name: 'Beto',
           phoneNumber: '+54 9 11 2222-2222',
-          address: 'Calle 2',
-          notes: 'Timbre 2',
+          addresses: [{ address: 'Calle 2', directions: 'Timbre 2' }],
         },
       })
     );
@@ -258,8 +385,7 @@ describe('POST /api/dashboard/orders', () => {
       id: 'c-existing',
       name: 'Ana Real',
       phoneNumber: '5491111111111',
-      address: null,
-      notes: null,
+      addresses: [],
     };
     createIntakeOrderMock.mockRejectedValue(new DuplicateCustomerPhoneError(existing));
 

@@ -13,16 +13,20 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
   - **Admin** — full access, including Customers, Staff, and Reports.
   - **Staff** — operational access: Overview, Orders, Products, Inventory.
   - **Delivery driver** — `delivery` role scoped to its own assigned orders on the `/dashboard` deliveries board; read-only except marking its own assigned `ready` delivery orders delivered (`completed`). Never offered as a driver once deactivated.
-- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`, optional `address`, `notes`). Not a login account; never lives in `users`.
+- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`). Not a login account; never lives in `users`. Saved addresses and their directions live in `customer_addresses`.
   - **Live customer** — `deleted_at IS NULL`; phone is unique among live customers.
-  - **Contact snapshot** — contact name/phone/address/notes copied onto an order at intake time so later edits to the customer do not rewrite history.
+  - **Saved address** — one delivery place stored on a customer (`customer_addresses`), holding an address and optional **address directions**. A customer may have several; addresses are identified by their address text, with no assumed labels (no `Home`/`Work`). One saved address may be the **usual address**.
+  - **Usual address** — the customer's default saved address (`is_default`), offered first and preselected for delivery intake; at most one per customer.
+  - **Address directions** — optional driver-facing instruction attached to a **saved address** (e.g. gate code or landmark), distinct from order-level **delivery instructions** and **kitchen notes**.
+  - **Contact snapshot** — contact name/phone copied onto an order at intake, and the chosen delivery address plus its address directions copied onto delivery orders, so later edits to the customer or a saved address do not rewrite history.
+  - **Similar-address prompt** — when saving an address to a customer, a non-blocking compare against that customer's saved addresses; staff choose **use saved address** or **save as separate**. Never auto-merges.
 
 ## Orders
 
 - **Source** — how the order arrived: `phone`, `text`, `walk_in`, `other`.
 - **Order type** — `pickup` or `delivery`.
-- **Payment method** — `cash` or `transfer`; recorded manually, never processed online.
-- **Payment status** — `unpaid` or `paid`.
+- **Payment method** — `cash` or `transfer`; recorded manually only when the order is paid. Unpaid orders have no payment method (`orders.payment_method` is `NULL`).
+- **Payment status** — `unpaid` or `paid`; marking an order paid requires choosing `cash` or `transfer`, and marking it unpaid clears the method.
 - **Kitchen status** — `pending → preparing → ready → completed`; `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only, and each entry records its `changed_by_id` actor.
 - **Payment history** — `order_payment_history` records every `payment_status` change with its actor and timestamp.
 - **Taken by** — `orders.taken_by_id`, the staff account that transcribed the order.
@@ -35,14 +39,17 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
 - **Activity timeline** — chronological merge of status and payment history events, each carrying its actor and timestamp; shown in order details (read-only in history).
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
-- **Delivery address** — order-specific address; prefilled from the selected customer for that order only when selected on delivery or when switching to delivery, and editable without changing the customer's saved address.
+- **Delivery destination** — where a delivery order goes: a selected **saved address** or a one-off address (with optional saving as a new saved address, checked by default). The order snapshots the address and its **address directions**.
+- **Delivery address** — the order-specific destination snapshot; selecting a saved address copies its address, or staff enter a one-off address, without changing the customer's saved addresses.
+- **Delivery instructions** — optional order-specific note for the driver (`orders.delivery_notes`, e.g. call on arrival), separate from **address directions** and **kitchen notes**.
+- **Kitchen notes** — optional order-specific food/preparation note (`orders.notes`), separate from **address directions** and **delivery instructions**.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 - **Dashboard today counts** — today's non-cancelled orders (`pending + preparing + ready + completed`); cancelled orders are reported separately so the overview counters reconcile with the orders board.
 
 ## Customers & staff UI
 
 - **Duplicate phone** — creating/editing a customer with an already-used live phone is rejected with the existing customer shown for editing; never silently merged.
-- **Merge** — explicitly move a duplicate customer's orders into a surviving customer and retire the duplicate.
+- **Merge** — explicitly move a duplicate customer's orders into a surviving customer, combine and dedupe saved addresses (keeping one usual address), and retire the duplicate.
 - **Soft delete** — sets `deleted_at`; preserves order history.
 - **Setup link** — one-time link (`/reset-password?token=…`) generated when adding staff or resending access; copyable fallback when email is not sent.
 - **Self guards** — admins cannot demote or deactivate themselves, and the last active admin cannot be removed.

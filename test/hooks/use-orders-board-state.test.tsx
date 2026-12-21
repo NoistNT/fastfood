@@ -32,6 +32,8 @@ function makeView(
       contactName: 'Jane Smith',
       contactPhone: '5491133333333',
       deliveryAddress: '',
+      deliveryDirections: '',
+      deliveryNotes: '',
       notes: '',
       createdAt,
       updatedAt: createdAt,

@@ -4,7 +4,7 @@ import { and, count, desc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '@/db/drizzle';
 import { customers, orders } from '@/db/schema';
-import { customerColumns } from '@/modules/customers/customers';
+import { attachCustomerAddresses, customerColumns } from '@/modules/customers/customers';
 
 export interface CustomerRecentOrder {
   id: string;
@@ -21,11 +21,12 @@ const customerDirectoryColumns = {
 
 /** Live customers for the client-side directory, ordered by name. */
 export async function listCustomers(): Promise<CustomerRow[]> {
-  return db
+  const rows = await db
     .select(customerDirectoryColumns)
     .from(customers)
     .where(isNull(customers.deletedAt))
     .orderBy(customers.name);
+  return attachCustomerAddresses(rows);
 }
 
 export async function getCustomerById(id: string): Promise<CustomerRow | null> {
@@ -35,7 +36,9 @@ export async function getCustomerById(id: string): Promise<CustomerRow | null> {
     .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
     .limit(1);
 
-  return customer ?? null;
+  if (!customer) return null;
+  const [hydrated] = await attachCustomerAddresses([customer]);
+  return hydrated ?? null;
 }
 
 export async function getRecentCustomerOrders(

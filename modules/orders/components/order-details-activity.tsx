@@ -12,7 +12,7 @@ import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-b
 
 interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
 }
 
 export function OrderDetailsActivity({ events, paymentMethod }: OrderDetailsActivityProps) {

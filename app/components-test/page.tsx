@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from '@/modules/core/ui/card';
 import { Checkbox } from '@/modules/core/ui/checkbox';
+import { RequiredFieldIndicator } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { Select } from '@/modules/core/ui/select';
@@ -152,15 +153,17 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            {Object.values(PAYMENT_STATUS).map((status) =>
-              Object.values(PAYMENT_METHOD).map((method) => (
-                <PaymentStatusBadge
-                  key={`${status}-${method}`}
-                  status={status}
-                  method={method}
-                />
-              ))
-            )}
+            <PaymentStatusBadge
+              status={PAYMENT_STATUS.UNPAID}
+              method={null}
+            />
+            {Object.values(PAYMENT_METHOD).map((method) => (
+              <PaymentStatusBadge
+                key={`paid-${method}`}
+                status={PAYMENT_STATUS.PAID}
+                method={method}
+              />
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {Object.values(ORDER_SOURCE).map((source) => (
@@ -227,6 +230,16 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Input
               id="ct-email"
               type="email"
+              placeholder={t('forms.emailPlaceholder')}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ct-required">
+              {t('forms.requiredExample')}
+              <RequiredFieldIndicator />
+            </Label>
+            <Input
+              id="ct-required"
               placeholder={t('forms.emailPlaceholder')}
             />
           </div>

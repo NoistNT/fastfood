@@ -10,82 +10,88 @@ import { Button } from '@/modules/core/ui/button';
 import { isDeliveryOrder } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeSummaryBarProps {
-  variant: 'inline' | 'sticky';
   estimatedTotal: string;
   estimatedSubtotal: string;
   estimatedDeliveryFee: string;
   hasValidDeliveryFee: boolean;
+  hasDeliveryFeeInput: boolean;
   orderType: OrderIntakeFormValues['orderType'];
   isSaving: boolean;
   hasProducts: boolean;
+  hasItems: boolean;
 }
 
 export function OrderIntakeSummaryBar({
-  variant,
   estimatedTotal,
   estimatedSubtotal,
   estimatedDeliveryFee,
   hasValidDeliveryFee,
+  hasDeliveryFeeInput,
   orderType,
   isSaving,
   hasProducts,
+  hasItems,
 }: OrderIntakeSummaryBarProps) {
   const t = useTranslations('Features.dashboard.intake');
   const locale = useLocale();
+  const isDelivery = isDeliveryOrder(orderType);
+  const feePending = isDelivery && !hasValidDeliveryFee;
+  const feeValue = feePending
+    ? hasDeliveryFeeInput
+      ? t('deliveryFeeInvalidShort')
+      : t('deliveryFeePending')
+    : formatMoney(estimatedDeliveryFee, { locale });
 
   const submitButton = (
-    <Button
-      type="submit"
-      disabled={isSaving || !hasProducts}
-    >
-      {isSaving && (
-        <Loader2
-          className="mr-2 h-4 w-4 animate-spin"
-          aria-hidden="true"
-        />
-      )}
-      {isSaving ? t('submitting') : t('submit')}
-    </Button>
+    <div className="grid w-full sm:w-auto">
+      <Button
+        type="submit"
+        variant={hasItems ? 'default' : 'outline'}
+        disabled={isSaving || !hasProducts}
+      >
+        {isSaving && (
+          <Loader2
+            className="mr-1.5 size-4 animate-spin"
+            aria-hidden="true"
+          />
+        )}
+        {isSaving ? t('submitting') : t('submit')}
+      </Button>
+    </div>
   );
 
-  if (variant === 'sticky') {
-    return (
-      <div className="sticky bottom-0 z-20 -mx-4 flex min-w-0 items-center justify-between gap-3 border-t bg-card px-4 py-2.5 sm:-mx-6 sm:px-6">
-        <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{t('estimatedTotal')}</p>
-          <p className="truncate font-mono text-base font-semibold">
-            {formatMoney(estimatedTotal, { locale })}
-          </p>
+  return (
+    <div className="border-t border-border bg-card px-0 py-3 sm:py-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
+          {isDelivery && (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-xs text-muted-foreground">
+              <span>
+                {t('foodSubtotal')}{' '}
+                <span className="font-mono text-foreground">
+                  {formatMoney(estimatedSubtotal, { locale })}
+                </span>
+              </span>
+              <span className={feePending ? 'text-warning' : undefined}>
+                {t('deliveryFeeShort')} <span className="font-mono">{feeValue}</span>
+              </span>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-xs text-muted-foreground">
+              {feePending ? t('totalExclDelivery') : isDelivery ? t('total') : t('estimatedTotal')}
+            </span>
+            <span
+              className={`font-mono text-xl font-semibold leading-tight ${
+                hasItems ? '' : 'text-muted-foreground'
+              }`}
+            >
+              {hasItems ? formatMoney(estimatedTotal, { locale }) : '—'}
+            </span>
+          </div>
         </div>
         {submitButton}
       </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="text-sm font-medium">
-          {t('estimatedTotal')}:{' '}
-          <span className="font-mono text-base">{formatMoney(estimatedTotal, { locale })}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {t('foodSubtotal')}:{' '}
-          <span className="font-mono">{formatMoney(estimatedSubtotal, { locale })}</span>
-          {isDeliveryOrder(orderType) && (
-            <>
-              {' · '}
-              {t('deliveryFeeShort')}:{' '}
-              <span className="font-mono">
-                {hasValidDeliveryFee
-                  ? formatMoney(estimatedDeliveryFee, { locale })
-                  : t('deliveryFeePending')}
-              </span>
-            </>
-          )}
-        </p>
-      </div>
-      <div className="grid w-full">{submitButton}</div>
     </div>
   );
 }

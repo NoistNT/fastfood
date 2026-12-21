@@ -20,6 +20,7 @@ DROP TABLE IF EXISTS public.order_payment_history  CASCADE;
 DROP TABLE IF EXISTS public.order_status_history  CASCADE;
 DROP TABLE IF EXISTS public.order_item            CASCADE;
 DROP TABLE IF EXISTS public.orders                CASCADE;
+DROP TABLE IF EXISTS public.customer_addresses    CASCADE;
 DROP TABLE IF EXISTS public.customers             CASCADE;
 DROP TABLE IF EXISTS public.product_ingredients   CASCADE;
 DROP TABLE IF EXISTS public.ingredients           CASCADE;
@@ -69,8 +70,8 @@ CREATE TABLE public.customers (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" text NOT NULL,
   "phone_number" text,
-  "address" text,
-  "notes" text,
+  -- Legacy customer notes kept until the first saved address consumes them as directions.
+  "pending_directions" text,
   "deleted_at" timestamp,
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
@@ -79,6 +80,20 @@ CREATE UNIQUE INDEX customers_phone_number_unique_idx
   ON public.customers (phone_number)
   WHERE phone_number IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX customers_name_idx ON public.customers (name);
+
+CREATE TABLE public.customer_addresses (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  "customer_id" uuid NOT NULL REFERENCES public.customers(id) ON DELETE CASCADE,
+  "address" text NOT NULL,
+  "directions" text NOT NULL DEFAULT '',
+  "is_default" boolean NOT NULL DEFAULT false,
+  "created_at" timestamp NOT NULL DEFAULT now(),
+  "updated_at" timestamp NOT NULL DEFAULT now()
+);
+CREATE INDEX customer_addresses_customer_id_idx ON public.customer_addresses (customer_id);
+CREATE UNIQUE INDEX customer_addresses_one_default_idx
+  ON public.customer_addresses (customer_id)
+  WHERE is_default;
 
 CREATE TABLE public.ingredients (
   "id" serial PRIMARY KEY,
@@ -119,13 +134,15 @@ CREATE TABLE public.orders (
   "status" order_status NOT NULL DEFAULT 'pending',
   "order_type" order_type NOT NULL DEFAULT 'pickup',
   "source" order_source NOT NULL DEFAULT 'phone',
-  "payment_method" payment_method NOT NULL DEFAULT 'cash',
+  "payment_method" payment_method,
   "payment_status" payment_status NOT NULL DEFAULT 'unpaid',
   -- Immutable contact snapshot: the person's details may change later,
   -- but an order must preserve who it belonged to when placed.
   "contact_name" text NOT NULL DEFAULT '',
   "contact_phone" text NOT NULL DEFAULT '',
   "delivery_address" text NOT NULL DEFAULT '',
+  "delivery_directions" text NOT NULL DEFAULT '',
+  "delivery_notes" text NOT NULL DEFAULT '',
   "notes" text NOT NULL DEFAULT '',
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()

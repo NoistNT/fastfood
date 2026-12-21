@@ -45,6 +45,18 @@ export function OrderDetailsContact({ order, isDelivery }: OrderDetailsContactPr
             <dd className="break-words">{order.deliveryAddress || '—'}</dd>
           </div>
         )}
+        {isDelivery && order.deliveryDirections && (
+          <div>
+            <dt className="text-xs text-muted-foreground">{t('deliveryDirections')}</dt>
+            <dd className="break-words">{order.deliveryDirections}</dd>
+          </div>
+        )}
+        {isDelivery && order.deliveryNotes && (
+          <div>
+            <dt className="text-xs text-muted-foreground">{t('deliveryInstructions')}</dt>
+            <dd className="break-words">{order.deliveryNotes}</dd>
+          </div>
+        )}
         {order.notes && (
           <div>
             <dt className="text-xs text-muted-foreground">{t('notes')}</dt>

@@ -143,8 +143,8 @@ live in the customer directory and cannot sign in.
   catalog failures, validates quantities (1–99) and the 50-item cap with
   accessible inline errors, and surfaces duplicate-phone customer handling.
 - Kitchen status flow is `pending → preparing → ready → completed`, plus
-  `cancelled`; payment method is `cash` or `transfer` with a manual
-  `unpaid`/`paid` toggle.
+  `cancelled`; payment is manual `unpaid`/`paid`. Unpaid orders carry no
+  payment method; marking an order paid records `cash` or `transfer`.
 
 ### Orders board and details
 
@@ -164,16 +164,37 @@ live in the customer directory and cannot sign in.
 - Filters (including attention) use draft + Apply with removable active chips and
   a mobile Filters sheet; board search survives day navigation. `?order=<id>`
   deep-links details.
-- Order details opens full-screen on small screens with explicit dirty saves,
+- Order intake presents one centered ticket sheet with pinned total/submit
+  footer, searchable product quick-add, deliverable-address instructions separate
+  from kitchen notes, a conditional payment method (only once paid), per-user
+  drafts with undo discard, linked error summaries, and duplicate-phone recovery.
+  Delivery lists the selected customer's saved addresses usual-first (marked
+  `Usual`) plus `Another address`; saved destinations show their snapshotted
+  directions read-only with optional order delivery instructions, and one-off
+  destinations accept address + directions without inheriting usual-address
+  directions. `Another address` and first-time delivery customers offer a
+  default-checked `Save this address to [Name]'s addresses` checkbox: saving
+  writes the address atomically with the order (first saved address becomes
+  usual, additional addresses leave the usual one unchanged, exact normalized
+  duplicates reuse the saved row), while unchecking keeps a one-off snapshot;
+  similar addresses prompt `Use saved address` / `Save as separate`. Orders
+  snapshot address, directions, and delivery instructions
+  separately.
+  Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
-  one receipt surface, an activity rail, and cancel in an overflow menu. Initial
-  focus goes to the title (or the blocked fee/driver field from a card action).
+  delivery instructions, one receipt surface, an activity rail, and cancel in an
+  overflow menu. Initial focus goes to the title (or the blocked fee/driver field
+  from a card action).
 
 ### Delivery orders and driver board
 
 - Delivery orders track a separate delivery fee (required before `ready` /
   `completed`, editable until terminal) and an assigned active driver (required
-  before `completed`).
+  before `completed`). Order details, delivery board cards, confirmation, and
+  read-only order history show the snapshotted destination address, address
+  directions and order delivery instructions distinctly; order cards keep
+  kitchen notes only and one-off deliveries never show usual-address
+  directions.
 - Drivers mark their own ready orders delivered after confirmation.
 - Status and payment changes keep actor-attributed history; cancellations,
   terminal card completion, staff role/status changes, and delivery completion
@@ -190,8 +211,15 @@ live in the customer directory and cannot sign in.
   action menu. Full behavior contract: [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
 - CSV exports derive localized, user-facing headers and values from the column
   definitions (never raw IDs or timestamps).
-- **Customers** search name/phone/address/notes, merge duplicates, soft-delete,
-  and show contact details plus recent orders and an order-history link.
+- **Customers** search name/phone/saved addresses/directions and keep a saved
+  address book per customer (`customer_addresses`): add, edit, remove, set the
+  usual address, and edit per-address directions, with a non-blocking
+  similar-address prompt (`Use saved address` / `Save as separate`) and exact
+  normalized duplicates reusing the saved row. Settings show saved addresses by
+  their address text with a `Usual` marker (no Home/Work labels); merges
+  combine and dedupe saved addresses while keeping one usual address, and the
+  detail page shows saved addresses, contact details, recent orders, and an
+  order-history link. Soft delete keeps order history intact.
 - **Staff** covers add, role changes, deactivate/reactivate, and setup/reset
   links with a copyable fallback. Self-demotion, self-deactivation, last-admin
   removal, and hard deletes are blocked.

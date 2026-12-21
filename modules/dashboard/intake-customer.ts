@@ -1,6 +1,6 @@
 'use client';
 
-import type { CustomerRecord } from '@/modules/customers/types';
+import type { CustomerAddress, CustomerRecord } from '@/modules/customers/types';
 import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
 import type { CustomerMode } from '@/modules/orders/intake-contract';
 import type { OrderType } from '@/modules/orders/types';
@@ -10,6 +10,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
+import { getUsualAddress } from '@/modules/customers/addresses';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { hasStoredCustomerPhone, isDeliveryOrder } from '@/modules/orders/intake-contract';
 
@@ -64,9 +65,10 @@ export function findExactPhoneMatch(
 
 /** Seed a replacement new-customer draft from a selected phone-less customer. */
 export function createCustomerDraftFromSelected(customer: CustomerRecord): CreateCustomerDraft {
+  const usual = getUsualAddress(customer.addresses);
   return {
     personName: customer.name,
-    ...(customer.address ? { personAddress: customer.address } : {}),
+    ...(usual ? { personAddress: usual.address } : {}),
   };
 }
 
@@ -83,26 +85,59 @@ export function createCustomerDraft(query: string): CreateCustomerDraft {
   return draft;
 }
 
-/**
- * A selected customer's address seeds the delivery address when the order is
- * (or becomes) a delivery; null leaves the current address untouched.
- */
-export function deliveryAddressPrefill(
-  orderType: OrderType,
-  selectedCustomer: CustomerRecord | null
-): string | null {
-  if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
-  return selectedCustomer.address ?? '';
+export interface IntakeSimilarAddressPrompt {
+  customerId: string;
+  key: string;
+  address: string;
+  matches: CustomerAddress[];
 }
 
-export function applyDeliveryAddressPrefill(
+export interface DeliveryDestinationPrefill {
+  savedAddressId: string;
+  saveAddress: boolean;
+  deliveryAddress: string;
+  deliveryDirections: string;
+}
+
+/**
+ * A selected customer's usual saved address seeds the delivery destination
+ * when the order is (or becomes) a delivery; null leaves it untouched.
+ */
+export function deliveryDestinationPrefill(
+  orderType: OrderType,
+  selectedCustomer: CustomerRecord | null
+): DeliveryDestinationPrefill | null {
+  if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
+  const usual = getUsualAddress(selectedCustomer.addresses);
+  return {
+    savedAddressId: usual?.id ?? '',
+    saveAddress: true,
+    deliveryAddress: '',
+    deliveryDirections: '',
+  };
+}
+
+export function applyDeliveryDestinationPrefill(
   form: Pick<UseFormReturn<OrderIntakeFormValues>, 'setValue'>,
   orderType: OrderType,
   selectedCustomer: CustomerRecord | null
 ): void {
-  const prefill = deliveryAddressPrefill(orderType, selectedCustomer);
+  const prefill = deliveryDestinationPrefill(orderType, selectedCustomer);
   if (prefill === null) return;
-  form.setValue('deliveryAddress', prefill, { shouldValidate: true });
+  form.setValue('savedAddressId', prefill.savedAddressId, { shouldValidate: true });
+  form.setValue('saveAddress', prefill.saveAddress, { shouldValidate: false });
+  form.setValue('deliveryAddress', prefill.deliveryAddress, { shouldValidate: true });
+  form.setValue('deliveryDirections', prefill.deliveryDirections, { shouldValidate: true });
+}
+
+export function clearDeliveryDestinationFields(
+  form: Pick<UseFormReturn<OrderIntakeFormValues>, 'setValue'>
+): void {
+  form.setValue('savedAddressId', '');
+  form.setValue('saveAddress', true);
+  form.setValue('deliveryAddress', '');
+  form.setValue('deliveryDirections', '');
+  form.setValue('deliveryNotes', '');
 }
 
 export function resolveIntakeCustomerMode(
@@ -127,7 +162,7 @@ export function clearNewCustomerFields(
   form.setValue('personName', '');
   form.setValue('personPhone', '');
   form.setValue('personAddress', '');
-  form.setValue('personNotes', '');
+  form.setValue('personDirections', '');
 }
 
 export function applyCreateCustomerDraft(
@@ -137,7 +172,7 @@ export function applyCreateCustomerDraft(
   form.resetField('personName');
   form.resetField('personPhone');
   form.resetField('personAddress');
-  form.resetField('personNotes');
+  form.resetField('personDirections');
   if (draft.personName !== undefined) {
     form.setValue('personName', draft.personName);
   }

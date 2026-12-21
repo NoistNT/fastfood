@@ -12,6 +12,11 @@ const cleanCounts = {
   paymentHistoryMismatch: 0,
   statusHistoryMismatch: 0,
   orderSubtotalMismatch: 0,
+  unpaidOrderWithPaymentMethod: 0,
+  paidOrderMissingPaymentMethod: 0,
+  customerMultipleDefaultAddresses: 0,
+  customerAddressesMissingDefault: 0,
+  deliverySnapshotInconsistent: 0,
 };
 
 function fakeSql(rows: unknown[]) {
@@ -37,6 +42,41 @@ describe('assertSeedInvariants', () => {
 
     await expect(assertSeedInvariants(sql)).rejects.toThrow(
       'Seed invariant check failed: pickupMissingZeroFee=2, paymentHistoryMismatch=1, orderSubtotalMismatch=3'
+    );
+  });
+
+  it('reports unpaid orders with a payment method and paid orders without one', async () => {
+    const sql = fakeSql([
+      {
+        ...cleanCounts,
+        unpaidOrderWithPaymentMethod: 1,
+        paidOrderMissingPaymentMethod: 2,
+      },
+    ]);
+
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: unpaidOrderWithPaymentMethod=1, paidOrderMissingPaymentMethod=2'
+    );
+  });
+
+  it('reports customers with multiple or missing usual saved addresses', async () => {
+    const sql = fakeSql([
+      {
+        ...cleanCounts,
+        customerMultipleDefaultAddresses: 1,
+        customerAddressesMissingDefault: 2,
+      },
+    ]);
+
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: customerMultipleDefaultAddresses=1, customerAddressesMissingDefault=2'
+    );
+  });
+
+  it('reports inconsistent delivery destination snapshots', async () => {
+    const sql = fakeSql([{ ...cleanCounts, deliverySnapshotInconsistent: 3 }]);
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: deliverySnapshotInconsistent=3'
     );
   });
 

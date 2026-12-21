@@ -7,16 +7,17 @@ import { PAYMENT_STATUS, type PaymentMethod, type PaymentStatus } from '@/module
 
 interface PaymentStatusBadgeProps {
   status: PaymentStatus;
-  method: PaymentMethod;
+  method?: PaymentMethod | null;
 }
 
 export function PaymentStatusBadge({ status, method }: PaymentStatusBadgeProps) {
   const tStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
   const tMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
+  const isPaid = status === PAYMENT_STATUS.PAID;
 
   return (
-    <Badge variant={status === PAYMENT_STATUS.PAID ? 'success' : 'secondary'}>
-      {tStatus(status)} · {tMethod(method)}
+    <Badge variant={isPaid ? 'success' : 'secondary'}>
+      {isPaid && method ? `${tStatus(status)} · ${tMethod(method)}` : tStatus(status)}
     </Badge>
   );
 }

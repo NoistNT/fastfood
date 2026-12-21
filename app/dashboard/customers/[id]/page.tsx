@@ -52,15 +52,32 @@ export default async function CustomerDetailPage({ params }: Props) {
                 {customer.phoneNumber ?? t('notProvided')}
               </dd>
             </div>
-            <div>
-              <dt className="text-sm font-medium text-muted-foreground">{t('address')}</dt>
-              <dd className="text-sm font-medium">{customer.address ?? t('notProvided')}</dd>
-            </div>
-            <div>
-              <dt className="text-sm font-medium text-muted-foreground">{t('notes')}</dt>
-              <dd className="text-sm font-medium">{customer.notes ?? t('notProvided')}</dd>
-            </div>
           </dl>
+          <div className="mt-4 space-y-2">
+            <h3 className="text-sm font-medium text-muted-foreground">{t('savedAddresses')}</h3>
+            {customer.addresses.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t('noSavedAddresses')}</p>
+            ) : (
+              <ul className="space-y-2">
+                {customer.addresses.map((address) => (
+                  <li
+                    key={address.id}
+                    className="rounded-lg border p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 break-words text-sm font-medium">{address.address}</p>
+                      {address.isDefault && <Badge variant="secondary">{t('usual')}</Badge>}
+                    </div>
+                    {address.directions && (
+                      <p className="mt-1 break-words text-sm text-muted-foreground">
+                        <span className="font-medium">{t('directions')}:</span> {address.directions}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
 
         <section className="rounded-lg border bg-card p-6">

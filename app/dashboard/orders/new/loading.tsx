@@ -9,9 +9,14 @@ export default async function NewOrderLoading() {
     <div
       role="status"
       aria-busy="true"
+      data-intake-shell
+      className="flex min-h-0 flex-1 flex-col"
     >
       <p className="sr-only">{t('loadingMessage')}</p>
-      <div aria-hidden="true">
+      <div
+        aria-hidden="true"
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <OrderIntakeSkeleton />
       </div>
     </div>

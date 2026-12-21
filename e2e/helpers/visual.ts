@@ -70,7 +70,7 @@ export const visualRoutes = {
     ready: [
       { kind: 'main' },
       { kind: 'role', role: 'heading', messageKey: 'Features.dashboard.intake.title' },
-      { kind: 'role', role: 'button', messageKey: 'Features.dashboard.intake.addItem' },
+      { kind: 'role', role: 'button', messageKey: 'Features.dashboard.intake.submit' },
     ],
     baselines: {
       desktop: { en: 'order-intake.png', es: 'dark-es-order-intake.png' },

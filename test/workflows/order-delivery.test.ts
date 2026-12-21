@@ -352,7 +352,7 @@ describe('delivery order actions', () => {
   });
 
   it('records the payment history actor atomically', async () => {
-    await expect(updatePaymentStatus('o1', 'paid')).resolves.toEqual({ success: true });
+    await expect(updatePaymentStatus('o1', 'paid', 'cash')).resolves.toEqual({ success: true });
     expect(sqlValues(executeMock.mock.calls[0][0])).toEqual(
       expect.arrayContaining(['paid', 'o1', 'u1'])
     );
@@ -362,6 +362,6 @@ describe('delivery order actions', () => {
   it('returns orderNotFound when the payment update matches no row', async () => {
     executeMock.mockResolvedValueOnce({ rows: [] });
 
-    await expect(updatePaymentStatus('missing', 'paid')).rejects.toThrow('orderNotFound');
+    await expect(updatePaymentStatus('missing', 'paid', 'cash')).rejects.toThrow('orderNotFound');
   });
 });

@@ -1,63 +1,99 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const selectQueues: unknown[][] = [];
-const selectWheres: unknown[] = [];
-let insertValues: unknown = null;
+const selectCalls: { table?: unknown; where?: unknown }[] = [];
+const insertCalls: { table: unknown; values: unknown }[] = [];
+const updateCalls: { table: unknown; values: unknown; where?: unknown }[] = [];
+const deleteCalls: { table: unknown; where?: unknown }[] = [];
+const executeCalls: unknown[] = [];
+let batchCalls: unknown[][] = [];
+let batchResults: unknown[][] = [];
 let insertError: unknown = null;
-let insertReturning: unknown[] = [];
-let updateTable: unknown = null;
-let updateValues: unknown = null;
-let updateWhere: unknown = null;
 let updateReturning: unknown[] = [];
+
+function makeSelectBuilder(rows: unknown[]) {
+  const call: { table?: unknown; where?: unknown } = {};
+  selectCalls.push(call);
+  const builder: Record<string, unknown> = {};
+  builder.from = (table: unknown) => {
+    call.table = table;
+    return builder;
+  };
+  builder.where = (where: unknown) => {
+    call.where = where;
+    return builder;
+  };
+  builder.orderBy = () => builder;
+  builder.limit = async () => rows;
+  builder.then = (resolve: unknown, reject: unknown) =>
+    Promise.resolve(rows).then(
+      resolve as (value: unknown) => unknown,
+      reject as (reason: unknown) => unknown
+    );
+  return builder;
+}
+
+function makeUpdateBuilder(table: unknown) {
+  return {
+    set: (values: unknown) => ({
+      where: (where: unknown) => {
+        const record = { table, values, where };
+        updateCalls.push(record);
+        return {
+          returning: () => ({
+            then: (resolve: unknown, reject: unknown) =>
+              Promise.resolve(updateReturning).then(
+                resolve as (value: unknown) => unknown,
+                reject as (reason: unknown) => unknown
+              ),
+          }),
+        };
+      },
+    }),
+  };
+}
 
 vi.mock('@/db/drizzle', () => ({
   db: {
-    select: () => {
-      const rows = selectQueues.shift() ?? [];
-      const builder: Record<string, unknown> = {};
-      builder.from = () => builder;
-      builder.where = (where: unknown) => {
-        selectWheres.push(where);
-        return builder;
-      };
-      builder.orderBy = () => builder;
-      builder.limit = async () => rows;
-      builder.then = (resolve: unknown, reject: unknown) =>
-        Promise.resolve(rows).then(
-          resolve as (value: unknown) => unknown,
-          reject as (reason: unknown) => unknown
-        );
-      return builder;
-    },
-    insert: () => ({
+    select: () => makeSelectBuilder(selectQueues.shift() ?? []),
+    insert: (table: unknown) => ({
       values: (values: unknown) => {
-        insertValues = values;
+        insertCalls.push({ table, values });
+        const statement = {
+          __insert: true,
+          table,
+          values,
+          then: (resolve: unknown, reject: unknown) =>
+            Promise.resolve(
+              insertError ? Promise.reject(insertError) : (batchResults[0] ?? [])
+            ).then(resolve as (value: unknown) => unknown, reject as (reason: unknown) => unknown),
+        };
         return {
-          returning: async () => {
-            if (insertError) throw insertError;
-            return insertReturning;
-          },
+          ...statement,
+          returning: () => statement,
         };
       },
     }),
-    update: (table: unknown) => ({
-      set: (values: unknown) => {
-        updateTable = table;
-        updateValues = values;
-        return {
-          where: (where: unknown) => {
-            updateWhere = where;
-            return {
-              returning: async () => updateReturning,
-            };
-          },
-        };
+    update: (table: unknown) => makeUpdateBuilder(table),
+    delete: (table: unknown) => ({
+      where: (where: unknown) => {
+        deleteCalls.push({ table, where });
+        return {};
       },
     }),
+    execute: (query: unknown) => {
+      executeCalls.push(query);
+      return { rows: [] };
+    },
+    batch: async (statements: unknown[]) => {
+      batchCalls.push(statements);
+      if (insertError) throw insertError;
+      return batchResults;
+    },
   },
 }));
 
-import { customers } from '@/db/schema';
+import { customerAddresses, customers } from '@/db/schema';
 import {
   archiveCustomer,
   createCustomer,
@@ -69,24 +105,44 @@ import {
 } from '@/modules/customers/customers';
 import { sqlWalk } from '@/test/utils/sql-helpers';
 
+const addressDefault = {
+  id: 'a1',
+  address: 'Calle 1',
+  directions: 'Portón verde',
+  isDefault: true,
+};
 const existing = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491111111111',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  pendingDirections: null,
 };
+const existingRecord = {
+  id: 'c1',
+  name: 'Ana',
+  phoneNumber: '5491111111111',
+  addresses: [addressDefault],
+};
+
+function queueCustomer(
+  row: Record<string, unknown>,
+  addresses: Record<string, unknown>[] = [addressDefault]
+) {
+  selectQueues.push([row]);
+  selectQueues.push(addresses.map((address) => ({ customerId: row.id, ...address })));
+}
 
 describe('customers service', () => {
   beforeEach(() => {
     selectQueues.length = 0;
-    selectWheres.length = 0;
-    insertValues = null;
+    selectCalls.length = 0;
+    insertCalls.length = 0;
+    updateCalls.length = 0;
+    deleteCalls.length = 0;
+    executeCalls.length = 0;
+    batchCalls = [];
+    batchResults = [];
     insertError = null;
-    insertReturning = [];
-    updateTable = null;
-    updateValues = null;
-    updateWhere = null;
     updateReturning = [];
   });
 
@@ -96,51 +152,102 @@ describe('customers service', () => {
     expect(escapeLikePattern('100%_x')).toBe('100\\%\\_x');
   });
 
-  it('finds only live customers by normalized phone and skips blank lookups', async () => {
+  it('finds only live customers by normalized phone with saved addresses', async () => {
     await expect(findCustomerByPhone('   ')).resolves.toBeNull();
-    expect(selectWheres).toHaveLength(0);
+    expect(selectCalls).toHaveLength(0);
 
-    selectQueues.push([existing]);
-    await expect(findCustomerByPhone('+54 9 11 1111-1111')).resolves.toEqual(existing);
-    const whereSql = sqlWalk(selectWheres[0]);
+    queueCustomer(existing);
+    await expect(findCustomerByPhone('+54 9 11 1111-1111')).resolves.toEqual(existingRecord);
+    const whereSql = sqlWalk(selectCalls[0].where);
     expect(whereSql.text).toContain('deleted_at');
     expect(whereSql.values).toEqual(expect.arrayContaining(['5491111111111']));
   });
 
   it('rejects a duplicate phone on create with the existing customer attached', async () => {
-    selectQueues.push([existing]);
+    queueCustomer(existing);
 
     await expect(
       createCustomer({ name: 'Ana Dupe', phoneNumber: '+54 9 11 1111-1111' })
     ).rejects.toMatchObject({
       name: 'DuplicateCustomerPhoneError',
-      existing,
+      existing: existingRecord,
     });
-    expect(insertValues).toBeNull();
+    expect(batchCalls).toHaveLength(0);
   });
 
-  it('creates a customer with normalized phone and trimmed optional text', async () => {
+  it('creates a customer with normalized phone and saved addresses atomically', async () => {
     selectQueues.push([]);
-    insertReturning = [{ ...existing, id: 'c2', name: 'Beto' }];
+    batchResults = [];
 
     const customer = await createCustomer({
       name: '  Beto  ',
       phoneNumber: '+54 9 11 2222-2222',
-      address: '  Calle 2  ',
-      notes: '   ',
+      addresses: [
+        { address: '  Calle 2  ', directions: '  Timbre 2  ' },
+        { address: 'Calle 3', directions: '' },
+        { address: 'calle 2', directions: 'duplicate' },
+      ],
     });
 
-    expect(customer.id).toBe('c2');
-    expect(insertValues).toMatchObject({
+    expect(customer).toMatchObject({
+      id: expect.any(String),
       name: 'Beto',
       phoneNumber: '5491122222222',
-      address: 'Calle 2',
-      notes: null,
     });
+    expect(customer.addresses).toHaveLength(2);
+    expect(customer.addresses[0]).toMatchObject({
+      address: 'Calle 2',
+      directions: 'Timbre 2',
+      isDefault: true,
+    });
+    expect(customer.addresses[1]).toMatchObject({
+      address: 'Calle 3',
+      directions: '',
+      isDefault: false,
+    });
+    expect(batchCalls[0]).toHaveLength(2);
+    expect(insertCalls[0]).toMatchObject({ table: customers });
+    expect(insertCalls[0].values).toMatchObject({
+      name: 'Beto',
+      phoneNumber: '5491122222222',
+      pendingDirections: null,
+    });
+    expect(insertCalls[0].values).toMatchObject({ id: customer.id });
+    expect(insertCalls[1]).toMatchObject({ table: customerAddresses });
+    expect(insertCalls[1].values).toEqual([
+      expect.objectContaining({
+        customerId: customer.id,
+        address: 'Calle 2',
+        directions: 'Timbre 2',
+        isDefault: true,
+      }),
+      expect.objectContaining({
+        customerId: customer.id,
+        address: 'Calle 3',
+        directions: '',
+        isDefault: false,
+      }),
+    ]);
+  });
+
+  it('preserves pending directions for a new customer without addresses', async () => {
+    selectQueues.push([]);
+    batchResults = [[{ id: 'c2', name: 'Beto', phoneNumber: null }]];
+
+    const customer = await createCustomer({
+      name: 'Beto',
+      pendingDirections: '  Tocar timbre 2  ',
+      addresses: [],
+    });
+
+    expect(customer.addresses).toEqual([]);
+    expect(insertCalls[0].values).toMatchObject({ pendingDirections: 'Tocar timbre 2' });
+    expect(batchCalls[0]).toHaveLength(1);
   });
 
   it('recovers a concurrent insert race on the customer phone index', async () => {
-    selectQueues.push([], [existing]);
+    selectQueues.push([]);
+    queueCustomer(existing);
     insertError = Object.assign(new Error('duplicate key'), { code: '23505' });
 
     await expect(
@@ -149,56 +256,147 @@ describe('customers service', () => {
   });
 
   it('rejects a duplicate phone on edit with the conflicting live customer', async () => {
-    const other = { ...existing, id: 'c-other', name: 'Otra' };
-    selectQueues.push([existing], [other]);
+    const other = {
+      id: 'c-other',
+      name: 'Otra',
+      phoneNumber: '5491111111111',
+      addresses: [],
+    };
+    queueCustomer(existing);
+    queueCustomer({ ...existing, id: 'c-other', name: 'Otra' }, []);
+    batchResults = [[existingRecord], [other]];
 
     await expect(updateCustomer('c1', { phoneNumber: '+54 9 11 1111-1111' })).rejects.toMatchObject(
       { name: 'DuplicateCustomerPhoneError', existing: other }
     );
-    expect(updateValues).toBeNull();
-    const duplicateLookupWhere = sqlWalk(selectWheres[1]);
+    expect(updateCalls).toHaveLength(0);
+    const duplicateLookupWhere = sqlWalk(selectCalls[2].where);
     expect(duplicateLookupWhere.text).toContain('deleted_at');
     expect(duplicateLookupWhere.values).toEqual(expect.arrayContaining(['c1', '5491111111111']));
   });
 
   it('allows keeping the same phone on edit without flagging self', async () => {
-    selectQueues.push([existing], []);
+    queueCustomer(existing);
+    selectQueues.push([]);
     updateReturning = [existing];
 
-    await expect(updateCustomer('c1', { phoneNumber: '5491111111111' })).resolves.toEqual(existing);
-    expect(updateValues).toMatchObject({ phoneNumber: '5491111111111' });
+    await expect(updateCustomer('c1', { phoneNumber: '5491111111111' })).resolves.toEqual(
+      existingRecord
+    );
+    expect(updateCalls[0].values).toMatchObject({ phoneNumber: '5491111111111' });
+    expect(updateCalls[0].table).toBe(customers);
   });
 
   it('returns null when editing a missing or deleted customer', async () => {
     selectQueues.push([]);
     await expect(updateCustomer('missing', { name: 'Ana' })).resolves.toBeNull();
-    expect(updateValues).toBeNull();
+    expect(updateCalls).toHaveLength(0);
   });
 
-  it('clears optional fields sent as blanks', async () => {
-    selectQueues.push([existing]);
-    updateReturning = [{ ...existing, phoneNumber: null, address: null, notes: null }];
+  it('reconciles saved addresses, promotes a remaining usual address, and consumes pending directions', async () => {
+    const addressTwo = {
+      id: 'a2',
+      address: 'Calle 2',
+      directions: '',
+      isDefault: false,
+    };
+    queueCustomer(existing, [addressDefault, addressTwo]);
+    batchResults = [[], [existing]];
 
-    await updateCustomer('c1', { phoneNumber: '', address: '', notes: '' });
-
-    expect(updateValues).toMatchObject({
-      phoneNumber: null,
-      address: null,
-      notes: null,
+    const updated = await updateCustomer('c1', {
+      addresses: [
+        { id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: false },
+        { id: 'a2', address: 'Calle 2', directions: 'Depto 2B', isDefault: true },
+        { address: 'Calle 3', directions: '' },
+      ],
     });
+
+    expect(updated?.addresses).toEqual([
+      { id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: false },
+      { id: 'a2', address: 'Calle 2', directions: 'Depto 2B', isDefault: true },
+      expect.objectContaining({ address: 'Calle 3', directions: '', isDefault: false }),
+    ]);
+    expect(executeCalls[0]).toBeTruthy();
+    expect(updateCalls.some((call) => call.table === customerAddresses)).toBe(true);
+    expect(insertCalls.some((call) => call.table === customerAddresses)).toBe(true);
+    // One update for the edited existing address, one clear of the old usual,
+    // one set of the new usual.
+    const addressUpdates = updateCalls.filter((call) => call.table === customerAddresses);
+    expect(addressUpdates.length).toBe(3);
+    expect(addressUpdates[0].values).toMatchObject({ directions: 'Depto 2B' });
+    expect(addressUpdates[1].values).toMatchObject({ isDefault: false });
+    expect(addressUpdates[2].values).toMatchObject({ isDefault: true });
+  });
+
+  it('deletes omitted addresses and promotes deterministically when the usual one is removed', async () => {
+    const addressTwo = {
+      id: 'a2',
+      address: 'Calle 2',
+      directions: '',
+      isDefault: false,
+    };
+    queueCustomer(existing, [addressDefault, addressTwo]);
+    batchResults = [[], [existing]];
+
+    const updated = await updateCustomer('c1', {
+      addresses: [{ id: 'a2', address: 'Calle 2', directions: '', isDefault: false }],
+    });
+
+    expect(updated?.addresses).toEqual([{ ...addressTwo, isDefault: true }]);
+    expect(deleteCalls).toHaveLength(1);
+    expect(deleteCalls[0].table).toBe(customerAddresses);
+    const whereSql = sqlWalk(deleteCalls[0].where);
+    expect(whereSql.values).toEqual(expect.arrayContaining(['c1', 'a1']));
+    const setUsual = updateCalls.find(
+      (call) =>
+        call.table === customerAddresses &&
+        (call.values as { isDefault?: boolean }).isDefault === true
+    );
+    expect(setUsual).toBeTruthy();
+  });
+
+  it('reuses an exact normalized duplicate saved address without writing', async () => {
+    queueCustomer(existing, [addressDefault]);
+
+    const updated = await updateCustomer('c1', {
+      addresses: [{ address: 'calle 1', directions: 'Different gate' }],
+    });
+
+    expect(updated).toEqual(existingRecord);
+    expect(batchCalls).toHaveLength(0);
+    expect(insertCalls).toHaveLength(0);
+    expect(updateCalls).toHaveLength(0);
+  });
+
+  it('consumes pending directions when saving the first address', async () => {
+    queueCustomer({ ...existing, pendingDirections: 'Tocar timbre 3' }, []);
+    batchResults = [[], [existing]];
+
+    const updated = await updateCustomer('c1', {
+      addresses: [{ address: 'Calle 1', directions: '' }],
+    });
+
+    expect(updated?.addresses).toEqual([
+      expect.objectContaining({
+        address: 'Calle 1',
+        directions: 'Tocar timbre 3',
+        isDefault: true,
+      }),
+    ]);
+    const customerUpdate = updateCalls.find((call) => call.table === customers);
+    expect(customerUpdate?.values).toMatchObject({ pendingDirections: null });
   });
 
   it('soft-deletes a live customer by id', async () => {
     updateReturning = [{ id: 'c1' }];
-
-    await expect(archiveCustomer('c1')).resolves.toBe(true);
-
-    expect(updateTable).toBe(customers);
-    expect(updateValues).toMatchObject({
+    const updated = await archiveCustomer('c1');
+    expect(updated).toBe(true);
+    expect(updateCalls[0].table).toBe(customers);
+    expect(updateCalls[0].values).toMatchObject({
       deletedAt: expect.any(Date),
       updatedAt: expect.any(Date),
     });
-    const whereSql = sqlWalk(updateWhere);
+    const whereSql = sqlWalk(updateCalls[0].where);
     expect(whereSql.text).toContain('deleted_at');
     expect(whereSql.values).toContain('c1');
   });

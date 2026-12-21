@@ -1,6 +1,8 @@
 import {
   ORDER_STATUS,
   ORDER_TYPE,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
   type DashboardOrderView,
   type OrderActor,
   type OrderDetailsData,
@@ -8,6 +10,7 @@ import {
   type OrderStatus,
   type OrderStatusHistoryView,
   type OrderType,
+  type PaymentMethod,
   type PaymentStatus,
 } from '@/modules/orders/types';
 
@@ -18,6 +21,28 @@ const statusTransitions: Record<OrderStatus, OrderStatus[]> = {
   [ORDER_STATUS.COMPLETED]: [],
   [ORDER_STATUS.CANCELLED]: [],
 };
+
+/** Paid orders keep their chosen method; unpaid orders never carry one. */
+export function normalizePaymentMethodForStatus(
+  paymentStatus: PaymentStatus,
+  paymentMethod: PaymentMethod | null | undefined
+): PaymentMethod | null {
+  if (paymentStatus !== PAYMENT_STATUS.PAID) return null;
+  return paymentMethod === PAYMENT_METHOD.CASH || paymentMethod === PAYMENT_METHOD.TRANSFER
+    ? paymentMethod
+    : null;
+}
+
+/** True when a paid order lacks a valid Cash/Transfer method. */
+export function isPaymentMethodMissingForStatus(
+  paymentStatus: PaymentStatus,
+  paymentMethod: unknown
+): boolean {
+  return (
+    paymentStatus === PAYMENT_STATUS.PAID &&
+    normalizePaymentMethodForStatus(paymentStatus, paymentMethod as PaymentMethod | null) === null
+  );
+}
 
 export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   [ORDER_STATUS.PENDING]: ORDER_STATUS.PREPARING,
@@ -93,6 +118,8 @@ export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
     contactName: order.contactName,
     contactPhone: order.contactPhone,
     deliveryAddress: order.deliveryAddress,
+    deliveryDirections: order.deliveryDirections,
+    deliveryNotes: order.deliveryNotes,
     notes: order.notes,
     createdAt: order.createdAt,
     takenBy: order.takenBy,

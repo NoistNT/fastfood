@@ -69,6 +69,8 @@ function makeView(
       contactName: 'Jane Smith',
       contactPhone: '5491133333333',
       deliveryAddress: 'Calle 1',
+      deliveryDirections: '',
+      deliveryNotes: '',
       notes: 'Ring bell',
       createdAt,
       updatedAt: createdAt,
@@ -144,6 +146,54 @@ describe('OrderDetailsDialog', () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
+  it('shows snapshotted address directions, delivery instructions, and kitchen notes distinctly', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing', {
+          deliveryAddress: 'Calle 1',
+          deliveryDirections: 'Portón verde, timbre 3',
+          deliveryNotes: 'Call on arrival',
+          notes: 'No onions',
+        })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.details.deliveryAddress')).toBeInTheDocument();
+    expect(screen.getByText('Calle 1')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.deliveryDirections')).toBeInTheDocument();
+    expect(screen.getByText('Portón verde, timbre 3')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.deliveryInstructions')).toBeInTheDocument();
+    expect(screen.getByText('Call on arrival')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.notes')).toBeInTheDocument();
+    expect(screen.getByText('No onions')).toBeInTheDocument();
+  });
+
+  it('does not show address directions for a one-off delivery without a snapshot', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', {
+          deliveryAddress: 'Otra calle 9',
+          deliveryDirections: '',
+          deliveryNotes: 'Leave at door',
+          notes: '',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Otra calle 9')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Features.dashboard.details.deliveryDirections')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Leave at door')).toBeInTheDocument();
+  });
+
   it('shows attention hints early while keeping the next step enabled', () => {
     render(
       <OrderDetailsDialog
@@ -201,8 +251,18 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.markPaid' }));
-    await waitFor(() => expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid'));
-    expect(onUpdated).toHaveBeenCalledWith('order-12345678', { paymentStatus: 'paid' });
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.paymentMethod.cash',
+      })
+    );
+    await waitFor(() =>
+      expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid', 'cash')
+    );
+    expect(onUpdated).toHaveBeenCalledWith('order-12345678', {
+      paymentStatus: 'paid',
+      paymentMethod: 'cash',
+    });
 
     const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
     const saveFee = screen.getByRole('button', { name: 'Features.dashboard.details.saveFee' });

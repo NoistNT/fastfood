@@ -35,8 +35,7 @@ const customer: CustomerRow = {
   id: 'customer-1',
   name: 'Ana',
   phoneNumber: '5491111111111',
-  address: 'Calle 1',
-  notes: null,
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: '', isDefault: true }],
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };

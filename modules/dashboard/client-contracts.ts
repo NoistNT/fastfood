@@ -1,4 +1,9 @@
-import type { CustomerRecord } from '@/modules/customers/types';
+import type {
+  CustomerAddress,
+  CustomerMergeField,
+  CustomerMergePreview,
+  CustomerRecord,
+} from '@/modules/customers/types';
 import type {
   DashboardChartsPayload,
   RevenuePoint,
@@ -147,14 +152,25 @@ export function parseStaffCreateResult(data: unknown): StaffCreateResult {
   return { staff: { name: staff.name }, setupUrl, emailSent };
 }
 
+function isCustomerAddress(value: unknown): value is CustomerAddress {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.address === 'string' &&
+    typeof value.directions === 'string' &&
+    typeof value.isDefault === 'boolean'
+  );
+}
+
 export function isCustomerRecord(value: unknown): value is CustomerRecord {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     isStringOrNull(value.phoneNumber) &&
-    isStringOrNull(value.address) &&
-    isStringOrNull(value.notes)
+    Array.isArray(value.addresses) &&
+    value.addresses.every(isCustomerAddress) &&
+    value.addresses.filter((address) => address.isDefault).length <= 1
   );
 }
 
@@ -173,12 +189,10 @@ export function parseDuplicateCustomer(details: unknown): CustomerRecord | undef
   return details.customer;
 }
 
-export interface CustomerMergePreview {
-  winner: { id: string; name: string };
-  loser: { id: string; name: string };
-  ordersMoving: number;
-  fieldsFilling: string[];
-}
+const CUSTOMER_MERGE_FIELDS = [
+  'phoneNumber',
+  'addresses',
+] as const satisfies readonly CustomerMergeField[];
 
 export function parseCustomerMergePreview(data: unknown): CustomerMergePreview {
   if (
@@ -187,7 +201,7 @@ export function parseCustomerMergePreview(data: unknown): CustomerMergePreview {
     !isNamedRecord(data.loser) ||
     !isFiniteNumber(data.ordersMoving) ||
     !Array.isArray(data.fieldsFilling) ||
-    !data.fieldsFilling.every((field) => typeof field === 'string')
+    !data.fieldsFilling.every((field) => isOneOf(field, CUSTOMER_MERGE_FIELDS))
   ) {
     invalidContract('customer merge preview');
   }
@@ -453,11 +467,13 @@ function isDashboardOrderView(value: unknown): value is OrderHistoryResult['orde
     typeof order.total === 'string' &&
     isOrderType(order.orderType) &&
     isOrderSource(order.source) &&
-    isPaymentMethod(order.paymentMethod) &&
+    (order.paymentMethod === null || isPaymentMethod(order.paymentMethod)) &&
     isPaymentStatus(order.paymentStatus) &&
     typeof order.contactName === 'string' &&
     typeof order.contactPhone === 'string' &&
     typeof order.deliveryAddress === 'string' &&
+    typeof order.deliveryDirections === 'string' &&
+    typeof order.deliveryNotes === 'string' &&
     typeof order.notes === 'string' &&
     isDateLike(order.createdAt) &&
     isDateLike(order.updatedAt) &&
@@ -533,7 +549,7 @@ export function parseIntakeOrderResult(data: unknown): IntakeOrderResult {
     data.status !== ORDER_STATUS.PENDING ||
     !isOrderType(data.orderType) ||
     !isOrderSource(data.source) ||
-    !isPaymentMethod(data.paymentMethod) ||
+    !(data.paymentMethod === null || isPaymentMethod(data.paymentMethod)) ||
     !isPaymentStatus(data.paymentStatus)
   ) {
     invalidContract('intake order');

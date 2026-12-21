@@ -37,17 +37,34 @@ test.describe('Staff operations journey', () => {
         .getByRole('button', { name: msg('Features.dashboard.intake.createCustomerAction') })
         .click();
       await page
-        .getByRole('textbox', { name: msg('Features.dashboard.intake.name'), exact: true })
+        .getByRole('textbox', { name: msgRegex('Features.dashboard.intake.name') })
         .fill(customerName);
       await page
-        .getByRole('textbox', { name: msg('Features.dashboard.intake.phone'), exact: true })
+        .getByRole('textbox', { name: msgRegex('Features.dashboard.intake.phone') })
         .fill(customerPhone);
-      await page.getByRole('button', { name: msg('Features.dashboard.intake.addItem') }).click();
-      await page
-        .getByRole('combobox', {
-          name: `${msg('Features.dashboard.intake.items')} 1`,
+      const menuSearch = page.getByRole('combobox', {
+        name: msg('Features.dashboard.intake.productSearchLabel'),
+      });
+      await menuSearch.focus();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(
+        page.getByRole('button', {
+          name: `${msg('Features.dashboard.intake.removeItem')} 1`,
         })
-        .selectOption({ index: 1 });
+      ).toBeVisible();
+      await page
+        .getByRole('radio', { name: msg('Features.dashboard.intake.paid'), exact: true })
+        .check({ force: true });
+      await expect(
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash'), exact: true })
+      ).toBeAttached();
+      await page
+        .getByRole('radio', { name: msg('Features.dashboard.intake.unpaid'), exact: true })
+        .check({ force: true });
+      await expect(
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash'), exact: true })
+      ).toHaveCount(0);
       await page.getByRole('button', { name: msg('Features.dashboard.intake.submit') }).click();
 
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });
@@ -58,10 +75,11 @@ test.describe('Staff operations journey', () => {
       await expect(card).toHaveCount(1);
       await expect(card.getByRole('heading', { name: customerName })).toBeVisible();
       await expect(
-        card.getByText(
-          `${msg('Features.dashboard.table.row.paymentStatus.unpaid')} · ${msg('Features.dashboard.table.row.paymentMethod.cash')}`
-        )
+        card.getByText(msg('Features.dashboard.table.row.paymentStatus.unpaid'), { exact: true })
       ).toBeVisible();
+      await expect(
+        card.getByText(msg('Features.dashboard.table.row.paymentMethod.cash'))
+      ).toHaveCount(0);
     });
 
     await test.step('Browse days and switch grid/list views', async () => {
@@ -307,8 +325,33 @@ test.describe('Staff operations journey', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(
-      page.getByText(`${msg('Features.dashboard.intake.selectedLabel')}:`).first()
+      page.getByRole('button', { name: msg('Features.dashboard.intake.change') })
     ).toBeVisible();
+
+    await page
+      .getByRole('radio', { name: msg('Features.dashboard.intake.delivery'), exact: true })
+      .check({ force: true });
+    const destination = page.getByRole('radiogroup', {
+      name: msg('Features.dashboard.intake.deliveryDestination'),
+    });
+    await expect(destination.getByRole('radio', { name: /Av\. Siempre Viva 742/ })).toBeChecked();
+    await expect(
+      destination.getByRole('radio', {
+        name: new RegExp(msg('Features.dashboard.intake.anotherAddress')),
+      })
+    ).toBeVisible();
+    await expect(page.getByText(/Portón verde, tocar timbre 3/).first()).toBeVisible();
+    await expect(
+      page.getByLabel(msgRegex('Features.dashboard.intake.addressDirections'))
+    ).toHaveCount(0);
+    await destination
+      .getByRole('radio', { name: new RegExp(msg('Features.dashboard.intake.anotherAddress')) })
+      .check({ force: true });
+    await expect(
+      page.getByRole('checkbox', {
+        name: msgRegex('Features.dashboard.intake.saveAddressToCustomer'),
+      })
+    ).toBeChecked();
   });
 
   test('dashboard overview info popovers work from the keyboard', async ({ page }) => {

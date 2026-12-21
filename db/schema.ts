@@ -118,8 +118,8 @@ export const customers = pgTable(
     // Normalized digits-only phone; optional on the contact, required for
     // phone/text and delivery orders. Unique among live customers.
     phoneNumber: text('phone_number'),
-    address: text('address'),
-    notes: text('notes'),
+    // Legacy customer notes kept until the first saved address consumes them as directions.
+    pendingDirections: text('pending_directions'),
     deletedAt: timestamp('deleted_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -134,6 +134,35 @@ export const customers = pgTable(
 
 export const customersRelations = relations(customers, ({ many }) => ({
   orders: many(orders),
+  addresses: many(customerAddresses),
+}));
+
+export const customerAddresses = pgTable(
+  'customer_addresses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    customerId: uuid('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'cascade' }),
+    address: text('address').notNull(),
+    directions: text('directions').notNull().default(''),
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('customer_addresses_customer_id_idx').on(table.customerId),
+    uniqueIndex('customer_addresses_one_default_idx')
+      .on(table.customerId)
+      .where(sql`${table.isDefault}`),
+  ]
+);
+
+export const customerAddressesRelations = relations(customerAddresses, ({ one }) => ({
+  customer: one(customers, {
+    fields: [customerAddresses.customerId],
+    references: [customers.id],
+  }),
 }));
 
 export const productIngredients = pgTable(
@@ -224,13 +253,18 @@ export const orders = pgTable(
     status: orderStatusEnum('status').notNull().default(ORDER_STATUS.PENDING),
     orderType: orderTypeEnum('order_type').notNull().default(ORDER_TYPE.PICKUP),
     source: orderSourceEnum('source').notNull().default(ORDER_SOURCE.PHONE),
-    paymentMethod: paymentMethodEnum('payment_method').notNull().default(PAYMENT_METHOD.CASH),
+    // Payment method is known only after payment is recorded; unpaid orders keep it NULL.
+    paymentMethod: paymentMethodEnum('payment_method'),
     paymentStatus: paymentStatusEnum('payment_status').notNull().default(PAYMENT_STATUS.UNPAID),
     // Immutable contact snapshot — the person's details may change later,
     // but an order must preserve who it belonged to when placed.
     contactName: text('contact_name').notNull().default(''),
     contactPhone: text('contact_phone').notNull().default(''),
     deliveryAddress: text('delivery_address').notNull().default(''),
+    // Snapshot of the chosen destination's address directions. Order-specific
+    // delivery instructions live in deliveryNotes; kitchen notes stay in notes.
+    deliveryDirections: text('delivery_directions').notNull().default(''),
+    deliveryNotes: text('delivery_notes').notNull().default(''),
     notes: text('notes').notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),

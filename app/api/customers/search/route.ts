@@ -13,8 +13,8 @@ export const searchQuerySchema = z.object({
 /**
  * POST /api/customers/search — operational-role lookup for the intake
  * customer picker. Uses POST JSON so free-text search terms (names, phones)
- * never land in URLs or access logs. Returns name/phone/address/notes for
- * display and selection; notes are not part of the search predicate.
+ * never land in URLs or access logs. Returns name/phone and saved addresses
+ * for display and selection.
  */
 export async function POST(request: NextRequest) {
   try {

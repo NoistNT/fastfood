@@ -3,18 +3,24 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { z } from 'zod';
 
 import { isValidDeliveryFee, isValidMoney, lineSubtotal } from '@/lib/money';
+import { isPaymentMethodMissingForStatus } from '@/modules/orders/helpers';
 import { isRecord } from '@/lib/type-guards';
 import {
   INTAKE_LIMITS,
   classifyCustomerModeSelection,
   hasPhoneNumber,
   hasStoredCustomerPhone,
-  isDeliveryAddressMissing,
+  isDeliveryDestinationMissing,
   isDeliveryOrder,
   isValidIntakeQuantity,
   requiresPhone,
   type CustomerMode,
 } from '@/modules/orders/intake-contract';
+
+/** Long-text counters appear only once the value nears its limit. */
+export function shouldShowCounter(value: string | undefined, max: number): boolean {
+  return (value?.length ?? 0) >= max - Math.max(20, Math.floor(max * 0.2));
+}
 
 export function getIntakeLineSubtotal(
   product: { price: string } | undefined,
@@ -72,6 +78,7 @@ type IntakeSchemaMessageKey =
   | 'quantityInvalid'
   | 'addressRequired'
   | 'deliveryFeeInvalid'
+  | 'paymentMethodRequired'
   | 'fieldTooLong';
 
 type IntakeTranslator = (
@@ -105,7 +112,7 @@ export function createIntakeSchema(
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
-      personNotes: z
+      personDirections: z
         .string()
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
@@ -121,14 +128,30 @@ export function createIntakeSchema(
         .max(INTAKE_LIMITS.maxItems, t('itemsTooMany', { max: INTAKE_LIMITS.maxItems })),
       orderType: z.enum(['pickup', 'delivery']),
       source: z.enum(['phone', 'text', 'walk_in', 'other']),
-      paymentMethod: z.enum(['cash', 'transfer']),
+      paymentMethod: z.enum(['cash', 'transfer']).nullable().optional(),
       paymentStatus: z.enum(['unpaid', 'paid']),
+      savedAddressId: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
+      saveAddress: z.boolean().optional(),
       deliveryAddress: z
         .string()
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
+      deliveryDirections: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
       deliveryFee: z.string().trim().optional(),
+      deliveryNotes: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
       notes: z
         .string()
         .trim()
@@ -185,12 +208,27 @@ export function createIntakeSchema(
         }
       });
 
-      if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['deliveryAddress'],
-          message: t('addressRequired'),
-        });
+      if (isDeliveryOrder(value.orderType)) {
+        const savedAddressId = value.savedAddressId?.trim() ?? '';
+        const selectedSavedAddress = savedAddressId
+          ? selectedCustomer?.addresses.some((address) => address.id === savedAddressId)
+          : false;
+        if (savedAddressId && !selectedSavedAddress) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['savedAddressId'],
+            message: t('addressRequired'),
+          });
+        } else if (
+          !selectedSavedAddress &&
+          isDeliveryDestinationMissing(value.orderType, null, value.deliveryAddress)
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['deliveryAddress'],
+            message: t('addressRequired'),
+          });
+        }
       }
 
       if (
@@ -202,6 +240,14 @@ export function createIntakeSchema(
           code: 'custom',
           path: ['deliveryFee'],
           message: t('deliveryFeeInvalid'),
+        });
+      }
+
+      if (isPaymentMethodMissingForStatus(value.paymentStatus, value.paymentMethod)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['paymentMethod'],
+          message: t('paymentMethodRequired'),
         });
       }
     });

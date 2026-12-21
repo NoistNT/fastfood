@@ -5,6 +5,8 @@ import { revalidateTag } from 'next/cache';
 
 import { db } from '@/db/drizzle';
 import {
+  customerAddresses,
+  customers,
   orderItem,
   orderPaymentHistory,
   orderStatusHistory,
@@ -17,13 +19,24 @@ import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
+import { findExactSavedAddress } from '@/modules/customers/addresses';
 import {
-  createCustomer,
+  duplicatePhoneErrorFromWrite,
   findCustomerById,
+  findCustomerPendingDirections,
+  prepareNewCustomer,
   type CustomerInput,
+  type NewCustomerPrepared,
 } from '@/modules/customers/customers';
-import { TERMINAL_ORDER_STATUSES, canTransition, isTerminalStatus } from '@/modules/orders/helpers';
 import {
+  TERMINAL_ORDER_STATUSES,
+  canTransition,
+  isPaymentMethodMissingForStatus,
+  isTerminalStatus,
+  normalizePaymentMethodForStatus,
+} from '@/modules/orders/helpers';
+import {
+  getSavedAddressSelectionError,
   hasPhoneNumber,
   hasStoredCustomerPhone,
   isDeliveryOrder,
@@ -60,6 +73,7 @@ export type OrderWriteFailure =
   | 'unauthorized'
   | 'invalidDeliveryFee'
   | 'deliveryFeeLocked'
+  | 'paymentMethodRequired'
   | 'writeFailed';
 
 export type OrderWriteResult = { ok: true } | { ok: false; reason: OrderWriteFailure };
@@ -84,9 +98,13 @@ export interface IntakeOrderInput {
   items: IntakeItemInput[];
   orderType: OrderType;
   source: OrderSource;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
+  savedAddressId?: string | null;
+  saveAddress?: boolean;
   deliveryAddress?: string | null;
+  deliveryDirections?: string | null;
+  deliveryNotes?: string | null;
   deliveryFee?: string | null;
   notes?: string | null;
   /** Staff account transcribing the order; set server-side from the session. */
@@ -102,8 +120,15 @@ export interface IntakeOrderResult {
   status: typeof ORDER_STATUS.PENDING;
   orderType: OrderType;
   source: OrderSource;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
+}
+
+export class PaymentMethodRequiredError extends Error {
+  constructor() {
+    super('A payment method is required when marking an order paid');
+    this.name = 'PaymentMethodRequiredError';
+  }
 }
 
 export class CustomerPhoneRequiredError extends Error {
@@ -117,6 +142,13 @@ export class CustomerNotFoundError extends Error {
   constructor() {
     super('Customer not found');
     this.name = 'CustomerNotFoundError';
+  }
+}
+
+export class SavedAddressNotFoundError extends Error {
+  constructor() {
+    super('Saved address not found for the selected customer');
+    this.name = 'SavedAddressNotFoundError';
   }
 }
 
@@ -143,7 +175,10 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
   )`;
 }
 
-async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord> {
+async function resolveCustomer(input: IntakeOrderInput): Promise<{
+  customer: CustomerRecord;
+  newCustomer: NewCustomerPrepared | null;
+}> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
   if (input.customerId) {
@@ -152,7 +187,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
       throw new CustomerPhoneRequiredError();
     }
-    return customer;
+    return { customer, newCustomer: null };
   }
 
   if (!input.customer) {
@@ -163,7 +198,8 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     throw new CustomerPhoneRequiredError();
   }
 
-  return createCustomer(input.customer);
+  const prepared = await prepareNewCustomer(input.customer);
+  return { customer: prepared.customer, newCustomer: prepared };
 }
 
 /**
@@ -185,14 +221,110 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       ? normalizeMoney(feeInput)
       : null;
   const total = orderTotal(subtotal, deliveryFee);
-  const customer = await resolveCustomer(input);
+  const paymentMethod = normalizePaymentMethodForStatus(input.paymentStatus, input.paymentMethod);
+  if (isPaymentMethodMissingForStatus(input.paymentStatus, paymentMethod)) {
+    throw new PaymentMethodRequiredError();
+  }
+  if (
+    getSavedAddressSelectionError(input.orderType, input.savedAddressId, input.customerId) !== null
+  ) {
+    throw new SavedAddressNotFoundError();
+  }
+
+  const enteredDeliveryAddress = isDelivery ? (input.deliveryAddress?.trim() ?? '') : '';
+  const enteredDeliveryDirections = isDelivery ? (input.deliveryDirections?.trim() ?? '') : '';
+  const shouldSaveEnteredAddress =
+    isDelivery &&
+    Boolean(input.saveAddress) &&
+    !input.savedAddressId &&
+    enteredDeliveryAddress.length > 0;
+
+  // For first-time delivery customers the delivery destination path is the
+  // single address source; only save it to customer_addresses when requested.
+  const customerInput =
+    isDelivery && input.customer
+      ? {
+          ...input.customer,
+          ...(shouldSaveEnteredAddress || input.customer.addresses !== undefined
+            ? {
+                addresses: shouldSaveEnteredAddress
+                  ? [{ address: enteredDeliveryAddress, directions: enteredDeliveryDirections }]
+                  : [],
+              }
+            : {}),
+        }
+      : input.customer;
+  const { customer, newCustomer } = await resolveCustomer({
+    ...input,
+    customer: customerInput,
+  });
+
+  let deliveryAddress = '';
+  let deliveryDirections = '';
+  if (isDelivery) {
+    if (input.savedAddressId) {
+      const savedAddress = customer.addresses.find(
+        (address) => address.id === input.savedAddressId
+      );
+      if (!savedAddress) throw new SavedAddressNotFoundError();
+      deliveryAddress = savedAddress.address;
+      deliveryDirections = savedAddress.directions;
+    } else {
+      deliveryAddress = enteredDeliveryAddress;
+      deliveryDirections = enteredDeliveryDirections;
+    }
+  }
+  const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
+  const savingExistingCustomerAddress =
+    !newCustomer &&
+    shouldSaveEnteredAddress &&
+    findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined;
+  let existingAddressDirections = enteredDeliveryDirections;
+  let clearPendingDirections = false;
+  if (savingExistingCustomerAddress && customer.addresses.length === 0) {
+    const pendingDirections = await findCustomerPendingDirections(customer.id);
+    if (pendingDirections !== null) {
+      clearPendingDirections = true;
+      const cleanedPending = pendingDirections.trim();
+      if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
+        existingAddressDirections = cleanedPending;
+        if (deliveryDirections.length === 0) deliveryDirections = cleanedPending;
+      }
+    }
+  }
+  const existingCustomerSavedAddresses = savingExistingCustomerAddress
+    ? [
+        ...(customer.addresses.length === 0
+          ? [
+              db.execute(
+                sql`SELECT ${customers.id} FROM ${customers} WHERE ${customers.id} = ${customer.id} FOR UPDATE`
+              ),
+            ]
+          : []),
+        db.insert(customerAddresses).values({
+          id: crypto.randomUUID(),
+          customerId: customer.id,
+          address: enteredDeliveryAddress,
+          directions: existingAddressDirections,
+          isDefault: customer.addresses.length === 0,
+        }),
+        ...(clearPendingDirections
+          ? [
+              db
+                .update(customers)
+                .set({ pendingDirections: null, updatedAt: new Date() })
+                .where(eq(customers.id, customer.id)),
+            ]
+          : []),
+      ]
+    : [];
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
   const orderId = crypto.randomUUID();
 
-  await db.batch([
+  const orderStatements = [
     db.insert(orders).values({
       id: orderId,
       customerId: customer.id,
@@ -202,11 +334,13 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       total,
       orderType: input.orderType,
       source: input.source,
-      paymentMethod: input.paymentMethod,
+      paymentMethod,
       paymentStatus: input.paymentStatus,
       contactName: customer.name,
       contactPhone: customer.phoneNumber ?? '',
-      deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
+      deliveryAddress,
+      deliveryDirections,
+      deliveryNotes,
       notes: input.notes?.trim() ?? '',
     }),
     db.insert(orderStatusHistory).values({
@@ -227,7 +361,24 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         unitPrice,
       }))
     ),
-  ]);
+  ] as const;
+
+  const statements = [
+    ...(newCustomer ? [db.insert(customers).values(newCustomer.customerValues)] : []),
+    ...(newCustomer && newCustomer.addressValues.length > 0
+      ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
+      : []),
+    ...existingCustomerSavedAddresses,
+    ...orderStatements,
+  ];
+
+  try {
+    await db.batch(statements as never);
+  } catch (error) {
+    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.customer.phoneNumber);
+    if (duplicate) throw duplicate;
+    throw error;
+  }
 
   // The orders board reads from the tagged `unstable_cache`; expire it
   // immediately so a newly taken order shows up when staff navigate back.
@@ -258,7 +409,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     status: ORDER_STATUS.PENDING,
     orderType: input.orderType,
     source: input.source,
-    paymentMethod: input.paymentMethod,
+    paymentMethod,
     paymentStatus: input.paymentStatus,
   };
 }
@@ -429,15 +580,22 @@ export async function completeDelivery(input: {
 export async function changePaymentStatus(input: {
   orderId: string;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod | null;
   actorId: string;
 }): Promise<OrderWriteResult> {
-  const { orderId, paymentStatus, actorId } = input;
+  const { orderId, paymentStatus, paymentMethod: requestedMethod, actorId } = input;
+  const paymentMethod = normalizePaymentMethodForStatus(paymentStatus, requestedMethod);
+  if (isPaymentMethodMissingForStatus(paymentStatus, paymentMethod)) {
+    return { ok: false, reason: 'paymentMethodRequired' };
+  }
 
   try {
     const result = await db.execute(sql`
       WITH updated AS (
         UPDATE ${orders}
-        SET payment_status = CAST(${paymentStatus} AS payment_status), updated_at = now()
+        SET payment_status = CAST(${paymentStatus} AS payment_status),
+            payment_method = CAST(${paymentMethod} AS payment_method),
+            updated_at = now()
         WHERE ${orders.id} = ${orderId}
         RETURNING id
       )

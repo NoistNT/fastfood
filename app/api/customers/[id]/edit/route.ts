@@ -1,38 +1,18 @@
 import type { NextRequest } from 'next/server';
 
-import { z } from 'zod';
-
 import { apiError, apiSuccess, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, parseUuidParam, routeError } from '@/lib/api-route';
 import { updateCustomer } from '@/modules/customers/customers';
 import {
+  editCustomerSchema,
+  mapCustomerAddressError,
   mapDuplicateCustomerPhoneError,
-  optionalCustomerPhone,
-  optionalCustomerText,
 } from '@/modules/customers/validation';
-import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
-
-const editCustomerSchema = z
-  .object({
-    name: z.string().trim().min(1).max(INTAKE_LIMITS.customerName).optional(),
-    // Explicit blanks clear optional fields (null); absent keys skip them.
-    phoneNumber: optionalCustomerPhone,
-    address: optionalCustomerText,
-    notes: optionalCustomerText,
-  })
-  .refine(
-    (value) =>
-      value.name !== undefined ||
-      value.phoneNumber !== undefined ||
-      value.address !== undefined ||
-      value.notes !== undefined,
-    { message: 'At least one field is required' }
-  );
 
 /**
- * POST /api/customers/[id]/edit — updates a customer contact. Duplicate phone
- * numbers are rejected with the conflicting customer so the UI can offer it.
- * ADMIN only.
+ * POST /api/customers/[id]/edit — updates a customer contact and reconciles
+ * saved addresses (add/edit/remove/set usual). Duplicate phone numbers are
+ * rejected with the conflicting customer so the UI can offer it. ADMIN only.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -56,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       scope: 'customers',
       logMessage: 'Customer update failed',
       fallbackMessage: 'Failed to update customer',
-      map: mapDuplicateCustomerPhoneError,
+      map: (err) => mapDuplicateCustomerPhoneError(err) ?? mapCustomerAddressError(err),
     });
   }
 }

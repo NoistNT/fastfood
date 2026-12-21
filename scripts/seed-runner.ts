@@ -16,6 +16,11 @@ export interface SeedInvariantCounts {
   paymentHistoryMismatch: number;
   statusHistoryMismatch: number;
   orderSubtotalMismatch: number;
+  unpaidOrderWithPaymentMethod: number;
+  paidOrderMissingPaymentMethod: number;
+  customerMultipleDefaultAddresses: number;
+  customerAddressesMissingDefault: number;
+  deliverySnapshotInconsistent: number;
 }
 
 const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
@@ -26,6 +31,11 @@ const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
   'paymentHistoryMismatch',
   'statusHistoryMismatch',
   'orderSubtotalMismatch',
+  'unpaidOrderWithPaymentMethod',
+  'paidOrderMissingPaymentMethod',
+  'customerMultipleDefaultAddresses',
+  'customerAddressesMissingDefault',
+  'deliverySnapshotInconsistent',
 ];
 
 const INVARIANT_COUNTS_SELECT = `
@@ -86,7 +96,49 @@ const INVARIANT_COUNTS_SELECT = `
         GROUP BY order_id
       ) items ON items.order_id = o.id
       WHERE o.subtotal <> coalesce(items.computed, 0)
-    ) AS "orderSubtotalMismatch"
+    ) AS "orderSubtotalMismatch",
+    (
+      SELECT count(*)::int FROM public.orders o
+      WHERE o.payment_status = 'unpaid' AND o.payment_method IS NOT NULL
+    ) AS "unpaidOrderWithPaymentMethod",
+    (
+      SELECT count(*)::int FROM public.orders o
+      WHERE o.payment_status = 'paid' AND o.payment_method IS NULL
+    ) AS "paidOrderMissingPaymentMethod",
+    (
+      SELECT count(*)::int FROM (
+        SELECT customer_id
+        FROM public.customer_addresses
+        WHERE is_default
+        GROUP BY customer_id
+        HAVING count(*) > 1
+      ) multiple_defaults
+    ) AS "customerMultipleDefaultAddresses",
+    (
+      SELECT count(*)::int FROM public.customers cust
+      WHERE EXISTS (
+          SELECT 1 FROM public.customer_addresses addr WHERE addr.customer_id = cust.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM public.customer_addresses addr
+          WHERE addr.customer_id = cust.id AND addr.is_default
+        )
+    ) AS "customerAddressesMissingDefault",
+    (
+      SELECT count(*)::int FROM public.orders ord
+      WHERE (
+          ord.order_type = 'pickup'
+          AND (
+            ord.delivery_address <> ''
+            OR ord.delivery_directions <> ''
+            OR ord.delivery_notes <> ''
+          )
+        )
+        OR (
+          ord.order_type = 'delivery'
+          AND btrim(ord.delivery_address) = ''
+        )
+    ) AS "deliverySnapshotInconsistent"
 `;
 
 // Same counts evaluated inside the reset transaction; RAISE aborts the whole
@@ -101,13 +153,17 @@ BEGIN
     c."completedDeliveryMissingDriverOrFee" + c."readyDeliveryMissingFee" +
     c."pickupMissingZeroFee" + c."assignedDriverNotActiveDelivery" +
     c."paymentHistoryMismatch" + c."statusHistoryMismatch" +
-    c."orderSubtotalMismatch"
+    c."orderSubtotalMismatch" + c."unpaidOrderWithPaymentMethod" +
+    c."paidOrderMissingPaymentMethod" + c."customerMultipleDefaultAddresses" +
+    c."customerAddressesMissingDefault" + c."deliverySnapshotInconsistent"
   ) > 0 THEN
-    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%, orderSubtotalMismatch=%',
+    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%, orderSubtotalMismatch=%, unpaidOrderWithPaymentMethod=%, paidOrderMissingPaymentMethod=%, customerMultipleDefaultAddresses=%, customerAddressesMissingDefault=%, deliverySnapshotInconsistent=%',
       c."completedDeliveryMissingDriverOrFee", c."readyDeliveryMissingFee",
       c."pickupMissingZeroFee", c."assignedDriverNotActiveDelivery",
       c."paymentHistoryMismatch", c."statusHistoryMismatch",
-      c."orderSubtotalMismatch";
+      c."orderSubtotalMismatch", c."unpaidOrderWithPaymentMethod",
+      c."paidOrderMissingPaymentMethod", c."customerMultipleDefaultAddresses",
+      c."customerAddressesMissingDefault", c."deliverySnapshotInconsistent";
   END IF;
 END $$;
 `;

@@ -138,7 +138,7 @@ test.describe('Admin operations flows', () => {
     const suffix = Date.now().toString();
     const customerName = `E2E Customer ${suffix.slice(-6)}`;
     const customerAddress = 'Av. Test 123, Buenos Aires';
-    const customerNotes = 'Ring twice, gate is green';
+    const customerDirections = 'Ring twice, gate is green';
     const customerDigits = `54911${suffix.slice(-8)}`;
     const customerPhone = `+54 9 11 ${customerDigits.slice(-8, -4)}-${customerDigits.slice(-4)}`;
     const staffName = `E2E Staff ${suffix.slice(-6)}`;
@@ -159,13 +159,18 @@ test.describe('Admin operations flows', () => {
         .click();
       let dialog = page.getByRole('dialog');
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        .getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
         .fill(customerName);
       await dialog.getByLabel(msg('Features.dashboard.customers.form.phone')).fill(customerPhone);
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.address'))
+        .getByRole('button', { name: msg('Features.dashboard.customers.form.addAddress') })
+        .click();
+      await dialog
+        .getByLabel(msgRegex('Features.dashboard.customers.form.address'))
         .fill(customerAddress);
-      await dialog.getByLabel(msg('Features.dashboard.customers.form.notes')).fill(customerNotes);
+      await dialog
+        .getByLabel(msgRegex('Features.dashboard.customers.form.directions'))
+        .fill(customerDirections);
       await dialog
         .getByRole('button', { name: msg('Features.dashboard.customers.form.save') })
         .click();
@@ -178,7 +183,7 @@ test.describe('Admin operations flows', () => {
         .click();
       dialog = page.getByRole('dialog');
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        .getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
         .fill('Duplicate attempt');
       await dialog.getByLabel(msg('Features.dashboard.customers.form.phone')).fill(customerPhone);
       await dialog
@@ -194,7 +199,7 @@ test.describe('Admin operations flows', () => {
       await expect(openExisting).toBeVisible();
       await openExisting.click();
       await expect(
-        dialog.getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        dialog.getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
       ).toHaveValue(customerName);
       await dialog
         .getByRole('button', { name: msg('Features.dashboard.customers.form.cancel') })
@@ -230,7 +235,7 @@ test.describe('Admin operations flows', () => {
       await expect(page.getByRole('heading', { name: customerName })).toBeVisible();
       await expect(page.getByText(customerDigits)).toBeVisible();
       await expect(page.getByText(customerAddress)).toBeVisible();
-      await expect(page.getByText(customerNotes)).toBeVisible();
+      await expect(page.getByText(customerDirections)).toBeVisible();
       await expect(page.getByText(msg('CustomerDetail.noRecentOrders'))).toBeVisible();
     });
 
@@ -238,21 +243,23 @@ test.describe('Admin operations flows', () => {
       await page.getByRole('button', { name: msg('CustomerDetail.edit') }).click();
       const dialog = page.getByRole('dialog');
       await expect(
-        dialog.getByLabel(msg('Features.dashboard.customers.form.fullName'), { exact: true })
+        dialog.getByLabel(msgRegex('Features.dashboard.customers.form.fullName'))
       ).toHaveValue(customerName);
       const updatedAddress = 'Calle Actualizada 456, Buenos Aires';
-      const updatedNotes = 'Updated from customer record';
+      const updatedDirections = 'Updated from customer record';
       await dialog
-        .getByLabel(msg('Features.dashboard.customers.form.address'))
+        .getByLabel(msgRegex('Features.dashboard.customers.form.address'))
         .fill(updatedAddress);
-      await dialog.getByLabel(msg('Features.dashboard.customers.form.notes')).fill(updatedNotes);
+      await dialog
+        .getByLabel(msgRegex('Features.dashboard.customers.form.directions'))
+        .fill(updatedDirections);
       await dialog
         .getByRole('button', { name: msg('Features.dashboard.customers.form.save') })
         .click();
 
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(page.getByText(updatedAddress)).toBeVisible();
-      await expect(page.getByText(updatedNotes)).toBeVisible();
+      await expect(page.getByText(updatedDirections)).toBeVisible();
     });
 
     await test.step('Staff guards block self-demotion and self-deactivation', async () => {

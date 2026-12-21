@@ -96,6 +96,21 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
+export function RequiredFieldIndicator() {
+  const t = useTranslations('Components.form');
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="ml-0.5 text-destructive"
+      >
+        *
+      </span>{' '}
+      <span className="sr-only">{t('required')}</span>
+    </>
+  );
+}
+
 interface FormLabelProps extends React.ComponentProps<'label'> {
   required?: boolean;
   optional?: boolean;
@@ -122,19 +137,12 @@ function FormLabel({
       {...props}
     >
       {children}
-      {required && (
-        <>
-          <span
-            aria-hidden="true"
-            className="text-destructive"
-          >
-            *
-          </span>{' '}
-          <span className="sr-only">{t('required')}</span>
-        </>
-      )}
+      {required && <RequiredFieldIndicator />}
       {!required && optional && (
-        <span className="text-xs font-normal text-muted-foreground">({t('optional')})</span>
+        <>
+          {' '}
+          <span className="text-xs font-normal text-muted-foreground">({t('optional')})</span>
+        </>
       )}
     </Label>
   );

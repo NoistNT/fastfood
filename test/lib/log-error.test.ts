@@ -15,6 +15,8 @@ describe('sanitizeLogMeta', () => {
         contactPhone: '123',
         address: 'x',
         deliveryAddress: 'x',
+        deliveryDirections: '',
+        deliveryNotes: '',
         body: 'payload',
         password: 'x',
         passwordHash: 'x',

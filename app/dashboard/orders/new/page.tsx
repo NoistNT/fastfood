@@ -11,11 +11,17 @@ export default async function NewOrderPage() {
     .map(({ id, name, price }) => ({ id, name, price }));
 
   return (
-    <div className="flex h-full flex-1 flex-col">
-      <div className="mb-5 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-      </div>
-      <div className="rounded-xl border bg-card p-4 sm:p-6">
+    <div
+      data-intake-shell
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+        <div className="mb-4 shrink-0">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {t('eyebrow')}
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        </div>
         {/* Separate from the shell boundary so retry resets only the intake form. */}
         <ErrorBoundary>
           <OrderIntakeForm products={products} />

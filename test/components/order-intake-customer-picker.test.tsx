@@ -19,8 +19,7 @@ const ana: CustomerRecord = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491123456789',
-  address: 'Calle 1',
-  notes: 'Portón verde',
+  addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
 function pickerModel(
@@ -50,19 +49,29 @@ function pickerModel(
   };
 }
 
-function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
+function PickerHarness({
+  customer,
+  orderType = 'pickup',
+}: {
+  customer: IntakeCustomerPickerModel;
+  orderType?: OrderIntakeFormValues['orderType'];
+}) {
   const form = useForm<OrderIntakeFormValues>({
     defaultValues: {
       personName: '',
       personPhone: '',
       personAddress: '',
-      personNotes: '',
+      personDirections: '',
       items: [],
-      orderType: 'pickup',
+      orderType,
       source: 'phone',
-      paymentMethod: 'cash',
+      paymentMethod: null,
       paymentStatus: 'unpaid',
+      savedAddressId: '',
+      saveAddress: true,
       deliveryAddress: '',
+      deliveryDirections: '',
+      deliveryNotes: '',
       deliveryFee: '',
       notes: '',
     },
@@ -75,6 +84,7 @@ function PickerHarness({ customer }: { customer: IntakeCustomerPickerModel }) {
         form={form}
         searchInputRef={searchInputRef}
         customer={customer}
+        orderType={orderType}
       />
     </Form>
   );
@@ -134,16 +144,31 @@ describe('OrderIntakeCustomerPicker', () => {
     const user = userEvent.setup();
     render(<PickerHarness customer={customer} />);
 
-    expect(screen.getByLabelText('name')).toBeInTheDocument();
-    expect(screen.getByLabelText('phone')).toBeInTheDocument();
-    expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
-    expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^customerAddress/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^customerDirections/)).toBeInTheDocument();
     expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
-    expect(screen.getByLabelText('name')).toHaveAttribute('maxlength', '120');
-    expect(screen.getByLabelText('phone')).toHaveAttribute('maxlength', '40');
-    expect(screen.getByLabelText('customerAddress').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText(/^name/)).toHaveAttribute('maxlength', '120');
+    expect(screen.getByLabelText(/^phone/)).toHaveAttribute('maxlength', '40');
+    expect(screen.getByLabelText(/^customerAddress/).tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
+  });
+
+  it('hides the customer address fields for first-time delivery orders', () => {
+    const customer = pickerModel({ mode: 'create', phoneRequired: true });
+    render(
+      <PickerHarness
+        customer={customer}
+        orderType="delivery"
+      />
+    );
+
+    expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerAddress/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerDirections/)).not.toBeInTheDocument();
   });
 
   it('shows the optional phone helper when phone is not required', () => {
@@ -179,13 +204,16 @@ describe('OrderIntakeCustomerPicker', () => {
           personName: '',
           personPhone: '',
           personAddress: '',
-          personNotes: '',
+          personDirections: '',
           items: [],
           orderType: 'pickup',
           source: 'phone',
-          paymentMethod: 'cash',
+          paymentMethod: null,
           paymentStatus: 'unpaid',
+          savedAddressId: '',
           deliveryAddress: '',
+          deliveryDirections: '',
+          deliveryNotes: '',
           deliveryFee: '',
           notes: '',
         },
@@ -225,7 +253,6 @@ describe('OrderIntakeCustomerPicker', () => {
     const user = userEvent.setup();
     render(<PickerHarness customer={customer} />);
 
-    expect(screen.getByText(/selectedLabel/)).toBeInTheDocument();
     expect(screen.getByText('Ana')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('phoneRequired');
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -234,5 +261,33 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(customer.changeCustomer).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'createWithPhoneAction' }));
     expect(customer.startCreateCustomerForSelected).toHaveBeenCalled();
+  });
+
+  it('shows the two-character search hint and formatted phone numbers', () => {
+    const hint = pickerModel({ query: 'a' });
+    const { unmount } = render(<PickerHarness customer={hint} />);
+    expect(screen.getByText('searchMinChars')).toBeInTheDocument();
+    unmount();
+
+    const selected = pickerModel({ selectedCustomer: ana });
+    render(<PickerHarness customer={selected} />);
+    expect(screen.getByText('5 491 123 456 789')).toBeInTheDocument();
+  });
+
+  it('shows the usual saved address and directions, not other saved addresses', () => {
+    const multi = {
+      ...ana,
+      addresses: [
+        { id: 'a1', address: 'Calle 1', directions: 'Portón viejo', isDefault: false },
+        { id: 'a2', address: 'Calle 2', directions: 'Timbre 4', isDefault: true },
+      ],
+    };
+    const selected = pickerModel({ selectedCustomer: multi });
+    render(<PickerHarness customer={selected} />);
+
+    expect(screen.getByText('Calle 2')).toBeInTheDocument();
+    expect(screen.getByText(/Timbre 4/)).toBeInTheDocument();
+    expect(screen.queryByText('Calle 1')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Portón viejo/)).not.toBeInTheDocument();
   });
 });

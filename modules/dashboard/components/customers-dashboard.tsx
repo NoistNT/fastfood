@@ -22,6 +22,7 @@ import { CustomerFormDialog } from '@/modules/dashboard/components/customer-form
 import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-merge-dialog';
 import { createColumns } from '@/modules/dashboard/components/customers-columns';
 import { normalizePhoneNumber } from '@/lib/phone';
+import { getUsualAddress } from '@/modules/customers/addresses';
 
 interface CustomersDashboardProps {
   initialCustomers: CustomerRow[];
@@ -32,8 +33,7 @@ function toCustomerRecord(customer: CustomerRow): CustomerRecord {
     id: customer.id,
     name: customer.name,
     phoneNumber: customer.phoneNumber,
-    address: customer.address,
-    notes: customer.notes,
+    addresses: customer.addresses,
   };
 }
 
@@ -54,7 +54,10 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
     const phoneQuery = digits.length > 0 && !/\p{L}/u.test(query);
 
     return initialCustomers.filter((customer) => {
-      const haystack = [customer.name, customer.address, customer.notes]
+      const haystack = [
+        customer.name,
+        ...customer.addresses.flatMap((address) => [address.address, address.directions]),
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -184,9 +187,8 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
           )
         }
         renderMobileRow={(customer) => {
-          const hasDetails = [customer.address, customer.notes].some((value) =>
-            Boolean(value?.trim())
-          );
+          const usual = getUsualAddress(customer.addresses);
+          const hasDetails = Boolean(usual);
           return (
             <>
               <div className="flex items-start justify-between gap-3">
@@ -207,22 +209,20 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
                   onMerge={handleMergeCustomer}
                 />
               </div>
-              {hasDetails && (
+              {hasDetails && usual && (
                 <dl className="space-y-1 text-xs text-muted-foreground">
-                  {customer.address && (
+                  <div className="flex gap-1.5">
+                    <dt className="shrink-0 font-medium text-foreground/70">
+                      {t('customers.table.columns.usualAddress')}:
+                    </dt>
+                    <dd className="min-w-0 break-words">{usual.address}</dd>
+                  </div>
+                  {usual.directions && (
                     <div className="flex gap-1.5">
                       <dt className="shrink-0 font-medium text-foreground/70">
-                        {t('customers.table.columns.address')}:
+                        {t('customers.table.columns.directions')}:
                       </dt>
-                      <dd className="min-w-0 break-words">{customer.address}</dd>
-                    </div>
-                  )}
-                  {customer.notes && (
-                    <div className="flex gap-1.5">
-                      <dt className="shrink-0 font-medium text-foreground/70">
-                        {t('customers.table.columns.notes')}:
-                      </dt>
-                      <dd className="min-w-0 break-words">{customer.notes}</dd>
+                      <dd className="min-w-0 break-words">{usual.directions}</dd>
                     </div>
                   )}
                 </dl>

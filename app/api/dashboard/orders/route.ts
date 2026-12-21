@@ -6,14 +6,17 @@ import { z } from 'zod';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { InvalidMoneyError, isValidDeliveryFee } from '@/lib/money';
+import { isPaymentMethodMissingForStatus } from '@/modules/orders/helpers';
 import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { newCustomerSchema } from '@/modules/customers/validation';
 import {
   INTAKE_LIMITS,
   classifyIntakeCustomerSelection,
+  getSavedAddressSelectionError,
   hasPhoneNumber,
-  isDeliveryAddressMissing,
+  isDeliveryDestinationMissing,
+  isSaveAddressSelectionInvalid,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
 import { InvalidOrderProductError } from '@/modules/orders/pricing';
@@ -22,6 +25,8 @@ import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
+  PaymentMethodRequiredError,
+  SavedAddressNotFoundError,
 } from '@/modules/orders/writes';
 
 export const intakeOrderSchema = z
@@ -41,13 +46,15 @@ export const intakeOrderSchema = z
     source: z
       .enum([ORDER_SOURCE.PHONE, ORDER_SOURCE.TEXT, ORDER_SOURCE.WALK_IN, ORDER_SOURCE.OTHER])
       .default(ORDER_SOURCE.PHONE),
-    paymentMethod: z
-      .enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER])
-      .default(PAYMENT_METHOD.CASH),
+    paymentMethod: z.enum([PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER]).optional().nullable(),
     paymentStatus: z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
+    savedAddressId: z.uuid('Invalid saved address ID').optional().nullable(),
+    saveAddress: z.boolean().optional(),
     deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
+    deliveryDirections: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
+    deliveryNotes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
       z
@@ -86,11 +93,46 @@ export const intakeOrderSchema = z
         path: ['customer', 'phoneNumber'],
       });
     }
-    if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
+    const savedAddressError = getSavedAddressSelectionError(
+      value.orderType,
+      value.savedAddressId,
+      value.customerId
+    );
+    if (savedAddressError === 'nonDelivery') {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Saved address is only available for delivery orders',
+        path: ['savedAddressId'],
+      });
+    }
+    if (savedAddressError === 'missingCustomer') {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Select an existing customer to use a saved address',
+        path: ['savedAddressId'],
+      });
+    }
+    if (isSaveAddressSelectionInvalid(value.orderType, value.saveAddress)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Save address is only available for delivery orders',
+        path: ['saveAddress'],
+      });
+    }
+    if (
+      isDeliveryDestinationMissing(value.orderType, value.savedAddressId, value.deliveryAddress)
+    ) {
       ctx.addIssue({
         code: 'custom',
         message: 'Delivery address is required for delivery orders',
         path: ['deliveryAddress'],
+      });
+    }
+    if (isPaymentMethodMissingForStatus(value.paymentStatus, value.paymentMethod)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Payment method is required when marking an order paid',
+        path: ['paymentMethod'],
       });
     }
   });
@@ -108,7 +150,11 @@ export async function POST(request: NextRequest) {
     const parsed = await parseJsonRequest(request, intakeOrderSchema);
     if (!parsed.ok) return parsed.response;
 
-    const order = await createIntakeOrder({ ...parsed.data, takenById: auth.user.id });
+    const order = await createIntakeOrder({
+      ...parsed.data,
+      paymentMethod: parsed.data.paymentMethod ?? null,
+      takenById: auth.user.id,
+    });
 
     return apiSuccess(order, { status: 201 });
   } catch (error) {
@@ -130,6 +176,8 @@ export async function POST(request: NextRequest) {
         if (
           err instanceof CustomerPhoneRequiredError ||
           err instanceof CustomerNotFoundError ||
+          err instanceof PaymentMethodRequiredError ||
+          err instanceof SavedAddressNotFoundError ||
           err instanceof InvalidOrderProductError
         ) {
           return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });

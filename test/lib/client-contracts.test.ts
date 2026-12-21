@@ -94,6 +94,8 @@ const orderHistoryResult = {
         contactName: 'Ana',
         contactPhone: '5491100000000',
         deliveryAddress: '',
+        deliveryDirections: '',
+        deliveryNotes: '',
         notes: '',
         createdAt: '2026-01-15T10:00:00.000Z',
         updatedAt: '2026-01-15T10:00:00.000Z',
@@ -180,6 +182,28 @@ describe('client contracts', () => {
       false
     );
     expect(isOrderHistoryResult({ ...orderHistoryResult, totalPages: 'one' })).toBe(false);
+    expect(
+      isOrderHistoryResult({
+        ...orderHistoryResult,
+        orders: [
+          {
+            ...orderHistoryResult.orders[0],
+            order: { ...orderHistoryResult.orders[0].order, deliveryNotes: null },
+          },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      isOrderHistoryResult({
+        ...orderHistoryResult,
+        orders: [
+          {
+            ...orderHistoryResult.orders[0],
+            order: { ...orderHistoryResult.orders[0].order, deliveryDirections: null },
+          },
+        ],
+      })
+    ).toBe(false);
   });
 
   it('validates customer search results and duplicate customer details', () => {
@@ -187,11 +211,33 @@ describe('client contracts', () => {
       id: 'c1',
       name: 'Ana',
       phoneNumber: '5491100000000',
-      address: 'Calle 1',
-      notes: null,
+      addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
     };
     expect(parseCustomerSearchResult({ customers: [customer] })).toEqual([customer]);
     expect(() => parseCustomerSearchResult({ customers: [{ id: 'c1' }] })).toThrow();
+    expect(() =>
+      parseCustomerSearchResult({
+        customers: [{ ...customer, addresses: [{ ...customer.addresses[0], isDefault: false }] }],
+      })
+    ).not.toThrow();
+    expect(() =>
+      parseCustomerSearchResult({
+        customers: [{ ...customer, addresses: [{ ...customer.addresses[0], directions: null }] }],
+      })
+    ).toThrow();
+    expect(() =>
+      parseCustomerSearchResult({
+        customers: [
+          {
+            ...customer,
+            addresses: [
+              customer.addresses[0],
+              { ...customer.addresses[0], id: 'a2', isDefault: true },
+            ],
+          },
+        ],
+      })
+    ).toThrow();
     expect(() => parseCustomerSearchResult(null)).toThrow();
     expect(parseDuplicateCustomer({ customer })).toEqual(customer);
     expect(parseDuplicateCustomer({ customer: { id: 'c1' } })).toBeUndefined();
@@ -271,10 +317,11 @@ describe('client contracts', () => {
       winner: { id: 'w1', name: 'Ana' },
       loser: { id: 'l1', name: 'Ana Dupe' },
       ordersMoving: 2,
-      fieldsFilling: ['address'],
+      fieldsFilling: ['addresses'],
     };
     expect(parseCustomerMergePreview(preview)).toEqual(preview);
     expect(() => parseCustomerMergePreview({ ...preview, ordersMoving: 'two' })).toThrow();
     expect(() => parseCustomerMergePreview({ ...preview, fieldsFilling: [1] })).toThrow();
+    expect(() => parseCustomerMergePreview({ ...preview, fieldsFilling: ['notes'] })).toThrow();
   });
 });
