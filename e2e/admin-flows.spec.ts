@@ -262,6 +262,37 @@ test.describe('Admin operations flows', () => {
       await expect(page.getByText(updatedDirections)).toBeVisible();
     });
 
+    await test.step('Add a second saved address and make it usual', async () => {
+      const secondAddress = 'Calle Nueva 789, Lanús';
+      const secondDirections = 'Timbre 7B';
+      await page.getByRole('button', { name: msg('CustomerDetail.edit') }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog
+        .getByRole('button', { name: msg('Features.dashboard.customers.form.addAddress') })
+        .click();
+      const addressInputs = dialog.getByLabel(
+        msgRegex('Features.dashboard.customers.form.address')
+      );
+      await expect(addressInputs).toHaveCount(2);
+      await addressInputs.nth(1).fill(secondAddress);
+      const directionInputs = dialog.getByLabel(
+        msgRegex('Features.dashboard.customers.form.directions')
+      );
+      await directionInputs.nth(1).fill(secondDirections);
+      await dialog
+        .getByRole('button', { name: msg('Features.dashboard.customers.form.setAsUsual') })
+        .click();
+      await dialog
+        .getByRole('button', { name: msg('Features.dashboard.customers.form.save') })
+        .click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByText(secondAddress)).toBeVisible();
+      await expect(page.getByText(secondDirections)).toBeVisible();
+      const secondAddressCard = page.getByRole('listitem').filter({ hasText: secondAddress });
+      await expect(secondAddressCard.getByText(msg('CustomerDetail.usual'))).toBeVisible();
+    });
+
     await test.step('Staff guards block self-demotion and self-deactivation', async () => {
       await page.goto('/dashboard/staff');
       await expect(

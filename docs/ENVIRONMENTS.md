@@ -318,6 +318,13 @@ scripts/start-e2e-server.ts` (add `--visual` for the fixed clock) so the
 - **`.next/cache` keeps `unstable_cache` across DB resets/restarts:** after
   `pnpm db:reset` (or an E2E run that created orders), remove `.next/cache`
   before regenerating or verifying visual baselines.
+- **External worktrees with symlinked `node_modules` break `pnpm build`:**
+  Turbopack locates the workspace from the package root, so a worktree outside
+  the repo with `node_modules` symlinked from another checkout can fail with
+  `Could not find the Next.js package (next/package.json)` (and `pnpm exec`
+  may trigger a dependency install). Keep worktrees inside the repo or run
+  `pnpm install --frozen-lockfile` in the external worktree; don't symlink
+  `node_modules` from another checkout.
 - **`ci-e2e` branch is disposable** — `e2e-journey` and the manual
   `visual-regression` workflow seed it on every run, so it never accumulates
   state. If you need a fresh E2E DB, delete and recreate the Neon branch.
