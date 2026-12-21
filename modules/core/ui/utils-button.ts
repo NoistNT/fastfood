@@ -13,6 +13,8 @@ export const buttonVariants = cva(
         'destructive': 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         'destructive-soft':
           'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 dark:border-destructive/40 dark:bg-destructive/10',
+        'advance':
+          'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 dark:border-primary/35 dark:bg-primary/10',
         'outline':
           'border border-input bg-background shadow-xs hover:bg-accent hover:text-accent-foreground',
         'secondary': 'bg-secondary text-secondary-foreground hover:bg-secondary/80',

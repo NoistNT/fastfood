@@ -208,19 +208,23 @@ opener, and toasts are localized live regions with accessible close controls.
   grid/list view switch; admins can open Order history from the Orders header or
   the calendar popover. Grid, list, and sub-`lg` views share the same Pending /
   Preparing / Ready status lanes with counts, oldest-waiting timers, and a
-  Finished section split into completed/cancelled counts; cards lead with a
-  source chip, customer, type chip, and status, show items in a soft callout
-  box (pickup orders omit the delivery-fee row and cancelled deliveries never
-  show a pending fee), and use a contextual outline next action beside total +
-  breakdown in the footer (`Add delivery fee` / `Assign driver` opens the
-  details dialog when a fee or driver blocks the next step). `?order=<id>`
-  deep-links a
-  card's details. Filters (including attention) use a draft + Apply model with
-  removable active chips and a mobile Filters sheet; board search survives day
-  navigation. Order details opens full-screen on small screens, focuses the
-  non-mutating title, uses explicit dirty saves for fee and driver with inline
-  fee validation and removal confirmation, and keeps cancel in a mobile
-  overflow menu. No online payment processing is integrated.
+  Finished section split into completed/cancelled counts; cards use four zones
+  (identity, items callout, total, next step) with quiet source/type meta
+  labels, mono time/age/ID, payment and phone, and lane cards omit the duplicate
+  status stamp (finished cards keep it). Items sit in a soft callout box
+  (pickup orders omit the delivery-fee row and cancelled deliveries never show
+  a pending fee), and the footer pairs total + breakdown with the tinted
+  advance next action and a ghost overflow menu (`Add delivery fee` / `Assign
+  driver` opens the details dialog when a fee or driver blocks the next step).
+  `?order=<id>` deep-links a card's details. Filters (including attention) use
+  a draft + Apply model with removable active chips and a mobile Filters sheet;
+  board search survives day navigation. Order details opens full-screen on
+  small screens, focuses the non-mutating title (or the fee/driver control when
+  opened from a blocked card action), uses explicit dirty saves for fee and
+  driver with inline fee validation and removal confirmation, shows merged
+  contact/fulfillment details, one receipt surface, and a dotted activity rail,
+  and keeps cancel in an overflow menu on every breakpoint. No online payment
+  processing is integrated.
   Delivery orders track a separate delivery fee (required before `ready`/
   `completed`, editable until terminal) and an assigned active delivery
   driver (required before `completed`; drivers mark their own ready orders

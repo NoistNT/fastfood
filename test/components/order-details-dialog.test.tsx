@@ -302,6 +302,68 @@ describe('OrderDetailsDialog', () => {
     ).not.toHaveFocus();
   });
 
+  it('focuses the fee or driver control when opened from a blocked card action', async () => {
+    const { unmount } = render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending', { deliveryFee: null })}
+        drivers={[]}
+        initialFocus="fee"
+        onUpdated={vi.fn()}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus()
+    );
+    unmount();
+
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('ready', {
+          deliveryFee: '3.50',
+          total: '23.50',
+          deliveredBy: null,
+        })}
+        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
+        initialFocus="driver"
+        onUpdated={vi.fn()}
+      />
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus()
+    );
+  });
+
+  it('shows header age, quiet source/type meta, merged details, and one receipt surface', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        ageLabel="2 h"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')
+    ).toHaveTextContent('2 h');
+    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.table.row.type.delivery')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.contact')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.fulfillment')).toBeInTheDocument();
+
+    const itemsList = document.querySelector('ul.divide-y');
+    const receipt = itemsList?.parentElement;
+    expect(receipt).toHaveClass('rounded-xl', 'border');
+    expect(receipt?.querySelector('[data-slot="order-money"]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-slot="order-money"]')).toHaveLength(1);
+  });
+
   it('renders the phone as a tel link and suppresses pickup/cancelled delivery fees', () => {
     const { rerender } = render(
       <OrderDetailsDialog
@@ -319,7 +381,7 @@ describe('OrderDetailsDialog', () => {
 
     const phoneLink = screen.getByRole('link', { name: '5491133333333' });
     expect(phoneLink).toHaveAttribute('href', 'tel:5491133333333');
-    expect(phoneLink).toHaveClass('min-h-11');
+    expect(phoneLink).not.toHaveClass('min-h-11');
     expect(screen.queryByText('Features.dashboard.table.row.deliveryFee')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
@@ -366,7 +428,6 @@ describe('OrderDetailsDialog', () => {
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
         title: 'Features.dashboard.details.errors.updateStatus',
-        description: 'nope',
         variant: 'destructive',
       })
     );
@@ -388,8 +449,15 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
     );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await screen.findByText('Features.dashboard.orders.cancelConfirmTitle');
     const confirmButtons = screen.getAllByRole('button', {
       name: 'Features.dashboard.table.row.actions.cancelled',
     });

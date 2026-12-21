@@ -48,6 +48,7 @@ export function OrderDetailsDeliveryControls({
   const t = useTranslations('Features.dashboard.details');
   // Hints are early attention cues, not transition blockers (see GLOSSARY).
   const attention = getOrderAttention(order);
+  const showSaved = (fee.saved || driver.saved) && !fee.dirty && !driver.dirty;
 
   return (
     <div className="min-w-0 space-y-3 rounded-xl border p-3">
@@ -96,14 +97,6 @@ export function OrderDetailsDeliveryControls({
               {fee.error}
             </p>
           )}
-          {fee.saved && !fee.dirty && (
-            <p
-              role="status"
-              className="text-xs text-success"
-            >
-              {t('saved')}
-            </p>
-          )}
         </div>
         <div className="min-w-0 space-y-1.5">
           <label
@@ -146,16 +139,16 @@ export function OrderDetailsDeliveryControls({
               {driver.saving ? t('savingDriver') : t('saveDriver')}
             </Button>
           </div>
-          {driver.saved && !driver.dirty && (
-            <p
-              role="status"
-              className="text-xs text-success"
-            >
-              {t('saved')}
-            </p>
-          )}
         </div>
       </div>
+      {showSaved && (
+        <p
+          role="status"
+          className="text-xs text-success"
+        >
+          {t('saved')}
+        </p>
+      )}
       {showAttentionHints && attention.missingFee && (
         <p
           role="status"

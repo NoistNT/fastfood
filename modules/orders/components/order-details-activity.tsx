@@ -28,11 +28,11 @@ export function OrderDetailsActivity({ events, paymentMethod }: OrderDetailsActi
         />
         {t('activity')}
       </h3>
-      <ol className="space-y-2 border-l-2 border-border pl-4">
+      <ol className="relative space-y-3 border-l border-dotted border-border pl-4">
         {events.map((event) => (
           <li
             key={`${event.kind}-${event.id}`}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-xs"
+            className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 text-xs before:absolute before:-left-[1.25rem] before:top-1.5 before:size-1.5 before:rounded-full before:bg-muted-foreground/40 before:content-['']"
           >
             <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
               <span className="flex min-w-0 flex-wrap items-center gap-1.5">

@@ -1,5 +1,7 @@
 'use client';
 
+import type { LucideIcon } from 'lucide-react';
+
 import { MapPin, MessageSquareText, MoreHorizontal, Phone, ShoppingBag, Store } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -37,5 +39,43 @@ export function OrderTypeBadge({ orderType }: { orderType: OrderType }) {
       <Icon aria-hidden="true" />
       {t(orderType)}
     </Badge>
+  );
+}
+
+function OrderMetaLabel({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <Icon
+        className="size-3 shrink-0"
+        aria-hidden="true"
+      />
+      {label}
+    </span>
+  );
+}
+
+/** Quiet inline source label for order card/details meta lines (not a chip). */
+export function OrderSourceMeta({ source }: { source: OrderSource }) {
+  const t = useTranslations('Features.dashboard.table.row.source');
+  const Icon = sourceIcons[source] ?? MoreHorizontal;
+
+  return (
+    <OrderMetaLabel
+      icon={Icon}
+      label={t(source)}
+    />
+  );
+}
+
+/** Quiet inline pickup/delivery label for order card/details meta lines (not a chip). */
+export function OrderTypeMeta({ orderType }: { orderType: OrderType }) {
+  const t = useTranslations('Features.dashboard.table.row.type');
+  const Icon = orderType === ORDER_TYPE.DELIVERY ? MapPin : ShoppingBag;
+
+  return (
+    <OrderMetaLabel
+      icon={Icon}
+      label={t(orderType)}
+    />
   );
 }

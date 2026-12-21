@@ -49,6 +49,21 @@ export function getDeliveryFeeBreakdown(order: {
   };
 }
 
+export type OrderAgeKey = 'ageMinutes' | 'ageHours' | 'ageHoursMinutes';
+
+/** Shared elapsed-age label for board cards and the details dialog. */
+export function formatOrderAge(
+  createdAt: Date | string,
+  nowMs: number,
+  t: (key: OrderAgeKey, values: Record<string, number>) => string
+): string {
+  const minutes = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 60_000));
+  if (minutes < 60) return t('ageMinutes', { minutes });
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? t('ageHoursMinutes', { hours, minutes: rest }) : t('ageHours', { hours });
+}
+
 /** Latest recorded timestamp for a status transition, or null when absent. */
 export function getLatestStatusTimestamp(
   statusHistory: OrderStatusHistoryView[],

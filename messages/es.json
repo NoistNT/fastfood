@@ -218,6 +218,7 @@
             "paid": "Pagado"
           },
           "total": "Total",
+          "totalExclDelivery": "Total sin envío",
           "foodTotal": "Comida",
           "deliveryFee": "Costo de envío",
           "deliveryFeePending": "costo pendiente"
@@ -1151,6 +1152,7 @@
       "destructive": "Destructivo",
       "outline": "Contorno",
       "secondary": "Secundario",
+      "advance": "Avanzar",
       "ghost": "Fantasma",
       "link": "Enlace",
       "disabled": "Deshabilitado"

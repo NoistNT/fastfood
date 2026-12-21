@@ -52,10 +52,9 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
       onSuccess(result);
       router.refresh();
       return result;
-    } catch (error) {
+    } catch {
       toast({
         title: errorTitle,
-        description: error instanceof Error ? error.message : String(error),
         variant: 'destructive',
       });
       return null;

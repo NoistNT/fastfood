@@ -2,11 +2,11 @@
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Eye, Loader2, MoreHorizontal, X } from 'lucide-react';
 
-import { formatDateTime } from '@/lib/dates';
+import { formatTime } from '@/lib/dates';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
@@ -18,7 +18,8 @@ import {
 import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
+import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
+import { OrderSourceMeta, OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
 import { canCancel, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { getNextStepBlockers } from '@/modules/orders/requirements';
 import {
@@ -28,12 +29,15 @@ import {
 } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
+type DetailsIntent = 'fee' | 'driver' | null;
+
 interface Props {
   view: DashboardOrderView;
   drivers?: DeliveryDriverOption[];
   layout?: 'grid' | 'list';
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
   ageLabel?: string;
+  showStatus?: boolean;
   detailsOpen: boolean;
   onDetailsOpenChange: (orderId: string, open: boolean) => void;
 }
@@ -44,18 +48,31 @@ export const OrderCard = memo(function OrderCard({
   layout = 'grid',
   onUpdated,
   ageLabel,
+  showStatus = true,
   detailsOpen,
   onDetailsOpenChange,
 }: Props) {
   const { order, items } = view;
   const t = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
-  const tPaymentStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
-  const tPaymentMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
   const locale = useLocale();
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'complete' | null>(null);
+  const [detailsIntent, setDetailsIntent] = useState<DetailsIntent>(null);
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
-  const setDetailsOpen = (open: boolean) => onDetailsOpenChange(order.id, open);
+
+  useEffect(() => {
+    if (!detailsOpen) setDetailsIntent(null);
+  }, [detailsOpen]);
+
+  const openDetails = (intent: DetailsIntent = null) => {
+    setDetailsIntent(intent);
+    onDetailsOpenChange(order.id, true);
+  };
+
+  const setDetailsOpen = (open: boolean) => {
+    if (!open) setDetailsIntent(null);
+    onDetailsOpenChange(order.id, open);
+  };
 
   const status = order.status;
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
@@ -67,10 +84,10 @@ export const OrderCard = memo(function OrderCard({
 
   const getNextAction = () => {
     if (feeBlocksNextStep) {
-      return { label: tRow('actions.addDeliveryFee'), onClick: () => setDetailsOpen(true) };
+      return { label: tRow('actions.addDeliveryFee'), onClick: () => openDetails('fee') };
     }
     if (driverBlocksNextStep) {
-      return { label: tRow('actions.assignDriver'), onClick: () => setDetailsOpen(true) };
+      return { label: tRow('actions.assignDriver'), onClick: () => openDetails('driver') };
     }
     if (!nextStatus) return null;
     if (nextStatus === ORDER_STATUS.COMPLETED) {
@@ -82,43 +99,67 @@ export const OrderCard = memo(function OrderCard({
 
   const customerName = order.contactName ? order.contactName : t('unnamedCustomer');
 
-  const sourceChip = <OrderSourceBadge source={order.source} />;
-
-  const heading = (
-    <div className="flex min-w-0 items-center gap-2">
-      {sourceChip}
-      <h2
-        className="min-w-0 truncate text-[15px] font-semibold leading-tight"
-        title={order.contactName || undefined}
-      >
-        {customerName}
-      </h2>
-    </div>
+  const phoneLink = order.contactPhone && (
+    <a
+      href={`tel:${order.contactPhone}`}
+      className="inline-flex items-center font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+    >
+      {order.contactPhone}
+    </a>
   );
 
-  const timestamp = (
-    <p className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
-      <span className="whitespace-nowrap">
-        {formatDateTime(order.createdAt, { locale, hour: '2-digit', minute: '2-digit' })}
-      </span>
-      <span aria-hidden="true">·</span>
-      <span className="whitespace-nowrap">#{order.id.slice(0, 8).toUpperCase()}</span>
-      {ageLabel && (
-        <>
-          <span aria-hidden="true">·</span>
-          <span
-            className="whitespace-nowrap"
-            aria-label={t('elapsedAge', { age: ageLabel })}
+  const identity = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2
+            className="min-w-0 truncate text-[15px] font-semibold leading-tight"
+            title={order.contactName || undefined}
           >
-            {ageLabel}
-          </span>
-        </>
-      )}
-    </p>
+            {customerName}
+          </h2>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            <OrderSourceMeta source={order.source} />
+            <OrderTypeMeta orderType={order.orderType} />
+            <time
+              dateTime={new Date(order.createdAt).toISOString()}
+              className="whitespace-nowrap font-mono"
+            >
+              {formatTime(order.createdAt, { locale })}
+            </time>
+            {ageLabel && (
+              <span
+                className="whitespace-nowrap font-mono"
+                aria-label={t('elapsedAge', { age: ageLabel })}
+              >
+                {ageLabel}
+              </span>
+            )}
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground/60"
+            >
+              ·
+            </span>
+            <span className="whitespace-nowrap font-mono">
+              #{order.id.slice(0, 8).toUpperCase()}
+            </span>
+          </p>
+        </div>
+        {showStatus && <OrderStatusBadge status={status} />}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <PaymentStatusBadge
+          status={order.paymentStatus}
+          method={order.paymentMethod}
+        />
+        {phoneLink}
+      </div>
+    </>
   );
 
   const itemsBox = (
-    <div className="rounded-lg bg-secondary/70 px-3 py-2.5 text-[13px] leading-relaxed text-foreground">
+    <div className="rounded-lg bg-secondary/70 px-3 py-2.5 text-sm leading-relaxed text-foreground">
       {items.map((item, index) => (
         <span key={item.id}>
           {index > 0 && (
@@ -137,27 +178,12 @@ export const OrderCard = memo(function OrderCard({
   );
 
   const notesBlock = order.notes && (
-    <p className="mt-2.5 border-l-2 border-border pl-2.5 text-xs leading-relaxed text-muted-foreground">
+    <p
+      className="mt-2.5 line-clamp-2 border-l-2 border-border pl-2.5 text-xs leading-relaxed text-muted-foreground"
+      title={order.notes}
+    >
       {order.notes}
     </p>
-  );
-
-  const paymentLine = (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-muted-foreground">
-        {tPaymentStatus(order.paymentStatus)} · {tPaymentMethod(order.paymentMethod)}
-      </p>
-      <OrderTypeBadge orderType={order.orderType} />
-    </div>
-  );
-
-  const phoneLink = order.contactPhone && (
-    <a
-      href={`tel:${order.contactPhone}`}
-      className="inline-flex min-h-11 items-center font-mono text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-    >
-      {order.contactPhone}
-    </a>
   );
 
   const actions = (
@@ -165,7 +191,7 @@ export const OrderCard = memo(function OrderCard({
       {nextAction && (
         <Button
           type="button"
-          variant="outline"
+          variant="advance"
           size="sm"
           disabled={isUpdating}
           onClick={nextAction.onClick}
@@ -183,7 +209,7 @@ export const OrderCard = memo(function OrderCard({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon-sm"
             aria-label={t('orderActionsFor', { name: customerName })}
           >
@@ -194,7 +220,7 @@ export const OrderCard = memo(function OrderCard({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
+          <DropdownMenuItem onSelect={() => openDetails()}>
             <Eye
               className="size-4"
               aria-hidden="true"
@@ -226,6 +252,10 @@ export const OrderCard = memo(function OrderCard({
       view={view}
       mode="manage"
       drivers={drivers}
+      ageLabel={ageLabel}
+      initialFocus={
+        detailsIntent === 'fee' ? 'fee' : detailsIntent === 'driver' ? 'driver' : undefined
+      }
       onUpdated={onUpdated}
     />
   );
@@ -250,29 +280,26 @@ export const OrderCard = memo(function OrderCard({
     />
   );
 
+  const cardFocusClass =
+    'outline-none focus-visible:outline-[2px] focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring';
+
   if (isList) {
     return (
       <article
         data-layout="list"
-        className="rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5"
+        data-order-id={order.id}
+        tabIndex={-1}
+        className={`rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5 ${cardFocusClass}`}
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
-          <div className="min-w-0 lg:w-64 lg:shrink-0">
-            <div className="flex items-center justify-between gap-3">
-              {heading}
-              <OrderStatusBadge status={status} />
-            </div>
-            {timestamp}
-            <div className="mt-1.5">{paymentLine}</div>
-            {phoneLink && <div className="mt-0.5">{phoneLink}</div>}
-          </div>
+          <div className="min-w-0 lg:max-w-64 lg:shrink-0">{identity}</div>
           <div className="min-w-0 flex-1">
             {itemsBox}
             {notesBlock}
           </div>
           <div
             data-slot="order-footer"
-            className="shrink-0 border-t pt-3 lg:w-64 lg:border-t-0 lg:pt-0"
+            className="shrink-0 border-t pt-3 lg:w-72 lg:border-t-0 lg:pt-0"
           >
             <OrderMoneySummary
               subtotal={order.subtotal}
@@ -293,18 +320,14 @@ export const OrderCard = memo(function OrderCard({
   return (
     <article
       data-layout="grid"
-      className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5"
+      data-order-id={order.id}
+      tabIndex={-1}
+      className={`flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-border/80 sm:p-5 ${cardFocusClass}`}
     >
       <div className="pb-3 sm:pb-4">
-        <div className="flex items-center justify-between gap-3">
-          {heading}
-          <OrderStatusBadge status={status} />
-        </div>
-        {timestamp}
-        {phoneLink && <div className="mt-0.5">{phoneLink}</div>}
+        {identity}
         <div className="mt-4">{itemsBox}</div>
         {notesBlock}
-        <div className="mt-3">{paymentLine}</div>
       </div>
       <div
         data-slot="order-footer"

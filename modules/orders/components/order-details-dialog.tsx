@@ -36,7 +36,7 @@ import { OrderDetailsFulfillment } from '@/modules/orders/components/order-detai
 import { OrderMoneySummary } from '@/modules/orders/components/order-money-summary';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
-import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
+import { OrderSourceMeta, OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
 import {
   canCancel,
   isTerminalStatus,
@@ -55,6 +55,8 @@ interface Props {
   onUpdated?: (id: string, patch: OrderDetailsPatch) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  ageLabel?: string;
+  initialFocus?: 'fee' | 'driver';
 }
 
 export function OrderDetailsDialog({
@@ -64,6 +66,8 @@ export function OrderDetailsDialog({
   onUpdated,
   open,
   onOpenChange,
+  ageLabel,
+  initialFocus,
 }: Props) {
   const t = useTranslations('Features.dashboard.details');
   const tOrders = useTranslations('Features.dashboard.orders');
@@ -199,36 +203,57 @@ export function OrderDetailsDialog({
           className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            document.getElementById('order-details-title')?.focus();
+            const focusId =
+              initialFocus === 'fee'
+                ? 'detail-delivery-fee'
+                : initialFocus === 'driver'
+                  ? 'detail-delivery-driver'
+                  : 'order-details-title';
+            const target =
+              document.getElementById(focusId) ?? document.getElementById('order-details-title');
+            target?.focus();
           }}
         >
-          <DialogHeader className="shrink-0 px-4 pb-3 pt-4 pr-14 text-left sm:px-6 sm:pt-6 sm:pr-12">
-            <DialogTitle
-              id="order-details-title"
-              tabIndex={-1}
-              className="focus-visible:outline-hidden"
-            >
-              {order.contactName || tOrders('unnamedCustomer')}
-            </DialogTitle>
-            <DialogDescription>
+          <DialogHeader className="shrink-0 border-b px-4 pb-3 pt-4 pr-14 text-left sm:px-6 sm:pb-4 sm:pt-6 sm:pr-12">
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle
+                id="order-details-title"
+                tabIndex={-1}
+                className="focus-visible:outline-hidden"
+              >
+                {order.contactName || tOrders('unnamedCustomer')}
+              </DialogTitle>
+              <OrderStatusBadge status={status} />
+            </div>
+            <DialogDescription className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
               <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-              {' · '}
-              {formatDateTime(order.createdAt, { locale, month: 'short' })}
+              <span aria-hidden="true">·</span>
+              <time
+                dateTime={new Date(order.createdAt).toISOString()}
+                className="font-mono"
+              >
+                {formatDateTime(order.createdAt, { locale, month: 'short' })}
+              </time>
+              {ageLabel && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span aria-label={tOrders('elapsedAge', { age: ageLabel })}>{ageLabel}</span>
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4 scroll-pb-6 sm:px-6">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <OrderSourceBadge source={order.source} />
-              <OrderTypeBadge orderType={order.orderType} />
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-6 scroll-pb-8 sm:px-6">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+              <OrderSourceMeta source={order.source} />
+              <OrderTypeMeta orderType={order.orderType} />
               <PaymentStatusBadge
                 status={paymentStatus}
                 method={order.paymentMethod}
               />
-              <OrderStatusBadge status={status} />
             </div>
 
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3 rounded-xl border p-3 sm:grid-cols-2 sm:gap-0">
               <OrderDetailsContact
                 order={order}
                 isDelivery={isDelivery}
@@ -271,7 +296,7 @@ export function OrderDetailsDialog({
               />
             )}
 
-            <div>
+            <div className="min-w-0">
               <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
                 <ShoppingBag
                   className="size-4 text-muted-foreground"
@@ -279,31 +304,33 @@ export function OrderDetailsDialog({
                 />
                 {t('items')}
               </h3>
-              <ul className="space-y-1.5">
-                {items.map(({ id, name, quantity, subtotal }) => (
-                  <li
-                    key={id}
-                    className="flex min-w-0 items-start justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2 text-sm"
-                  >
-                    <span className="min-w-0 break-words">
-                      <span className="font-mono text-muted-foreground">{quantity}×</span> {name}
-                    </span>
-                    <span className="shrink-0 font-mono text-xs">
-                      {formatMoney(subtotal, { locale })}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-xl border p-3">
-              <OrderMoneySummary
-                subtotal={order.subtotal}
-                deliveryFee={order.deliveryFee}
-                total={order.total}
-                showDelivery={isDelivery}
-                deliveryFeePending={status !== ORDER_STATUS.CANCELLED}
-              />
+              <div className="rounded-xl border">
+                <ul className="divide-y divide-border">
+                  {items.map(({ id, name, quantity, subtotal }) => (
+                    <li
+                      key={id}
+                      className="flex min-w-0 items-start justify-between gap-3 px-3 py-2 text-sm"
+                    >
+                      <span className="min-w-0 break-words">
+                        <span className="font-mono text-xs text-muted-foreground">{quantity}×</span>{' '}
+                        {name}
+                      </span>
+                      <span className="shrink-0 font-mono text-xs">
+                        {formatMoney(subtotal, { locale })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="border-t p-3">
+                  <OrderMoneySummary
+                    subtotal={order.subtotal}
+                    deliveryFee={order.deliveryFee}
+                    total={order.total}
+                    showDelivery={isDelivery}
+                    deliveryFeePending={status !== ORDER_STATUS.CANCELLED}
+                  />
+                </div>
+              </div>
             </div>
 
             <OrderDetailsActivity
@@ -335,46 +362,31 @@ export function OrderDetailsDialog({
                 </Button>
                 <div className="flex items-center gap-2">
                   {canCancel(status) && (
-                    <div className="hidden sm:block">
-                      <Button
-                        type="button"
-                        variant="destructive-soft"
-                        size="sm"
-                        onClick={() => setCancelOpen(true)}
-                        disabled={busy}
-                      >
-                        {tRow('actions.cancelled')}
-                      </Button>
-                    </div>
-                  )}
-                  {canCancel(status) && (
-                    <div className="sm:hidden">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label={t('moreActions')}
-                            disabled={busy}
-                          >
-                            <MoreHorizontal
-                              className="size-4"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            className="text-destructive focus:text-destructive"
-                            disabled={busy}
-                            onSelect={() => setCancelOpen(true)}
-                          >
-                            {tRow('actions.cancelled')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t('moreActions')}
+                          disabled={busy}
+                        >
+                          <MoreHorizontal
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          disabled={busy}
+                          onSelect={() => setCancelOpen(true)}
+                        >
+                          {tRow('actions.cancelled')}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   )}
                   {nextStatus && (
                     <Button

@@ -26,6 +26,7 @@ export function OrderMoneySummary({
 }: OrderMoneySummaryProps) {
   const t = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
+  const feePending = showDelivery && deliveryFee === null && deliveryFeePending;
 
   return (
     <div
@@ -34,28 +35,32 @@ export function OrderMoneySummary({
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <p className="text-[11px] text-muted-foreground">{t('total')}</p>
+          <p className="text-xs text-muted-foreground">
+            {feePending ? t('totalExclDelivery') : t('total')}
+          </p>
           <p className="font-mono text-xl font-semibold leading-tight">
             {formatMoney(total, { locale })}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
-            <span>
-              {t('foodTotal')}{' '}
-              <span className="font-mono">{formatMoney(subtotal, { locale })}</span>
-            </span>
-            {showDelivery && (
-              <span>
+          {showDelivery && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+              {!feePending && (
+                <span>
+                  {t('foodTotal')}{' '}
+                  <span className="font-mono">{formatMoney(subtotal, { locale })}</span>
+                </span>
+              )}
+              <span className={feePending ? 'text-warning' : undefined}>
                 {t('deliveryFee')}{' '}
                 {deliveryFee !== null ? (
                   <span className="font-mono">{formatMoney(deliveryFee, { locale })}</span>
-                ) : deliveryFeePending ? (
+                ) : feePending ? (
                   t('deliveryFeePending')
                 ) : (
                   '—'
                 )}
               </span>
-            )}
-          </p>
+            </p>
+          )}
         </div>
         {actions}
       </div>

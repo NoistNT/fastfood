@@ -18,17 +18,19 @@ import {
   TableRow,
 } from '@/modules/core/ui/table';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
+import { formatOrderAge, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 
 interface OrderHistoryTableProps {
   orders: DashboardOrderView[];
+  now?: string;
 }
 
-export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
+export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
+  const tOrders = useTranslations('Features.dashboard.orders');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -52,12 +54,18 @@ export function OrderHistoryTable({ orders }: OrderHistoryTableProps) {
     );
   };
 
+  const ageLabel =
+    selected && now
+      ? formatOrderAge(selected.order.createdAt, new Date(now).getTime(), tOrders)
+      : undefined;
+
   const detailsDialog = selected && (
     <OrderDetailsDialog
       key={selected.order.id}
       open
       mode="readOnly"
       view={selected}
+      ageLabel={ageLabel}
       onOpenChange={(open) => {
         if (!open) setSelectedId(null);
       }}

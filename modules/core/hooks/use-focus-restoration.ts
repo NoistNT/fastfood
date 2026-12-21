@@ -123,6 +123,14 @@ export function useFocusRestoration(): FocusRestoration {
     const surface = event.currentTarget;
     const next = event.relatedTarget;
     if (next instanceof Node && surface.contains(next)) return;
+    if (
+      next instanceof Element &&
+      next.closest(
+        '[role="menu"], [role="listbox"], [role="dialog"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]'
+      )
+    ) {
+      return;
+    }
     if (!surface.isConnected) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && surface.contains(active)) return;

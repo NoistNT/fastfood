@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
-import { isTerminalStatus } from '@/modules/orders/helpers';
+import { formatOrderAge, isTerminalStatus } from '@/modules/orders/helpers';
 import { ACTIVE_ORDER_STATUSES, getOrderAttention } from '@/modules/orders/requirements';
 import { ORDER_SOURCE, ORDER_STATUS } from '@/modules/orders/types';
 
@@ -427,13 +427,7 @@ export function useOrdersBoardState({
   const isTerminalFilter = activeFilters.status !== 'all' && isTerminalStatus(activeFilters.status);
   const nowMs = new Date(now).getTime();
   const formatAge = useCallback(
-    (createdAt: Date) => {
-      const minutes = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 60_000));
-      if (minutes < 60) return t('ageMinutes', { minutes });
-      const hours = Math.floor(minutes / 60);
-      const rest = minutes % 60;
-      return rest ? t('ageHoursMinutes', { hours, minutes: rest }) : t('ageHours', { hours });
-    },
+    (createdAt: Date) => formatOrderAge(createdAt, nowMs, t),
     [nowMs, t]
   );
 
