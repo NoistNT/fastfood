@@ -19,14 +19,13 @@ import { useAuth } from '@/modules/auth/context/auth-context';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { Button } from '@/modules/core/ui/button';
-import { Form } from '@/modules/core/ui/form';
+import { Form, RequiredFieldIndicator } from '@/modules/core/ui/form';
 import { ToastAction } from '@/modules/core/ui/toast';
 import {
   isCustomerRecord,
   parseIntakeOrderResult,
   parseDuplicateCustomer,
 } from '@/modules/dashboard/client-contracts';
-import { FormRequiredMarker } from '@/modules/dashboard/components/form-optional-marker';
 import { OrderIntakeCustomerPicker } from '@/modules/dashboard/components/order-intake-customer-picker';
 import { OrderIntakeItemsEditor as ItemsEditor } from '@/modules/dashboard/components/order-intake-items-editor';
 import { OrderIntakeOrderOptions } from '@/modules/dashboard/components/order-intake-order-options';
@@ -50,6 +49,7 @@ import {
 } from '@/modules/dashboard/intake-schema';
 import {
   classifyCustomerModeSelection,
+  isCustomerMode,
   isDeliveryOrder,
   isNewCustomerSelection,
   requiresPhone,
@@ -148,10 +148,6 @@ function isIntakeDraft(value: unknown): value is IntakeDraft {
     return false;
   }
   return true;
-}
-
-function isCustomerMode(value: unknown): value is CustomerMode {
-  return value === 'search' || value === 'create';
 }
 
 function focusById(id: string) {
@@ -371,6 +367,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           altText={t('undo')}
           onClick={() => {
             form.reset(snapshot.values);
+            skipNextPrefillRef.current = Boolean(snapshot.selectedCustomer);
             customer.restoreDraft(snapshot.customerMode, snapshot.selectedCustomer);
             setDraftRestoredAt(snapshot.savedAt);
             setDraftSubmitted(false);
@@ -441,80 +438,66 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   };
 
   const selectedCustomer = customer.selectedCustomer;
-  const handleInvalid = (errors: FieldErrors<OrderIntakeFormValues>) => {
+  const buildErrorItems = (errors: FieldErrors<OrderIntakeFormValues>) => {
+    const errorItems: Array<{ id: string; label: string }> = [];
+    const isNewCustomer = isNewCustomerSelection(customer.mode, Boolean(selectedCustomer));
     if (errors.personName) {
-      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
-        focusById('intake-name');
-      } else {
-        focusById('intake-customer-search');
-      }
-      return;
+      errorItems.push({
+        id: isNewCustomer ? 'intake-name' : 'intake-customer-search',
+        label: isNewCustomer ? t('name') : t('customer'),
+      });
     }
     if (errors.personPhone) {
-      if (isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))) {
-        focusById('intake-phone');
-      } else if (selectedCustomer) {
-        focusById('intake-create-with-phone');
-      }
-      return;
+      errorItems.push({
+        id: isNewCustomer ? 'intake-phone' : 'intake-create-with-phone',
+        label: t('phone'),
+      });
     }
     if (errors.personAddress) {
-      focusById('intake-customer-address');
-      return;
+      errorItems.push({ id: 'intake-customer-address', label: t('customerAddress') });
     }
     if (errors.personNotes) {
-      focusById('intake-customer-notes');
-      return;
+      errorItems.push({ id: 'intake-customer-notes', label: t('customerNotes') });
     }
-    const itemsErrors: unknown = errors.items;
-    if (itemsErrors) {
-      for (let index = 0; index < items.length; index += 1) {
-        const row = getItemRowErrors(itemsErrors, index);
-        if (row.quantityError) {
-          focusById(`intake-item-quantity-${index}`);
-          return;
+    if (errors.items) {
+      items.forEach((_, index) => {
+        const row = getItemRowErrors(errors.items, index);
+        if (row.productError || row.quantityError) {
+          errorItems.push({
+            id: row.quantityError ? `intake-item-quantity-${index}` : 'intake-product-search',
+            label: `${t('items')} ${index + 1}`,
+          });
         }
-        if (row.productError) {
-          focusById('intake-product-search');
-          return;
-        }
+      });
+      if (getFieldErrorMessage(errors.items)) {
+        errorItems.push({ id: 'intake-product-search', label: t('items') });
       }
-      focusById('intake-product-search');
-      return;
     }
-    if (errors.orderType) {
-      focusById('intake-order-type-pickup');
-      return;
-    }
-    if (errors.source) {
-      focusById('intake-source-phone');
-      return;
-    }
+    if (errors.orderType)
+      errorItems.push({ id: 'intake-order-type-pickup', label: t('orderType') });
+    if (errors.source) errorItems.push({ id: 'intake-source-phone', label: t('source') });
     if (errors.paymentStatus) {
-      focusById('intake-payment-status-unpaid');
-      return;
+      errorItems.push({ id: 'intake-payment-status-unpaid', label: t('paymentStatus') });
     }
     if (errors.paymentMethod) {
-      focusById('intake-payment-method-cash');
-      return;
+      errorItems.push({ id: 'intake-payment-method-cash', label: t('paymentMethod') });
     }
     if (errors.deliveryAddress) {
-      focusById('intake-address');
-      return;
+      errorItems.push({ id: 'intake-address', label: t('address') });
     }
     if (errors.deliveryNotes) {
-      focusById('intake-delivery-notes');
-      return;
+      errorItems.push({ id: 'intake-delivery-notes', label: t('deliveryInstructions') });
     }
     if (errors.deliveryFee) {
-      focusById('intake-delivery-fee');
-      return;
+      errorItems.push({ id: 'intake-delivery-fee', label: t('deliveryFee') });
     }
-    if (errors.notes) {
-      focusById('intake-notes');
-      return;
-    }
-    focusById('intake-error-summary');
+    if (errors.notes) errorItems.push({ id: 'intake-notes', label: t('kitchenNotes') });
+    return errorItems;
+  };
+
+  const handleInvalid = (errors: FieldErrors<OrderIntakeFormValues>) => {
+    const first = buildErrorItems(errors)[0];
+    focusById(first?.id ?? 'intake-error-summary');
   };
 
   const handleSubmit = form.handleSubmit(async (values: OrderIntakeFormValues) => {
@@ -591,56 +574,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
 
   const errors = form.formState.errors;
   const errorCount = countErrorLeaves(errors);
-  const errorItems: Array<{ id: string; label: string }> = [];
-  if (errors.personName) {
-    errorItems.push({
-      id: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
-        ? 'intake-name'
-        : 'intake-customer-search',
-      label: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
-        ? t('name')
-        : t('customer'),
-    });
-  }
-  if (errors.personPhone) {
-    errorItems.push({
-      id: isNewCustomerSelection(customer.mode, Boolean(selectedCustomer))
-        ? 'intake-phone'
-        : 'intake-create-with-phone',
-      label: t('phone'),
-    });
-  }
-  if (errors.personAddress)
-    errorItems.push({ id: 'intake-customer-address', label: t('customerAddress') });
-  if (errors.personNotes)
-    errorItems.push({ id: 'intake-customer-notes', label: t('customerNotes') });
-  if (errors.items) {
-    const rootMessage = getFieldErrorMessage(errors.items);
-    if (rootMessage) errorItems.push({ id: 'intake-product-search', label: t('items') });
-    items.forEach((_, index) => {
-      const row = getItemRowErrors(errors.items, index);
-      if (row.productError || row.quantityError) {
-        errorItems.push({
-          id: row.quantityError ? `intake-item-quantity-${index}` : 'intake-product-search',
-          label: `${t('items')} ${index + 1}`,
-        });
-      }
-    });
-  }
-  if (errors.orderType) errorItems.push({ id: 'intake-order-type-pickup', label: t('orderType') });
-  if (errors.source) errorItems.push({ id: 'intake-source-phone', label: t('source') });
-  if (errors.paymentStatus) {
-    errorItems.push({ id: 'intake-payment-status-unpaid', label: t('paymentStatus') });
-  }
-  if (errors.paymentMethod) {
-    errorItems.push({ id: 'intake-payment-method-cash', label: t('paymentMethod') });
-  }
-  if (errors.deliveryAddress) errorItems.push({ id: 'intake-address', label: t('address') });
-  if (errors.deliveryNotes) {
-    errorItems.push({ id: 'intake-delivery-notes', label: t('deliveryInstructions') });
-  }
-  if (errors.deliveryFee) errorItems.push({ id: 'intake-delivery-fee', label: t('deliveryFee') });
-  if (errors.notes) errorItems.push({ id: 'intake-notes', label: t('kitchenNotes') });
+  const errorItems = buildErrorItems(errors);
 
   const hasItems = items.length > 0;
 
@@ -739,7 +673,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
             <section className="min-w-0 space-y-3 p-4 sm:p-5">
               <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {t('customer')}
-                <FormRequiredMarker label={t('required')} />
+                <RequiredFieldIndicator />
               </h2>
               <OrderIntakeCustomerPicker
                 form={form}

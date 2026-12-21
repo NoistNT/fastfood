@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { apiSuccess, apiError, ERROR_CODES } from '@/lib/api-response';
 import { authorizeMutation, parseJsonRequest, routeError } from '@/lib/api-route';
 import { InvalidMoneyError, isValidDeliveryFee } from '@/lib/money';
+import { isPaymentMethodMissingForStatus } from '@/modules/orders/helpers';
 import { MAX_INT4 } from '@/lib/validation';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { newCustomerSchema } from '@/modules/customers/validation';
@@ -93,7 +94,7 @@ export const intakeOrderSchema = z
         path: ['deliveryAddress'],
       });
     }
-    if (value.paymentStatus === PAYMENT_STATUS.PAID && !value.paymentMethod) {
+    if (isPaymentMethodMissingForStatus(value.paymentStatus, value.paymentMethod)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Payment method is required when marking an order paid',

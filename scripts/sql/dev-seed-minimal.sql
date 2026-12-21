@@ -56,7 +56,7 @@ VALUES
   ('11111111-1111-4111-8111-111111111111',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
    (SELECT id FROM public.users WHERE email='bob.brown@example.com'), NULL,
-   '21.97','0.00','21.97','pending','pickup','phone','cash','unpaid','Jane Smith','5491133333333','','Llamó para retirar a las 20:30',
+   '21.97','0.00','21.97','pending','pickup','phone',NULL,'unpaid','Jane Smith','5491133333333','','Llamó para retirar a las 20:30',
    GREATEST(date_trunc('day', now()), now() - interval '3 hours') + interval '1 minute'),
   ('22222222-2222-4222-8222-222222222222',
    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',

@@ -5,6 +5,7 @@ import { revalidateTag } from 'next/cache';
 
 import { db } from '@/db/drizzle';
 import {
+  customers,
   orderItem,
   orderPaymentHistory,
   orderStatusHistory,
@@ -18,11 +19,19 @@ import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import {
-  createCustomer,
+  duplicatePhoneErrorFromWrite,
   findCustomerById,
+  prepareNewCustomer,
   type CustomerInput,
+  type NewCustomerValues,
 } from '@/modules/customers/customers';
-import { TERMINAL_ORDER_STATUSES, canTransition, isTerminalStatus } from '@/modules/orders/helpers';
+import {
+  TERMINAL_ORDER_STATUSES,
+  canTransition,
+  isPaymentMethodMissingForStatus,
+  isTerminalStatus,
+  normalizePaymentMethodForStatus,
+} from '@/modules/orders/helpers';
 import {
   hasPhoneNumber,
   hasStoredCustomerPhone,
@@ -41,7 +50,6 @@ import { deliveryFeePresentSql, orderStatusListSql } from '@/modules/orders/requ
 import {
   ORDER_STATUS,
   ORDER_TYPE,
-  PAYMENT_STATUS,
   type OrderSource,
   type OrderStatus,
   type OrderType,
@@ -153,7 +161,10 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
   )`;
 }
 
-async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord> {
+async function resolveCustomer(input: IntakeOrderInput): Promise<{
+  customer: CustomerRecord;
+  newCustomerValues: NewCustomerValues | null;
+}> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
   if (input.customerId) {
@@ -162,7 +173,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
       throw new CustomerPhoneRequiredError();
     }
-    return customer;
+    return { customer, newCustomerValues: null };
   }
 
   if (!input.customer) {
@@ -173,7 +184,15 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<CustomerRecord>
     throw new CustomerPhoneRequiredError();
   }
 
-  return createCustomer(input.customer);
+  const newCustomerValues = await prepareNewCustomer(input.customer);
+  const customer: CustomerRecord = {
+    id: newCustomerValues.id,
+    name: newCustomerValues.name,
+    phoneNumber: newCustomerValues.phoneNumber,
+    address: newCustomerValues.address,
+    notes: newCustomerValues.notes,
+  };
+  return { customer, newCustomerValues };
 }
 
 /**
@@ -195,18 +214,19 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       ? normalizeMoney(feeInput)
       : null;
   const total = orderTotal(subtotal, deliveryFee);
-  const customer = await resolveCustomer(input);
-  const paymentMethod = input.paymentStatus === PAYMENT_STATUS.PAID ? input.paymentMethod : null;
-  if (input.paymentStatus === PAYMENT_STATUS.PAID && !paymentMethod) {
+  const paymentMethod = normalizePaymentMethodForStatus(input.paymentStatus, input.paymentMethod);
+  if (isPaymentMethodMissingForStatus(input.paymentStatus, paymentMethod)) {
     throw new PaymentMethodRequiredError();
   }
+  const { customer, newCustomerValues } = await resolveCustomer(input);
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
   const orderId = crypto.randomUUID();
 
-  await db.batch([
+  const statements = [
+    ...(newCustomerValues ? [db.insert(customers).values(newCustomerValues)] : []),
     db.insert(orders).values({
       id: orderId,
       customerId: customer.id,
@@ -242,7 +262,15 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         unitPrice,
       }))
     ),
-  ]);
+  ];
+
+  try {
+    await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+  } catch (error) {
+    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomerValues?.phoneNumber);
+    if (duplicate) throw duplicate;
+    throw error;
+  }
 
   // The orders board reads from the tagged `unstable_cache`; expire it
   // immediately so a newly taken order shows up when staff navigate back.
@@ -448,8 +476,8 @@ export async function changePaymentStatus(input: {
   actorId: string;
 }): Promise<OrderWriteResult> {
   const { orderId, paymentStatus, paymentMethod: requestedMethod, actorId } = input;
-  const paymentMethod = paymentStatus === PAYMENT_STATUS.PAID ? (requestedMethod ?? null) : null;
-  if (paymentStatus === PAYMENT_STATUS.PAID && !paymentMethod) {
+  const paymentMethod = normalizePaymentMethodForStatus(paymentStatus, requestedMethod);
+  if (isPaymentMethodMissingForStatus(paymentStatus, paymentMethod)) {
     return { ok: false, reason: 'paymentMethodRequired' };
   }
 

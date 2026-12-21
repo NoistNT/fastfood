@@ -43,20 +43,21 @@ export function OrderIntakeSummaryBar({
     : formatMoney(estimatedDeliveryFee, { locale });
 
   const submitButton = (
-    <Button
-      type="submit"
-      variant={hasItems ? 'default' : 'outline'}
-      disabled={isSaving || !hasProducts}
-      className="w-full sm:w-auto"
-    >
-      {isSaving && (
-        <Loader2
-          className="mr-1.5 size-4 animate-spin"
-          aria-hidden="true"
-        />
-      )}
-      {isSaving ? t('submitting') : t('submit')}
-    </Button>
+    <div className="grid w-full sm:w-auto">
+      <Button
+        type="submit"
+        variant={hasItems ? 'default' : 'outline'}
+        disabled={isSaving || !hasProducts}
+      >
+        {isSaving && (
+          <Loader2
+            className="mr-1.5 size-4 animate-spin"
+            aria-hidden="true"
+          />
+        )}
+        {isSaving ? t('submitting') : t('submit')}
+      </Button>
+    </div>
   );
 
   return (

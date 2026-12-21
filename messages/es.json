@@ -42,7 +42,7 @@
         "assignmentNotDelivery": "Solo se puede asignar un repartidor a pedidos de envío.",
         "assignmentLocked": "El repartidor no se puede cambiar después de completar o cancelar el pedido.",
         "notAssignedToDriver": "Este pedido no está asignado a tu cuenta de repartidor.",
-        "paymentMethodRequired": "Elige Efectivo o Transferencia al marcar un pedido como pagado."
+        "paymentMethodRequired": "Elegí Efectivo o Transferencia al marcar un pedido como pagado."
       }
     },
     "dashboard": {
@@ -313,19 +313,19 @@
         "discardDraft": "Descartar borrador",
         "characterCount": "{count}/{max}",
         "eyebrow": "Ticket de mostrador",
-        "customerNotesPlaceholder": "Horario preferido, Portón, referencia…",
-        "searchMinChars": "Escribe al menos 2 caracteres para buscar.",
+        "customerNotesPlaceholder": "Indicaciones para su dirección habitual, ej. portón negro…",
+        "searchMinChars": "Escribí al menos 2 caracteres para buscar.",
         "editPhone": "Editar teléfono",
         "productQuickAddPlaceholder": "Buscar en el menú para agregar…",
         "searchMenuHint": "Busca en el menú para agregar",
         "noItemsYet": "Aún no hay productos — busca en el menú para agregar el primero.",
         "deliverySection": "Envío",
         "deliveryInstructions": "Indicaciones de envío",
-        "deliveryInstructionsPlaceholder": "Frente al taller, portón 4…",
+        "deliveryInstructionsPlaceholder": "Para este envío, ej. llamar al llegar…",
         "kitchenNotes": "Notas para cocina",
         "kitchenNotesPlaceholder": "Sin tomate, sin cebolla…",
         "paymentMethod": "Método de pago",
-        "paymentMethodRequired": "Elige Efectivo o Transferencia al marcar un pedido como pagado.",
+        "paymentMethodRequired": "Elegí Efectivo o Transferencia al marcar un pedido como pagado.",
         "total": "Total",
         "totalExclDelivery": "Total sin envío",
         "deliveryFeeInvalidShort": "Envío inválido",

@@ -12,12 +12,12 @@ import { Plus, Search, X } from 'lucide-react';
 import { formatMoney } from '@/lib/money';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
+import { RequiredFieldIndicator } from '@/modules/core/ui/form';
 import {
   getFieldErrorMessage,
   getIntakeLineSubtotal,
   getItemRowErrors,
 } from '@/modules/dashboard/intake-schema';
-import { FormRequiredMarker } from '@/modules/dashboard/components/form-optional-marker';
 import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 export interface ProductOption {
@@ -93,7 +93,7 @@ export function OrderIntakeItemsEditor({
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {t('items')}
-          <FormRequiredMarker label={t('required')} />
+          <RequiredFieldIndicator />
         </h2>
         <span className="text-xs text-muted-foreground">{t('searchMenuHint')}</span>
       </div>
@@ -126,6 +126,8 @@ export function OrderIntakeItemsEditor({
                 showResults && filteredProducts.length > 0 ? 'intake-product-results' : undefined
               }
               aria-autocomplete="list"
+              aria-invalid={Boolean(itemsError)}
+              aria-describedby={itemsError ? 'intake-items-error' : undefined}
               aria-activedescendant={
                 activeIndex >= 0 && filteredProducts[activeIndex]
                   ? `intake-product-option-${filteredProducts[activeIndex].id}`

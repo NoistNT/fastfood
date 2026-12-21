@@ -384,6 +384,8 @@ JOIN public.customers c ON c.id = live.customer_id
 JOIN public.users u ON u.email = live.taken_by_email
 JOIN showcase_live_order_totals t ON t.order_id = md5('showcase-live-order-' || live.n)::uuid;
 
+UPDATE public.orders SET payment_method = NULL WHERE payment_status = 'unpaid';
+
 INSERT INTO public.order_item (order_id, product_id, unit_price, quantity)
 SELECT order_id, product_id, price, quantity
 FROM showcase_live_order_items;

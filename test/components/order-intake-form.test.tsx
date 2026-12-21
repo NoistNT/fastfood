@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -153,14 +155,14 @@ describe('OrderIntakeForm', () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it('searches customers, formats phone numbers, and submits the selected id', async () => {
+  it('searches customers, shows stored phone digits, and submits the selected id', async () => {
     const user = await renderReadyForm();
     searchCustomers = customers;
 
     await user.type(screen.getByPlaceholderText('searchPlaceholder'), 'ana');
 
     expect(await screen.findByText('Calle 1')).toBeInTheDocument();
-    expect(screen.getByText('+54 9 11 2345-6789')).toBeInTheDocument();
+    expect(screen.getByText('5491123456789')).toBeInTheDocument();
     expect(screen.getByText(/Portón verde/)).toBeInTheDocument();
     const searchCall = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(([url]) =>
       String(url).startsWith('/api/customers/search')
@@ -355,6 +357,50 @@ describe('OrderIntakeForm', () => {
     const unloadEvent = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unloadEvent);
     expect(unloadEvent.defaultPrevented).toBe(true);
+  });
+
+  it('links item errors to the quick-add combobox', async () => {
+    const user = await renderReadyForm();
+
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await screen.findAllByText('itemsRequired');
+    const combobox = screen.getByRole('combobox', { name: 'productSearchLabel' });
+    expect(combobox).toHaveAttribute('aria-invalid', 'true');
+    expect(combobox).toHaveAttribute('aria-describedby', 'intake-items-error');
+  });
+
+  it('keeps a restored edited delivery address when undo restores a discarded draft', async () => {
+    const key = 'fastfood.intake.draft.v1.u-test';
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        values: {
+          orderType: 'delivery',
+          deliveryAddress: 'Otra calle 99',
+          items: [{ productId: 1, quantity: 1 }],
+          paymentStatus: 'unpaid',
+        },
+        customerMode: 'search',
+        selectedCustomer: customers[0],
+        savedAt: new Date().toISOString(),
+      })
+    );
+    render(<OrderIntakeForm products={productOptions} />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('draftRestored')).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^address/)).toHaveValue('Otra calle 99');
+
+    await user.click(screen.getByRole('button', { name: 'discardDraft' }));
+    const toastCall = vi
+      .mocked(toast)
+      .mock.calls.find(([options]) => options?.description === 'draftDiscarded');
+    expect(toastCall).toBeTruthy();
+    const action = toastCall?.[0]?.action as unknown as ReactElement<{ onClick: () => void }>;
+    act(() => action.props.onClick());
+
+    await waitFor(() => expect(screen.getByLabelText(/^address/)).toHaveValue('Otra calle 99'));
   });
 
   it('shows an empty catalog message and retries', async () => {

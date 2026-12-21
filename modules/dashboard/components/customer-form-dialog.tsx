@@ -33,7 +33,6 @@ import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
-import { FormOptionalMarker } from '@/modules/dashboard/components/form-optional-marker';
 import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
 interface DuplicatePhoneState {
@@ -175,8 +174,11 @@ export function CustomerFormDialog({
               name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-phone">
-                    {t('phone')} <FormOptionalMarker label={t('optional')} />
+                  <FormLabel
+                    htmlFor="customer-phone"
+                    optional
+                  >
+                    {t('phone')}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -196,8 +198,11 @@ export function CustomerFormDialog({
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-address">
-                    {t('address')} <FormOptionalMarker label={t('optional')} />
+                  <FormLabel
+                    htmlFor="customer-address"
+                    optional
+                  >
+                    {t('address')}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -216,8 +221,11 @@ export function CustomerFormDialog({
               name="notes"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel htmlFor="customer-notes">
-                    {t('notes')} <FormOptionalMarker label={t('optional')} />
+                  <FormLabel
+                    htmlFor="customer-notes"
+                    optional
+                  >
+                    {t('notes')}
                   </FormLabel>
                   <FormControl>
                     <Textarea

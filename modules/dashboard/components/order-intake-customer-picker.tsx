@@ -8,7 +8,6 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { Search } from 'lucide-react';
 
-import { formatPhoneNumber } from '@/lib/phone';
 import { Button } from '@/modules/core/ui/button';
 import {
   FormControl,
@@ -20,7 +19,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
-import { FormRequiredMarker } from '@/modules/dashboard/components/form-optional-marker';
+import { shouldShowCounter } from '@/modules/dashboard/intake-schema';
 import { INTAKE_LIMITS, isNewCustomerSelection } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeCustomerPickerProps {
@@ -28,9 +27,6 @@ interface OrderIntakeCustomerPickerProps {
   searchInputRef: RefObject<HTMLInputElement | null>;
   customer: IntakeCustomerPickerModel;
 }
-
-const showCounter = (value: string | undefined, max: number) =>
-  (value?.length ?? 0) >= max - Math.max(20, Math.floor(max * 0.2));
 
 export function OrderIntakeCustomerPicker({
   form,
@@ -186,7 +182,7 @@ export function OrderIntakeCustomerPicker({
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="font-medium">{result.name}</span>
                     <span className="font-mono text-xs text-muted-foreground">
-                      {result.phoneNumber ? formatPhoneNumber(result.phoneNumber) : '—'}
+                      {result.phoneNumber ?? '—'}
                     </span>
                   </span>
                   {result.address && (
@@ -210,9 +206,11 @@ export function OrderIntakeCustomerPicker({
               name="personName"
               render={({ field }) => (
                 <FormItem className="min-w-0">
-                  <FormLabel htmlFor="intake-name">
+                  <FormLabel
+                    htmlFor="intake-name"
+                    required
+                  >
                     {t('name')}
-                    <FormRequiredMarker label={t('required')} />
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -233,15 +231,12 @@ export function OrderIntakeCustomerPicker({
               name="personPhone"
               render={({ field }) => (
                 <FormItem className="min-w-0">
-                  <FormLabel htmlFor="intake-phone">
+                  <FormLabel
+                    htmlFor="intake-phone"
+                    required={phoneRequired}
+                    optional={!phoneRequired}
+                  >
                     {t('phone')}
-                    {phoneRequired ? (
-                      <FormRequiredMarker label={t('required')} />
-                    ) : (
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">
-                        ({t('optional')})
-                      </span>
-                    )}
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -266,7 +261,7 @@ export function OrderIntakeCustomerPicker({
               name="personAddress"
               render={({ field }) => {
                 const counterId = 'intake-customer-address-count';
-                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
                 return (
                   <FormItem className="min-w-0">
                     <FormLabel htmlFor="intake-customer-address">{t('customerAddress')}</FormLabel>
@@ -301,7 +296,7 @@ export function OrderIntakeCustomerPicker({
               name="personNotes"
               render={({ field }) => {
                 const counterId = 'intake-customer-notes-count';
-                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
                 return (
                   <FormItem className="min-w-0">
                     <FormLabel htmlFor="intake-customer-notes">{t('customerNotes')}</FormLabel>
@@ -348,9 +343,7 @@ export function OrderIntakeCustomerPicker({
           <div className="min-w-0 space-y-1">
             <p className="font-medium">{selectedCustomer.name}</p>
             <p className="font-mono text-xs text-muted-foreground">
-              {selectedCustomer.phoneNumber
-                ? formatPhoneNumber(selectedCustomer.phoneNumber)
-                : t('noPhone')}
+              {selectedCustomer.phoneNumber ?? t('noPhone')}
             </p>
             {selectedCustomer.address && (
               <p className="text-xs text-muted-foreground">{selectedCustomer.address}</p>

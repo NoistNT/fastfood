@@ -11,7 +11,8 @@ vi.mock('@/db/drizzle', () => ({
 
 vi.mock('@/modules/customers/customers', () => ({
   findCustomerById: vi.fn(),
-  createCustomer: vi.fn(),
+  prepareNewCustomer: vi.fn(),
+  duplicatePhoneErrorFromWrite: vi.fn(),
 }));
 
 vi.mock('@/lib/inventory-management', () => ({
@@ -24,22 +25,28 @@ vi.mock('next/cache', () => ({
 }));
 
 import { db } from '@/db/drizzle';
-import { orderItem, orders } from '@/db/schema';
+import { customers, orderItem, orders } from '@/db/schema';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { InvalidMoneyError, sumMoney } from '@/lib/money';
-import { createCustomer, findCustomerById } from '@/modules/customers/customers';
+import {
+  duplicatePhoneErrorFromWrite,
+  findCustomerById,
+  prepareNewCustomer,
+} from '@/modules/customers/customers';
 import { mapOrder } from '@/modules/orders/mappers';
 import { priceOrderItems } from '@/modules/orders/pricing';
 import {
   createIntakeOrder,
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
+  PaymentMethodRequiredError,
   type IntakeOrderInput,
 } from '@/modules/orders/writes';
 
 const dbMock = vi.mocked(db);
 const findCustomerByIdMock = vi.mocked(findCustomerById);
-const createCustomerMock = vi.mocked(createCustomer);
+const prepareNewCustomerMock = vi.mocked(prepareNewCustomer);
+const duplicatePhoneErrorMock = vi.mocked(duplicatePhoneErrorFromWrite);
 const deductInventoryMock = vi.mocked(deductInventoryForOrder);
 const revalidateTagMock = vi.mocked(revalidateTag);
 
@@ -94,12 +101,15 @@ function mockCatalog(rows: { id: number; price: string; available?: boolean }[])
 function mockAtomicWrites() {
   const batches: unknown[][] = [];
   const ordersValues: OrderValues[] = [];
+  const customerValues: Record<string, unknown>[] = [];
   const dependentValues: { orderId: string }[] = [];
   const orderItemValues: Record<string, unknown>[] = [];
 
   const insert = vi.fn((table: unknown) => ({
     values: (values: Record<string, unknown>) => {
-      if (table === orders) {
+      if (table === customers) {
+        customerValues.push(values);
+      } else if (table === orders) {
         ordersValues.push(values);
       } else if (Array.isArray(values)) {
         if (table === orderItem) {
@@ -119,14 +129,21 @@ function mockAtomicWrites() {
     return Promise.resolve(queries.map(() => []));
   }) as never);
 
-  return { batches, ordersValues, dependentValues, orderItemValues };
+  return { batches, customerValues, ordersValues, dependentValues, orderItemValues };
 }
 
 describe('createIntakeOrder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     findCustomerByIdMock.mockResolvedValue(customer);
-    createCustomerMock.mockResolvedValue(customer);
+    prepareNewCustomerMock.mockImplementation(async (input) => ({
+      id: 'c1',
+      name: input.name?.trim() ?? '',
+      phoneNumber: input.phoneNumber?.replace(/\D+/g, '') ?? null,
+      address: input.address?.trim() ?? null,
+      notes: input.notes?.trim() ?? null,
+    }));
+    duplicatePhoneErrorMock.mockResolvedValue(null);
     mockCatalog([
       { id: 1, price: '10.00', available: true },
       { id: 2, price: '5.50', available: true },
@@ -142,11 +159,11 @@ describe('createIntakeOrder', () => {
     expect(result.total).toBe('25.50');
     expect(result.customerId).toBe('c1');
     expect(findCustomerByIdMock).toHaveBeenCalledWith('c1');
-    expect(createCustomerMock).not.toHaveBeenCalled();
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
   });
 
-  it('explicitly creates a new customer when no customer id is selected', async () => {
-    const { ordersValues } = mockAtomicWrites();
+  it('creates a new customer in the same atomic batch as the order', async () => {
+    const { batches, customerValues, ordersValues } = mockAtomicWrites();
 
     const result = await createIntakeOrder(
       intakeInput({
@@ -160,14 +177,60 @@ describe('createIntakeOrder', () => {
       })
     );
 
-    expect(createCustomerMock).toHaveBeenCalledWith({
+    expect(prepareNewCustomerMock).toHaveBeenCalledWith({
       name: 'Beto',
       phoneNumber: '+54 9 11 2222-2222',
       address: 'Calle 2',
       notes: 'Timbre 2',
     });
+    expect(batches[0]).toHaveLength(5);
+    expect(customerValues).toEqual([
+      {
+        id: 'c1',
+        name: 'Beto',
+        phoneNumber: '5491122222222',
+        address: 'Calle 2',
+        notes: 'Timbre 2',
+      },
+    ]);
     expect(ordersValues[0].customerId).toBe('c1');
+    expect(ordersValues[0].contactName).toBe('Beto');
     expect(result.customerId).toBe('c1');
+  });
+
+  it('maps a concurrent customer phone race from the atomic batch', async () => {
+    mockAtomicWrites();
+    const duplicate = Object.assign(new Error('phone belongs to existing customer'), {
+      name: 'DuplicateCustomerPhoneError',
+    });
+    duplicatePhoneErrorMock.mockResolvedValueOnce(duplicate as never);
+    dbMock.batch.mockRejectedValueOnce(new Error('duplicate key'));
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+        })
+      )
+    ).rejects.toBe(duplicate);
+  });
+
+  it('validates paid-requires-method before preparing an inline customer', async () => {
+    mockAtomicWrites();
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+          paymentStatus: 'paid',
+          paymentMethod: null,
+        })
+      )
+    ).rejects.toBeInstanceOf(PaymentMethodRequiredError);
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
+    expect(dbMock.batch).not.toHaveBeenCalled();
   });
 
   it('persists order, status history and items in one atomic batch', async () => {
@@ -411,7 +474,7 @@ describe('createIntakeOrder', () => {
         })
       )
     ).rejects.toBeInstanceOf(InvalidMoneyError);
-    expect(createCustomerMock).not.toHaveBeenCalled();
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
     expect(dbMock.batch).not.toHaveBeenCalled();
   });
 
@@ -427,7 +490,7 @@ describe('createIntakeOrder', () => {
         })
       )
     ).rejects.toThrow(/Invalid product IDs: 2/);
-    expect(createCustomerMock).not.toHaveBeenCalled();
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
   });
 
   it('expires the orders tag and deducts stock after intake', async () => {

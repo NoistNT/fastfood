@@ -243,6 +243,6 @@ describe('OrderIntakeCustomerPicker', () => {
 
     const selected = pickerModel({ selectedCustomer: ana });
     render(<PickerHarness customer={selected} />);
-    expect(screen.getByText('+54 9 11 2345-6789')).toBeInTheDocument();
+    expect(screen.getByText('5491123456789')).toBeInTheDocument();
   });
 });

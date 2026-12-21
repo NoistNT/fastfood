@@ -58,7 +58,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6"
             data-dashboard-scroll
           >
-            <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col">
+            <div className="mx-auto w-full max-w-6xl">
               <ErrorBoundary>{children}</ErrorBoundary>
             </div>
           </main>

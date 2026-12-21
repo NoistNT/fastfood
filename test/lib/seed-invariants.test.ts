@@ -12,6 +12,8 @@ const cleanCounts = {
   paymentHistoryMismatch: 0,
   statusHistoryMismatch: 0,
   orderSubtotalMismatch: 0,
+  unpaidOrderWithPaymentMethod: 0,
+  paidOrderMissingPaymentMethod: 0,
 };
 
 function fakeSql(rows: unknown[]) {
@@ -37,6 +39,20 @@ describe('assertSeedInvariants', () => {
 
     await expect(assertSeedInvariants(sql)).rejects.toThrow(
       'Seed invariant check failed: pickupMissingZeroFee=2, paymentHistoryMismatch=1, orderSubtotalMismatch=3'
+    );
+  });
+
+  it('reports unpaid orders with a payment method and paid orders without one', async () => {
+    const sql = fakeSql([
+      {
+        ...cleanCounts,
+        unpaidOrderWithPaymentMethod: 1,
+        paidOrderMissingPaymentMethod: 2,
+      },
+    ]);
+
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: unpaidOrderWithPaymentMethod=1, paidOrderMissingPaymentMethod=2'
     );
   });
 

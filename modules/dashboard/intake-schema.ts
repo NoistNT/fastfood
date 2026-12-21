@@ -3,6 +3,7 @@ import type { CustomerRecord } from '@/modules/customers/types';
 import { z } from 'zod';
 
 import { isValidDeliveryFee, isValidMoney, lineSubtotal } from '@/lib/money';
+import { isPaymentMethodMissingForStatus } from '@/modules/orders/helpers';
 import { isRecord } from '@/lib/type-guards';
 import {
   INTAKE_LIMITS,
@@ -15,6 +16,11 @@ import {
   requiresPhone,
   type CustomerMode,
 } from '@/modules/orders/intake-contract';
+
+/** Long-text counters appear only once the value nears its limit. */
+export function shouldShowCounter(value: string | undefined, max: number): boolean {
+  return (value?.length ?? 0) >= max - Math.max(20, Math.floor(max * 0.2));
+}
 
 export function getIntakeLineSubtotal(
   product: { price: string } | undefined,
@@ -211,7 +217,7 @@ export function createIntakeSchema(
         });
       }
 
-      if (value.paymentStatus === 'paid' && !value.paymentMethod) {
+      if (isPaymentMethodMissingForStatus(value.paymentStatus, value.paymentMethod)) {
         ctx.addIssue({
           code: 'custom',
           path: ['paymentMethod'],

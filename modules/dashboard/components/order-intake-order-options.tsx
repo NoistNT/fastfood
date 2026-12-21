@@ -17,11 +17,8 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Textarea } from '@/modules/core/ui/textarea';
-import {
-  FormOptionalMarker,
-  FormRequiredMarker,
-} from '@/modules/dashboard/components/form-optional-marker';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
+import { shouldShowCounter } from '@/modules/dashboard/intake-schema';
 import { INTAKE_LIMITS, isDeliveryOrder } from '@/modules/orders/intake-contract';
 import { PAYMENT_STATUS } from '@/modules/orders/types';
 
@@ -32,12 +29,9 @@ interface OrderIntakeOrderOptionsProps {
 }
 
 const radioPillClass =
-  'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors';
+  'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring';
 const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-primary';
 const radioPillIdleClass = 'border-border bg-background text-muted-foreground hover:bg-accent';
-
-const showCounter = (value: string | undefined, max: number) =>
-  (value?.length ?? 0) >= max - Math.max(20, Math.floor(max * 0.2));
 
 export function OrderIntakeOrderOptions({
   form,
@@ -203,9 +197,11 @@ export function OrderIntakeOrderOptions({
             name="paymentMethod"
             render={({ field }) => (
               <FormItem className="space-y-2">
-                <FormLabel className="text-xs text-muted-foreground">
+                <FormLabel
+                  className="text-xs text-muted-foreground"
+                  required
+                >
                   {t('paymentMethod')}
-                  <FormRequiredMarker label={t('required')} />
                 </FormLabel>
                 <FormControl>
                   <div
@@ -252,12 +248,14 @@ export function OrderIntakeOrderOptions({
               name="deliveryAddress"
               render={({ field }) => {
                 const counterId = 'intake-address-count';
-                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
                 return (
                   <FormItem className="min-w-0 sm:col-span-2">
-                    <FormLabel htmlFor="intake-address">
+                    <FormLabel
+                      htmlFor="intake-address"
+                      required
+                    >
                       {t('address')}
-                      <FormRequiredMarker label={t('required')} />
                     </FormLabel>
                     <FormControl>
                       <Textarea
@@ -291,14 +289,14 @@ export function OrderIntakeOrderOptions({
               name="deliveryNotes"
               render={({ field }) => {
                 const counterId = 'intake-delivery-notes-count';
-                const show = showCounter(field.value, INTAKE_LIMITS.longText);
+                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
                 return (
                   <FormItem className="min-w-0 sm:col-span-2">
-                    <FormLabel htmlFor="intake-delivery-notes">
+                    <FormLabel
+                      htmlFor="intake-delivery-notes"
+                      optional
+                    >
                       {t('deliveryInstructions')}
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">
-                        ({t('optional')})
-                      </span>
                     </FormLabel>
                     <FormControl>
                       <Textarea
@@ -331,9 +329,11 @@ export function OrderIntakeOrderOptions({
               name="deliveryFee"
               render={({ field }) => (
                 <FormItem className="min-w-0 sm:col-span-2">
-                  <FormLabel htmlFor="intake-delivery-fee">
+                  <FormLabel
+                    htmlFor="intake-delivery-fee"
+                    optional
+                  >
                     {t('deliveryFee')}
-                    <FormOptionalMarker label={t('optional')} />
                   </FormLabel>
                   <FormControl>
                     <Input
@@ -359,12 +359,14 @@ export function OrderIntakeOrderOptions({
           name="notes"
           render={({ field }) => {
             const counterId = 'intake-notes-count';
-            const show = showCounter(field.value, INTAKE_LIMITS.longText);
+            const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
             return (
               <FormItem className="min-w-0">
-                <FormLabel htmlFor="intake-notes">
+                <FormLabel
+                  htmlFor="intake-notes"
+                  optional
+                >
                   {t('kitchenNotes')}
-                  <FormOptionalMarker label={t('optional')} />
                 </FormLabel>
                 <FormControl>
                   <Textarea

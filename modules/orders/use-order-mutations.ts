@@ -19,7 +19,7 @@ import {
   updatePaymentStatus,
   updateStatus,
 } from '@/modules/orders/actions/actions';
-import { PAYMENT_STATUS } from '@/modules/orders/types';
+import { normalizePaymentMethodForStatus } from '@/modules/orders/helpers';
 
 export interface UseOrderMutationsOptions {
   drivers?: DeliveryDriverOption[];
@@ -87,7 +87,7 @@ export function useOrderMutations({ drivers = [], onUpdated }: UseOrderMutations
     paymentMethod: PaymentMethod | null,
     errorTitle: string
   ): Promise<boolean> => {
-    const normalizedMethod = paymentStatus === PAYMENT_STATUS.PAID ? paymentMethod : null;
+    const normalizedMethod = normalizePaymentMethodForStatus(paymentStatus, paymentMethod);
     return (
       (await runMutation(
         () => setIsUpdating(true),

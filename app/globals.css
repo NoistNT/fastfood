@@ -435,3 +435,17 @@
   clip: auto;
   white-space: normal;
 }
+/* Order intake owns its pinned footer: let this route fill the dashboard scroll area
+   without changing the shared dashboard shell for other pages. */
+#main-content:has(> div > [data-intake-shell]) {
+  display: flex;
+  flex-direction: column;
+}
+
+#main-content > div:has(> [data-intake-shell]) {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}

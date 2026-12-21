@@ -94,6 +94,7 @@ const orderHistoryResult = {
         contactName: 'Ana',
         contactPhone: '5491100000000',
         deliveryAddress: '',
+        deliveryNotes: '',
         notes: '',
         createdAt: '2026-01-15T10:00:00.000Z',
         updatedAt: '2026-01-15T10:00:00.000Z',
@@ -180,6 +181,17 @@ describe('client contracts', () => {
       false
     );
     expect(isOrderHistoryResult({ ...orderHistoryResult, totalPages: 'one' })).toBe(false);
+    expect(
+      isOrderHistoryResult({
+        ...orderHistoryResult,
+        orders: [
+          {
+            ...orderHistoryResult.orders[0],
+            order: { ...orderHistoryResult.orders[0].order, deliveryNotes: null },
+          },
+        ],
+      })
+    ).toBe(false);
   });
 
   it('validates customer search results and duplicate customer details', () => {

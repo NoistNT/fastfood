@@ -4,10 +4,13 @@ import { getTranslations } from 'next-intl/server';
 
 import { requireDeliveryRole } from '@/lib/auth/guards';
 import { assertDemoActionLimit } from '@/lib/demo-guard';
-import { isValidStatus } from '@/modules/orders/helpers';
+import {
+  isPaymentMethodMissingForStatus,
+  isValidStatus,
+  normalizePaymentMethodForStatus,
+} from '@/modules/orders/helpers';
 import { assertOperationalOrderAccess } from '@/modules/orders/operational-guard';
 import {
-  PAYMENT_METHOD,
   PAYMENT_STATUS,
   type OrderStatus,
   type PaymentMethod,
@@ -76,17 +79,14 @@ export const updatePaymentStatus = async (
   if (!Object.values(PAYMENT_STATUS).includes(paymentStatus)) {
     throw new Error(t('invalidPaymentStatus'));
   }
-  if (
-    paymentStatus === PAYMENT_STATUS.PAID &&
-    !Object.values(PAYMENT_METHOD).includes(paymentMethod as PaymentMethod)
-  ) {
+  if (isPaymentMethodMissingForStatus(paymentStatus, paymentMethod)) {
     throw new Error(t('paymentMethodRequired'));
   }
 
   const result = await changePaymentStatus({
     orderId,
     paymentStatus,
-    paymentMethod: paymentStatus === PAYMENT_STATUS.PAID ? (paymentMethod ?? null) : null,
+    paymentMethod: normalizePaymentMethodForStatus(paymentStatus, paymentMethod),
     actorId: user.id,
   });
   if (!result.ok) throw await writeFailureError(result.reason, orderId, 'updatePaymentError');
