@@ -18,31 +18,14 @@ Turbopack: clear `.next` if stale.
 - No legacy shims (compatibility facades, aliases, fallback paths, re-export barrels); import from the original module and migrate all callers/tests/seeds/docs.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
-- **Review gate** (every PR; details `docs/CODE-REVIEW.md` § Review workflow):
-  1. Self-check relevant `docs/CODE-REVIEW.md` sections (+ `docs/UI-REVIEW.md` for user-facing diffs); record skipped findings.
-  2. At PR-ready, run one full two-axis `code-review` against `dev` and the spec.
-  3. Fix valid findings, then run one fresh single-subagent delta review (fix delta, prior findings, spec, checklists; surrounding files readable), or equivalent. Skip for lint/tests/CI-covered mechanical fixes (record self-check in PR Evidence); fresh full review only on scope/design change or security/auth/data-integrity/money/order-write risk.
-  4. No PR merges until review ran, valid findings fixed.
+- **Review gate** (every PR; steps in `docs/CODE-REVIEW.md` § Review workflow): self-check relevant `CODE-REVIEW`/`UI-REVIEW` sections and record skipped findings; at PR-ready run full two-axis `code-review` against `dev` + spec; fix valid findings then one fresh delta review (skip only lint/test/CI-covered mechanical fixes, recording that self-check in PR Evidence; full review again only on scope/design or high-risk changes); no merge until review ran and findings fixed.
 - Distill durable findings into checklist/config in the resolving PR; workflow/retro PRs may batch merged fixes.
 - Never commit `.env*`, tokens, or connection strings; never print env values; scan diffs for credentials.
 - Finish `pnpm lint` → `pnpm test:run` → `pnpm build`; keep diffs minimal.
 
 ## Skill triggers
 
-Load matched skills before acting. Small fixes, copy/validation tweaks, and routine tests skip skills: read the relevant doc, implement, run targeted tests, then gates.
-
-| Skill                | Use when                                         | Don't trigger                           |
-| -------------------- | ------------------------------------------------ | --------------------------------------- |
-| `code-review`        | PR-ready two-axis review; fix-delta re-review    | Every edit; lint/test-covered fixes     |
-| `pr`                 | PR body/merge flow                               | Branch/commit work                      |
-| `diagnosing-bugs`    | Failing/slow behavior, unclear cause             | Known one-line fixes; expected failures |
-| `tdd`                | Behavior pinned at an agreed seam                | Copy/config/docs/trivial validation     |
-| `impeccable`         | UI redesign, audit, narrow polish/harden         | Routine UI fixes/copy; multiple/nested  |
-| `webapp-testing`     | Targeted Playwright/browser checks, UI debugging | Unit/component tests; every UI change   |
-| `writing-for-agents` | `AGENTS.md`, skills, agent-facing docs           | Product docs unless agent-facing        |
-| `context7-mcp`       | Current library/API facts before coding          | Repo logic; general concepts            |
-
-Other skills: description-discoverable; explicit-only hidden. Workflow skills (`ask-matt`, `to-spec`, `to-tickets`, `implement`, etc.) only on explicit invocation or flow continuation. Scope narrows descriptions, not loaded skill bodies.
+Load matched skills before acting; small fixes, copy/validation tweaks, and routine tests skip skills (read the relevant doc, implement, targeted tests, gates). `code-review` only at PR-ready/fix-delta; `pr` for PR body/merge flow; `tdd` only at an agreed seam; `impeccable` for UI redesign/audit/narrow polish, not routine UI/copy; `webapp-testing` for targeted browser checks, not unit tests/every UI change; `diagnosing-bugs` for failing/slow behavior with unclear cause, not known one-line fixes; `context7-mcp` for current library/API facts, not repo logic; `writing-for-agents` for agent-facing docs. Workflow skills (`ask-matt`, `to-spec`, `to-tickets`, `implement`, etc.) only on explicit invocation or flow continuation; description-discoverable skills load on match, explicit-only hidden; scope narrows descriptions, not loaded skill bodies.
 
 ## Delegation
 
@@ -77,7 +60,7 @@ Session mode sets topology; delegate independent work. Fresh per task; `handoff`
 Contracts in `docs/CODE-REVIEW.md` + `GLOSSARY.md`; read before editing.
 
 - Layout: `app/` pages + API routes · `proxy.ts` auth/roles · `modules/<feature>/` domain · `lib/` utils · `db/schema.ts` + `drizzle.ts` · `i18n/` + `messages/` · `test/` + `e2e/` · `types/` · `.opencode/plugins/<name>/index.ts` (plural V2, auto-discovered).
-- Contracts: routes → `lib/api-route.ts`; order writes → `modules/orders/writes.ts` (saved-address destinations, opted-in address saves, address/directions/instructions snapshots; + `queries.ts`); intake → `modules/orders/intake-contract.ts` + `modules/dashboard/intake-customer.ts` + `intake-draft.ts`; order/payment rules → `modules/orders/helpers.ts`; customers → `modules/customers/customers.ts` + `addresses.ts` (normalize/similarity/reconcile) + `queries.ts` + `validation.ts`; ingredients/inventory → `modules/products/ingredients.ts`; dashboard reports → `modules/dashboard/report-queries.ts` + `reports-data.ts`; auth/session → `lib/auth/identity.ts`, `session.ts`, `reset-tokens.ts`; money → `lib/money.ts` (`order_item.unit_price` snapshot; reads never live `products.price`); client transport → `modules/core/lib/api-client.ts` + `modules/dashboard/client-contracts.ts`; shared UI/a11y → `modules/core/ui/` deep imports, `data-table*`, `use-focus-restoration`/`use-dialog-action`/`use-auth-submission`, `lib/auth-errors.ts`, `password-reveal.tsx`.
+- Contracts: routes → `lib/api-route.ts`; order writes/intake → `modules/orders/writes.ts` + `modules/orders/intake-contract.ts` + intake components; order/payment rules → `modules/orders/helpers.ts`; customers → `modules/customers/`; ingredients/inventory → `modules/products/ingredients.ts`; dashboard reports → `modules/dashboard/report-queries.ts` + `reports-data.ts`; auth/session → `lib/auth/`; money → `lib/money.ts`; client transport → `modules/core/lib/api-client.ts` + `modules/dashboard/client-contracts.ts`; shared UI/a11y → `modules/core/ui/` deep imports + shared hooks.
 - Neon atomicity: no interactive transactions; one data-modifying CTE or verified `db.batch()` with locks/write-time guards — never unguarded read → check → batch.
 
 ## Design & UX rules
