@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 
 import { requireAdmin } from '@/lib/auth/guards';
+import { getNow } from '@/lib/clock';
 import { OrderHistoryView } from '@/modules/dashboard/components/order-history-view';
 import { findOrderHistory, parseOrderHistoryParams } from '@/modules/orders/history';
 
@@ -22,6 +23,7 @@ export default async function OrderHistoryPage({ searchParams }: Props) {
     <OrderHistoryView
       initialResult={initialResult}
       initialFilters={initialFilters}
+      now={getNow().toISOString()}
     />
   );
 }

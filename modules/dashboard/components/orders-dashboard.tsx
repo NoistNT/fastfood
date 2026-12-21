@@ -114,6 +114,8 @@ export default function OrdersDashboard({
   });
 
   const focusAfterMoveRef = useRef<string | null>(null);
+  const boardHeadingRef = useRef<HTMLHeadingElement>(null);
+  const finishedSectionRef = useRef<HTMLDetailsElement>(null);
   const handleCardUpdated = useCallback(
     (id: string, patch: OrderDetailsPatch) => {
       if (patch.status && detailsOrderId === null) focusAfterMoveRef.current = id;
@@ -129,7 +131,18 @@ export default function OrdersDashboard({
     const article = Array.from(document.querySelectorAll<HTMLElement>('[data-order-id]')).find(
       (element) => element.dataset.orderId === id
     );
-    article?.focus();
+    if (article) {
+      const details = article.closest('details');
+      if (details && !details.open) details.open = true;
+      article.focus();
+      if (document.activeElement === article) return;
+    }
+    const summary = finishedSectionRef.current?.querySelector('summary');
+    if (summary instanceof HTMLElement) {
+      summary.focus();
+      return;
+    }
+    boardHeadingRef.current?.focus();
   });
 
   const selectWidth = isDesktop ? undefined : 'w-full';
@@ -314,6 +327,7 @@ export default function OrdersDashboard({
 
   const finishedSection = finishedOrders.length > 0 && (
     <details
+      ref={finishedSectionRef}
       className="group rounded-xl border bg-card/50"
       open={activeOrders.length === 0 ? true : undefined}
     >
@@ -346,7 +360,13 @@ export default function OrdersDashboard({
       <div className="mb-4 flex flex-col gap-3 sm:mb-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+            <h1
+              ref={boardHeadingRef}
+              tabIndex={-1}
+              className="text-2xl font-semibold tracking-tight focus-visible:outline-hidden"
+            >
+              {t('title')}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t('subtitle', { count: filteredOrders.length })}
             </p>

@@ -363,6 +363,61 @@ describe('OrdersDashboard', () => {
     });
   });
 
+  it('opens Finished and keeps focus in the moved card after a terminal status change', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStatus).mockResolvedValueOnce({ success: true });
+    const target = makeView('order-1', 'pending');
+    target.order.contactName = 'Cancel Me';
+    renderDashboard([target, makeView('order-2', 'pending')]);
+
+    await user.click(
+      screen.getAllByRole('button', { name: /Features\.dashboard\.orders\.orderActionsFor/ })[0]
+    );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+    const confirm = await screen.findByRole('dialog');
+    await user.click(
+      within(confirm).getByRole('button', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    );
+
+    await waitFor(() => {
+      const article = document.querySelector('article[data-order-id="order-1"]');
+      expect(article).toBeInTheDocument();
+      expect(article?.closest('details')).toHaveAttribute('open');
+      expect(article === document.activeElement || article?.contains(document.activeElement)).toBe(
+        true
+      );
+    });
+  });
+
+  it('falls back to the board heading when a status change filters the card out', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStatus).mockResolvedValueOnce({ success: true });
+    render(
+      <OrdersDashboard
+        orders={[makeView('order-1', 'pending')]}
+        drivers={[]}
+        isAdmin={false}
+        selectedDay="2026-12-20"
+        todayKey="2026-12-20"
+        initialStatus="pending"
+        now="2026-12-20T12:00:00.000Z"
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+
+    await waitFor(() => expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Features.dashboard.orders.title' })).toHaveFocus();
+  });
+
   it('opens details from ?order=<id> and keeps the URL query in sync on open and close', async () => {
     const user = userEvent.setup();
     const replaceStateSpy = vi.spyOn(window.history, 'replaceState');

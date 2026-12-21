@@ -104,7 +104,12 @@ describe('OrderHistoryTable', () => {
 
   it('shows driver, fee breakdown, and opens a read-only details dialog with timelines', async () => {
     const user = userEvent.setup();
-    render(<OrderHistoryTable orders={[view]} />);
+    render(
+      <OrderHistoryTable
+        orders={[view]}
+        now="2026-12-16T12:00:00Z"
+      />
+    );
 
     expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(0);
     expect(screen.getAllByText('$23.50').length).toBeGreaterThan(0);
@@ -118,6 +123,7 @@ describe('OrderHistoryTable', () => {
     expect(screen.getAllByText('Dana Driver').length).toBeGreaterThan(1);
     expect(screen.getAllByText('Bob Brown').length).toBeGreaterThan(0);
     expect(screen.getByText('Features.dashboard.details.activity')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.orders.ageHours:{"hours":2}')).toBeInTheDocument();
     const dialog = screen.getByRole('dialog');
     const activityEvents = Array.from(dialog.querySelectorAll('ol > li'));
     expect(activityEvents).toHaveLength(4);

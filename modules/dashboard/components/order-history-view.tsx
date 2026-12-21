@@ -22,9 +22,10 @@ import { useOrderHistoryState } from '@/modules/dashboard/order-history-state';
 interface OrderHistoryViewProps {
   initialResult: OrderHistoryResult;
   initialFilters?: OrderHistoryFilters;
+  now?: string;
 }
 
-export function OrderHistoryView({ initialResult, initialFilters }: OrderHistoryViewProps) {
+export function OrderHistoryView({ initialResult, initialFilters, now }: OrderHistoryViewProps) {
   const t = useTranslations('Features.dashboard.orderHistory');
   const tRow = useTranslations('Features.dashboard.table.row');
   const isDesktop = useIsDesktop();
@@ -276,7 +277,10 @@ export function OrderHistoryView({ initialResult, initialFilters }: OrderHistory
             )}
           </div>
         ) : (
-          <OrderHistoryTable orders={result.orders} />
+          <OrderHistoryTable
+            orders={result.orders}
+            now={now}
+          />
         )}
       </div>
 
