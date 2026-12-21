@@ -2,6 +2,7 @@
 
 import type { CustomerRecord } from '@/modules/customers/types';
 import type { OrderIntakeFormValues } from '@/modules/dashboard/intake-schema';
+import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useTranslations } from 'next-intl';
@@ -16,10 +17,9 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
-import { Textarea } from '@/modules/core/ui/textarea';
+import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
 import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
-import { shouldShowCounter } from '@/modules/dashboard/intake-schema';
-import { INTAKE_LIMITS, isDeliveryOrder } from '@/modules/orders/intake-contract';
+import { isDeliveryOrder } from '@/modules/orders/intake-contract';
 import { PAYMENT_STATUS } from '@/modules/orders/types';
 
 interface OrderIntakeOrderOptionsProps {
@@ -32,6 +32,32 @@ const radioPillClass =
   'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring';
 const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-primary';
 const radioPillIdleClass = 'border-border bg-background text-muted-foreground hover:bg-accent';
+
+interface RadioPillProps {
+  id?: string;
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: () => void;
+  children: ReactNode;
+}
+
+function RadioPill({ id, name, value, checked, onChange, children }: RadioPillProps) {
+  return (
+    <label className={`${radioPillClass} ${checked ? radioPillSelectedClass : radioPillIdleClass}`}>
+      <input
+        id={id}
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={onChange}
+        className="sr-only"
+      />
+      {children}
+    </label>
+  );
+}
 
 export function OrderIntakeOrderOptions({
   form,
@@ -62,28 +88,21 @@ export function OrderIntakeOrderOptions({
                     className="flex flex-wrap gap-2"
                   >
                     {(['pickup', 'delivery'] as const).map((option) => (
-                      <label
+                      <RadioPill
                         key={option}
-                        className={`${radioPillClass} ${
-                          field.value === option ? radioPillSelectedClass : radioPillIdleClass
-                        }`}
+                        id={option === 'pickup' ? 'intake-order-type-pickup' : undefined}
+                        name={field.name}
+                        value={option}
+                        checked={field.value === option}
+                        onChange={() => {
+                          field.onChange(option);
+                          if (option === 'delivery') {
+                            applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
+                          }
+                        }}
                       >
-                        <input
-                          id={option === 'pickup' ? 'intake-order-type-pickup' : undefined}
-                          type="radio"
-                          name={field.name}
-                          value={option}
-                          checked={field.value === option}
-                          onChange={() => {
-                            field.onChange(option);
-                            if (option === 'delivery') {
-                              applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
-                            }
-                          }}
-                          className="sr-only"
-                        />
                         {t(option)}
-                      </label>
+                      </RadioPill>
                     ))}
                   </div>
                 </FormControl>
@@ -109,21 +128,14 @@ export function OrderIntakeOrderOptions({
                     className="flex flex-wrap gap-2"
                   >
                     {(['phone', 'text', 'walk_in', 'other'] as const).map((sourceOption) => (
-                      <label
+                      <RadioPill
                         key={sourceOption}
-                        className={`${radioPillClass} ${
-                          field.value === sourceOption ? radioPillSelectedClass : radioPillIdleClass
-                        }`}
+                        id={sourceOption === 'phone' ? 'intake-source-phone' : undefined}
+                        name={field.name}
+                        value={sourceOption}
+                        checked={field.value === sourceOption}
+                        onChange={() => field.onChange(sourceOption)}
                       >
-                        <input
-                          id={sourceOption === 'phone' ? 'intake-source-phone' : undefined}
-                          type="radio"
-                          name={field.name}
-                          value={sourceOption}
-                          checked={field.value === sourceOption}
-                          onChange={() => field.onChange(sourceOption)}
-                          className="sr-only"
-                        />
                         {t(
                           sourceOption === 'phone'
                             ? 'sourcePhone'
@@ -133,7 +145,7 @@ export function OrderIntakeOrderOptions({
                                 ? 'sourceWalkIn'
                                 : 'sourceOther'
                         )}
-                      </label>
+                      </RadioPill>
                     ))}
                   </div>
                 </FormControl>
@@ -161,28 +173,21 @@ export function OrderIntakeOrderOptions({
                   className="flex flex-wrap gap-2"
                 >
                   {(['unpaid', 'paid'] as const).map((status) => (
-                    <label
+                    <RadioPill
                       key={status}
-                      className={`${radioPillClass} ${
-                        field.value === status ? radioPillSelectedClass : radioPillIdleClass
-                      }`}
+                      id={status === 'unpaid' ? 'intake-payment-status-unpaid' : undefined}
+                      name={field.name}
+                      value={status}
+                      checked={field.value === status}
+                      onChange={() => {
+                        field.onChange(status);
+                        if (status === PAYMENT_STATUS.UNPAID) {
+                          form.setValue('paymentMethod', null, { shouldValidate: true });
+                        }
+                      }}
                     >
-                      <input
-                        id={status === 'unpaid' ? 'intake-payment-status-unpaid' : undefined}
-                        type="radio"
-                        name={field.name}
-                        value={status}
-                        checked={field.value === status}
-                        onChange={() => {
-                          field.onChange(status);
-                          if (status === PAYMENT_STATUS.UNPAID) {
-                            form.setValue('paymentMethod', null, { shouldValidate: true });
-                          }
-                        }}
-                        className="sr-only"
-                      />
                       {t(status)}
-                    </label>
+                    </RadioPill>
                   ))}
                 </div>
               </FormControl>
@@ -210,23 +215,16 @@ export function OrderIntakeOrderOptions({
                     className="flex flex-wrap gap-2"
                   >
                     {(['cash', 'transfer'] as const).map((method) => (
-                      <label
+                      <RadioPill
                         key={method}
-                        className={`${radioPillClass} ${
-                          field.value === method ? radioPillSelectedClass : radioPillIdleClass
-                        }`}
+                        id={method === 'cash' ? 'intake-payment-method-cash' : undefined}
+                        name={field.name}
+                        value={method}
+                        checked={field.value === method}
+                        onChange={() => field.onChange(method)}
                       >
-                        <input
-                          id={method === 'cash' ? 'intake-payment-method-cash' : undefined}
-                          type="radio"
-                          name={field.name}
-                          value={method}
-                          checked={field.value === method}
-                          onChange={() => field.onChange(method)}
-                          className="sr-only"
-                        />
                         {t(method)}
-                      </label>
+                      </RadioPill>
                     ))}
                   </div>
                 </FormControl>
@@ -243,86 +241,23 @@ export function OrderIntakeOrderOptions({
             {t('deliverySection')}
           </p>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <FormField
+            <IntakeCountedTextareaField
               control={form.control}
               name="deliveryAddress"
-              render={({ field }) => {
-                const counterId = 'intake-address-count';
-                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
-                return (
-                  <FormItem className="min-w-0 sm:col-span-2">
-                    <FormLabel
-                      htmlFor="intake-address"
-                      required
-                    >
-                      {t('address')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        id="intake-address"
-                        placeholder={t('addressPlaceholder')}
-                        maxLength={INTAKE_LIMITS.longText}
-                        aria-required="true"
-                        aria-describedby={show ? counterId : undefined}
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    {show && (
-                      <p
-                        id={counterId}
-                        className="text-right text-xs text-muted-foreground"
-                      >
-                        {t('characterCount', {
-                          count: field.value?.length ?? 0,
-                          max: INTAKE_LIMITS.longText,
-                        })}
-                      </p>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              id="intake-address"
+              label={t('address')}
+              placeholder={t('addressPlaceholder')}
+              required
+              itemClassName="min-w-0 sm:col-span-2"
             />
-            <FormField
+            <IntakeCountedTextareaField
               control={form.control}
               name="deliveryNotes"
-              render={({ field }) => {
-                const counterId = 'intake-delivery-notes-count';
-                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
-                return (
-                  <FormItem className="min-w-0 sm:col-span-2">
-                    <FormLabel
-                      htmlFor="intake-delivery-notes"
-                      optional
-                    >
-                      {t('deliveryInstructions')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        id="intake-delivery-notes"
-                        placeholder={t('deliveryInstructionsPlaceholder')}
-                        maxLength={INTAKE_LIMITS.longText}
-                        aria-describedby={show ? counterId : undefined}
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    {show && (
-                      <p
-                        id={counterId}
-                        className="text-right text-xs text-muted-foreground"
-                      >
-                        {t('characterCount', {
-                          count: field.value?.length ?? 0,
-                          max: INTAKE_LIMITS.longText,
-                        })}
-                      </p>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              id="intake-delivery-notes"
+              label={t('deliveryInstructions')}
+              placeholder={t('deliveryInstructionsPlaceholder')}
+              optional
+              itemClassName="min-w-0 sm:col-span-2"
             />
             <FormField
               control={form.control}
@@ -354,45 +289,13 @@ export function OrderIntakeOrderOptions({
       )}
 
       <div className="space-y-3 border-t border-border/70 pt-4">
-        <FormField
+        <IntakeCountedTextareaField
           control={form.control}
           name="notes"
-          render={({ field }) => {
-            const counterId = 'intake-notes-count';
-            const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
-            return (
-              <FormItem className="min-w-0">
-                <FormLabel
-                  htmlFor="intake-notes"
-                  optional
-                >
-                  {t('kitchenNotes')}
-                </FormLabel>
-                <FormControl>
-                  <Textarea
-                    id="intake-notes"
-                    placeholder={t('kitchenNotesPlaceholder')}
-                    maxLength={INTAKE_LIMITS.longText}
-                    aria-describedby={show ? counterId : undefined}
-                    className="scroll-mb-24"
-                    {...field}
-                  />
-                </FormControl>
-                {show && (
-                  <p
-                    id={counterId}
-                    className="text-right text-xs text-muted-foreground"
-                  >
-                    {t('characterCount', {
-                      count: field.value?.length ?? 0,
-                      max: INTAKE_LIMITS.longText,
-                    })}
-                  </p>
-                )}
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          id="intake-notes"
+          label={t('kitchenNotes')}
+          placeholder={t('kitchenNotesPlaceholder')}
+          optional
         />
       </div>
     </div>

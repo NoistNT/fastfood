@@ -137,12 +137,12 @@ describe('OrderIntakeCustomerPicker', () => {
 
     expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
-    expect(screen.getByLabelText('customerAddress')).toBeInTheDocument();
-    expect(screen.getByLabelText('customerNotes')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^customerAddress/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^customerNotes/)).toBeInTheDocument();
     expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
     expect(screen.getByLabelText(/^name/)).toHaveAttribute('maxlength', '120');
     expect(screen.getByLabelText(/^phone/)).toHaveAttribute('maxlength', '40');
-    expect(screen.getByLabelText('customerAddress').tagName).toBe('TEXTAREA');
+    expect(screen.getByLabelText(/^customerAddress/).tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
   });
@@ -236,9 +236,10 @@ describe('OrderIntakeCustomerPicker', () => {
     expect(customer.startCreateCustomerForSelected).toHaveBeenCalled();
   });
 
-  it('formats stored phone numbers and shows the two-character search hint', () => {
-    const customer = pickerModel({ mode: 'create', phoneRequired: true });
-    const { unmount } = render(<PickerHarness customer={customer} />);
+  it('shows the two-character search hint and stored phone digits', () => {
+    const hint = pickerModel({ query: 'a' });
+    const { unmount } = render(<PickerHarness customer={hint} />);
+    expect(screen.getByText('searchMinChars')).toBeInTheDocument();
     unmount();
 
     const selected = pickerModel({ selectedCustomer: ana });

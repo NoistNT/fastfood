@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -401,6 +401,51 @@ describe('OrderIntakeForm', () => {
     act(() => action.props.onClick());
 
     await waitFor(() => expect(screen.getByLabelText(/^address/)).toHaveValue('Otra calle 99'));
+  });
+
+  it('focuses the catalog retry when items fail with an empty catalog', async () => {
+    render(<OrderIntakeForm products={[]} />);
+    const user = userEvent.setup();
+    await screen.findByText('catalogEmpty');
+
+    fireEvent.submit(document.querySelector('form') as HTMLFormElement);
+    const summary = await waitFor(() => {
+      const element = document.getElementById('intake-error-summary');
+      if (!element) throw new Error('missing error summary');
+      return element;
+    });
+    await user.click(within(summary).getByRole('button', { name: 'items' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'retry' })).toHaveFocus());
+  });
+
+  it('links row-level product errors to the quick-add combobox', async () => {
+    const key = 'fastfood.intake.draft.v1.u-test';
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        values: {
+          orderType: 'pickup',
+          items: [{ productId: 0, quantity: 1 }],
+          paymentStatus: 'unpaid',
+        },
+        customerMode: 'search',
+        selectedCustomer: customers[0],
+        savedAt: new Date().toISOString(),
+      })
+    );
+    render(<OrderIntakeForm products={productOptions} />);
+    const user = userEvent.setup();
+    expect(await screen.findByText('draftRestored')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    const combobox = screen.getByRole('combobox', { name: 'productSearchLabel' });
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-invalid', 'true'));
+    expect(combobox).toHaveAttribute(
+      'aria-describedby',
+      expect.stringContaining('intake-item-product-error-0')
+    );
   });
 
   it('shows an empty catalog message and retries', async () => {

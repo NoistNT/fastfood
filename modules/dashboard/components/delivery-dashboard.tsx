@@ -103,6 +103,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const confirmAddress =
     confirmAddressValue.trim().length > 0 ? confirmAddressValue : t('noAddress');
   const confirmOrderShort = confirmOrder?.order.id.slice(0, 8).toUpperCase() ?? '';
+  const confirmInstructions = confirmOrder?.order.deliveryNotes.trim() ?? '';
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
     const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
@@ -429,11 +430,19 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             if (!open) setConfirmOrderId(null);
           }}
           title={t('confirmDeliveredTitle', { name: confirmName })}
-          description={t('confirmDeliveredDescription', {
-            name: confirmName,
-            orderId: confirmOrderShort,
-            address: confirmAddress,
-          })}
+          description={
+            confirmInstructions.length > 0
+              ? `${t('confirmDeliveredDescription', {
+                  name: confirmName,
+                  orderId: confirmOrderShort,
+                  address: confirmAddress,
+                })} ${t('confirmDeliveredInstructions', { instructions: confirmInstructions })}`
+              : t('confirmDeliveredDescription', {
+                  name: confirmName,
+                  orderId: confirmOrderShort,
+                  address: confirmAddress,
+                })
+          }
           onConfirm={() => markDelivered(confirmOrder.order.id)}
           cancelText={t('confirmDeliveredCancel')}
           confirmText={t('markDelivered')}

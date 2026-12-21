@@ -21,14 +21,6 @@ export interface CustomerUpdateInput {
   notes?: string | null;
 }
 
-export interface NewCustomerValues {
-  id: string;
-  name: string;
-  phoneNumber: string | null;
-  address: string | null;
-  notes: string | null;
-}
-
 export type CustomerMergeField = 'phoneNumber' | 'address' | 'notes';
 
 export interface CustomerMergePreview {
@@ -144,29 +136,30 @@ export async function searchCustomers(query: string, limit = 8): Promise<Custome
   return rows;
 }
 
-/** Normalized values for a new customer row, reusable by single and batched writes. */
-export function buildNewCustomerValues(
+/**
+ * Validates a new customer and checks phone availability without writing;
+ * callers insert the returned customer row themselves, optionally in a batch.
+ */
+export async function prepareNewCustomer(
   input: CustomerInput,
   id: string = crypto.randomUUID()
-): NewCustomerValues {
+): Promise<CustomerRecord> {
   const name = input.name?.trim() ?? '';
   if (!name) throw new Error('A name is required to create a customer');
+
+  const phoneNumber = normalizeCustomerPhone(input.phoneNumber);
+  if (phoneNumber) {
+    const existing = await findCustomerByPhone(phoneNumber);
+    if (existing) throw new DuplicateCustomerPhoneError(existing);
+  }
+
   return {
     id,
     name,
-    phoneNumber: normalizeCustomerPhone(input.phoneNumber),
+    phoneNumber,
     address: cleanOptionalText(input.address),
     notes: cleanOptionalText(input.notes),
   };
-}
-
-/** Returns the live customer already owning this normalized phone, if any. */
-export async function findDuplicatePhoneError(
-  phoneNumber: string | null | undefined
-): Promise<DuplicateCustomerPhoneError | null> {
-  if (!phoneNumber) return null;
-  const existing = await findCustomerByPhone(phoneNumber);
-  return existing ? new DuplicateCustomerPhoneError(existing) : null;
 }
 
 /** Maps a concurrent unique-phone write failure to the existing customer. */
@@ -177,20 +170,6 @@ export async function duplicatePhoneErrorFromWrite(
   if (!isUniqueViolation(error) || !phoneNumber) return null;
   const raced = await findCustomerByPhone(phoneNumber);
   return raced ? new DuplicateCustomerPhoneError(raced) : null;
-}
-
-/**
- * Validates a new customer and checks phone availability without writing;
- * callers insert the returned values themselves, optionally in a batch.
- */
-export async function prepareNewCustomer(
-  input: CustomerInput,
-  id?: string
-): Promise<NewCustomerValues> {
-  const values = buildNewCustomerValues(input, id);
-  const duplicate = await findDuplicatePhoneError(values.phoneNumber);
-  if (duplicate) throw duplicate;
-  return values;
 }
 
 /**

@@ -441,6 +441,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const buildErrorItems = (errors: FieldErrors<OrderIntakeFormValues>) => {
     const errorItems: Array<{ id: string; label: string }> = [];
     const isNewCustomer = isNewCustomerSelection(customer.mode, Boolean(selectedCustomer));
+    const itemFocusId = products.length === 0 ? 'intake-catalog-retry' : 'intake-product-search';
     if (errors.personName) {
       errorItems.push({
         id: isNewCustomer ? 'intake-name' : 'intake-customer-search',
@@ -464,13 +465,13 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
         const row = getItemRowErrors(errors.items, index);
         if (row.productError || row.quantityError) {
           errorItems.push({
-            id: row.quantityError ? `intake-item-quantity-${index}` : 'intake-product-search',
+            id: row.quantityError ? `intake-item-quantity-${index}` : itemFocusId,
             label: `${t('items')} ${index + 1}`,
           });
         }
       });
       if (getFieldErrorMessage(errors.items)) {
-        errorItems.push({ id: 'intake-product-search', label: t('items') });
+        errorItems.push({ id: itemFocusId, label: t('items') });
       }
     }
     if (errors.orderType)
@@ -622,7 +623,8 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                       <li key={`${item.id}-${index}`}>
                         <button
                           type="button"
-                          className="underline underline-offset-2 hover:text-foreground"
+                          data-slot="button"
+                          className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-foreground"
                           onClick={() => focusById(item.id)}
                         >
                           {item.label}

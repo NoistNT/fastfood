@@ -61,6 +61,7 @@ function makeView(
       contactName: 'Jane Smith',
       contactPhone: '5491133333333',
       deliveryAddress: 'Calle 1',
+      deliveryNotes: '',
       notes: '',
       createdAt,
       updatedAt: createdAt,
@@ -200,9 +201,17 @@ describe('DeliveryDashboard', () => {
     ]);
   });
 
-  it('identifies the customer, short order ID, and address in the delivery confirmation', async () => {
+  it('identifies the customer, short order ID, address, and instructions in the delivery confirmation', async () => {
     const user = userEvent.setup();
-    render(<DeliveryDashboard orders={[makeView('ready-order-1234', 'ready', '3.50')]} />);
+    render(
+      <DeliveryDashboard
+        orders={[
+          makeView('ready-order-1234', 'ready', '3.50', {
+            deliveryNotes: 'Call on arrival',
+          }),
+        ]}
+      />
+    );
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.delivery.markDelivered' })
     );
@@ -211,6 +220,7 @@ describe('DeliveryDashboard', () => {
     expect(dialog).toHaveTextContent('"name":"Jane Smith"');
     expect(dialog).toHaveTextContent('"orderId":"READY-OR"');
     expect(dialog).toHaveTextContent('"address":"Calle 1"');
+    expect(dialog).toHaveTextContent('"instructions":"Call on arrival"');
   });
 
   it('labels completion time from status history and separates customer payment from earnings', () => {

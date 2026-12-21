@@ -37,16 +37,30 @@ test.describe('Staff operations journey', () => {
         .getByRole('button', { name: msg('Features.dashboard.intake.createCustomerAction') })
         .click();
       await page
-        .getByRole('textbox', { name: new RegExp(msg('Features.dashboard.intake.name')) })
+        .getByRole('textbox', { name: msgRegex('Features.dashboard.intake.name') })
         .fill(customerName);
       await page
-        .getByRole('textbox', { name: new RegExp(msg('Features.dashboard.intake.phone')) })
+        .getByRole('textbox', { name: msgRegex('Features.dashboard.intake.phone') })
         .fill(customerPhone);
       const menuSearch = page.getByRole('combobox', {
         name: msg('Features.dashboard.intake.productSearchLabel'),
       });
-      await menuSearch.click();
-      await page.getByRole('option').first().click();
+      await menuSearch.focus();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(
+        page.getByRole('button', {
+          name: `${msg('Features.dashboard.intake.removeItem')} 1`,
+        })
+      ).toBeVisible();
+      await page.getByRole('radio', { name: msg('Features.dashboard.intake.paid') }).click();
+      await expect(
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash') })
+      ).toBeVisible();
+      await page.getByRole('radio', { name: msg('Features.dashboard.intake.unpaid') }).click();
+      await expect(
+        page.getByRole('radio', { name: msg('Features.dashboard.intake.cash') })
+      ).toHaveCount(0);
       await page.getByRole('button', { name: msg('Features.dashboard.intake.submit') }).click();
 
       await page.waitForURL('**/dashboard/orders', { timeout: 10000 });

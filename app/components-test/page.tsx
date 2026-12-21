@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from '@/modules/core/ui/card';
 import { Checkbox } from '@/modules/core/ui/checkbox';
+import { RequiredFieldIndicator } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { Label } from '@/modules/core/ui/label';
 import { Select } from '@/modules/core/ui/select';
@@ -229,6 +230,16 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Input
               id="ct-email"
               type="email"
+              placeholder={t('forms.emailPlaceholder')}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ct-required">
+              {t('forms.requiredExample')}
+              <RequiredFieldIndicator />
+            </Label>
+            <Input
+              id="ct-required"
               placeholder={t('forms.emailPlaceholder')}
             />
           </div>

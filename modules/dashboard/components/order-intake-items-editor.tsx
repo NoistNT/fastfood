@@ -52,6 +52,15 @@ export function OrderIntakeItemsEditor({
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const itemsError = getFieldErrorMessage(form.formState.errors.items);
+  const productErrorIds = items.flatMap((_, index) =>
+    getItemRowErrors(form.formState.errors.items, index).productError
+      ? [`intake-item-product-error-${index}`]
+      : []
+  );
+  const hasProductError = productErrorIds.length > 0;
+  const productDescribedBy =
+    [itemsError ? 'intake-items-error' : null, ...productErrorIds].filter(Boolean).join(' ') ||
+    undefined;
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredProducts = useMemo(() => {
@@ -105,6 +114,7 @@ export function OrderIntakeItemsEditor({
         >
           <p className="text-sm text-muted-foreground">{t('catalogEmpty')}</p>
           <Button
+            id="intake-catalog-retry"
             type="button"
             size="sm"
             variant="outline"
@@ -126,8 +136,8 @@ export function OrderIntakeItemsEditor({
                 showResults && filteredProducts.length > 0 ? 'intake-product-results' : undefined
               }
               aria-autocomplete="list"
-              aria-invalid={Boolean(itemsError)}
-              aria-describedby={itemsError ? 'intake-items-error' : undefined}
+              aria-invalid={Boolean(itemsError) || hasProductError}
+              aria-describedby={productDescribedBy}
               aria-activedescendant={
                 activeIndex >= 0 && filteredProducts[activeIndex]
                   ? `intake-product-option-${filteredProducts[activeIndex].id}`
@@ -261,6 +271,7 @@ export function OrderIntakeItemsEditor({
                   <div className="w-full space-y-1 sm:basis-full">
                     {productError && (
                       <p
+                        id={`intake-item-product-error-${index}`}
                         role="alert"
                         className="text-xs text-destructive"
                       >

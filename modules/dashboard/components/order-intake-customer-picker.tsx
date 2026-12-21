@@ -18,8 +18,7 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
-import { Textarea } from '@/modules/core/ui/textarea';
-import { shouldShowCounter } from '@/modules/dashboard/intake-schema';
+import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
 import { INTAKE_LIMITS, isNewCustomerSelection } from '@/modules/orders/intake-contract';
 
 interface OrderIntakeCustomerPickerProps {
@@ -256,75 +255,21 @@ export function OrderIntakeCustomerPicker({
                 </FormItem>
               )}
             />
-            <FormField
+            <IntakeCountedTextareaField
               control={form.control}
               name="personAddress"
-              render={({ field }) => {
-                const counterId = 'intake-customer-address-count';
-                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
-                return (
-                  <FormItem className="min-w-0">
-                    <FormLabel htmlFor="intake-customer-address">{t('customerAddress')}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        id="intake-customer-address"
-                        placeholder={t('addressPlaceholder')}
-                        maxLength={INTAKE_LIMITS.longText}
-                        aria-describedby={show ? counterId : undefined}
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    {show && (
-                      <p
-                        id={counterId}
-                        className="text-right text-xs text-muted-foreground"
-                      >
-                        {t('characterCount', {
-                          count: field.value?.length ?? 0,
-                          max: INTAKE_LIMITS.longText,
-                        })}
-                      </p>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              id="intake-customer-address"
+              label={t('customerAddress')}
+              placeholder={t('addressPlaceholder')}
+              optional
             />
-            <FormField
+            <IntakeCountedTextareaField
               control={form.control}
               name="personNotes"
-              render={({ field }) => {
-                const counterId = 'intake-customer-notes-count';
-                const show = shouldShowCounter(field.value, INTAKE_LIMITS.longText);
-                return (
-                  <FormItem className="min-w-0">
-                    <FormLabel htmlFor="intake-customer-notes">{t('customerNotes')}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        id="intake-customer-notes"
-                        placeholder={t('customerNotesPlaceholder')}
-                        maxLength={INTAKE_LIMITS.longText}
-                        aria-describedby={show ? counterId : undefined}
-                        className="scroll-mb-24"
-                        {...field}
-                      />
-                    </FormControl>
-                    {show && (
-                      <p
-                        id={counterId}
-                        className="text-right text-xs text-muted-foreground"
-                      >
-                        {t('characterCount', {
-                          count: field.value?.length ?? 0,
-                          max: INTAKE_LIMITS.longText,
-                        })}
-                      </p>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              id="intake-customer-notes"
+              label={t('customerNotes')}
+              placeholder={t('customerNotesPlaceholder')}
+              optional
             />
           </div>
           <Button

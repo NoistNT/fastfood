@@ -23,7 +23,6 @@ import {
   findCustomerById,
   prepareNewCustomer,
   type CustomerInput,
-  type NewCustomerValues,
 } from '@/modules/customers/customers';
 import {
   TERMINAL_ORDER_STATUSES,
@@ -163,7 +162,7 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
 
 async function resolveCustomer(input: IntakeOrderInput): Promise<{
   customer: CustomerRecord;
-  newCustomerValues: NewCustomerValues | null;
+  newCustomer: CustomerRecord | null;
 }> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
@@ -173,7 +172,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<{
     if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
       throw new CustomerPhoneRequiredError();
     }
-    return { customer, newCustomerValues: null };
+    return { customer, newCustomer: null };
   }
 
   if (!input.customer) {
@@ -184,15 +183,8 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<{
     throw new CustomerPhoneRequiredError();
   }
 
-  const newCustomerValues = await prepareNewCustomer(input.customer);
-  const customer: CustomerRecord = {
-    id: newCustomerValues.id,
-    name: newCustomerValues.name,
-    phoneNumber: newCustomerValues.phoneNumber,
-    address: newCustomerValues.address,
-    notes: newCustomerValues.notes,
-  };
-  return { customer, newCustomerValues };
+  const customer = await prepareNewCustomer(input.customer);
+  return { customer, newCustomer: customer };
 }
 
 /**
@@ -218,15 +210,14 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   if (isPaymentMethodMissingForStatus(input.paymentStatus, paymentMethod)) {
     throw new PaymentMethodRequiredError();
   }
-  const { customer, newCustomerValues } = await resolveCustomer(input);
+  const { customer, newCustomer } = await resolveCustomer(input);
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
   const orderId = crypto.randomUUID();
 
-  const statements = [
-    ...(newCustomerValues ? [db.insert(customers).values(newCustomerValues)] : []),
+  const orderStatements = [
     db.insert(orders).values({
       id: orderId,
       customerId: customer.id,
@@ -262,12 +253,16 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         unitPrice,
       }))
     ),
-  ];
+  ] as const;
+
+  const statements = newCustomer
+    ? ([db.insert(customers).values(newCustomer), ...orderStatements] as const)
+    : orderStatements;
 
   try {
-    await db.batch(statements as unknown as Parameters<typeof db.batch>[0]);
+    await db.batch(statements);
   } catch (error) {
-    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomerValues?.phoneNumber);
+    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.phoneNumber);
     if (duplicate) throw duplicate;
     throw error;
   }

@@ -87,41 +87,49 @@ export function OrdersBoardSkeleton() {
   );
 }
 
-// New order intake skeleton (header + form card with fieldset sections)
+// New order intake skeleton (centered ticket sheet with pinned footer)
 export function OrderIntakeSkeleton() {
   return (
-    <div className="flex h-full flex-1 flex-col">
-      <div className="mb-5 flex items-center justify-between">
-        <Skeleton className="h-7 w-28" />
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+      <div className="mb-4 shrink-0 space-y-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-7 w-40" />
       </div>
-      <div className="rounded-xl border bg-card p-4 sm:p-6">
-        <div className="space-y-6">
-          <div className="space-y-3 rounded-md border p-4">
-            <Skeleton className="h-4 w-20" />
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+        <div className="min-h-0 flex-1 space-y-4 p-4 sm:p-5">
+          <div className="space-y-3">
+            <Skeleton className="h-3 w-20" />
             <Skeleton className="h-9 w-full rounded-md" />
-            <Skeleton className="h-9 w-40 rounded-md" />
-          </div>
-          <div className="space-y-3 rounded-md border p-4">
-            <Skeleton className="h-4 w-12" />
-            <Skeleton className="h-4 w-44" />
-            <Skeleton className="h-9 w-full rounded-md" />
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-8 w-24 rounded-md" />
-              <Skeleton className="h-4 w-32" />
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 p-3">
+              <Skeleton className="h-4 w-44" />
+              <Skeleton className="h-8 w-28 rounded-md" />
             </div>
           </div>
-          <div className="space-y-3 rounded-md border p-4">
-            <Skeleton className="h-4 w-20" />
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Skeleton className="h-9 rounded-md" />
-              <Skeleton className="h-9 rounded-md" />
-              <Skeleton className="h-9 rounded-md" />
+          <div className="space-y-3 border-t pt-4">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-3 w-28" />
             </div>
             <Skeleton className="h-9 w-full rounded-md" />
+            <Skeleton className="h-3 w-48" />
           </div>
-          <div className="flex justify-end">
-            <Skeleton className="h-9 w-32 rounded-md" />
+          <div className="space-y-2 border-t pt-4">
+            <Skeleton className="h-3 w-20" />
+            <div className="flex gap-2">
+              <Skeleton className="h-11 w-20 rounded-md" />
+              <Skeleton className="h-11 w-20 rounded-md" />
+            </div>
           </div>
+        </div>
+        <div className="flex flex-col gap-3 border-t px-0 py-3 sm:flex-row sm:items-end sm:justify-between sm:py-4">
+          <div className="flex-1 space-y-1">
+            <Skeleton className="h-3 w-24" />
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-6 w-20" />
+            </div>
+          </div>
+          <Skeleton className="h-9 w-full rounded-md sm:w-28" />
         </div>
       </div>
     </div>
