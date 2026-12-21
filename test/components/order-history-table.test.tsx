@@ -47,6 +47,8 @@ const view = {
     contactName: 'Jane Smith',
     contactPhone: '5491133333333',
     deliveryAddress: 'Calle 1',
+    deliveryDirections: '',
+    deliveryNotes: '',
     notes: '',
     createdAt,
     updatedAt: createdAt,

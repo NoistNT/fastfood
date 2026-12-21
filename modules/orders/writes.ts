@@ -97,7 +97,9 @@ export interface IntakeOrderInput {
   source: OrderSource;
   paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
+  savedAddressId?: string | null;
   deliveryAddress?: string | null;
+  deliveryDirections?: string | null;
   deliveryNotes?: string | null;
   deliveryFee?: string | null;
   notes?: string | null;
@@ -136,6 +138,13 @@ export class CustomerNotFoundError extends Error {
   constructor() {
     super('Customer not found');
     this.name = 'CustomerNotFoundError';
+  }
+}
+
+export class SavedAddressNotFoundError extends Error {
+  constructor() {
+    super('Saved address not found for the selected customer');
+    this.name = 'SavedAddressNotFoundError';
   }
 }
 
@@ -212,7 +221,27 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
   if (isPaymentMethodMissingForStatus(input.paymentStatus, paymentMethod)) {
     throw new PaymentMethodRequiredError();
   }
+  if (input.savedAddressId && (!isDelivery || !input.customerId)) {
+    throw new SavedAddressNotFoundError();
+  }
   const { customer, newCustomer } = await resolveCustomer(input);
+
+  let deliveryAddress = '';
+  let deliveryDirections = '';
+  if (isDelivery) {
+    if (input.savedAddressId) {
+      const savedAddress = customer.addresses.find(
+        (address) => address.id === input.savedAddressId
+      );
+      if (!savedAddress) throw new SavedAddressNotFoundError();
+      deliveryAddress = savedAddress.address;
+      deliveryDirections = savedAddress.directions;
+    } else {
+      deliveryAddress = input.deliveryAddress?.trim() ?? '';
+      deliveryDirections = input.deliveryDirections?.trim() ?? '';
+    }
+  }
+  const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
 
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
@@ -233,8 +262,9 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       paymentStatus: input.paymentStatus,
       contactName: customer.name,
       contactPhone: customer.phoneNumber ?? '',
-      deliveryAddress: isDelivery ? (input.deliveryAddress?.trim() ?? '') : '',
-      deliveryNotes: isDelivery ? (input.deliveryNotes?.trim() ?? '') : '',
+      deliveryAddress,
+      deliveryDirections,
+      deliveryNotes,
       notes: input.notes?.trim() ?? '',
     }),
     db.insert(orderStatusHistory).values({

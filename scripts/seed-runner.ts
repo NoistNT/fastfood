@@ -20,6 +20,7 @@ export interface SeedInvariantCounts {
   paidOrderMissingPaymentMethod: number;
   customerMultipleDefaultAddresses: number;
   customerAddressesMissingDefault: number;
+  deliverySnapshotInconsistent: number;
 }
 
 const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
@@ -34,6 +35,7 @@ const INVARIANT_KEYS: (keyof SeedInvariantCounts)[] = [
   'paidOrderMissingPaymentMethod',
   'customerMultipleDefaultAddresses',
   'customerAddressesMissingDefault',
+  'deliverySnapshotInconsistent',
 ];
 
 const INVARIANT_COUNTS_SELECT = `
@@ -121,7 +123,22 @@ const INVARIANT_COUNTS_SELECT = `
           SELECT 1 FROM public.customer_addresses addr
           WHERE addr.customer_id = cust.id AND addr.is_default
         )
-    ) AS "customerAddressesMissingDefault"
+    ) AS "customerAddressesMissingDefault",
+    (
+      SELECT count(*)::int FROM public.orders ord
+      WHERE (
+          ord.order_type = 'pickup'
+          AND (
+            ord.delivery_address <> ''
+            OR ord.delivery_directions <> ''
+            OR ord.delivery_notes <> ''
+          )
+        )
+        OR (
+          ord.order_type = 'delivery'
+          AND btrim(ord.delivery_address) = ''
+        )
+    ) AS "deliverySnapshotInconsistent"
 `;
 
 // Same counts evaluated inside the reset transaction; RAISE aborts the whole
@@ -138,15 +155,15 @@ BEGIN
     c."paymentHistoryMismatch" + c."statusHistoryMismatch" +
     c."orderSubtotalMismatch" + c."unpaidOrderWithPaymentMethod" +
     c."paidOrderMissingPaymentMethod" + c."customerMultipleDefaultAddresses" +
-    c."customerAddressesMissingDefault"
+    c."customerAddressesMissingDefault" + c."deliverySnapshotInconsistent"
   ) > 0 THEN
-    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%, orderSubtotalMismatch=%, unpaidOrderWithPaymentMethod=%, paidOrderMissingPaymentMethod=%, customerMultipleDefaultAddresses=%, customerAddressesMissingDefault=%',
+    RAISE EXCEPTION 'Seed invariant check failed: completedDeliveryMissingDriverOrFee=%, readyDeliveryMissingFee=%, pickupMissingZeroFee=%, assignedDriverNotActiveDelivery=%, paymentHistoryMismatch=%, statusHistoryMismatch=%, orderSubtotalMismatch=%, unpaidOrderWithPaymentMethod=%, paidOrderMissingPaymentMethod=%, customerMultipleDefaultAddresses=%, customerAddressesMissingDefault=%, deliverySnapshotInconsistent=%',
       c."completedDeliveryMissingDriverOrFee", c."readyDeliveryMissingFee",
       c."pickupMissingZeroFee", c."assignedDriverNotActiveDelivery",
       c."paymentHistoryMismatch", c."statusHistoryMismatch",
       c."orderSubtotalMismatch", c."unpaidOrderWithPaymentMethod",
       c."paidOrderMissingPaymentMethod", c."customerMultipleDefaultAddresses",
-      c."customerAddressesMissingDefault";
+      c."customerAddressesMissingDefault", c."deliverySnapshotInconsistent";
   END IF;
 END $$;
 `;

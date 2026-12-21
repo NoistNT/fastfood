@@ -321,7 +321,12 @@
         "draftDiscarded": "Borrador descartado",
         "undo": "Deshacer",
         "customerDirections": "Indicaciones de dirección",
-        "customerDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…"
+        "customerDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…",
+        "deliveryDestination": "Destino de envío",
+        "usual": "Habitual",
+        "anotherAddress": "Otra dirección",
+        "addressDirections": "Indicaciones de dirección",
+        "addressDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…"
       },
       "details": {
         "items": "Productos",
@@ -367,7 +372,8 @@
         "removeFeeCancel": "Mantener costo de envío",
         "activityStatusVerb": "Estado cambiado a",
         "activityPaymentVerb": "Pago marcado como",
-        "deliveryInstructions": "Indicaciones de envío"
+        "deliveryInstructions": "Indicaciones de envío",
+        "deliveryDirections": "Indicaciones de dirección"
       },
       "customers": {
         "title": "Clientes",
@@ -820,7 +826,10 @@
         "unnamedCustomer": "Cliente sin nombre",
         "noAddress": "Sin dirección",
         "deliveryInstructions": "Indicaciones de envío",
-        "confirmDeliveredInstructions": "Indicaciones de envío: {instructions}"
+        "confirmDeliveredInstructions": "Indicaciones de envío: {instructions}",
+        "addressDirections": "Indicaciones de dirección",
+        "confirmDeliveredDirections": "Indicaciones de dirección: {directions}",
+        "confirmDeliveredKitchenNotes": "Notas para cocina: {notes}"
       },
       "orderHistory": {
         "title": "Historial de pedidos",

@@ -16,6 +16,7 @@ const cleanCounts = {
   paidOrderMissingPaymentMethod: 0,
   customerMultipleDefaultAddresses: 0,
   customerAddressesMissingDefault: 0,
+  deliverySnapshotInconsistent: 0,
 };
 
 function fakeSql(rows: unknown[]) {
@@ -69,6 +70,13 @@ describe('assertSeedInvariants', () => {
 
     await expect(assertSeedInvariants(sql)).rejects.toThrow(
       'Seed invariant check failed: customerMultipleDefaultAddresses=1, customerAddressesMissingDefault=2'
+    );
+  });
+
+  it('reports inconsistent delivery destination snapshots', async () => {
+    const sql = fakeSql([{ ...cleanCounts, deliverySnapshotInconsistent: 3 }]);
+    await expect(assertSeedInvariants(sql)).rejects.toThrow(
+      'Seed invariant check failed: deliverySnapshotInconsistent=3'
     );
   });
 

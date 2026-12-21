@@ -88,6 +88,8 @@ function makeView(
       contactName: 'Jane Smith',
       contactPhone: '5491133333333',
       deliveryAddress: '',
+      deliveryDirections: '',
+      deliveryNotes: '',
       notes: '',
       createdAt,
       updatedAt: createdAt,
@@ -371,6 +373,8 @@ describe('OrderCard', () => {
             deliveryFee: '3.50',
             total: '23.50',
             deliveryAddress: 'Calle 1',
+            deliveryDirections: '',
+            deliveryNotes: '',
             deliveredBy: { id: 'd1', name: 'Dana Driver' },
           })}
           onUpdated={vi.fn()}
@@ -391,6 +395,8 @@ describe('OrderCard', () => {
             deliveryFee: null,
             total: '20.00',
             deliveryAddress: 'Calle 1',
+            deliveryDirections: '',
+            deliveryNotes: '',
           })}
           onUpdated={vi.fn()}
         />
@@ -427,6 +433,8 @@ describe('OrderCard', () => {
         view={makeView('pending', {
           orderType: 'delivery',
           deliveryAddress: 'Calle 1',
+          deliveryDirections: '',
+          deliveryNotes: '',
           deliveryFee: '3.50',
         })}
         onUpdated={vi.fn()}
@@ -504,5 +512,25 @@ describe('OrderCard', () => {
     expect(
       screen.getByRole('menuitem', { name: 'Features.dashboard.table.row.actions.cancelled' })
     ).toBeInTheDocument();
+  });
+
+  it('keeps order cards showing kitchen notes only, never delivery destination directions or instructions', () => {
+    render(
+      <OrderCard
+        view={makeView('pending', {
+          deliveryAddress: 'Calle 1',
+          deliveryDirections: 'Portón verde',
+          deliveryNotes: 'Call on arrival',
+          notes: 'No onions',
+        })}
+        onUpdated={vi.fn()}
+        detailsOpen={false}
+        onDetailsOpenChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('No onions')).toBeInTheDocument();
+    expect(screen.queryByText('Portón verde')).not.toBeInTheDocument();
+    expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
   });
 });

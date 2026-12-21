@@ -97,6 +97,7 @@ export interface OrderDetailsData {
   contactName: string;
   contactPhone: string;
   deliveryAddress: string;
+  deliveryDirections: string;
   deliveryNotes: string;
   notes: string;
   createdAt: Date;

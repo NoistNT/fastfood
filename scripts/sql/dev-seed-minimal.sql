@@ -3,7 +3,7 @@
 -- Requires the R1 schema (scripts/sql/dev-reset.sql).
 -- Covers: admin/staff roles · staff accounts · customer contacts with phone and
 -- saved addresses (directions) · pickup/delivery × phone/text/walk-in ×
--- cash/transfer × paid/unpaid · contact snapshots · status history.
+-- cash/transfer × paid/unpaid · contact/delivery snapshots · status history.
 --
 -- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
 -- Applied by both `pnpm db:reset` (showcase) and `pnpm db:reset:minimal`
@@ -55,23 +55,23 @@ INSERT INTO public.customer_addresses (id, customer_id, address, directions, is_
    'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería',true);
 
 INSERT INTO public.orders
-  (id,customer_id,taken_by_id,delivered_by_id,subtotal,delivery_fee,total,status,order_type,source,payment_method,payment_status,contact_name,contact_phone,delivery_address,notes,created_at)
+  (id,customer_id,taken_by_id,delivered_by_id,subtotal,delivery_fee,total,status,order_type,source,payment_method,payment_status,contact_name,contact_phone,delivery_address,delivery_directions,delivery_notes,notes,created_at)
 VALUES
   ('11111111-1111-4111-8111-111111111111',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
    (SELECT id FROM public.users WHERE email='bob.brown@example.com'), NULL,
-   '21.97','0.00','21.97','pending','pickup','phone',NULL,'unpaid','Jane Smith','5491133333333','','Llamó para retirar a las 20:30',
+   '21.97','0.00','21.97','pending','pickup','phone',NULL,'unpaid','Jane Smith','5491133333333','','','','Llamó para retirar a las 20:30',
    GREATEST(date_trunc('day', now()), now() - interval '3 hours') + interval '1 minute'),
   ('22222222-2222-4222-8222-222222222222',
    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
    (SELECT id FROM public.users WHERE email='john.doe@example.com'), NULL,
    '16.98',NULL,'16.98','preparing','delivery','text','transfer','paid','Alice Johnson','5491144444444',
-   'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería',
+   'Calle Falsa 123, Buenos Aires','Depto 2°B, dejar en portería','','',
    GREATEST(date_trunc('day', now()), now() - interval '2 hours') + interval '2 minutes'),
   ('33333333-3333-4333-8333-333333333333',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
    (SELECT id FROM public.users WHERE email='bob.brown@example.com'), NULL,
-   '8.99','0.00','8.99','completed','pickup','walk_in','cash','paid','Jane Smith','5491133333333','','',
+   '8.99','0.00','8.99','completed','pickup','walk_in','cash','paid','Jane Smith','5491133333333','','','','',
    GREATEST(date_trunc('day', now()), now() - interval '5 hours') + interval '3 minutes');
 
 INSERT INTO public.order_item (order_id, product_id, unit_price, quantity) VALUES

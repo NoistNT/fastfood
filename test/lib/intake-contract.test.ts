@@ -49,7 +49,10 @@ function clientValues(overrides: Record<string, unknown> = {}) {
     source: ORDER_SOURCE.WALK_IN,
     paymentMethod: 'cash',
     paymentStatus: 'unpaid',
+    savedAddressId: '',
     deliveryAddress: '',
+    deliveryDirections: '',
+    deliveryNotes: '',
     deliveryFee: '',
     notes: '',
     ...overrides,
@@ -198,7 +201,7 @@ describe('client and server intake schema parity', () => {
           .success
       ).toBe(false);
     }
-    for (const field of ['deliveryAddress', 'notes'] as const) {
+    for (const field of ['deliveryAddress', 'deliveryDirections', 'notes'] as const) {
       expect(
         clientSelectedSchema().safeParse(
           clientValues({ [field]: 'C'.repeat(INTAKE_LIMITS.longText) })
@@ -288,6 +291,65 @@ describe('client and server intake schema parity', () => {
       'itemsTooMany'
     );
     expect(intakeOrderSchema.safeParse(serverValues({ items: overCap })).success).toBe(false);
+  });
+
+  it('validates saved-address selection on the client and server', () => {
+    const clientSchema = clientSelectedSchema();
+    const savedValues = clientValues({
+      orderType: ORDER_TYPE.DELIVERY,
+      source: ORDER_SOURCE.WALK_IN,
+      savedAddressId: 'a1',
+      deliveryAddress: '',
+    });
+    expect(clientSchema.safeParse(savedValues).success).toBe(true);
+    expect(
+      clientSchema
+        .safeParse({ ...savedValues, savedAddressId: 'not-owned' })
+        .error?.issues.find((issue) => issue.path[0] === 'savedAddressId')?.message
+    ).toBe('addressRequired');
+    expect(
+      clientSchema
+        .safeParse({ ...savedValues, savedAddressId: '', deliveryAddress: '' })
+        .error?.issues.find((issue) => issue.path[0] === 'deliveryAddress')?.message
+    ).toBe('addressRequired');
+
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          orderType: ORDER_TYPE.DELIVERY,
+          source: ORDER_SOURCE.WALK_IN,
+          savedAddressId: '550e8400-e29b-41d4-a716-446655440099',
+          deliveryAddress: null,
+        })
+      ).success
+    ).toBe(true);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          orderType: ORDER_TYPE.PICKUP,
+          savedAddressId: '550e8400-e29b-41d4-a716-446655440099',
+        })
+      ).success
+    ).toBe(false);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          customerId: null,
+          customer: { name: 'Ana', phoneNumber: '5491123456789' },
+          orderType: ORDER_TYPE.DELIVERY,
+          savedAddressId: '550e8400-e29b-41d4-a716-446655440099',
+        })
+      ).success
+    ).toBe(false);
+    expect(
+      intakeOrderSchema.safeParse(
+        serverValues({
+          orderType: ORDER_TYPE.DELIVERY,
+          savedAddressId: null,
+          deliveryAddress: null,
+        })
+      ).success
+    ).toBe(false);
   });
 
   it('requires delivery addresses on both surfaces without constraining pickup orders', () => {

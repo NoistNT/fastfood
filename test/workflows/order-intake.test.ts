@@ -40,6 +40,7 @@ import {
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
   PaymentMethodRequiredError,
+  SavedAddressNotFoundError,
   type IntakeOrderInput,
 } from '@/modules/orders/writes';
 
@@ -65,6 +66,8 @@ interface OrderValues {
   contactName?: string;
   contactPhone?: string;
   deliveryAddress?: string;
+  deliveryDirections?: string;
+  deliveryNotes?: string;
   notes?: string;
   orderType?: string;
   source?: string;
@@ -417,15 +420,116 @@ describe('createIntakeOrder', () => {
         orderType: 'delivery',
         source: 'walk_in',
         deliveryAddress: 'Otra calle 999',
+        deliveryDirections: 'Portón azul, timbre 2',
+        deliveryNotes: 'Call on arrival',
         notes: 'timbre 2',
       })
     );
 
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: 'Otra calle 999',
+      deliveryDirections: 'Portón azul, timbre 2',
+      deliveryNotes: 'Call on arrival',
       notes: 'timbre 2',
       orderType: 'delivery',
       source: 'walk_in',
+    });
+  });
+
+  it('resolves a selected saved address authoritatively and snapshots its directions', async () => {
+    const { ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        savedAddressId: 'a1',
+        // Client copies must never win over the customer's saved row.
+        deliveryAddress: 'Tampered 999',
+        deliveryDirections: 'Tampered directions',
+        deliveryNotes: 'Leave at reception',
+        notes: 'No onions',
+      })
+    );
+
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Calle 1',
+      deliveryDirections: 'Portón verde',
+      deliveryNotes: 'Leave at reception',
+      notes: 'No onions',
+      orderType: 'delivery',
+    });
+  });
+
+  it('rejects a saved address that does not belong to the selected customer', async () => {
+    const { batches } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          items: [{ productId: 1, quantity: 1 }],
+          orderType: 'delivery',
+          source: 'walk_in',
+          savedAddressId: 'not-this-customers-address',
+        })
+      )
+    ).rejects.toBeInstanceOf(SavedAddressNotFoundError);
+    expect(batches).toHaveLength(0);
+  });
+
+  it('rejects saved-address selection for pickups and inline new customers', async () => {
+    const { batches } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          items: [{ productId: 1, quantity: 1 }],
+          orderType: 'pickup',
+          source: 'walk_in',
+          savedAddressId: 'a1',
+        })
+      )
+    ).rejects.toBeInstanceOf(SavedAddressNotFoundError);
+
+    await expect(
+      createIntakeOrder(
+        intakeInput({
+          items: [{ productId: 1, quantity: 1 }],
+          customerId: null,
+          customer: { name: 'Beto', phoneNumber: '5491122222222' },
+          orderType: 'delivery',
+          source: 'walk_in',
+          savedAddressId: 'a1',
+        })
+      )
+    ).rejects.toBeInstanceOf(SavedAddressNotFoundError);
+    expect(prepareNewCustomerMock).not.toHaveBeenCalled();
+    expect(batches).toHaveLength(0);
+  });
+
+  it('clears delivery snapshots on pickup orders', async () => {
+    const { ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'pickup',
+        source: 'walk_in',
+        deliveryAddress: 'Should be ignored',
+        deliveryDirections: 'Should be ignored',
+        deliveryNotes: 'Should be ignored',
+      })
+    );
+
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: '',
+      deliveryDirections: '',
+      deliveryNotes: '',
     });
   });
 

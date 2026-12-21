@@ -102,6 +102,11 @@ export function getUsualAddress(addresses: readonly CustomerAddress[]): Customer
   return addresses.find((address) => address.isDefault) ?? addresses[0] ?? null;
 }
 
+/** Saved addresses in display order: usual first, remaining order preserved. */
+export function sortAddressesUsualFirst(addresses: readonly CustomerAddress[]): CustomerAddress[] {
+  return [...addresses].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+}
+
 function cleanDirections(value: string | null | undefined): string {
   return value?.trim() ?? '';
 }

@@ -33,7 +33,8 @@ import { OrderIntakeSummaryBar } from '@/modules/dashboard/components/order-inta
 import { intakeDraftKey } from '@/modules/dashboard/intake-draft';
 import {
   applyCreateCustomerDraft,
-  applyDeliveryAddressPrefill,
+  applyDeliveryDestinationPrefill,
+  clearDeliveryDestinationFields,
   clearNewCustomerFields,
   createCustomerDraftFromSelected,
   isSelectedCustomerPhoneMissing,
@@ -69,7 +70,9 @@ const DEFAULT_VALUES: OrderIntakeFormValues = {
   source: 'phone',
   paymentMethod: null,
   paymentStatus: 'unpaid',
+  savedAddressId: '',
   deliveryAddress: '',
+  deliveryDirections: '',
   deliveryNotes: '',
   deliveryFee: '',
   notes: '',
@@ -80,7 +83,9 @@ const DRAFT_STRING_KEYS = [
   'personPhone',
   'personAddress',
   'personDirections',
+  'savedAddressId',
   'deliveryAddress',
+  'deliveryDirections',
   'deliveryNotes',
   'deliveryFee',
   'notes',
@@ -294,7 +299,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
       skipNextPrefillRef.current = false;
       return;
     }
-    applyDeliveryAddressPrefill(form, form.getValues('orderType'), selected);
+    applyDeliveryDestinationPrefill(form, form.getValues('orderType'), selected);
   }, [customer.selectedCustomer, form]);
 
   useEffect(() => {
@@ -317,6 +322,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
   const changeCustomer = () => {
     customer.changeCustomer();
     clearNewCustomerFields(form);
+    clearDeliveryDestinationFields(form);
     form.clearErrors(['personName', 'personPhone']);
     setDuplicateCustomer(null);
   };
@@ -325,6 +331,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     const draft = customer.startCreateCustomer();
     form.clearErrors(['personName', 'personPhone']);
     applyCreateCustomerDraft(form, draft);
+    clearDeliveryDestinationFields(form);
     setTimeout(() => form.setFocus('personName'), 0);
   };
 
@@ -334,12 +341,14 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     const draft = customer.startCreateCustomer(createCustomerDraftFromSelected(selected));
     form.clearErrors(['personName', 'personPhone']);
     applyCreateCustomerDraft(form, draft);
+    clearDeliveryDestinationFields(form);
     setTimeout(() => form.setFocus(selected.name ? 'personPhone' : 'personName'), 0);
   };
 
   const backToSearch = () => {
     customer.backToSearch();
     clearNewCustomerFields(form);
+    clearDeliveryDestinationFields(form);
     form.clearErrors(['personName', 'personPhone']);
     setTimeout(() => searchInputRef.current?.focus(), 0);
   };
@@ -483,8 +492,14 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     if (errors.paymentMethod) {
       errorItems.push({ id: 'intake-payment-method-cash', label: t('paymentMethod') });
     }
+    if (errors.savedAddressId) {
+      errorItems.push({ id: 'intake-delivery-destination', label: t('deliveryDestination') });
+    }
     if (errors.deliveryAddress) {
       errorItems.push({ id: 'intake-address', label: t('address') });
+    }
+    if (errors.deliveryDirections) {
+      errorItems.push({ id: 'intake-directions', label: t('addressDirections') });
     }
     if (errors.deliveryNotes) {
       errorItems.push({ id: 'intake-delivery-notes', label: t('deliveryInstructions') });
@@ -525,6 +540,11 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
         throw new Error(t('customerRequired'));
       }
       const isDelivery = isDeliveryOrder(values.orderType);
+      const savedAddressId = isDelivery ? optionalText(values.savedAddressId) : null;
+      const usingSavedAddress = Boolean(
+        savedAddressId &&
+        selectedCustomer?.addresses.some((address) => address.id === savedAddressId)
+      );
       await mutateJson('/api/dashboard/orders', {
         json: {
           ...customerPayload,
@@ -533,7 +553,11 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
           source: values.source,
           paymentMethod: values.paymentStatus === 'paid' ? (values.paymentMethod ?? null) : null,
           paymentStatus: values.paymentStatus,
-          deliveryAddress: isDelivery ? values.deliveryAddress?.trim() : null,
+          savedAddressId,
+          deliveryAddress:
+            isDelivery && !usingSavedAddress ? optionalText(values.deliveryAddress) : null,
+          deliveryDirections:
+            isDelivery && !usingSavedAddress ? optionalText(values.deliveryDirections) : null,
           deliveryNotes: isDelivery ? optionalText(values.deliveryNotes) : null,
           deliveryFee: isDelivery ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),

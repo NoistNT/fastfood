@@ -6,6 +6,7 @@ import {
   findExactSavedAddress,
   findSimilarSavedAddresses,
   getUsualAddress,
+  sortAddressesUsualFirst,
   normalizeAddress,
   reconcileCustomerAddresses,
 } from '@/modules/customers/addresses';
@@ -65,6 +66,15 @@ describe('address normalization and similarity', () => {
     expect(getUsualAddress([currentOther, currentDefault])).toEqual(currentDefault);
     expect(getUsualAddress([currentOther])).toEqual(currentOther);
     expect(getUsualAddress([])).toBeNull();
+  });
+
+  it('sorts the usual address first while preserving the remaining order', () => {
+    const third = { ...currentOther, id: 'a3', address: 'Mitre 512', isDefault: false };
+    expect(sortAddressesUsualFirst([currentOther, third, currentDefault])).toEqual([
+      currentDefault,
+      currentOther,
+      third,
+    ]);
   });
 });
 

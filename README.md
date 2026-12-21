@@ -168,8 +168,12 @@ live in the customer directory and cannot sign in.
   footer, searchable product quick-add, deliverable-address instructions separate
   from kitchen notes, a conditional payment method (only once paid), per-user
   drafts with undo discard, linked error summaries, and duplicate-phone recovery.
-  Customer results show the usual saved address and its directions; delivery
-  prefills that usual address until the destination selector lands.
+  Delivery lists the selected customer's saved addresses usual-first (marked
+  `Usual`) plus `Another address`; saved destinations show their snapshotted
+  directions read-only with optional order delivery instructions, and one-off
+  destinations accept address + directions without inheriting usual-address
+  directions. Orders snapshot address, directions, delivery instructions, and
+  kitchen notes separately.
   Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
   delivery instructions, one receipt surface, an activity rail, and cancel in an
@@ -180,7 +184,11 @@ live in the customer directory and cannot sign in.
 
 - Delivery orders track a separate delivery fee (required before `ready` /
   `completed`, editable until terminal) and an assigned active driver (required
-  before `completed`).
+  before `completed`). Order details, delivery board cards, confirmation, and
+  read-only order history show the snapshotted destination address, address
+  directions, order delivery instructions, and kitchen notes distinctly; order
+  cards keep kitchen notes only and one-off deliveries never show usual-address
+  directions.
 - Drivers mark their own ready orders delivered after confirmation.
 - Status and payment changes keep actor-attributed history; cancellations,
   terminal card completion, staff role/status changes, and delivery completion

@@ -8,6 +8,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
 import { useWatch } from 'react-hook-form';
 
+import { Badge } from '@/modules/core/ui/badge';
 import {
   FormControl,
   FormDescription,
@@ -17,8 +18,9 @@ import {
   FormMessage,
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
+import { sortAddressesUsualFirst } from '@/modules/customers/addresses';
 import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
-import { applyDeliveryAddressPrefill } from '@/modules/dashboard/intake-customer';
+import { applyDeliveryDestinationPrefill } from '@/modules/dashboard/intake-customer';
 import { isDeliveryOrder } from '@/modules/orders/intake-contract';
 import { PAYMENT_STATUS } from '@/modules/orders/types';
 
@@ -29,7 +31,7 @@ interface OrderIntakeOrderOptionsProps {
 }
 
 const radioPillClass =
-  'relative inline-flex min-h-11 cursor-pointer select-none items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring';
+  'relative inline-flex min-h-11 max-w-full cursor-pointer select-none items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring';
 const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-primary';
 const radioPillIdleClass = 'border-border bg-background text-muted-foreground hover:bg-accent';
 
@@ -39,10 +41,11 @@ interface RadioPillProps {
   value: string;
   checked: boolean;
   onChange: () => void;
+  ariaLabel?: string;
   children: ReactNode;
 }
 
-function RadioPill({ id, name, value, checked, onChange, children }: RadioPillProps) {
+function RadioPill({ id, name, value, checked, onChange, ariaLabel, children }: RadioPillProps) {
   return (
     <label className={`${radioPillClass} ${checked ? radioPillSelectedClass : radioPillIdleClass}`}>
       <input
@@ -52,6 +55,7 @@ function RadioPill({ id, name, value, checked, onChange, children }: RadioPillPr
         value={value}
         checked={checked}
         onChange={onChange}
+        aria-label={ariaLabel}
         className="sr-only"
       />
       {children}
@@ -66,8 +70,13 @@ export function OrderIntakeOrderOptions({
 }: OrderIntakeOrderOptionsProps) {
   const t = useTranslations('Features.dashboard.intake');
   const paymentStatus = useWatch({ control: form.control, name: 'paymentStatus' });
+  const savedAddressId = useWatch({ control: form.control, name: 'savedAddressId' }) ?? '';
   const delivery = isDeliveryOrder(orderType);
   const paid = paymentStatus === PAYMENT_STATUS.PAID;
+  const savedAddresses = sortAddressesUsualFirst(selectedCustomer?.addresses ?? []);
+  const hasSavedAddresses = savedAddresses.length > 0;
+  const selectedSavedAddress =
+    savedAddresses.find((address) => address.id === savedAddressId) ?? null;
 
   return (
     <div className="min-w-0 space-y-6">
@@ -97,7 +106,7 @@ export function OrderIntakeOrderOptions({
                         onChange={() => {
                           field.onChange(option);
                           if (option === 'delivery') {
-                            applyDeliveryAddressPrefill(form, 'delivery', selectedCustomer);
+                            applyDeliveryDestinationPrefill(form, 'delivery', selectedCustomer);
                           }
                         }}
                       >
@@ -241,15 +250,99 @@ export function OrderIntakeOrderOptions({
             {t('deliverySection')}
           </p>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            <IntakeCountedTextareaField
-              control={form.control}
-              name="deliveryAddress"
-              id="intake-address"
-              label={t('address')}
-              placeholder={t('addressPlaceholder')}
-              required
-              itemClassName="min-w-0 sm:col-span-2"
-            />
+            {hasSavedAddresses && (
+              <FormField
+                control={form.control}
+                name="savedAddressId"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 sm:col-span-2">
+                    <p className="text-sm font-medium">{t('deliveryDestination')}</p>
+                    <FormControl>
+                      <div
+                        id="intake-delivery-destination"
+                        role="radiogroup"
+                        aria-label={t('deliveryDestination')}
+                        tabIndex={-1}
+                        className="flex flex-wrap gap-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {savedAddresses.map((address, index) => (
+                          <RadioPill
+                            key={address.id}
+                            id={index === 0 ? 'intake-delivery-destination-0' : undefined}
+                            name={field.name}
+                            value={address.id}
+                            checked={field.value === address.id}
+                            ariaLabel={
+                              address.isDefault
+                                ? `${address.address} ${t('usual')}`
+                                : address.address
+                            }
+                            onChange={() => {
+                              field.onChange(address.id);
+                              form.setValue('deliveryAddress', '', { shouldValidate: false });
+                              form.setValue('deliveryDirections', '', { shouldValidate: false });
+                            }}
+                          >
+                            <span className="min-w-0 break-words text-left">{address.address}</span>
+                            {address.isDefault && <Badge variant="secondary">{t('usual')}</Badge>}
+                          </RadioPill>
+                        ))}
+                        <RadioPill
+                          id="intake-delivery-destination-other"
+                          name={field.name}
+                          value=""
+                          checked={field.value === ''}
+                          ariaLabel={t('anotherAddress')}
+                          onChange={() => {
+                            field.onChange('');
+                            form.setValue('deliveryAddress', '', { shouldValidate: false });
+                            form.setValue('deliveryDirections', '', { shouldValidate: false });
+                          }}
+                        >
+                          <span className="break-words text-left">{t('anotherAddress')}</span>
+                        </RadioPill>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {selectedSavedAddress ? (
+              <div className="min-w-0 space-y-2 rounded-lg bg-muted/40 p-3 text-sm sm:col-span-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">{t('address')}</p>
+                  <p className="break-words font-medium">{selectedSavedAddress.address}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">{t('addressDirections')}</p>
+                  <p className="break-words text-muted-foreground">
+                    {selectedSavedAddress.directions || '—'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <IntakeCountedTextareaField
+                  control={form.control}
+                  name="deliveryAddress"
+                  id="intake-address"
+                  label={t('address')}
+                  placeholder={t('addressPlaceholder')}
+                  required
+                  itemClassName="min-w-0 sm:col-span-2"
+                />
+                <IntakeCountedTextareaField
+                  control={form.control}
+                  name="deliveryDirections"
+                  id="intake-directions"
+                  label={t('addressDirections')}
+                  placeholder={t('addressDirectionsPlaceholder')}
+                  optional
+                  itemClassName="min-w-0 sm:col-span-2"
+                />
+              </>
+            )}
             <IntakeCountedTextareaField
               control={form.control}
               name="deliveryNotes"

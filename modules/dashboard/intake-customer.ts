@@ -85,26 +85,48 @@ export function createCustomerDraft(query: string): CreateCustomerDraft {
   return draft;
 }
 
-/**
- * A selected customer's address seeds the delivery address when the order is
- * (or becomes) a delivery; null leaves the current address untouched.
- */
-export function deliveryAddressPrefill(
-  orderType: OrderType,
-  selectedCustomer: CustomerRecord | null
-): string | null {
-  if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
-  return getUsualAddress(selectedCustomer.addresses)?.address ?? '';
+export interface DeliveryDestinationPrefill {
+  savedAddressId: string;
+  deliveryAddress: string;
+  deliveryDirections: string;
 }
 
-export function applyDeliveryAddressPrefill(
+/**
+ * A selected customer's usual saved address seeds the delivery destination
+ * when the order is (or becomes) a delivery; null leaves it untouched.
+ */
+export function deliveryDestinationPrefill(
+  orderType: OrderType,
+  selectedCustomer: CustomerRecord | null
+): DeliveryDestinationPrefill | null {
+  if (!isDeliveryOrder(orderType) || !selectedCustomer) return null;
+  const usual = getUsualAddress(selectedCustomer.addresses);
+  return {
+    savedAddressId: usual?.id ?? '',
+    deliveryAddress: '',
+    deliveryDirections: '',
+  };
+}
+
+export function applyDeliveryDestinationPrefill(
   form: Pick<UseFormReturn<OrderIntakeFormValues>, 'setValue'>,
   orderType: OrderType,
   selectedCustomer: CustomerRecord | null
 ): void {
-  const prefill = deliveryAddressPrefill(orderType, selectedCustomer);
+  const prefill = deliveryDestinationPrefill(orderType, selectedCustomer);
   if (prefill === null) return;
-  form.setValue('deliveryAddress', prefill, { shouldValidate: true });
+  form.setValue('savedAddressId', prefill.savedAddressId, { shouldValidate: true });
+  form.setValue('deliveryAddress', prefill.deliveryAddress, { shouldValidate: true });
+  form.setValue('deliveryDirections', prefill.deliveryDirections, { shouldValidate: true });
+}
+
+export function clearDeliveryDestinationFields(
+  form: Pick<UseFormReturn<OrderIntakeFormValues>, 'setValue'>
+): void {
+  form.setValue('savedAddressId', '');
+  form.setValue('deliveryAddress', '');
+  form.setValue('deliveryDirections', '');
+  form.setValue('deliveryNotes', '');
 }
 
 export function resolveIntakeCustomerMode(

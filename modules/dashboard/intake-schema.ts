@@ -130,7 +130,17 @@ export function createIntakeSchema(
       source: z.enum(['phone', 'text', 'walk_in', 'other']),
       paymentMethod: z.enum(['cash', 'transfer']).nullable().optional(),
       paymentStatus: z.enum(['unpaid', 'paid']),
+      savedAddressId: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
       deliveryAddress: z
+        .string()
+        .trim()
+        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
+        .optional(),
+      deliveryDirections: z
         .string()
         .trim()
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
@@ -197,12 +207,27 @@ export function createIntakeSchema(
         }
       });
 
-      if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['deliveryAddress'],
-          message: t('addressRequired'),
-        });
+      if (isDeliveryOrder(value.orderType)) {
+        const savedAddressId = value.savedAddressId?.trim() ?? '';
+        const selectedSavedAddress = savedAddressId
+          ? selectedCustomer?.addresses.some((address) => address.id === savedAddressId)
+          : false;
+        if (savedAddressId && !selectedSavedAddress) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['savedAddressId'],
+            message: t('addressRequired'),
+          });
+        } else if (
+          !selectedSavedAddress &&
+          isDeliveryAddressMissing(value.orderType, value.deliveryAddress)
+        ) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['deliveryAddress'],
+            message: t('addressRequired'),
+          });
+        }
       }
 
       if (

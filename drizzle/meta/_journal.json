@@ -71,6 +71,13 @@
       "when": 1797873393249,
       "tag": "0009_customer_saved_addresses",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797875313614,
+      "tag": "0010_order_delivery_directions",
+      "breakpoints": true
     }
   ]
 }

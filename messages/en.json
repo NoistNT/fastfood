@@ -321,7 +321,12 @@
         "draftDiscarded": "Draft discarded",
         "undo": "Undo",
         "customerDirections": "Address directions",
-        "customerDirectionsPlaceholder": "Gate code, landmark, access notes…"
+        "customerDirectionsPlaceholder": "Gate code, landmark, access notes…",
+        "deliveryDestination": "Delivery destination",
+        "usual": "Usual",
+        "anotherAddress": "Another address",
+        "addressDirections": "Address directions",
+        "addressDirectionsPlaceholder": "Gate code, landmark, access notes…"
       },
       "details": {
         "items": "Items",
@@ -367,7 +372,8 @@
         "removeFeeCancel": "Keep fee",
         "activityStatusVerb": "Status changed to",
         "activityPaymentVerb": "Payment marked as",
-        "deliveryInstructions": "Delivery instructions"
+        "deliveryInstructions": "Delivery instructions",
+        "deliveryDirections": "Address directions"
       },
       "customers": {
         "title": "Customers",
@@ -820,7 +826,10 @@
         "unnamedCustomer": "Unnamed customer",
         "noAddress": "No address",
         "deliveryInstructions": "Delivery instructions",
-        "confirmDeliveredInstructions": "Delivery instructions: {instructions}"
+        "confirmDeliveredInstructions": "Delivery instructions: {instructions}",
+        "addressDirections": "Address directions",
+        "confirmDeliveredDirections": "Address directions: {directions}",
+        "confirmDeliveredKitchenNotes": "Kitchen notes: {notes}"
       },
       "orderHistory": {
         "title": "Order history",

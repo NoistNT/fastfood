@@ -94,6 +94,7 @@ const orderHistoryResult = {
         contactName: 'Ana',
         contactPhone: '5491100000000',
         deliveryAddress: '',
+        deliveryDirections: '',
         deliveryNotes: '',
         notes: '',
         createdAt: '2026-01-15T10:00:00.000Z',
@@ -188,6 +189,17 @@ describe('client contracts', () => {
           {
             ...orderHistoryResult.orders[0],
             order: { ...orderHistoryResult.orders[0].order, deliveryNotes: null },
+          },
+        ],
+      })
+    ).toBe(false);
+    expect(
+      isOrderHistoryResult({
+        ...orderHistoryResult,
+        orders: [
+          {
+            ...orderHistoryResult.orders[0],
+            order: { ...orderHistoryResult.orders[0].order, deliveryDirections: null },
           },
         ],
       })

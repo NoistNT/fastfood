@@ -24,6 +24,7 @@ import {
   CustomerNotFoundError,
   CustomerPhoneRequiredError,
   PaymentMethodRequiredError,
+  SavedAddressNotFoundError,
 } from '@/modules/orders/writes';
 
 export const intakeOrderSchema = z
@@ -47,7 +48,9 @@ export const intakeOrderSchema = z
     paymentStatus: z
       .enum([PAYMENT_STATUS.UNPAID, PAYMENT_STATUS.PAID])
       .default(PAYMENT_STATUS.UNPAID),
+    savedAddressId: z.uuid('Invalid saved address ID').optional().nullable(),
     deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
+    deliveryDirections: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryNotes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
@@ -87,7 +90,26 @@ export const intakeOrderSchema = z
         path: ['customer', 'phoneNumber'],
       });
     }
-    if (isDeliveryAddressMissing(value.orderType, value.deliveryAddress)) {
+    if (value.savedAddressId && value.orderType !== ORDER_TYPE.DELIVERY) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Saved address is only available for delivery orders',
+        path: ['savedAddressId'],
+      });
+    }
+    if (value.savedAddressId && !value.customerId) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Select an existing customer to use a saved address',
+        path: ['savedAddressId'],
+      });
+    }
+    if (
+      isDeliveryAddressMissing(
+        value.orderType,
+        value.savedAddressId ? 'saved-address' : value.deliveryAddress
+      )
+    ) {
       ctx.addIssue({
         code: 'custom',
         message: 'Delivery address is required for delivery orders',
@@ -143,6 +165,7 @@ export async function POST(request: NextRequest) {
           err instanceof CustomerPhoneRequiredError ||
           err instanceof CustomerNotFoundError ||
           err instanceof PaymentMethodRequiredError ||
+          err instanceof SavedAddressNotFoundError ||
           err instanceof InvalidOrderProductError
         ) {
           return apiError(ERROR_CODES.VALIDATION_ERROR, err.message, { status: 400 });

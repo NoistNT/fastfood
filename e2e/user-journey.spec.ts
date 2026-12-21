@@ -323,6 +323,21 @@ test.describe('Staff operations journey', () => {
     await expect(
       page.getByRole('button', { name: msg('Features.dashboard.intake.change') })
     ).toBeVisible();
+
+    await page.getByRole('radio', { name: msg('Features.dashboard.intake.delivery') }).click();
+    const destination = page.getByRole('radiogroup', {
+      name: msg('Features.dashboard.intake.deliveryDestination'),
+    });
+    await expect(destination.getByRole('radio', { name: /Av\. Siempre Viva 742/ })).toBeChecked();
+    await expect(
+      destination.getByRole('radio', {
+        name: new RegExp(msg('Features.dashboard.intake.anotherAddress')),
+      })
+    ).toBeVisible();
+    await expect(page.getByText(/Portón verde, tocar timbre 3/).first()).toBeVisible();
+    await expect(
+      page.getByLabel(msgRegex('Features.dashboard.intake.addressDirections'))
+    ).toHaveCount(0);
   });
 
   test('dashboard overview info popovers work from the keyboard', async ({ page }) => {

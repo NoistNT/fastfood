@@ -63,6 +63,8 @@ const orderRow = {
   contactName: 'Jane',
   contactPhone: '5491111111111',
   deliveryAddress: '',
+  deliveryDirections: '',
+  deliveryNotes: '',
   notes: '',
   createdAt: new Date('2026-12-20T10:00:00Z'),
   updatedAt: new Date('2026-12-20T10:00:00Z'),

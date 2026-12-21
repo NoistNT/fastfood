@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createCustomerDraft,
   createCustomerDraftFromSelected,
-  deliveryAddressPrefill,
+  deliveryDestinationPrefill,
   findExactPhoneMatch,
   isSelectedCustomerPhoneMissing,
   resolveIntakeCustomerMode,
@@ -44,11 +44,19 @@ describe('intake-customer helpers', () => {
     expect(createCustomerDraftFromSelected(customers[1])).toEqual({ personName: 'Beto' });
   });
 
-  it('centralizes delivery-address prefill policy on the usual saved address', () => {
-    expect(deliveryAddressPrefill('pickup', customers[0])).toBeNull();
-    expect(deliveryAddressPrefill('delivery', null)).toBeNull();
-    expect(deliveryAddressPrefill('delivery', customers[0])).toBe('Calle 1');
-    expect(deliveryAddressPrefill('delivery', customers[1])).toBe('');
+  it('centralizes delivery-destination prefill policy on the usual saved address', () => {
+    expect(deliveryDestinationPrefill('pickup', customers[0])).toBeNull();
+    expect(deliveryDestinationPrefill('delivery', null)).toBeNull();
+    expect(deliveryDestinationPrefill('delivery', customers[0])).toEqual({
+      savedAddressId: 'a1',
+      deliveryAddress: '',
+      deliveryDirections: '',
+    });
+    expect(deliveryDestinationPrefill('delivery', customers[1])).toEqual({
+      savedAddressId: '',
+      deliveryAddress: '',
+      deliveryDirections: '',
+    });
     const multi = {
       ...customers[0],
       addresses: [
@@ -56,7 +64,11 @@ describe('intake-customer helpers', () => {
         { id: 'a2', address: 'Calle 2', directions: '', isDefault: true },
       ],
     };
-    expect(deliveryAddressPrefill('delivery', multi)).toBe('Calle 2');
+    expect(deliveryDestinationPrefill('delivery', multi)).toEqual({
+      savedAddressId: 'a2',
+      deliveryAddress: '',
+      deliveryDirections: '',
+    });
     expect(createCustomerDraftFromSelected(multi)).toEqual({
       personName: 'Ana',
       personAddress: 'Calle 2',

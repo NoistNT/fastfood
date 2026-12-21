@@ -103,7 +103,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
   const confirmAddress =
     confirmAddressValue.trim().length > 0 ? confirmAddressValue : t('noAddress');
   const confirmOrderShort = confirmOrder?.order.id.slice(0, 8).toUpperCase() ?? '';
+  const confirmDirections = confirmOrder?.order.deliveryDirections.trim() ?? '';
   const confirmInstructions = confirmOrder?.order.deliveryNotes.trim() ?? '';
+  const confirmKitchenNotes = confirmOrder?.order.notes.trim() ?? '';
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
     const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
@@ -226,6 +228,14 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                         {order.deliveryAddress || '—'}
                       </dd>
                     </div>
+                    {order.deliveryDirections && (
+                      <div className="flex items-start gap-2">
+                        <dt className="text-xs text-muted-foreground">{t('addressDirections')}</dt>
+                        <dd className="flex-1 text-xs text-muted-foreground">
+                          {order.deliveryDirections}
+                        </dd>
+                      </div>
+                    )}
                     {order.deliveryNotes && (
                       <div className="flex items-start gap-2">
                         <dt className="text-xs text-muted-foreground">
@@ -385,11 +395,24 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                             </span>
                           </p>
                           <p className="break-words text-xs text-muted-foreground">
+                            <span className="font-medium">{t('address')}:</span>{' '}
                             {order.deliveryAddress}
                           </p>
+                          {order.deliveryDirections && (
+                            <p className="break-words text-xs text-muted-foreground">
+                              <span className="font-medium">{t('addressDirections')}:</span>{' '}
+                              {order.deliveryDirections}
+                            </p>
+                          )}
                           {order.deliveryNotes && (
                             <p className="break-words text-xs text-muted-foreground">
+                              <span className="font-medium">{t('deliveryInstructions')}:</span>{' '}
                               {order.deliveryNotes}
+                            </p>
+                          )}
+                          {order.notes && (
+                            <p className="break-words text-xs text-muted-foreground">
+                              <span className="font-medium">{t('notes')}:</span> {order.notes}
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground">
@@ -430,19 +453,22 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             if (!open) setConfirmOrderId(null);
           }}
           title={t('confirmDeliveredTitle', { name: confirmName })}
-          description={
-            confirmInstructions.length > 0
-              ? `${t('confirmDeliveredDescription', {
-                  name: confirmName,
-                  orderId: confirmOrderShort,
-                  address: confirmAddress,
-                })} ${t('confirmDeliveredInstructions', { instructions: confirmInstructions })}`
-              : t('confirmDeliveredDescription', {
-                  name: confirmName,
-                  orderId: confirmOrderShort,
-                  address: confirmAddress,
-                })
-          }
+          description={[
+            t('confirmDeliveredDescription', {
+              name: confirmName,
+              orderId: confirmOrderShort,
+              address: confirmAddress,
+            }),
+            ...(confirmDirections.length > 0
+              ? [t('confirmDeliveredDirections', { directions: confirmDirections })]
+              : []),
+            ...(confirmInstructions.length > 0
+              ? [t('confirmDeliveredInstructions', { instructions: confirmInstructions })]
+              : []),
+            ...(confirmKitchenNotes.length > 0
+              ? [t('confirmDeliveredKitchenNotes', { notes: confirmKitchenNotes })]
+              : []),
+          ].join(' ')}
           onConfirm={() => markDelivered(confirmOrder.order.id)}
           cancelText={t('confirmDeliveredCancel')}
           confirmText={t('markDelivered')}
