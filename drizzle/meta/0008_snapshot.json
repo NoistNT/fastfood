@@ -1,5 +1,5 @@
 {
-  "id": "badc9cca-0826-445b-b703-85852abf1ec2",
+  "id": "80bb4c5f-d7c2-4309-a646-92cb7619ac91",
   "prevId": "6a9bf22f-023d-4e43-a455-ecef31eedc72",
   "version": "7",
   "dialect": "postgresql",
@@ -273,124 +273,6 @@
           "tableTo": "ingredients",
           "columnsFrom": [
             "ingredient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.inventory_alerts": {
-      "name": "inventory_alerts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "inventory_id": {
-          "name": "inventory_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_resolved": {
-          "name": "is_resolved",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "resolved_at": {
-          "name": "resolved_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "inventory_alerts_inventory_id_idx": {
-          "name": "inventory_alerts_inventory_id_idx",
-          "columns": [
-            {
-              "expression": "inventory_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "inventory_alerts_type_idx": {
-          "name": "inventory_alerts_type_idx",
-          "columns": [
-            {
-              "expression": "type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "inventory_alerts_resolved_idx": {
-          "name": "inventory_alerts_resolved_idx",
-          "columns": [
-            {
-              "expression": "is_resolved",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "inventory_alerts_inventory_id_inventory_id_fk": {
-          "name": "inventory_alerts_inventory_id_inventory_id_fk",
-          "tableFrom": "inventory_alerts",
-          "tableTo": "inventory",
-          "columnsFrom": [
-            "inventory_id"
           ],
           "columnsTo": [
             "id"
@@ -857,7 +739,8 @@
           "type": "payment_method",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'cash'"
         },
         "payment_status": {
           "name": "payment_status",
@@ -883,13 +766,6 @@
         },
         "delivery_address": {
           "name": "delivery_address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "delivery_notes": {
-          "name": "delivery_notes",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

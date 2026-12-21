@@ -90,7 +90,7 @@ describe('CustomerDetailPage saved addresses', () => {
 
 describe('customer saved-address migration', () => {
   it('backfills default saved addresses and pending notes before dropping legacy columns', () => {
-    const sql = readFileSync('drizzle/0009_customer_saved_addresses.sql', 'utf8');
+    const sql = readFileSync('drizzle/0010_customer_saved_addresses.sql', 'utf8');
     const insertIndex = sql.indexOf('INSERT INTO "customer_addresses"');
     const pendingIndex = sql.indexOf('SET "pending_directions" = btrim("notes")');
     const dropAddressIndex = sql.indexOf('DROP COLUMN "address"');
