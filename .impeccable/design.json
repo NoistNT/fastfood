@@ -473,19 +473,19 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Top-level page titles such as Overview and Inventory."
+        "purpose": "Top-level page titles such as Overview; Reports scales from headline to display at md."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page section titles, auth headings, and error headings."
+        "purpose": "Page section titles, auth and error headings, and directory page headers."
       },
       "card-title": {
         "displayName": "Card Title",
-        "purpose": "Default CardTitle scale for operational cards (reports, overview panels, alerts)."
+        "purpose": "Default CardTitle scale for operational cards (reports, overview panels, alerts) plus dialog and sheet titles."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Order customer names, dialog and sheet titles, and dense card headings."
+        "purpose": "Order customer names and dense ticket headings."
       },
       "body": {
         "displayName": "Body",
@@ -539,8 +539,8 @@
       },
       {
         "name": "overlay-enter",
-        "value": "200ms ease-out dialogs / 150ms ease-out menus",
-        "purpose": "Dialog fade plus 95%→100% zoom; menu fade plus zoom with 2px direction-aware slide."
+        "value": "200ms dialogs / 150ms menus (default ease)",
+        "purpose": "Dialog fade plus 95%→100% zoom; menu fade plus zoom with 8px direction-aware slide."
       },
       {
         "name": "sheet-slide",
@@ -583,7 +583,7 @@
       "refersTo": "button-primary",
       "description": "Filled ember orange-red CTA for the single next action in a view.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">Save order</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); }\n.btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); }\n.ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
     },
     {
       "name": "Secondary Button",
@@ -591,7 +591,7 @@
       "refersTo": "button-secondary",
       "description": "Tonal secondary action on toasted sand.",
       "html": "<button class=\"ds-btn-secondary\" type=\"button\">View details</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); }\n.btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-secondary:disabled { opacity: 0.5; pointer-events: none; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.625rem; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); }\n.ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-secondary:disabled { opacity: 0.5; pointer-events: none; }"
     },
     {
       "name": "Advance Button",
@@ -599,7 +599,7 @@
       "refersTo": "button-advance",
       "description": "Tinted primary action for the single contextual next step on order cards.",
       "html": "<button class=\"ds-btn-advance\" type=\"button\">Mark ready</button>",
-      "css": ".ds-btn-advance { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--primary) / 0.4); border-radius: 0.625rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease; }\n.ds-btn-advance:hover { background: hsl(var(--primary) / 0.2); }\n.btn-advance:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-advance:disabled { opacity: 0.5; pointer-events: none; }"
+      "css": ".ds-btn-advance { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--primary) / 0.4); border-radius: 0.625rem; background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease; }\n.ds-btn-advance:hover { background: hsl(var(--primary) / 0.2); }\n.ds-btn-advance:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-advance:disabled { opacity: 0.5; pointer-events: none; }\n.dark .ds-btn-advance { border-color: hsl(var(--primary) / 0.35); background: hsl(var(--primary) / 0.1); }"
     },
     {
       "name": "Destructive Soft Button",
@@ -607,7 +607,7 @@
       "refersTo": "button-destructive-soft",
       "description": "Tinted error action for cancel and delete flows.",
       "html": "<button class=\"ds-btn-destructive-soft\" type=\"button\">Cancel order</button>",
-      "css": ".ds-btn-destructive-soft { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--destructive) / 0.3); border-radius: 0.625rem; background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); }\n.btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-destructive-soft:disabled { opacity: 0.5; pointer-events: none; }\n.dark .ds-btn-destructive-soft { border-color: hsl(var(--destructive) / 0.4); background: hsl(var(--destructive) / 0.1); }"
+      "css": ".ds-btn-destructive-soft { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--destructive) / 0.3); border-radius: 0.625rem; background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); }\n.ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-destructive-soft:disabled { opacity: 0.5; pointer-events: none; }\n.dark .ds-btn-destructive-soft { border-color: hsl(var(--destructive) / 0.4); background: hsl(var(--destructive) / 0.1); }"
     },
     {
       "name": "Outline Button",
@@ -615,7 +615,7 @@
       "refersTo": "button-outline",
       "description": "Hairline-bordered action for quiet secondary controls.",
       "html": "<button class=\"ds-btn-outline\" type=\"button\">View details</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }\n.btn-outline:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; }"
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }\n.ds-btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }\n.ds-btn-outline:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }\n.ds-btn-outline:disabled { opacity: 0.5; pointer-events: none; }"
     },
     {
       "name": "Status Chip (Primary)",
