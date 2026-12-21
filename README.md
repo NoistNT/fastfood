@@ -118,11 +118,14 @@ live in the customer directory and cannot sign in.
 | ------------------------ | --------------------------------------------------------- |
 | `pnpm db:push`           | Push the Drizzle schema to the database                   |
 | `pnpm db:studio`         | Drizzle Kit Studio                                        |
-| `pnpm db:generate`       | Generate Drizzle migrations                               |
 | `pnpm db:reset`          | Reset + showcase seed local dev DB (minimal + showcase)   |
 | `pnpm db:reset:showcase` | Alias for `pnpm db:reset`                                 |
 | `pnpm db:reset:minimal`  | Reset + minimal seed (tests/CI/E2E/visual)                |
 | `pnpm db:reset:visual`   | Reset minimal seed shifted to the fixed visual-test clock |
+
+No migration files are tracked; change `db/schema.ts` and
+`scripts/sql/dev-reset.sql` together and use `pnpm db:push`. Migrations return
+with the first real deployment that has data that cannot be nuked.
 
 ---
 
@@ -276,7 +279,6 @@ below reflects the current repository layout.
 │   └── dashboard/                #   Board views, overview, reports, history, directory + form UI, client state
 │
 ├── db/                           # Drizzle schema + Neon client
-├── drizzle/                      #   Tracked migrations + meta/
 ├── lib/                          #   API route seam, auth, CSRF, money, dates, rate limit, logging
 ├── types/                        #   Shared TypeScript types (auth, db)
 ├── messages/                     #   next-intl catalogs: en.json, es.json

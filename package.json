@@ -16,7 +16,6 @@
     "format": "eslint '**/*.{ts,tsx}' --fix && prettier --write .",
     "db:studio": "drizzle-kit studio",
     "db:push": "drizzle-kit push",
-    "db:generate": "drizzle-kit generate",
     "db:reset": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
     "db:reset:showcase": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
     "db:reset:minimal": "dotenv -e .env.development -- tsx scripts/dev-reset-minimal.ts",
