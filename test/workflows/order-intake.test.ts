@@ -706,6 +706,10 @@ describe('createIntakeOrder', () => {
     expect(findCustomerForWriteMock).toHaveBeenCalledTimes(2);
     const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
     expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 1]));
+    // The concurrent first address already consumed pending directions, so the
+    // retry must not clear pending_directions or promote a second usual row.
+    expect(revisionGuard.text).toContain('addresses_revision');
+    expect(revisionGuard.text).not.toContain('pending_directions = NULL');
     expect(addressInsert.values).toEqual(
       expect.arrayContaining(['c1', 'Calle nueva 7', 'calle nueva 7', 'Timbre 7', false, 2])
     );

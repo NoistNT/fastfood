@@ -32,7 +32,9 @@ import {
   addressWriteGuard,
   CUSTOMER_WRITE_MAX_ATTEMPTS,
   guardedAddressInsertSql,
+  guardedPairRevisionUpdateSql,
   guardedRevisionUpdateSql,
+  revisionBumpSetFragments,
 } from '@/modules/customers/write-guards';
 
 export interface CustomerInput {
@@ -213,14 +215,6 @@ export async function findCustomerByPhone(
   return findLiveCustomerByPhone(normalized);
 }
 
-/** Finds a live customer by id, or null. */
-export async function findCustomerById(id: string): Promise<CustomerRecord | null> {
-  const found = await findLiveCustomerInternal(
-    and(eq(customers.id, id), isNull(customers.deletedAt))
-  );
-  return found?.customer ?? null;
-}
-
 /**
  * Live customer snapshot for writes that mutate saved addresses: includes the
  * optimistic revision and pending legacy directions checked under the lock.
@@ -390,7 +384,7 @@ export async function updateCustomer(
         .update(customers)
         .set({
           ...scalarPatch,
-          addressesRevision: sql`${customers.addressesRevision} + 1`,
+          addressesRevision: sql`addresses_revision + 1`,
         })
         .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
         .returning(customerColumns);
@@ -435,18 +429,14 @@ export async function updateCustomer(
 
     const nextRevision = snapshot.revision + 1;
     const winnerLive = addressWriteGuard(id, nextRevision);
-    const setFragments: SQL[] = [
-      sql`updated_at = now()`,
-      sql`addresses_revision = addresses_revision + 1`,
-    ];
+    const setFragments = revisionBumpSetFragments({
+      clearPendingDirections: plan.consumePendingDirections,
+    });
     if (input.name !== undefined) {
       setFragments.push(sql`name = ${input.name.trim()}`);
     }
     if (normalizedPhone !== undefined) {
       setFragments.push(sql`phone_number = ${normalizedPhone}`);
-    }
-    if (plan.consumePendingDirections) {
-      setFragments.push(sql`pending_directions = NULL`);
     }
 
     const statements: unknown[] = [
@@ -467,7 +457,18 @@ export async function updateCustomer(
       );
     }
     if (plan.creates.length > 0) {
-      statements.push(db.execute(guardedAddressInsertSql(id, plan.creates, nextRevision)));
+      // Insert new rows non-default first; demote the old usual address and
+      // promote nextDefaultId only after all inserts so the one-default
+      // partial unique index never sees two defaults.
+      statements.push(
+        db.execute(
+          guardedAddressInsertSql(
+            id,
+            plan.creates.map((address) => ({ ...address, isDefault: false })),
+            nextRevision
+          )
+        )
+      );
     }
     for (const address of plan.updates) {
       statements.push(
@@ -683,24 +684,12 @@ export async function mergeCustomers(input: {
       ORDER BY ${customers.id}
       FOR UPDATE
     `);
-    const guardStatement = db.execute(sql`
-      WITH verified AS (
-        UPDATE ${customers}
-        SET addresses_revision = addresses_revision + 1
-        WHERE (
-          (${customers.id} = ${winnerId}
-            AND ${customers.deletedAt} IS NULL
-            AND ${customers.addressesRevision} = ${winnerRevision})
-          OR (${customers.id} = ${loserId}
-            AND ${customers.deletedAt} IS NULL
-            AND ${customers.addressesRevision} = ${loserRevision})
-        )
-        RETURNING ${customers.id}
+    const guardStatement = db.execute(
+      guardedPairRevisionUpdateSql(
+        { id: winnerId, revision: winnerRevision },
+        { id: loserId, revision: loserRevision }
       )
-      SELECT 1 / (
-        SELECT CASE WHEN count(*) = 2 THEN 1 ELSE 0 END FROM verified
-      ) AS ok
-    `);
+    );
     const moveOrders = db
       .update(orders)
       .set({ customerId: winnerId })
@@ -807,7 +796,7 @@ export async function archiveCustomer(id: string): Promise<boolean> {
   const now = new Date();
   const archived = await db
     .update(customers)
-    .set({ deletedAt: now, updatedAt: now })
+    .set({ deletedAt: now, updatedAt: now, addressesRevision: sql`addresses_revision + 1` })
     .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
     .returning({ id: customers.id });
 

@@ -33,6 +33,7 @@ import {
   CUSTOMER_WRITE_MAX_ATTEMPTS,
   guardedAddressInsertSql,
   guardedRevisionUpdateSql,
+  revisionBumpSetFragments,
 } from '@/modules/customers/write-guards';
 import {
   TERMINAL_ORDER_STATUSES,
@@ -300,7 +301,8 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
     if (
       savingExistingCustomerAddress &&
       customer.addresses.length === 0 &&
-      writeState?.pendingDirections
+      writeState &&
+      writeState.pendingDirections !== null
     ) {
       clearPendingDirections = true;
       const cleanedPending = writeState.pendingDirections.trim();
@@ -314,11 +316,9 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       ? (() => {
           const expectedRevision = writeState?.revision ?? 0;
           const nextRevision = expectedRevision + 1;
-          const setFragments: SQL[] = [
-            sql`updated_at = now()`,
-            sql`addresses_revision = addresses_revision + 1`,
-          ];
-          if (clearPendingDirections) setFragments.push(sql`pending_directions = NULL`);
+          const setFragments = revisionBumpSetFragments({
+            clearPendingDirections,
+          });
           return [
             db.execute(guardedRevisionUpdateSql(customer.id, expectedRevision, setFragments)),
             db.execute(
@@ -332,8 +332,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
                     isDefault: customer.addresses.length === 0,
                   },
                 ],
-                nextRevision,
-                { onConflictDoNothing: true }
+                nextRevision
               )
             ),
           ];

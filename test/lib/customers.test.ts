@@ -407,13 +407,10 @@ describe('customers service', () => {
       id: 'a-concurrent',
       address: 'Calle 9',
       directions: '',
-      isDefault: true,
+      isDefault: false,
     };
     queueCustomer(existing, [addressDefault]);
-    queueCustomer({ ...existing, addressesRevision: 1 }, [
-      { ...addressDefault, isDefault: true },
-      concurrent,
-    ]);
+    queueCustomer({ ...existing, addressesRevision: 1 }, [addressDefault, concurrent]);
     batchConflictCount = 1;
 
     const updated = await updateCustomer('c1', {
@@ -433,11 +430,23 @@ describe('customers service', () => {
     expect(sqlWalk(deleteCalls[0].where).values).toEqual(
       expect.arrayContaining(['c1', 'a-concurrent'])
     );
-    expect(
-      executeCalls
-        .map((query) => sqlWalk(query).values)
-        .some((values) => values.includes('c1') && values.includes(1))
-    ).toBe(true);
+    const allQueries = executeCalls.map((query) => sqlWalk(query));
+    const retryGuard = allQueries
+      .filter(
+        (query) => !query.text.includes('INSERT INTO') && query.text.includes('addresses_revision')
+      )
+      .at(-1);
+    expect(retryGuard?.values).toEqual(expect.arrayContaining(['c1', 1]));
+    const retryInsert = allQueries.filter((query) => query.text.includes('INSERT INTO')).at(-1);
+    expect(retryInsert).toBeTruthy();
+    // New rows stay non-default until the old usual address is demoted.
+    expect(retryInsert?.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle 2', 'calle 2', 'Timbre 2', false, 2])
+    );
+    expect(retryInsert?.values).not.toContain(true);
+    const addressUpdates = updateCalls.filter((call) => call.table === customerAddresses);
+    expect(addressUpdates.at(-2)?.values).toMatchObject({ isDefault: false });
+    expect(addressUpdates.at(-1)?.values).toMatchObject({ isDefault: true });
   });
 
   it('does not insert orphan addresses when the customer is archived before the retry', async () => {
@@ -452,14 +461,15 @@ describe('customers service', () => {
     ).resolves.toBeNull();
 
     expect(batchCalls).toHaveLength(1);
-    expect(insertCalls).toHaveLength(0);
-    const insertSql = executeCalls.map((query) => sqlWalk(query));
-    expect(insertSql.some((query) => query.text.includes('INSERT INTO'))).toBe(true);
-    expect(
-      insertSql.every(
-        (query) => !query.text.includes('INSERT INTO') || query.text.includes('addresses_revision')
-      )
-    ).toBe(true);
+    const [revisionGuard, insertGuard] = executeCalls.map((query) => sqlWalk(query));
+    expect(revisionGuard.text).toMatch(/deleted_at/is);
+    expect(revisionGuard.text).toContain('addresses_revision');
+    expect(insertGuard.text).toContain('INSERT INTO');
+    expect(insertGuard.text).toMatch(/deleted_at/is);
+    expect(insertGuard.text).toContain('addresses_revision');
+    expect(insertGuard.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle 2', 'calle 2', 'Timbre 2', false, 1])
+    );
   });
 
   it('soft-deletes a live customer by id', async () => {

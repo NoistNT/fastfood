@@ -1,5 +1,5 @@
 /** Detects a PostgreSQL error code across driver wrapper layers. */
-export function isPgErrorCode(error: unknown, code: string): boolean {
+function isPgErrorCode(error: unknown, code: string): boolean {
   let current: unknown = error;
   for (let depth = 0; current && depth < 4; depth += 1) {
     if ((current as { code?: string }).code === code) return true;
@@ -21,6 +21,8 @@ export function isForeignKeyViolation(error: unknown): boolean {
 /**
  * Detects the guard failure used to abort and roll back a guarded
  * `db.batch()` transaction when a locked row no longer matches the snapshot.
+ * Only the customer write-guard SQL (`modules/customers/write-guards.ts`)
+ * divides by a verified-row count, so SQLSTATE 22012 identifies its abort.
  */
 export function isWriteConflictAbort(error: unknown): boolean {
   return isPgErrorCode(error, '22012');

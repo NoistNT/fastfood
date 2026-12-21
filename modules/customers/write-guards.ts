@@ -18,6 +18,20 @@ export function addressWriteGuard(customerId: string, revision: number): SQL {
   )`;
 }
 
+export function revisionBumpSetFragments(
+  options: { clearPendingDirections?: boolean } = {}
+): SQL[] {
+  const fragments = [sql`updated_at = now()`, sql`addresses_revision = addresses_revision + 1`];
+  if (options.clearPendingDirections) fragments.push(sql`pending_directions = NULL`);
+  return fragments;
+}
+
+function abortUnlessVerifiedCount(expectedCount: number): SQL {
+  return sql`SELECT 1 / (
+    SELECT CASE WHEN count(*) = ${expectedCount} THEN 1 ELSE 0 END FROM verified
+  ) AS ok`;
+}
+
 /**
  * Aborts the batch (division by zero, rolling back Neon's non-interactive
  * transaction) when the customer row is no longer live at the expected
@@ -29,7 +43,7 @@ export function guardedRevisionUpdateSql(
   setFragments: readonly SQL[]
 ): SQL {
   return sql`
-    WITH updated AS (
+    WITH verified AS (
       UPDATE ${customers}
       SET ${sql.join([...setFragments], sql`, `)}
       WHERE ${customers.id} = ${customerId}
@@ -37,7 +51,34 @@ export function guardedRevisionUpdateSql(
         AND ${customers.addressesRevision} = ${expectedRevision}
       RETURNING ${customers.id}
     )
-    SELECT 1 / (SELECT count(*)::int FROM updated) AS ok
+    ${abortUnlessVerifiedCount(1)}
+  `;
+}
+
+/**
+ * Verifies both locked merge contacts are still live at the revisions the
+ * merge plan was built from, bumping both revisions in the same guarded
+ * update and aborting the batch on any drift.
+ */
+export function guardedPairRevisionUpdateSql(
+  first: { id: string; revision: number },
+  second: { id: string; revision: number }
+): SQL {
+  return sql`
+    WITH verified AS (
+      UPDATE ${customers}
+      SET addresses_revision = addresses_revision + 1
+      WHERE (
+        (${customers.id} = ${first.id}
+          AND ${customers.deletedAt} IS NULL
+          AND ${customers.addressesRevision} = ${first.revision})
+        OR (${customers.id} = ${second.id}
+          AND ${customers.deletedAt} IS NULL
+          AND ${customers.addressesRevision} = ${second.revision})
+      )
+      RETURNING ${customers.id}
+    )
+    ${abortUnlessVerifiedCount(2)}
   `;
 }
 
@@ -45,16 +86,12 @@ export function guardedRevisionUpdateSql(
 export function guardedAddressInsertSql(
   customerId: string,
   addresses: readonly CustomerAddress[],
-  revision: number,
-  options: { onConflictDoNothing?: boolean } = {}
+  revision: number
 ): SQL {
   const rows = addresses.map(
     (address) =>
       sql`(${address.id}::uuid, ${customerId}::uuid, ${address.address}::text, ${normalizeAddress(address.address)}::text, ${address.directions}::text, ${address.isDefault}::boolean)`
   );
-  const onConflict = options.onConflictDoNothing
-    ? sql` ON CONFLICT (customer_id, normalized_address) DO NOTHING`
-    : sql``;
   return sql`
     INSERT INTO ${customerAddresses}
       (id, customer_id, address, normalized_address, directions, is_default)
@@ -63,6 +100,5 @@ export function guardedAddressInsertSql(
       id, customer_id, address, normalized_address, directions, is_default
     )
     WHERE ${addressWriteGuard(customerId, revision)}
-    ${onConflict}
   `;
 }
