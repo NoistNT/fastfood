@@ -1,1 +1,0 @@
-ALTER TABLE "orders" ADD COLUMN "delivery_directions" text DEFAULT '' NOT NULL;

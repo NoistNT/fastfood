@@ -67,10 +67,11 @@ tags as they land.
 
 ### 3. Neon branch + schema
 
-- New Neon branch for the client. Apply every migration in `drizzle/` once
-  via SQL Editor, in numeric order (`0000_…` through the latest,
-  currently `0006_seed_delivery_role.sql`). Never run `scripts/sql/dev-reset.sql`
-  outside dev/CI — it drops everything.
+- New Neon branch for the client. Create the schema with `pnpm db:push` while
+  `DB_URL` points at the client branch (export it in your shell or a local env
+  file). Never run `scripts/sql/dev-reset.sql` outside dev/CI — it drops
+  everything. No migration files exist until the first real deployment with
+  data that cannot be nuked.
 
 ### 4. Seed decision
 

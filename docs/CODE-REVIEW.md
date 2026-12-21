@@ -121,12 +121,10 @@ Every PR follows the gate in `AGENTS.md`:
   exact output shape; parity tests live in
   `test/lib/intake-contract.test.ts`.
 - Order money uses persisted unit prices: `order_item.unit_price` is
-  snapshotted at intake (the migration backfills pre-snapshot rows from the
-  current catalog price as an approximation, leaving historical
-  `orders.subtotal` untouched), read paths select it (never live
-  `products.price`) and compute line subtotals in integer cents; for
-  snapshot-era orders/seed data, `sum(items) == orders.subtotal` is asserted by
-  mapper tests and the seed invariant guard. Intake/pricing/fee/line-total and
+  snapshotted at intake, read paths select it (never live `products.price`)
+  and compute line subtotals in integer cents; for snapshot-era orders/seed
+  data, `sum(items) == orders.subtotal` is asserted by mapper tests and the
+  seed invariant guard. Intake/pricing/fee/line-total and
   driver-earnings arithmetic goes through `lib/money.ts` (`lineSubtotal`/
   `sumMoney`/`orderTotal`/`normalizeMoney`; strict throw on malformed amounts,
   no `parseFloat` fallbacks on these paths); `formatMoney` is display-only
@@ -263,8 +261,9 @@ Every PR follows the gate in `AGENTS.md`:
   everywhere — #76)
 - Deletes: soft or hard, and what cascades (or doesn't) as a consequence?
   (order items/history cascade vs. soft-delete non-cascade — #64)
-- Migrations: `schema.ts` ↔ `dev-reset.sql` ↔ `drizzle/` all three move
-  together? (#64)
+- Schema: `schema.ts` ↔ `dev-reset.sql` move together; no Drizzle migrations
+  until the first real deployment with data that cannot be nuked — reintroduce
+  a baseline `drizzle/` then (#64)
 - Documented invariants in `GLOSSARY.md`/`PRODUCT.md`/`AGENTS.md` match code and
   seed rows (e.g. pickup `delivery_fee = 0.00`), and showcase seed invariants
   are asserted transactionally by the reset/reseed runner (`scripts/seed-runner.ts`)
@@ -294,7 +293,7 @@ Every PR follows the gate in `AGENTS.md`:
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
-  orphans them; docs lists (e.g. the `FORK.md` migration list) stay current.
+  orphans them; docs lists stay current.
 - Shared primitives carry durable accessibility rules: `CardTitle` defaults to `h2` with an `as` override; toasts have localized provider/viewport/close labels, `role="status"` live regions with assertive destructive/polite normal updates, and coarse-pointer close visibility; contrast/token changes update `DESIGN.md` + `.impeccable/design.json` with the math tested; the skip link targets content `main#main-content` (shell chrome outside) (shared a11y foundation; no originating issue).
 - Move forward, no legacy shims: never keep backward/retro-compatibility
   facades, aliases, fallback formats/paths, or re-export barrels; import from

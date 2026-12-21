@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -85,25 +83,5 @@ describe('CustomerDetailPage saved addresses', () => {
     render(page);
 
     expect(screen.getByText('noSavedAddresses')).toBeVisible();
-  });
-});
-
-describe('customer saved-address migration', () => {
-  it('backfills default saved addresses and pending notes before dropping legacy columns', () => {
-    const sql = readFileSync('drizzle/0010_customer_saved_addresses.sql', 'utf8');
-    const insertIndex = sql.indexOf('INSERT INTO "customer_addresses"');
-    const pendingIndex = sql.indexOf('SET "pending_directions" = btrim("notes")');
-    const dropAddressIndex = sql.indexOf('DROP COLUMN "address"');
-    const dropNotesIndex = sql.indexOf('DROP COLUMN "notes"');
-
-    expect(insertIndex).toBeGreaterThan(-1);
-    expect(pendingIndex).toBeGreaterThan(-1);
-    expect(insertIndex).toBeLessThan(dropAddressIndex);
-    expect(insertIndex).toBeLessThan(dropNotesIndex);
-    expect(sql).toContain('FROM "customers"');
-    expect(sql).toContain('"is_default"');
-    expect(sql).toContain('true');
-    expect(sql).toContain('"directions"');
-    expect(sql).toContain('COALESCE(btrim("notes"), \'\')');
   });
 });
