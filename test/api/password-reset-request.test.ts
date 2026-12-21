@@ -30,7 +30,7 @@ function mockUserLookup(rows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(rows);
   const where = vi.fn().mockReturnValue({ limit });
   const from = vi.fn().mockReturnValue({ where });
-  mockDb.select.mockReturnValue({ from } as any);
+  mockDb.select.mockReturnValue({ from } as never);
   return where;
 }
 
@@ -72,7 +72,7 @@ describe('/api/auth/password-reset/request', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
 
     mockApiError.mockImplementation(
@@ -85,7 +85,7 @@ describe('/api/auth/password-reset/request', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: options?.status ?? 500,
-        }) as any
+        }) as never
     );
 
     // Mock sanitizeInput to return input as is
@@ -104,7 +104,7 @@ describe('/api/auth/password-reset/request', () => {
 
     mockDb.insert.mockReturnValue({
       values: vi.fn().mockResolvedValue(undefined),
-    } as any);
+    } as never);
 
     // Mock email sending
     mockSendPasswordResetEmail.mockResolvedValue(undefined);

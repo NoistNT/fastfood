@@ -25,13 +25,13 @@ function mockListProductsRows(rows: unknown[]) {
         leftJoin: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue(rows) }),
       }),
     }),
-  } as any);
+  } as never);
 }
 
 function mockIngredientSelect(rows: { id: number }[]) {
   mockDb.select.mockReturnValue({
     from: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(rows) }),
-  } as any);
+  } as never);
 }
 
 function row(overrides: Record<string, unknown> = {}) {
@@ -153,7 +153,7 @@ describe('product catalog reads', () => {
           }),
         }),
       }),
-    } as any);
+    } as never);
 
     await expect(listProducts()).rejects.toThrow('catalog unavailable');
   });
@@ -174,7 +174,7 @@ describe('product catalog reads', () => {
             ]),
           }),
         }),
-      } as any)
+      } as never)
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
           innerJoin: vi.fn().mockReturnValue({
@@ -184,7 +184,7 @@ describe('product catalog reads', () => {
             ]),
           }),
         }),
-      } as any);
+      } as never);
 
     await expect(getProductById(1)).resolves.toEqual({
       id: 1,
@@ -204,7 +204,7 @@ describe('product catalog reads', () => {
       from: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({ limit: vi.fn().mockResolvedValue([]) }),
       }),
-    } as any);
+    } as never);
 
     await expect(getProductById(999)).resolves.toBeNull();
     expect(mockDb.select).toHaveBeenCalledTimes(1);
@@ -217,7 +217,7 @@ describe('product catalog reads', () => {
           limit: vi.fn().mockRejectedValue(new Error('product unavailable')),
         }),
       }),
-    } as any);
+    } as never);
 
     await expect(getProductById(1)).rejects.toThrow('product unavailable');
   });
@@ -230,14 +230,14 @@ describe('product catalog reads', () => {
             limit: vi.fn().mockResolvedValue([{ ...row(), ingredients: undefined }]),
           }),
         }),
-      } as any)
+      } as never)
       .mockReturnValueOnce({
         from: vi.fn().mockReturnValue({
           innerJoin: vi.fn().mockReturnValue({
             where: vi.fn().mockRejectedValue(new Error('links unavailable')),
           }),
         }),
-      } as any);
+      } as never);
 
     await expect(getProductById(1)).rejects.toThrow('links unavailable');
   });
@@ -274,7 +274,7 @@ describe('createProduct', () => {
 
   it('dedupes ingredient ids and creates the product and links in one atomic statement', async () => {
     mockIngredientSelect([{ id: 1 }, { id: 2 }]);
-    mockDb.execute.mockResolvedValue({ rows: [{ id: 7 }] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [{ id: 7 }] } as never);
 
     const result = await createProduct({
       name: 'New Product',
@@ -295,7 +295,7 @@ describe('createProduct', () => {
   });
 
   it('skips ingredient lookup and link CTE when no ingredients are selected', async () => {
-    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as never);
 
     const result = await createProduct({ name: 'New Product', price: '15.99' });
 
@@ -323,7 +323,7 @@ describe('createProduct', () => {
   });
 
   it('fails loudly when the insert returns no row', async () => {
-    mockDb.execute.mockResolvedValue({ rows: [] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [] } as never);
 
     await expect(createProduct({ name: 'New Product', price: '15.99' })).rejects.toThrow(
       'Product creation returned no row'
@@ -357,7 +357,7 @@ describe('updateProduct', () => {
   });
 
   it('returns not_found when the product row is missing', async () => {
-    mockDb.execute.mockResolvedValue({ rows: [] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [] } as never);
 
     await expect(updateProduct(999, { name: 'Updated' })).resolves.toEqual({
       ok: false,
@@ -366,7 +366,7 @@ describe('updateProduct', () => {
   });
 
   it('updates fields without a link transaction when ingredientIds is omitted', async () => {
-    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as never);
 
     await expect(updateProduct(1, { name: '  Updated   name ' })).resolves.toEqual({ ok: true });
 
@@ -378,8 +378,8 @@ describe('updateProduct', () => {
 
   it('replaces product fields and ingredient links atomically under a row lock', async () => {
     mockIngredientSelect([{ id: 3 }]);
-    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
-    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [{ id: 1 }] }] as any);
+    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as never);
+    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [{ id: 1 }] }] as never);
 
     const result = await updateProduct(1, { name: 'Updated', ingredientIds: [3] });
 
@@ -402,8 +402,8 @@ describe('updateProduct', () => {
 
   it('returns not_found when the locked link replacement finds no product', async () => {
     mockIngredientSelect([{ id: 3 }]);
-    mockDb.execute.mockResolvedValue({ rows: [] } as any);
-    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [] }] as any);
+    mockDb.execute.mockResolvedValue({ rows: [] } as never);
+    mockDb.batch.mockResolvedValue([{ rows: [] }, { rows: [] }] as never);
 
     await expect(updateProduct(999, { name: 'Updated', ingredientIds: [3] })).resolves.toEqual({
       ok: false,
@@ -413,7 +413,7 @@ describe('updateProduct', () => {
 
   it('maps ingredient foreign-key races to invalid_ingredients', async () => {
     mockIngredientSelect([{ id: 1 }]);
-    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [{ id: 1 }] } as never);
     mockDb.batch.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
 
     await expect(updateProduct(1, { name: 'Updated', ingredientIds: [1] })).resolves.toEqual({
@@ -440,7 +440,7 @@ describe('archiveProduct', () => {
       set: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({ returning }),
       }),
-    } as any);
+    } as never);
 
     await expect(archiveProduct(1)).resolves.toEqual({ ok: true });
     expect(mockDb.update).toHaveBeenCalledTimes(1);
@@ -454,7 +454,7 @@ describe('archiveProduct', () => {
           returning: vi.fn().mockResolvedValue([]),
         }),
       }),
-    } as any);
+    } as never);
 
     await expect(archiveProduct(999)).resolves.toEqual({
       ok: false,
@@ -469,7 +469,7 @@ describe('archiveProduct', () => {
           returning: vi.fn().mockRejectedValue(new Error('archive unavailable')),
         }),
       }),
-    } as any);
+    } as never);
 
     await expect(archiveProduct(1)).rejects.toThrow('archive unavailable');
   });

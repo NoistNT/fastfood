@@ -40,12 +40,12 @@ describe('/api/csrf', () => {
 
   it('returns 401 error when CSRF token generation fails', async () => {
     const error = new Error('User not authenticated');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     await csrfHandler();
 
@@ -58,12 +58,12 @@ describe('/api/csrf', () => {
 
   it('handles unexpected errors gracefully', async () => {
     const error = new Error('Unexpected error');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     await csrfHandler();
 
@@ -75,12 +75,12 @@ describe('/api/csrf', () => {
 
   it('returns 401 error when CSRF token generation fails', async () => {
     const error = new Error('User not authenticated');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     const response = await csrfHandler();
 
@@ -94,12 +94,12 @@ describe('/api/csrf', () => {
 
   it('handles unexpected errors gracefully', async () => {
     const error = new Error('Unexpected error');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     const response = await csrfHandler();
 
@@ -112,12 +112,12 @@ describe('/api/csrf', () => {
 
   it('returns 401 error when CSRF token generation fails', async () => {
     const error = new Error('User not authenticated');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     await csrfHandler();
 
@@ -130,12 +130,12 @@ describe('/api/csrf', () => {
 
   it('handles unexpected errors gracefully', async () => {
     const error = new Error('Unexpected error');
-    (generateCSRFToken as any).mockRejectedValue(error);
-    (apiError as any).mockReturnValue({
+    vi.mocked(generateCSRFToken).mockRejectedValue(error);
+    vi.mocked(apiError).mockReturnValue({
       success: false,
       error: { code: ERROR_CODES.UNAUTHORIZED, message: 'Authentication required' },
       status: 401,
-    });
+    } as never);
 
     await csrfHandler();
 

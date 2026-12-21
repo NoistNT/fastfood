@@ -60,7 +60,7 @@ describe('/api/ingredients', () => {
 
     mockDb.select.mockReturnValue({
       from: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue([]) }),
-    } as any);
+    } as never);
   });
 
   describe('GET /api/ingredients', () => {
@@ -94,7 +94,7 @@ describe('/api/ingredients', () => {
 
       mockDb.select.mockReturnValue({
         from: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue(ingredientsList) }),
-      } as any);
+      } as never);
 
       const response = await getIngredients({} as NextRequest);
       const result = await response.json();
@@ -107,7 +107,7 @@ describe('/api/ingredients', () => {
     it('should return 500 when the database query fails', async () => {
       mockDb.select.mockReturnValue({
         from: vi.fn().mockReturnValue({ orderBy: vi.fn().mockRejectedValue(new Error('db down')) }),
-      } as any);
+      } as never);
 
       const response = await getIngredients({} as NextRequest);
       const result = await response.json();

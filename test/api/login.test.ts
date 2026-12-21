@@ -85,7 +85,7 @@ describe('/api/auth/login', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
 
     mockApiError.mockImplementation(
@@ -98,7 +98,7 @@ describe('/api/auth/login', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: options?.status ?? 500,
-        }) as any
+        }) as never
     );
 
     // Mock sanitizeInput to return input as is
@@ -127,7 +127,7 @@ describe('/api/auth/login', () => {
         reset: Date.now() + 600000,
         pending: Promise.resolve(),
       }),
-    } as any);
+    } as never);
 
     mockFindActiveLoginAccountByEmail.mockResolvedValue(makeAccount());
 
@@ -136,7 +136,7 @@ describe('/api/auth/login', () => {
       set: vi.fn().mockReturnValue({
         where: vi.fn().mockResolvedValue(undefined),
       }),
-    } as any);
+    } as never);
   });
 
   describe('POST /api/auth/login', () => {
