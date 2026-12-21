@@ -60,7 +60,7 @@ describe('/api/auth/password-reset/reset', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: 200,
-        }) as any
+        }) as never
     );
 
     mockApiError.mockImplementation(
@@ -73,14 +73,14 @@ describe('/api/auth/password-reset/reset', () => {
               meta: { timestamp: new Date().toISOString() },
             }),
           status: options?.status ?? 500,
-        }) as any
+        }) as never
     );
 
     // Mock password hashing
     mockHashPassword.mockResolvedValue('hashed-password');
 
     // Mock the atomic consume-and-update CTE: no valid token by default
-    mockDb.execute.mockResolvedValue({ rows: [] } as any);
+    mockDb.execute.mockResolvedValue({ rows: [] } as never);
   });
 
   describe('POST /api/auth/password-reset/reset', () => {
@@ -140,8 +140,8 @@ describe('/api/auth/password-reset/reset', () => {
 
     it('rejects a second use of an already-consumed token', async () => {
       mockDb.execute
-        .mockResolvedValueOnce({ rows: [{ id: 'user-1' }] } as any)
-        .mockResolvedValueOnce({ rows: [] } as any);
+        .mockResolvedValueOnce({ rows: [{ id: 'user-1' }] } as never)
+        .mockResolvedValueOnce({ rows: [] } as never);
 
       const payload = {
         token: 'single-use-token',
@@ -157,7 +157,7 @@ describe('/api/auth/password-reset/reset', () => {
     });
 
     it('keeps whitespace-bearing passwords opaque and hashes them verbatim', async () => {
-      mockDb.execute.mockResolvedValueOnce({ rows: [{ id: 'user-1' }] } as any);
+      mockDb.execute.mockResolvedValueOnce({ rows: [{ id: 'user-1' }] } as never);
 
       const response = await resetPassword(
         requestWith({

@@ -580,7 +580,8 @@ describe('OrderIntakeForm', () => {
     expect(await screen.findByText('addressRequired')).toBeInTheDocument();
     const summary = document.getElementById('intake-error-summary');
     expect(summary).toHaveTextContent('address');
-    await user.click(within(summary!).getByRole('button', { name: 'address' }));
+    if (!summary) throw new Error('expected intake error summary');
+    await user.click(within(summary).getByRole('button', { name: 'address' }));
     await waitFor(() => expect(screen.getByLabelText(/^address(?!Directions)/)).toHaveFocus());
   });
 

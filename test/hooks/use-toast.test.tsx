@@ -123,7 +123,7 @@ describe('useToast', () => {
   it('handles toast with action', () => {
     const { result } = renderHook(() => useToast());
 
-    const mockAction = (<button key="action">Action</button>) as any;
+    const mockAction = <button key="action">Action</button>;
 
     act(() => {
       result.current.toast({

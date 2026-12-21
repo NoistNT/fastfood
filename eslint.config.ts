@@ -50,6 +50,7 @@ export default [
         },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
       '@typescript-eslint/no-unnecessary-type-assertion': 'error',
       '@typescript-eslint/prefer-nullish-coalescing': 'error',
@@ -91,14 +92,9 @@ export default [
   {
     files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: {
-      // Existing test stubs use `any` for untyped Drizzle/API chains; keep as
-      // warnings until migrated.
-      '@typescript-eslint/no-explicit-any': 'warn',
       'no-console': 'off',
       // Allow @ts-expect-error comments in tests for complex mocking scenarios
       '@typescript-eslint/ban-ts-comment': 'warn',
-      // Allow non-null assertions in tests where we know the value exists
-      '@typescript-eslint/no-non-null-assertion': 'warn',
     },
   },
   {
