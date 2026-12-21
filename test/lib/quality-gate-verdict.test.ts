@@ -12,6 +12,7 @@ describe('quality-gate lintVerdict', () => {
     expect(lintVerdict('ESLint: No issues found')).toBe(PASSED);
     expect(lintVerdict('ESLint: 0 errors, 91 warnings in 14 files')).toBe(PASSED);
     expect(lintVerdict('✖ 10 problems (0 errors, 10 warnings)')).toBe(PASSED);
+    expect(lintVerdict('No files found')).toBe(PASSED);
     expect(lintVerdict('TypeScript: No errors found')).toBe(PASSED);
   });
 

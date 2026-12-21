@@ -18,14 +18,14 @@ Turbopack: clear `.next` if stale.
 - No legacy shims (compatibility facades, aliases, fallback paths, re-export barrels); import from the original module and migrate all callers/tests/seeds/docs.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
-- **Review gate** (every PR; steps in `docs/CODE-REVIEW.md` § Review workflow): self-check relevant `CODE-REVIEW`/`UI-REVIEW` sections and record skipped findings; at PR-ready run full two-axis `code-review` against `dev` + spec; fix valid findings then one fresh delta review (skip only lint/test/CI-covered mechanical fixes); no merge until review ran and findings fixed.
+- **Review gate** (every PR; steps in `docs/CODE-REVIEW.md` § Review workflow): self-check relevant `CODE-REVIEW`/`UI-REVIEW` sections and record skipped findings; at PR-ready run full two-axis `code-review` against `dev` + spec; fix valid findings then one fresh delta review (skip only lint/test/CI-covered mechanical fixes, recording that self-check in PR Evidence; full review again only on scope/design or high-risk changes); no merge until review ran and findings fixed.
 - Distill durable findings into checklist/config in the resolving PR; workflow/retro PRs may batch merged fixes.
 - Never commit `.env*`, tokens, or connection strings; never print env values; scan diffs for credentials.
 - Finish `pnpm lint` → `pnpm test:run` → `pnpm build`; keep diffs minimal.
 
 ## Skill triggers
 
-Load matched skills before acting; small fixes, copy/validation tweaks, and routine tests skip skills (read the relevant doc, implement, targeted tests, gates). `code-review` only at PR-ready/fix-delta; `tdd` only at an agreed seam; `impeccable` for UI redesign/audit/narrow polish, not routine UI/copy; `webapp-testing` for targeted browser checks, not unit tests/every UI change; `writing-for-agents` for agent-facing docs. Workflow skills (`ask-matt`, `to-spec`, `to-tickets`, `implement`, etc.) only on explicit invocation or flow continuation; description-discoverable skills load on match, explicit-only hidden; scope narrows descriptions, not loaded skill bodies.
+Load matched skills before acting; small fixes, copy/validation tweaks, and routine tests skip skills (read the relevant doc, implement, targeted tests, gates). `code-review` only at PR-ready/fix-delta; `pr` for PR body/merge flow; `tdd` only at an agreed seam; `impeccable` for UI redesign/audit/narrow polish, not routine UI/copy; `webapp-testing` for targeted browser checks, not unit tests/every UI change; `diagnosing-bugs` for failing/slow behavior with unclear cause, not known one-line fixes; `context7-mcp` for current library/API facts, not repo logic; `writing-for-agents` for agent-facing docs. Workflow skills (`ask-matt`, `to-spec`, `to-tickets`, `implement`, etc.) only on explicit invocation or flow continuation; description-discoverable skills load on match, explicit-only hidden; scope narrows descriptions, not loaded skill bodies.
 
 ## Delegation
 
