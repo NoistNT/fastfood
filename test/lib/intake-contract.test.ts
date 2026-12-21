@@ -9,11 +9,13 @@ import {
   INTAKE_LIMITS,
   classifyCustomerModeSelection,
   classifyIntakeCustomerSelection,
+  getSavedAddressSelectionError,
   hasPhoneNumber,
   hasStoredCustomerPhone,
   isCustomerMode,
-  isDeliveryAddressMissing,
+  isDeliveryDestinationMissing,
   isNewCustomerSelection,
+  isSaveAddressSelectionInvalid,
   isValidIntakeQuantity,
   requiresPhone,
 } from '@/modules/orders/intake-contract';
@@ -127,10 +129,18 @@ describe('intake contract predicates', () => {
   it('validates quantity and delivery address rules against explicit boundaries', () => {
     for (const value of [1, 2, 99]) expect(isValidIntakeQuantity(value)).toBe(true);
     for (const value of [0, 100, 1.5, Number.NaN]) expect(isValidIntakeQuantity(value)).toBe(false);
-    expect(isDeliveryAddressMissing(ORDER_TYPE.PICKUP, null)).toBe(false);
-    expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, null)).toBe(true);
-    expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, '   ')).toBe(true);
-    expect(isDeliveryAddressMissing(ORDER_TYPE.DELIVERY, 'Calle 1')).toBe(false);
+    expect(isDeliveryDestinationMissing(ORDER_TYPE.PICKUP, null, null)).toBe(false);
+    expect(isDeliveryDestinationMissing(ORDER_TYPE.DELIVERY, null, null)).toBe(true);
+    expect(isDeliveryDestinationMissing(ORDER_TYPE.DELIVERY, null, '   ')).toBe(true);
+    expect(isDeliveryDestinationMissing(ORDER_TYPE.DELIVERY, 'saved-id', null)).toBe(false);
+    expect(isDeliveryDestinationMissing(ORDER_TYPE.DELIVERY, null, 'Calle 1')).toBe(false);
+    expect(getSavedAddressSelectionError(ORDER_TYPE.DELIVERY, 'saved-id', 'c1')).toBeNull();
+    expect(getSavedAddressSelectionError(ORDER_TYPE.PICKUP, 'saved-id', 'c1')).toBe('nonDelivery');
+    expect(getSavedAddressSelectionError(ORDER_TYPE.DELIVERY, 'saved-id', null)).toBe(
+      'missingCustomer'
+    );
+    expect(isSaveAddressSelectionInvalid(ORDER_TYPE.DELIVERY, true)).toBe(false);
+    expect(isSaveAddressSelectionInvalid(ORDER_TYPE.PICKUP, true)).toBe(true);
   });
 });
 

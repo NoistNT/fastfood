@@ -178,7 +178,7 @@ live in the customer directory and cannot sign in.
   usual, additional addresses leave the usual one unchanged, exact normalized
   duplicates reuse the saved row), while unchecking keeps a one-off snapshot;
   similar addresses prompt `Use saved address` / `Save as separate`. Orders
-  snapshot address, directions, delivery instructions, and kitchen notes
+  snapshot address, directions, and delivery instructions
   separately.
   Order details opens full-screen on small screens with explicit dirty saves,
   inline fee validation, removal confirmation, merged contact/fulfillment,
@@ -192,8 +192,8 @@ live in the customer directory and cannot sign in.
   `completed`, editable until terminal) and an assigned active driver (required
   before `completed`). Order details, delivery board cards, confirmation, and
   read-only order history show the snapshotted destination address, address
-  directions, order delivery instructions, and kitchen notes distinctly; order
-  cards keep kitchen notes only and one-off deliveries never show usual-address
+  directions and order delivery instructions distinctly; order cards keep
+  kitchen notes only and one-off deliveries never show usual-address
   directions.
 - Drivers mark their own ready orders delivered after confirmation.
 - Status and payment changes keep actor-attributed history; cancellations,

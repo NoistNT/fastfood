@@ -606,7 +606,7 @@ describe('createIntakeOrder', () => {
   });
 
   it('consumes pending legacy directions when saving the first existing-customer address', async () => {
-    const { addressValues } = mockAtomicWrites();
+    const { addressValues, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
     findCustomerByIdMock.mockResolvedValue({ ...customer, addresses: [] });
     findCustomerPendingDirectionsMock.mockResolvedValueOnce('Timbre 5');
@@ -629,6 +629,7 @@ describe('createIntakeOrder', () => {
         isDefault: true,
       }),
     ]);
+    expect(ordersValues[0].deliveryDirections).toBe('Timbre 5');
   });
 
   it('reuses an exact normalized duplicate saved address without inserting another row', async () => {

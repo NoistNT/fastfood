@@ -303,7 +303,12 @@ export function CustomerFormDialog({
     if (index >= 0 && index < current.length) {
       const wasDefault = current[index].isDefault;
       current.splice(index, 1);
-      if (!current.some((row) => row.id === match.id)) {
+      const matchedIndex = current.findIndex((row) => row.id === match.id);
+      if (matchedIndex >= 0) {
+        if (wasDefault) {
+          current[matchedIndex] = { ...current[matchedIndex], isDefault: true };
+        }
+      } else {
         current.splice(Math.min(index, current.length), 0, {
           id: match.id,
           address: match.address,

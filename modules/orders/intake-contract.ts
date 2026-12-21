@@ -84,14 +84,6 @@ export function isDeliveryOrder(orderType: OrderType): boolean {
   return orderType === ORDER_TYPE.DELIVERY;
 }
 
-/** Delivery orders always require a non-blank delivery address. */
-export function isDeliveryAddressMissing(
-  orderType: OrderType,
-  deliveryAddress: string | null | undefined
-): boolean {
-  return isDeliveryOrder(orderType) && !deliveryAddress?.trim();
-}
-
 export type SavedAddressSelectionError = 'nonDelivery' | 'missingCustomer';
 
 /** Shared saved-address destination rule for route, client schema, and writes. */

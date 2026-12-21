@@ -288,6 +288,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       const cleanedPending = pendingDirections.trim();
       if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
         existingAddressDirections = cleanedPending;
+        if (deliveryDirections.length === 0) deliveryDirections = cleanedPending;
       }
     }
   }
