@@ -15,6 +15,7 @@ import {
   userRoles,
   users,
 } from '@/db/schema';
+import { isWriteConflictAbort } from '@/lib/db-errors';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
@@ -22,12 +23,17 @@ import { USER_ROLES } from '@/types/auth';
 import { findExactSavedAddress } from '@/modules/customers/addresses';
 import {
   duplicatePhoneErrorFromWrite,
-  findCustomerById,
-  findCustomerPendingDirections,
+  findCustomerForWrite,
   prepareNewCustomer,
   type CustomerInput,
+  type CustomerWriteState,
   type NewCustomerPrepared,
 } from '@/modules/customers/customers';
+import {
+  CUSTOMER_WRITE_MAX_ATTEMPTS,
+  guardedAddressInsertSql,
+  guardedRevisionUpdateSql,
+} from '@/modules/customers/write-guards';
 import {
   TERMINAL_ORDER_STATUSES,
   canTransition,
@@ -178,16 +184,18 @@ function activeDeliveryDriverExists(driverId: SQL): SQL {
 async function resolveCustomer(input: IntakeOrderInput): Promise<{
   customer: CustomerRecord;
   newCustomer: NewCustomerPrepared | null;
+  writeState: CustomerWriteState | null;
 }> {
   const needsPhone = requiresPhone(input.source, input.orderType);
 
   if (input.customerId) {
-    const customer = await findCustomerById(input.customerId);
-    if (!customer) throw new CustomerNotFoundError();
+    const writeState = await findCustomerForWrite(input.customerId);
+    if (!writeState) throw new CustomerNotFoundError();
+    const customer = writeState.customer;
     if (needsPhone && !hasStoredCustomerPhone(customer.phoneNumber)) {
       throw new CustomerPhoneRequiredError();
     }
-    return { customer, newCustomer: null };
+    return { customer, newCustomer: null, writeState };
   }
 
   if (!input.customer) {
@@ -199,7 +207,7 @@ async function resolveCustomer(input: IntakeOrderInput): Promise<{
   }
 
   const prepared = await prepareNewCustomer(input.customer);
-  return { customer: prepared.customer, newCustomer: prepared };
+  return { customer: prepared.customer, newCustomer: prepared, writeState: null };
 }
 
 /**
@@ -254,131 +262,149 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
             : {}),
         }
       : input.customer;
-  const { customer, newCustomer } = await resolveCustomer({
-    ...input,
-    customer: customerInput,
-  });
 
-  let deliveryAddress = '';
-  let deliveryDirections = '';
-  if (isDelivery) {
-    if (input.savedAddressId) {
-      const savedAddress = customer.addresses.find(
-        (address) => address.id === input.savedAddressId
-      );
-      if (!savedAddress) throw new SavedAddressNotFoundError();
-      deliveryAddress = savedAddress.address;
-      deliveryDirections = savedAddress.directions;
-    } else {
-      deliveryAddress = enteredDeliveryAddress;
-      deliveryDirections = enteredDeliveryDirections;
-    }
-  }
   const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
-  const savingExistingCustomerAddress =
-    !newCustomer &&
-    shouldSaveEnteredAddress &&
-    findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined;
-  let existingAddressDirections = enteredDeliveryDirections;
-  let clearPendingDirections = false;
-  if (savingExistingCustomerAddress && customer.addresses.length === 0) {
-    const pendingDirections = await findCustomerPendingDirections(customer.id);
-    if (pendingDirections !== null) {
-      clearPendingDirections = true;
-      const cleanedPending = pendingDirections.trim();
-      if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
-        existingAddressDirections = cleanedPending;
-        if (deliveryDirections.length === 0) deliveryDirections = cleanedPending;
-      }
-    }
-  }
-  const existingCustomerSavedAddresses = savingExistingCustomerAddress
-    ? [
-        ...(customer.addresses.length === 0
-          ? [
-              db.execute(
-                sql`SELECT ${customers.id} FROM ${customers} WHERE ${customers.id} = ${customer.id} FOR UPDATE`
-              ),
-            ]
-          : []),
-        db.insert(customerAddresses).values({
-          id: crypto.randomUUID(),
-          customerId: customer.id,
-          address: enteredDeliveryAddress,
-          directions: existingAddressDirections,
-          isDefault: customer.addresses.length === 0,
-        }),
-        ...(clearPendingDirections
-          ? [
-              db
-                .update(customers)
-                .set({ pendingDirections: null, updatedAt: new Date() })
-                .where(eq(customers.id, customer.id)),
-            ]
-          : []),
-      ]
-    : [];
-
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
   const orderId = crypto.randomUUID();
 
-  const orderStatements = [
-    db.insert(orders).values({
-      id: orderId,
-      customerId: customer.id,
-      takenById: input.takenById,
-      subtotal,
-      deliveryFee,
-      total,
-      orderType: input.orderType,
-      source: input.source,
-      paymentMethod,
-      paymentStatus: input.paymentStatus,
-      contactName: customer.name,
-      contactPhone: customer.phoneNumber ?? '',
-      deliveryAddress,
-      deliveryDirections,
-      deliveryNotes,
-      notes: input.notes?.trim() ?? '',
-    }),
-    db.insert(orderStatusHistory).values({
-      orderId,
-      status: ORDER_STATUS.PENDING,
-      changedById: input.takenById,
-    }),
-    db.insert(orderPaymentHistory).values({
-      orderId,
-      paymentStatus: input.paymentStatus,
-      changedById: input.takenById,
-    }),
-    db.insert(orderItem).values(
-      pricedItems.map(({ productId, quantity, unitPrice }) => ({
+  let savedForCustomer: CustomerRecord | null = null;
+  for (let attempt = 0; attempt < CUSTOMER_WRITE_MAX_ATTEMPTS; attempt += 1) {
+    const { customer, newCustomer, writeState } = await resolveCustomer({
+      ...input,
+      customer: customerInput,
+    });
+
+    let deliveryAddress = '';
+    let deliveryDirections = '';
+    if (isDelivery) {
+      if (input.savedAddressId) {
+        const savedAddress = customer.addresses.find(
+          (address) => address.id === input.savedAddressId
+        );
+        if (!savedAddress) throw new SavedAddressNotFoundError();
+        deliveryAddress = savedAddress.address;
+        deliveryDirections = savedAddress.directions;
+      } else {
+        deliveryAddress = enteredDeliveryAddress;
+        deliveryDirections = enteredDeliveryDirections;
+      }
+    }
+    const savingExistingCustomerAddress =
+      !newCustomer &&
+      shouldSaveEnteredAddress &&
+      findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined;
+    let existingAddressDirections = enteredDeliveryDirections;
+    let clearPendingDirections = false;
+    if (
+      savingExistingCustomerAddress &&
+      customer.addresses.length === 0 &&
+      writeState?.pendingDirections
+    ) {
+      clearPendingDirections = true;
+      const cleanedPending = writeState.pendingDirections.trim();
+      if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
+        existingAddressDirections = cleanedPending;
+        if (deliveryDirections.length === 0) deliveryDirections = cleanedPending;
+      }
+    }
+
+    const existingCustomerSavedAddresses = savingExistingCustomerAddress
+      ? (() => {
+          const expectedRevision = writeState?.revision ?? 0;
+          const nextRevision = expectedRevision + 1;
+          const setFragments: SQL[] = [
+            sql`updated_at = now()`,
+            sql`addresses_revision = addresses_revision + 1`,
+          ];
+          if (clearPendingDirections) setFragments.push(sql`pending_directions = NULL`);
+          return [
+            db.execute(guardedRevisionUpdateSql(customer.id, expectedRevision, setFragments)),
+            db.execute(
+              guardedAddressInsertSql(
+                customer.id,
+                [
+                  {
+                    id: crypto.randomUUID(),
+                    address: enteredDeliveryAddress,
+                    directions: existingAddressDirections,
+                    isDefault: customer.addresses.length === 0,
+                  },
+                ],
+                nextRevision,
+                { onConflictDoNothing: true }
+              )
+            ),
+          ];
+        })()
+      : [];
+
+    const orderStatements = [
+      db.insert(orders).values({
+        id: orderId,
+        customerId: customer.id,
+        takenById: input.takenById,
+        subtotal,
+        deliveryFee,
+        total,
+        orderType: input.orderType,
+        source: input.source,
+        paymentMethod,
+        paymentStatus: input.paymentStatus,
+        contactName: customer.name,
+        contactPhone: customer.phoneNumber ?? '',
+        deliveryAddress,
+        deliveryDirections,
+        deliveryNotes,
+        notes: input.notes?.trim() ?? '',
+      }),
+      db.insert(orderStatusHistory).values({
         orderId,
-        productId,
-        quantity,
-        unitPrice,
-      }))
-    ),
-  ] as const;
+        status: ORDER_STATUS.PENDING,
+        changedById: input.takenById,
+      }),
+      db.insert(orderPaymentHistory).values({
+        orderId,
+        paymentStatus: input.paymentStatus,
+        changedById: input.takenById,
+      }),
+      db.insert(orderItem).values(
+        pricedItems.map(({ productId, quantity, unitPrice }) => ({
+          orderId,
+          productId,
+          quantity,
+          unitPrice,
+        }))
+      ),
+    ] as const;
 
-  const statements = [
-    ...(newCustomer ? [db.insert(customers).values(newCustomer.customerValues)] : []),
-    ...(newCustomer && newCustomer.addressValues.length > 0
-      ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
-      : []),
-    ...existingCustomerSavedAddresses,
-    ...orderStatements,
-  ];
+    const statements = [
+      ...(newCustomer ? [db.insert(customers).values(newCustomer.customerValues)] : []),
+      ...(newCustomer && newCustomer.addressValues.length > 0
+        ? [db.insert(customerAddresses).values(newCustomer.addressValues)]
+        : []),
+      ...existingCustomerSavedAddresses,
+      ...orderStatements,
+    ];
 
-  try {
-    await db.batch(statements as never);
-  } catch (error) {
-    const duplicate = await duplicatePhoneErrorFromWrite(error, newCustomer?.customer.phoneNumber);
-    if (duplicate) throw duplicate;
-    throw error;
+    try {
+      await db.batch(statements as never);
+      savedForCustomer = customer;
+      break;
+    } catch (error) {
+      const duplicate = await duplicatePhoneErrorFromWrite(
+        error,
+        newCustomer?.customer.phoneNumber
+      );
+      if (duplicate) throw duplicate;
+      if (isWriteConflictAbort(error) && attempt < CUSTOMER_WRITE_MAX_ATTEMPTS - 1) {
+        continue;
+      }
+      throw error;
+    }
   }
+  if (!savedForCustomer) throw new Error('Order intake customer write conflicted; please retry');
 
   // The orders board reads from the tagged `unstable_cache`; expire it
   // immediately so a newly taken order shows up when staff navigate back.
@@ -402,7 +428,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
 
   return {
     id: orderId,
-    customerId: customer.id,
+    customerId: savedForCustomer.id,
     subtotal,
     deliveryFee,
     total,

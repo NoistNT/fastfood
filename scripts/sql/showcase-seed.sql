@@ -24,13 +24,13 @@ INSERT INTO public.customers (id, name, phone_number) VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Extra customers' usual saved addresses + directions (showcase-only).
-INSERT INTO public.customer_addresses (id, customer_id, address, directions, is_default) VALUES
-  ('a0000000-0000-4000-8000-000000000003','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Cabildo 2450, Buenos Aires','Entregar en portería',true),
-  ('a0000000-0000-4000-8000-000000000004','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Sarmiento 1280, Buenos Aires','Tocar timbre 4B',true),
-  ('a0000000-0000-4000-8000-000000000005','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Belgrano 780, Avellaneda','',true),
-  ('a0000000-0000-4000-8000-000000000006','ffffffff-ffff-4fff-8fff-ffffffffffff','Mitre 512, Lanús','Cliente frecuente',true),
-  ('a0000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999991','Florida 930, Vicente López','Timbre 1A',true),
-  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','Dejar en conserjería',true)
+INSERT INTO public.customer_addresses (id, customer_id, address, normalized_address, directions, is_default) VALUES
+  ('a0000000-0000-4000-8000-000000000003','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Cabildo 2450, Buenos Aires','av cabildo 2450 buenos aires','Entregar en portería',true),
+  ('a0000000-0000-4000-8000-000000000004','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Sarmiento 1280, Buenos Aires','sarmiento 1280 buenos aires','Tocar timbre 4B',true),
+  ('a0000000-0000-4000-8000-000000000005','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Belgrano 780, Avellaneda','belgrano 780 avellaneda','',true),
+  ('a0000000-0000-4000-8000-000000000006','ffffffff-ffff-4fff-8fff-ffffffffffff','Mitre 512, Lanús','mitre 512 lanus','Cliente frecuente',true),
+  ('a0000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999991','Florida 930, Vicente López','florida 930 vicente lopez','Timbre 1A',true),
+  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','rivadavia 4120 buenos aires','Dejar en conserjería',true)
 ON CONFLICT (id) DO NOTHING;
 
 -- Demo delivery drivers (password: DeliveryDemo2026).

@@ -25,9 +25,15 @@ import {
 
 import { db } from '@/db/drizzle';
 import { customerAddresses, customers, orders } from '@/db/schema';
-import { isUniqueViolation } from '@/lib/db-errors';
+import { isUniqueViolation, isWriteConflictAbort } from '@/lib/db-errors';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { normalizeAddress, reconcileCustomerAddresses } from '@/modules/customers/addresses';
+import {
+  addressWriteGuard,
+  CUSTOMER_WRITE_MAX_ATTEMPTS,
+  guardedAddressInsertSql,
+  guardedRevisionUpdateSql,
+} from '@/modules/customers/write-guards';
 
 export interface CustomerInput {
   name?: string | null;
@@ -55,9 +61,16 @@ export interface NewCustomerPrepared {
     id: string;
     customerId: string;
     address: string;
+    normalizedAddress: string;
     directions: string;
     isDefault: boolean;
   }[];
+}
+
+export interface CustomerWriteState {
+  customer: CustomerRecord;
+  pendingDirections: string | null;
+  revision: number;
 }
 
 export const customerColumns = {
@@ -150,6 +163,7 @@ export async function attachCustomerAddresses<T extends { id: string }>(
 interface LiveCustomerInternal {
   customer: CustomerRecord;
   pendingDirections: string | null;
+  addressesRevision: number;
 }
 
 async function findLiveCustomerInternal(
@@ -159,6 +173,7 @@ async function findLiveCustomerInternal(
     .select({
       ...customerColumns,
       pendingDirections: customers.pendingDirections,
+      addressesRevision: customers.addressesRevision,
     })
     .from(customers)
     .where(where)
@@ -174,6 +189,7 @@ async function findLiveCustomerInternal(
       addresses: addressMap.get(row.id) ?? [],
     },
     pendingDirections: row.pendingDirections,
+    addressesRevision: row.addressesRevision ?? 0,
   };
 }
 
@@ -197,20 +213,28 @@ export async function findCustomerByPhone(
   return findLiveCustomerByPhone(normalized);
 }
 
-/** Pending legacy directions awaiting a customer's first saved address. */
-export async function findCustomerPendingDirections(id: string): Promise<string | null> {
-  const found = await findLiveCustomerInternal(
-    and(eq(customers.id, id), isNull(customers.deletedAt))
-  );
-  return found?.pendingDirections ?? null;
-}
-
 /** Finds a live customer by id, or null. */
 export async function findCustomerById(id: string): Promise<CustomerRecord | null> {
   const found = await findLiveCustomerInternal(
     and(eq(customers.id, id), isNull(customers.deletedAt))
   );
   return found?.customer ?? null;
+}
+
+/**
+ * Live customer snapshot for writes that mutate saved addresses: includes the
+ * optimistic revision and pending legacy directions checked under the lock.
+ */
+export async function findCustomerForWrite(id: string): Promise<CustomerWriteState | null> {
+  const found = await findLiveCustomerInternal(
+    and(eq(customers.id, id), isNull(customers.deletedAt))
+  );
+  if (!found) return null;
+  return {
+    customer: found.customer,
+    pendingDirections: found.pendingDirections,
+    revision: found.addressesRevision,
+  };
 }
 
 /**
@@ -275,6 +299,7 @@ export async function prepareNewCustomer(
       id: address.id,
       customerId: id,
       address: address.address,
+      normalizedAddress: normalizeAddress(address.address),
       directions: address.directions,
       isDefault: address.isDefault,
     })),
@@ -326,15 +351,15 @@ export async function createCustomer(input: CustomerInput): Promise<CustomerReco
  * Updates a live customer. Explicit blanks clear optional fields; absent keys
  * stay untouched. Saved addresses are reconciled against the full desired list
  * (add/edit/remove/set usual), deduping exact normalized addresses. Duplicate
- * phones are rejected with the conflicting customer.
+ * phones are rejected with the conflicting customer. Address plans are
+ * applied only after a locked revision check; a concurrent write aborts the
+ * batch and replans from the fresh snapshot.
  */
 export async function updateCustomer(
   id: string,
   input: CustomerUpdateInput
 ): Promise<CustomerRecord | null> {
-  const existing = await findLiveCustomerInternal(
-    and(eq(customers.id, id), isNull(customers.deletedAt))
-  );
+  const existing = await findCustomerForWrite(id);
   if (!existing) return null;
 
   let normalizedPhone: string | null | undefined;
@@ -363,7 +388,10 @@ export async function updateCustomer(
     try {
       const [updated] = await db
         .update(customers)
-        .set(scalarPatch)
+        .set({
+          ...scalarPatch,
+          addressesRevision: sql`${customers.addressesRevision} + 1`,
+        })
         .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
         .returning(customerColumns);
       return updated
@@ -383,139 +411,138 @@ export async function updateCustomer(
     }
   }
 
-  const plan = reconcileCustomerAddresses(existing.customer.addresses, input.addresses, {
-    pendingDirections: existing.pendingDirections,
-  });
-  if (plan.consumePendingDirections) {
-    scalarPatch.pendingDirections = null;
-  }
+  for (let attempt = 0; attempt < CUSTOMER_WRITE_MAX_ATTEMPTS; attempt += 1) {
+    const snapshot = attempt === 0 ? existing : await findCustomerForWrite(id);
+    if (!snapshot) return null;
 
-  const previousDefaultId =
-    existing.customer.addresses.find((address) => address.isDefault)?.id ?? null;
-  const nextDefaultId = plan.final.find((address) => address.isDefault)?.id ?? null;
-  const addressesChanged =
-    plan.creates.length > 0 ||
-    plan.updates.length > 0 ||
-    plan.deletes.length > 0 ||
-    plan.consumePendingDirections ||
-    previousDefaultId !== nextDefaultId;
+    const plan = reconcileCustomerAddresses(snapshot.customer.addresses, input.addresses, {
+      pendingDirections: snapshot.pendingDirections,
+    });
 
-  if (!hasScalars && !addressesChanged) {
-    return existing.customer;
-  }
+    const previousDefaultId =
+      snapshot.customer.addresses.find((address) => address.isDefault)?.id ?? null;
+    const nextDefaultId = plan.final.find((address) => address.isDefault)?.id ?? null;
+    const addressesChanged =
+      plan.creates.length > 0 ||
+      plan.updates.length > 0 ||
+      plan.deletes.length > 0 ||
+      plan.consumePendingDirections ||
+      previousDefaultId !== nextDefaultId;
 
-  scalarPatch.updatedAt = new Date();
-  const winnerLive = sql`EXISTS (
-    SELECT 1 FROM ${customers}
-    WHERE ${customers.id} = ${id} AND ${customers.deletedAt} IS NULL
-  )`;
+    if (!hasScalars && !addressesChanged) {
+      return snapshot.customer;
+    }
 
-  const statements: unknown[] = [
-    db.execute(sql`
-      SELECT ${customers.id} FROM ${customers}
-      WHERE ${customers.id} = ${id} AND ${customers.deletedAt} IS NULL
-      FOR UPDATE
-    `),
-    db
-      .update(customers)
-      .set(scalarPatch)
-      .where(and(eq(customers.id, id), isNull(customers.deletedAt)))
-      .returning(customerColumns),
-  ];
+    const nextRevision = snapshot.revision + 1;
+    const winnerLive = addressWriteGuard(id, nextRevision);
+    const setFragments: SQL[] = [
+      sql`updated_at = now()`,
+      sql`addresses_revision = addresses_revision + 1`,
+    ];
+    if (input.name !== undefined) {
+      setFragments.push(sql`name = ${input.name.trim()}`);
+    }
+    if (normalizedPhone !== undefined) {
+      setFragments.push(sql`phone_number = ${normalizedPhone}`);
+    }
+    if (plan.consumePendingDirections) {
+      setFragments.push(sql`pending_directions = NULL`);
+    }
 
-  if (plan.deletes.length > 0) {
-    statements.push(
-      db
-        .delete(customerAddresses)
-        .where(
-          and(
-            eq(customerAddresses.customerId, id),
-            inArray(customerAddresses.id, plan.deletes),
-            winnerLive
-          )
-        )
-    );
-  }
-  if (plan.creates.length > 0) {
-    statements.push(
-      db.insert(customerAddresses).values(
-        plan.creates.map((address) => ({
-          id: address.id,
-          customerId: id,
-          address: address.address,
-          directions: address.directions,
-          isDefault: false,
-        }))
-      )
-    );
-  }
-  for (const address of plan.updates) {
-    statements.push(
-      db
-        .update(customerAddresses)
-        .set({
-          address: address.address,
-          directions: address.directions,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(customerAddresses.id, address.id),
-            eq(customerAddresses.customerId, id),
-            winnerLive
-          )
-        )
-    );
-  }
-  if (previousDefaultId !== nextDefaultId) {
-    if (previousDefaultId) {
+    const statements: unknown[] = [
+      db.execute(guardedRevisionUpdateSql(id, snapshot.revision, setFragments)),
+    ];
+
+    if (plan.deletes.length > 0) {
       statements.push(
         db
-          .update(customerAddresses)
-          .set({ isDefault: false, updatedAt: new Date() })
+          .delete(customerAddresses)
           .where(
             and(
               eq(customerAddresses.customerId, id),
-              eq(customerAddresses.isDefault, true),
-              nextDefaultId ? ne(customerAddresses.id, nextDefaultId) : undefined,
+              inArray(customerAddresses.id, plan.deletes),
               winnerLive
             )
           )
       );
     }
-    if (nextDefaultId) {
+    if (plan.creates.length > 0) {
+      statements.push(db.execute(guardedAddressInsertSql(id, plan.creates, nextRevision)));
+    }
+    for (const address of plan.updates) {
       statements.push(
         db
           .update(customerAddresses)
-          .set({ isDefault: true, updatedAt: new Date() })
+          .set({
+            address: address.address,
+            normalizedAddress: normalizeAddress(address.address),
+            directions: address.directions,
+            updatedAt: new Date(),
+          })
           .where(
             and(
-              eq(customerAddresses.id, nextDefaultId),
+              eq(customerAddresses.id, address.id),
               eq(customerAddresses.customerId, id),
               winnerLive
             )
           )
       );
     }
+    if (previousDefaultId !== nextDefaultId) {
+      if (previousDefaultId) {
+        statements.push(
+          db
+            .update(customerAddresses)
+            .set({ isDefault: false, updatedAt: new Date() })
+            .where(
+              and(
+                eq(customerAddresses.customerId, id),
+                eq(customerAddresses.isDefault, true),
+                nextDefaultId ? ne(customerAddresses.id, nextDefaultId) : undefined,
+                winnerLive
+              )
+            )
+        );
+      }
+      if (nextDefaultId) {
+        statements.push(
+          db
+            .update(customerAddresses)
+            .set({ isDefault: true, updatedAt: new Date() })
+            .where(
+              and(
+                eq(customerAddresses.id, nextDefaultId),
+                eq(customerAddresses.customerId, id),
+                winnerLive
+              )
+            )
+        );
+      }
+    }
+
+    try {
+      await db.batch(statements as never);
+      return {
+        id,
+        name: input.name !== undefined ? input.name.trim() : snapshot.customer.name,
+        phoneNumber:
+          normalizedPhone !== undefined ? normalizedPhone : snapshot.customer.phoneNumber,
+        addresses: plan.final,
+      };
+    } catch (error) {
+      if (isWriteConflictAbort(error)) {
+        if (attempt === CUSTOMER_WRITE_MAX_ATTEMPTS - 1) throw error;
+        continue;
+      }
+      if (isUniqueViolation(error) && normalizedPhone) {
+        const raced = await findCustomerByPhone(normalizedPhone);
+        if (raced && raced.id !== id) throw new DuplicateCustomerPhoneError(raced);
+      }
+      throw error;
+    }
   }
 
-  try {
-    const results = await db.batch(statements as never);
-    const [updated] = (results[1] as CustomerRowValues[] | undefined) ?? [];
-    if (!updated) return null;
-    return {
-      id: updated.id,
-      name: updated.name,
-      phoneNumber: updated.phoneNumber,
-      addresses: plan.final,
-    };
-  } catch (error) {
-    if (isUniqueViolation(error) && normalizedPhone) {
-      const raced = await findCustomerByPhone(normalizedPhone);
-      if (raced && raced.id !== id) throw new DuplicateCustomerPhoneError(raced);
-    }
-    throw error;
-  }
+  return null;
 }
 
 function combineLoserAddresses(
@@ -553,11 +580,16 @@ async function loadLiveMergePair(winnerId: string, loserId: string) {
   assertDistinctMergeIds(winnerId, loserId);
 
   const [winner, loser] = await Promise.all([
-    findCustomerById(winnerId),
-    findCustomerById(loserId),
+    findCustomerForWrite(winnerId),
+    findCustomerForWrite(loserId),
   ]);
   if (!winner || !loser) return null;
-  return { winner, loser };
+  return {
+    winner: winner.customer,
+    loser: loser.customer,
+    winnerRevision: winner.revision,
+    loserRevision: loser.revision,
+  };
 }
 
 /**
@@ -597,137 +629,177 @@ export async function mergeCustomers(input: {
   loserId: string;
 }): Promise<CustomerMergeResult | null> {
   const { winnerId, loserId } = input;
-  const pair = await loadLiveMergePair(winnerId, loserId);
-  if (!pair) return null;
-  const { winner, loser } = pair;
 
-  const fieldsFilling = fillableFields(winner, loser);
-  const fillSet: { phoneNumber?: SQL } = {};
-  if (fieldsFilling.includes('phoneNumber')) {
-    fillSet.phoneNumber = sql`COALESCE(NULLIF(phone_number, ''), (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
-  }
+  for (let attempt = 0; attempt < CUSTOMER_WRITE_MAX_ATTEMPTS; attempt += 1) {
+    const pair = await loadLiveMergePair(winnerId, loserId);
+    if (!pair) return null;
+    const { winner, loser, winnerRevision, loserRevision } = pair;
 
-  const { move: movedAddresses, duplicateIds } = combineLoserAddresses(
-    winner.addresses,
-    loser.addresses
-  );
-  const winnerDefaultId = winner.addresses.find((address) => address.isDefault)?.id ?? null;
-  const chosenDefaultId =
-    winnerDefaultId ?? winner.addresses[0]?.id ?? movedAddresses[0]?.id ?? null;
+    const fieldsFilling = fillableFields(winner, loser);
+    const fillSet: { phoneNumber?: SQL } = {};
+    if (fieldsFilling.includes('phoneNumber')) {
+      fillSet.phoneNumber = sql`COALESCE(NULLIF(phone_number, ''), (SELECT loser.phone_number FROM ${customers} AS loser WHERE loser.id = ${loserId}))`;
+    }
 
-  // Serialize the whole merge against concurrent edits/merges touching
-  // either contact (row locks held to transaction end), check liveness at
-  // write time, retire the loser before filling/moving rows (so its partial
-  // unique phone index entry is freed), and COALESCE winner fields so a
-  // concurrent edit is never overwritten. All statements run in one
-  // neon-http batch transaction. `deleted_at = now()` marks the retirement
-  // performed by this same transaction (now() is constant within it).
-  const winnerLive = sql`EXISTS (
-    SELECT 1 FROM ${customers} AS winner
-    WHERE winner.id = ${winnerId} AND winner.deleted_at IS NULL
-  )`;
-  const loserLive = sql`EXISTS (
-    SELECT 1 FROM ${customers} AS loser
-    WHERE loser.id = ${loserId} AND loser.deleted_at IS NULL
-  )`;
-  const loserRetiredByThisTxn = sql`EXISTS (
-    SELECT 1 FROM ${customers} AS loser
-    WHERE loser.id = ${loserId} AND loser.deleted_at = now()
-  )`;
-  const lockStatement = db.execute(sql`
-    SELECT ${customers.id} FROM ${customers}
-    WHERE ${customers.id} IN (${winnerId}, ${loserId})
-    ORDER BY ${customers.id}
-    FOR UPDATE
-  `);
-  const moveOrders = db
-    .update(orders)
-    .set({ customerId: winnerId })
-    .where(and(eq(orders.customerId, loserId), winnerLive, loserLive))
-    .returning({ id: orders.id });
-  const retireLoser = db
-    .update(customers)
-    .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
-    .where(and(eq(customers.id, loserId), isNull(customers.deletedAt), winnerLive))
-    .returning({ id: customers.id });
-  const fillWinner =
-    Object.keys(fillSet).length > 0
-      ? db
-          .update(customers)
-          .set({ ...fillSet, updatedAt: sql`now()` })
+    const { move: movedAddresses, duplicateIds } = combineLoserAddresses(
+      winner.addresses,
+      loser.addresses
+    );
+    const winnerDefaultId = winner.addresses.find((address) => address.isDefault)?.id ?? null;
+    const chosenDefaultId =
+      winnerDefaultId ?? winner.addresses[0]?.id ?? movedAddresses[0]?.id ?? null;
+
+    const nextWinnerRevision = winnerRevision + 1;
+    const nextLoserRevision = loserRevision + 1;
+
+    // Serialize the whole merge against concurrent edits/merges touching
+    // either contact (row locks held to transaction end), verify the locked
+    // snapshots still match the revisions the plan was built from (aborting
+    // the batch on drift so the caller replans), retire the loser before
+    // filling/moving rows (so its partial unique phone index entry is freed),
+    // and COALESCE winner fields so a concurrent edit is never overwritten.
+    // All statements run in one neon-http batch transaction. `deleted_at =
+    // now()` marks the retirement performed by this same transaction (now()
+    // is constant within it).
+    const winnerLive = sql`EXISTS (
+      SELECT 1 FROM ${customers} AS winner
+      WHERE winner.id = ${winnerId}
+        AND winner.deleted_at IS NULL
+        AND winner.addresses_revision = ${nextWinnerRevision}
+    )`;
+    const loserLive = sql`EXISTS (
+      SELECT 1 FROM ${customers} AS loser
+      WHERE loser.id = ${loserId}
+        AND loser.deleted_at IS NULL
+        AND loser.addresses_revision = ${nextLoserRevision}
+    )`;
+    const loserRetiredByThisTxn = sql`EXISTS (
+      SELECT 1 FROM ${customers} AS loser
+      WHERE loser.id = ${loserId} AND loser.deleted_at = now()
+    )`;
+    const lockStatement = db.execute(sql`
+      SELECT ${customers.id} FROM ${customers}
+      WHERE ${customers.id} IN (${winnerId}, ${loserId})
+      ORDER BY ${customers.id}
+      FOR UPDATE
+    `);
+    const guardStatement = db.execute(sql`
+      WITH verified AS (
+        UPDATE ${customers}
+        SET addresses_revision = addresses_revision + 1
+        WHERE (
+          (${customers.id} = ${winnerId}
+            AND ${customers.deletedAt} IS NULL
+            AND ${customers.addressesRevision} = ${winnerRevision})
+          OR (${customers.id} = ${loserId}
+            AND ${customers.deletedAt} IS NULL
+            AND ${customers.addressesRevision} = ${loserRevision})
+        )
+        RETURNING ${customers.id}
+      )
+      SELECT 1 / (
+        SELECT CASE WHEN count(*) = 2 THEN 1 ELSE 0 END FROM verified
+      ) AS ok
+    `);
+    const moveOrders = db
+      .update(orders)
+      .set({ customerId: winnerId })
+      .where(and(eq(orders.customerId, loserId), winnerLive, loserLive))
+      .returning({ id: orders.id });
+    const retireLoser = db
+      .update(customers)
+      .set({ deletedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(and(eq(customers.id, loserId), isNull(customers.deletedAt), winnerLive, loserLive))
+      .returning({ id: customers.id });
+    const fillWinner =
+      Object.keys(fillSet).length > 0
+        ? db
+            .update(customers)
+            .set({ ...fillSet, updatedAt: sql`now()` })
+            .where(
+              and(
+                eq(customers.id, winnerId),
+                isNull(customers.deletedAt),
+                sql`EXISTS (
+                SELECT 1 FROM ${customers} AS loser
+                WHERE loser.id = ${loserId} AND loser.deleted_at = now()
+              )`
+              )
+            )
+        : null;
+
+    const batchStatements: unknown[] = [lockStatement, guardStatement, moveOrders, retireLoser];
+    if (fillWinner) batchStatements.push(fillWinner);
+    if (duplicateIds.length > 0) {
+      batchStatements.push(
+        db
+          .delete(customerAddresses)
           .where(
             and(
-              eq(customers.id, winnerId),
-              isNull(customers.deletedAt),
-              sql`EXISTS (
-              SELECT 1 FROM ${customers} AS loser
-              WHERE loser.id = ${loserId} AND loser.deleted_at = now()
-            )`
+              eq(customerAddresses.customerId, loserId),
+              inArray(customerAddresses.id, duplicateIds),
+              loserRetiredByThisTxn,
+              winnerLive
             )
           )
-      : null;
-
-  const batchStatements: unknown[] = [lockStatement, moveOrders, retireLoser];
-  if (fillWinner) batchStatements.push(fillWinner);
-  if (duplicateIds.length > 0) {
-    batchStatements.push(
-      db
-        .delete(customerAddresses)
-        .where(
-          and(
-            eq(customerAddresses.customerId, loserId),
-            inArray(customerAddresses.id, duplicateIds),
-            loserRetiredByThisTxn,
-            winnerLive
+      );
+    }
+    if (movedAddresses.length > 0) {
+      batchStatements.push(
+        db
+          .update(customerAddresses)
+          .set({ customerId: winnerId, isDefault: false, updatedAt: sql`now()` })
+          .where(
+            and(
+              eq(customerAddresses.customerId, loserId),
+              inArray(
+                customerAddresses.id,
+                movedAddresses.map((address) => address.id)
+              ),
+              loserRetiredByThisTxn,
+              winnerLive
+            )
           )
-        )
-    );
-  }
-  if (movedAddresses.length > 0) {
-    batchStatements.push(
-      db
-        .update(customerAddresses)
-        .set({ customerId: winnerId, isDefault: false, updatedAt: sql`now()` })
-        .where(
-          and(
-            eq(customerAddresses.customerId, loserId),
-            inArray(
-              customerAddresses.id,
-              movedAddresses.map((address) => address.id)
-            ),
-            loserRetiredByThisTxn,
-            winnerLive
+      );
+    }
+    if (chosenDefaultId && chosenDefaultId !== winnerDefaultId) {
+      batchStatements.push(
+        db
+          .update(customerAddresses)
+          .set({ isDefault: true, updatedAt: sql`now()` })
+          .where(
+            and(
+              eq(customerAddresses.id, chosenDefaultId),
+              eq(customerAddresses.customerId, winnerId),
+              loserRetiredByThisTxn,
+              winnerLive
+            )
           )
-        )
-    );
-  }
-  if (chosenDefaultId && chosenDefaultId !== winnerDefaultId) {
-    batchStatements.push(
-      db
-        .update(customerAddresses)
-        .set({ isDefault: true, updatedAt: sql`now()` })
-        .where(
-          and(
-            eq(customerAddresses.id, chosenDefaultId),
-            eq(customerAddresses.customerId, winnerId),
-            loserRetiredByThisTxn,
-            winnerLive
-          )
-        )
-    );
+      );
+    }
+
+    try {
+      const batchResults = await db.batch(batchStatements as never);
+      const movedOrders = batchResults[2] as { id: string }[];
+      const retiredLoser = batchResults[3] as { id: string }[];
+      if (!retiredLoser || retiredLoser.length === 0) return null;
+
+      return {
+        winnerId,
+        loserId,
+        ordersMoved: movedOrders?.length ?? 0,
+        fieldsFilled: fieldsFilling,
+      };
+    } catch (error) {
+      if (isWriteConflictAbort(error)) {
+        if (attempt === CUSTOMER_WRITE_MAX_ATTEMPTS - 1) throw error;
+        continue;
+      }
+      throw error;
+    }
   }
 
-  const batchResults = await db.batch(batchStatements as never);
-  const movedOrders = batchResults[1] as { id: string }[];
-  const retiredLoser = batchResults[2] as { id: string }[];
-  if (!retiredLoser || retiredLoser.length === 0) return null;
-
-  return {
-    winnerId,
-    loserId,
-    ordersMoved: movedOrders?.length ?? 0,
-    fieldsFilled: fieldsFilling,
-  };
+  return null;
 }
 
 /** Soft-deletes a live customer, preserving order history. */

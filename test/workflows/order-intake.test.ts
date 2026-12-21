@@ -1,3 +1,5 @@
+import type { CustomerRecord } from '@/modules/customers/types';
+
 import { revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,8 +14,7 @@ vi.mock('@/db/drizzle', () => ({
 }));
 
 vi.mock('@/modules/customers/customers', () => ({
-  findCustomerById: vi.fn(),
-  findCustomerPendingDirections: vi.fn().mockResolvedValue(null),
+  findCustomerForWrite: vi.fn(),
   prepareNewCustomer: vi.fn(),
   duplicatePhoneErrorFromWrite: vi.fn(),
 }));
@@ -31,10 +32,10 @@ import { db } from '@/db/drizzle';
 import { customerAddresses, customers, orderItem, orders } from '@/db/schema';
 import { deductInventoryForOrder } from '@/lib/inventory-management';
 import { InvalidMoneyError, sumMoney } from '@/lib/money';
+import { normalizeAddress } from '@/modules/customers/addresses';
 import {
   duplicatePhoneErrorFromWrite,
-  findCustomerById,
-  findCustomerPendingDirections,
+  findCustomerForWrite,
   prepareNewCustomer,
 } from '@/modules/customers/customers';
 import { mapOrder } from '@/modules/orders/mappers';
@@ -47,10 +48,10 @@ import {
   SavedAddressNotFoundError,
   type IntakeOrderInput,
 } from '@/modules/orders/writes';
+import { sqlWalk } from '@/test/utils/sql-helpers';
 
 const dbMock = vi.mocked(db);
-const findCustomerByIdMock = vi.mocked(findCustomerById);
-const findCustomerPendingDirectionsMock = vi.mocked(findCustomerPendingDirections);
+const findCustomerForWriteMock = vi.mocked(findCustomerForWrite);
 const prepareNewCustomerMock = vi.mocked(prepareNewCustomer);
 const duplicatePhoneErrorMock = vi.mocked(duplicatePhoneErrorFromWrite);
 const deductInventoryMock = vi.mocked(deductInventoryForOrder);
@@ -62,6 +63,18 @@ const customer = {
   phoneNumber: '5491123456789',
   addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
+
+function mockCustomerState(
+  customerOverrides: Partial<CustomerRecord> = {},
+  pendingDirections: string | null = null,
+  revision = 0
+) {
+  findCustomerForWriteMock.mockResolvedValue({
+    customer: { ...customer, ...customerOverrides },
+    pendingDirections,
+    revision,
+  });
+}
 
 interface OrderValues {
   id?: string;
@@ -107,6 +120,7 @@ function mockCatalog(rows: { id: number; price: string; available?: boolean }[])
 
 function mockAtomicWrites() {
   const batches: unknown[][] = [];
+  const executeQueries: unknown[] = [];
   const ordersValues: OrderValues[] = [];
   const customerValues: Record<string, unknown>[] = [];
   const addressValues: Record<string, unknown>[] = [];
@@ -138,16 +152,33 @@ function mockAtomicWrites() {
   dbMock.insert.mockImplementation(insert as never);
   dbMock.batch.mockImplementation(((queries: unknown[]) => {
     batches.push(queries);
+    for (const entry of queries) {
+      if (entry && typeof entry === 'object' && 'query' in entry) {
+        executeQueries.push(entry.query);
+      }
+    }
     return Promise.resolve(queries.map(() => []));
   }) as never);
 
-  return { batches, customerValues, addressValues, ordersValues, dependentValues, orderItemValues };
+  return {
+    batches,
+    executeQueries,
+    customerValues,
+    addressValues,
+    ordersValues,
+    dependentValues,
+    orderItemValues,
+  };
+}
+
+function walkedQueries(executeQueries: unknown[]) {
+  return executeQueries.map((query) => sqlWalk(query));
 }
 
 describe('createIntakeOrder', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    findCustomerByIdMock.mockResolvedValue(customer);
+    mockCustomerState();
     prepareNewCustomerMock.mockImplementation(async (input) => {
       const name = input.name?.trim() ?? '';
       const phoneNumber = input.phoneNumber?.replace(/\D+/g, '') ?? null;
@@ -172,6 +203,7 @@ describe('createIntakeOrder', () => {
           id: address.id,
           customerId: 'c1',
           address: address.address,
+          normalizedAddress: normalizeAddress(address.address),
           directions: address.directions,
           isDefault: address.isDefault,
         })),
@@ -192,7 +224,7 @@ describe('createIntakeOrder', () => {
     expect(ordersValues[0].total).toBe('25.50');
     expect(result.total).toBe('25.50');
     expect(result.customerId).toBe('c1');
-    expect(findCustomerByIdMock).toHaveBeenCalledWith('c1');
+    expect(findCustomerForWriteMock).toHaveBeenCalledWith('c1');
     expect(prepareNewCustomerMock).not.toHaveBeenCalled();
   });
 
@@ -229,6 +261,7 @@ describe('createIntakeOrder', () => {
         id: 'addr-1',
         customerId: 'c1',
         address: 'Calle 2',
+        normalizedAddress: 'calle 2',
         directions: 'Timbre 2',
         isDefault: true,
       },
@@ -502,6 +535,7 @@ describe('createIntakeOrder', () => {
         id: 'addr-1',
         customerId: 'c1',
         address: 'Calle 9',
+        normalizedAddress: 'calle 9',
         directions: 'Portón azul',
         isDefault: true,
       },
@@ -549,7 +583,7 @@ describe('createIntakeOrder', () => {
   });
 
   it('saves an additional address for an existing customer without changing the usual address', async () => {
-    const { batches, addressValues, ordersValues } = mockAtomicWrites();
+    const { batches, executeQueries, addressValues, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
 
     await createIntakeOrder(
@@ -563,16 +597,19 @@ describe('createIntakeOrder', () => {
       })
     );
 
-    expect(batches[0]).toHaveLength(5);
-    expect(addressValues).toEqual([
-      expect.objectContaining({
-        customerId: 'c1',
-        address: 'Otra calle 9',
-        directions: 'Timbre 5',
-        isDefault: false,
-      }),
-    ]);
-    expect(findCustomerByIdMock).toHaveBeenCalledWith('c1');
+    expect(batches[0]).toHaveLength(6);
+    expect(addressValues).toEqual([]);
+    const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
+    expect(revisionGuard.text).toContain('addresses_revision');
+    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 0]));
+    expect(addressInsert.text).toContain('INSERT INTO');
+    expect(addressInsert.text).toContain('customer_addresses');
+    expect(addressInsert.text).toContain('normalized_address');
+    expect(addressInsert.values).toEqual(
+      expect.arrayContaining(['c1', 'Otra calle 9', 'otra calle 9', 'Timbre 5', false, 1])
+    );
+    expect(addressInsert.values).not.toContain(true);
+    expect(findCustomerForWriteMock).toHaveBeenCalledWith('c1');
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: 'Otra calle 9',
       deliveryDirections: 'Timbre 5',
@@ -580,9 +617,9 @@ describe('createIntakeOrder', () => {
   });
 
   it('makes a first saved address usual for an existing customer with none', async () => {
-    const { addressValues } = mockAtomicWrites();
+    const { executeQueries } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
-    findCustomerByIdMock.mockResolvedValue({ ...customer, addresses: [] });
+    mockCustomerState({ addresses: [] });
 
     await createIntakeOrder(
       intakeInput({
@@ -595,21 +632,16 @@ describe('createIntakeOrder', () => {
       })
     );
 
-    expect(addressValues).toEqual([
-      expect.objectContaining({
-        customerId: 'c1',
-        address: 'Calle 9',
-        directions: 'Portón',
-        isDefault: true,
-      }),
-    ]);
+    const [, addressInsert] = walkedQueries(executeQueries);
+    expect(addressInsert.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle 9', 'calle 9', 'Portón', true, 1])
+    );
   });
 
   it('consumes pending legacy directions when saving the first existing-customer address', async () => {
-    const { addressValues, ordersValues } = mockAtomicWrites();
+    const { executeQueries, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
-    findCustomerByIdMock.mockResolvedValue({ ...customer, addresses: [] });
-    findCustomerPendingDirectionsMock.mockResolvedValueOnce('Timbre 5');
+    mockCustomerState({ addresses: [] }, 'Timbre 5', 2);
 
     await createIntakeOrder(
       intakeInput({
@@ -621,22 +653,72 @@ describe('createIntakeOrder', () => {
       })
     );
 
-    expect(addressValues).toEqual([
-      expect.objectContaining({
-        customerId: 'c1',
-        address: 'Calle 9',
-        directions: 'Timbre 5',
-        isDefault: true,
-      }),
-    ]);
+    const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
+    expect(revisionGuard.text).toContain('pending_directions = NULL');
+    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 2]));
+    expect(addressInsert.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle 9', 'Timbre 5', true, 3])
+    );
     expect(ordersValues[0].deliveryDirections).toBe('Timbre 5');
+  });
+
+  it('retries a concurrent first-address save and re-plans the usual flag from fresh state', async () => {
+    const { batches, executeQueries, ordersValues } = mockAtomicWrites();
+    mockCatalog([{ id: 1, price: '10.00', available: true }]);
+    mockCustomerState({ addresses: [] }, 'Timbre 5', 0);
+    findCustomerForWriteMock
+      .mockResolvedValueOnce({
+        customer: { ...customer, addresses: [] },
+        pendingDirections: 'Timbre 5',
+        revision: 0,
+      })
+      .mockResolvedValueOnce({
+        customer: {
+          ...customer,
+          addresses: [
+            {
+              id: 'a-concurrent',
+              address: 'Otra calle 9',
+              directions: 'Portón verde',
+              isDefault: true,
+            },
+          ],
+        },
+        pendingDirections: null,
+        revision: 1,
+      });
+    dbMock.batch.mockRejectedValueOnce(
+      Object.assign(new Error('division by zero'), { code: '22012' })
+    );
+
+    await createIntakeOrder(
+      intakeInput({
+        items: [{ productId: 1, quantity: 1 }],
+        orderType: 'delivery',
+        source: 'walk_in',
+        deliveryAddress: 'Calle nueva 7',
+        deliveryDirections: 'Timbre 7',
+        saveAddress: true,
+      })
+    );
+
+    expect(batches).toHaveLength(1);
+    expect(findCustomerForWriteMock).toHaveBeenCalledTimes(2);
+    const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
+    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 1]));
+    expect(addressInsert.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle nueva 7', 'calle nueva 7', 'Timbre 7', false, 2])
+    );
+    expect(ordersValues[0]).toMatchObject({
+      deliveryAddress: 'Calle nueva 7',
+      deliveryDirections: 'Timbre 7',
+    });
   });
 
   it('reuses an exact normalized duplicate saved address without inserting another row', async () => {
     const { batches, addressValues, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
-    findCustomerByIdMock.mockResolvedValue({
-      ...customer,
+    mockCustomerState({
       addresses: [
         {
           id: 'a1',
@@ -785,7 +867,7 @@ describe('createIntakeOrder', () => {
 
   it('requires a phone number for phone/text orders and deliveries', async () => {
     mockAtomicWrites();
-    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: null });
+    mockCustomerState({ phoneNumber: null });
 
     await expect(createIntakeOrder(intakeInput({ source: 'phone' }))).rejects.toBeInstanceOf(
       CustomerPhoneRequiredError
@@ -806,7 +888,7 @@ describe('createIntakeOrder', () => {
 
   it('allows a phone-less customer for walk-in pickup', async () => {
     mockAtomicWrites();
-    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: null });
+    mockCustomerState({ phoneNumber: null });
 
     await expect(
       createIntakeOrder(intakeInput({ source: 'walk_in', orderType: 'pickup' }))
@@ -815,7 +897,7 @@ describe('createIntakeOrder', () => {
 
   it('preserves stored selected-customer phone presence for non-digit values', async () => {
     mockAtomicWrites();
-    findCustomerByIdMock.mockResolvedValue({ ...customer, phoneNumber: 'N/A' });
+    mockCustomerState({ phoneNumber: 'N/A' });
 
     await expect(createIntakeOrder(intakeInput({ source: 'phone' }))).resolves.toMatchObject({
       customerId: 'c1',
@@ -824,7 +906,7 @@ describe('createIntakeOrder', () => {
 
   it('rejects an unknown selected customer', async () => {
     mockAtomicWrites();
-    findCustomerByIdMock.mockResolvedValue(null);
+    findCustomerForWriteMock.mockResolvedValue(null);
 
     await expect(createIntakeOrder(intakeInput())).rejects.toBeInstanceOf(CustomerNotFoundError);
   });

@@ -9,6 +9,7 @@ const executeCalls: unknown[] = [];
 let batchCalls: unknown[][] = [];
 let batchResults: unknown[][] = [];
 let insertError: unknown = null;
+let batchConflictCount = 0;
 let updateReturning: unknown[] = [];
 
 function makeSelectBuilder(rows: unknown[]) {
@@ -88,6 +89,10 @@ vi.mock('@/db/drizzle', () => ({
     batch: async (statements: unknown[]) => {
       batchCalls.push(statements);
       if (insertError) throw insertError;
+      if (batchConflictCount > 0) {
+        batchConflictCount -= 1;
+        throw Object.assign(new Error('division by zero'), { code: '22012' });
+      }
       return batchResults;
     },
   },
@@ -116,6 +121,7 @@ const existing = {
   name: 'Ana',
   phoneNumber: '5491111111111',
   pendingDirections: null,
+  addressesRevision: 0,
 };
 const existingRecord = {
   id: 'c1',
@@ -143,6 +149,7 @@ describe('customers service', () => {
     batchCalls = [];
     batchResults = [];
     insertError = null;
+    batchConflictCount = 0;
     updateReturning = [];
   });
 
@@ -317,13 +324,19 @@ describe('customers service', () => {
       expect.objectContaining({ address: 'Calle 3', directions: '', isDefault: false }),
     ]);
     expect(executeCalls[0]).toBeTruthy();
+    const executeSql = executeCalls.map((query) => sqlWalk(query));
+    const insertSql = executeSql.find((query) => query.text.includes('INSERT INTO'));
+    expect(insertSql?.text).toContain('addresses_revision');
+    expect(insertSql?.values).toEqual(
+      expect.arrayContaining(['c1', 'Calle 3', 'calle 3', false, 1])
+    );
     expect(updateCalls.some((call) => call.table === customerAddresses)).toBe(true);
-    expect(insertCalls.some((call) => call.table === customerAddresses)).toBe(true);
     // One update for the edited existing address, one clear of the old usual,
     // one set of the new usual.
     const addressUpdates = updateCalls.filter((call) => call.table === customerAddresses);
     expect(addressUpdates.length).toBe(3);
     expect(addressUpdates[0].values).toMatchObject({ directions: 'Depto 2B' });
+    expect(addressUpdates[0].values).toMatchObject({ normalizedAddress: 'calle 2' });
     expect(addressUpdates[1].values).toMatchObject({ isDefault: false });
     expect(addressUpdates[2].values).toMatchObject({ isDefault: true });
   });
@@ -383,8 +396,70 @@ describe('customers service', () => {
         isDefault: true,
       }),
     ]);
-    const customerUpdate = updateCalls.find((call) => call.table === customers);
-    expect(customerUpdate?.values).toMatchObject({ pendingDirections: null });
+    const revisionGuard = sqlWalk(executeCalls[0]);
+    expect(revisionGuard.text).toContain('pending_directions = NULL');
+    expect(revisionGuard.text).toContain('addresses_revision');
+    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 0]));
+  });
+
+  it('replans saved addresses from fresh state after a concurrent revision conflict', async () => {
+    const concurrent = {
+      id: 'a-concurrent',
+      address: 'Calle 9',
+      directions: '',
+      isDefault: true,
+    };
+    queueCustomer(existing, [addressDefault]);
+    queueCustomer({ ...existing, addressesRevision: 1 }, [
+      { ...addressDefault, isDefault: true },
+      concurrent,
+    ]);
+    batchConflictCount = 1;
+
+    const updated = await updateCustomer('c1', {
+      addresses: [
+        { id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: false },
+        { address: 'Calle 2', directions: 'Timbre 2', isDefault: true },
+      ],
+    });
+
+    expect(batchCalls).toHaveLength(2);
+    expect(updated?.addresses).toEqual([
+      { id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: false },
+      expect.objectContaining({ address: 'Calle 2', directions: 'Timbre 2', isDefault: true }),
+    ]);
+    expect(deleteCalls).toHaveLength(1);
+    expect(deleteCalls[0].table).toBe(customerAddresses);
+    expect(sqlWalk(deleteCalls[0].where).values).toEqual(
+      expect.arrayContaining(['c1', 'a-concurrent'])
+    );
+    expect(
+      executeCalls
+        .map((query) => sqlWalk(query).values)
+        .some((values) => values.includes('c1') && values.includes(1))
+    ).toBe(true);
+  });
+
+  it('does not insert orphan addresses when the customer is archived before the retry', async () => {
+    queueCustomer(existing, [addressDefault]);
+    selectQueues.push([]);
+    batchConflictCount = 1;
+
+    await expect(
+      updateCustomer('c1', {
+        addresses: [{ address: 'Calle 2', directions: 'Timbre 2', isDefault: false }],
+      })
+    ).resolves.toBeNull();
+
+    expect(batchCalls).toHaveLength(1);
+    expect(insertCalls).toHaveLength(0);
+    const insertSql = executeCalls.map((query) => sqlWalk(query));
+    expect(insertSql.some((query) => query.text.includes('INSERT INTO'))).toBe(true);
+    expect(
+      insertSql.every(
+        (query) => !query.text.includes('INSERT INTO') || query.text.includes('addresses_revision')
+      )
+    ).toBe(true);
   });
 
   it('soft-deletes a live customer by id', async () => {

@@ -95,12 +95,14 @@ const baseWinner = {
   name: 'Ana Real',
   phoneNumber: null,
   pendingDirections: null,
+  addressesRevision: 0,
 };
 const baseLoser = {
   id: LOSER_ID,
   name: 'Ana Dupe',
   phoneNumber: '54911',
   pendingDirections: null,
+  addressesRevision: 0,
 };
 
 const winnerAddress = {
@@ -138,8 +140,9 @@ describe('customers merge module', () => {
     batchReturning = vi.fn(async (statements: unknown[]) =>
       statements.map((_, index) => {
         if (index === 0) return { rows: [] };
-        if (index === 1) return [{ id: 'o1' }, { id: 'o2' }];
-        if (index === 2) return [{ id: LOSER_ID }];
+        if (index === 1) return { rows: [{ ok: 1 }] };
+        if (index === 2) return [{ id: 'o1' }, { id: 'o2' }];
+        if (index === 3) return [{ id: LOSER_ID }];
         return [];
       })
     );
@@ -230,27 +233,30 @@ describe('customers merge module', () => {
         values?: Record<string, unknown>;
         query?: unknown;
       }[];
-      expect(statements).toHaveLength(6);
+      expect(statements).toHaveLength(7);
       const lockSql = sqlWalk(statements[0].query);
       expect(lockSql.text).toContain('FOR UPDATE');
       expect(lockSql.text).toContain('ORDER BY');
-      expect(statements[1]).toMatchObject({ table: orders, op: 'update' });
-      expect(statements[2]).toMatchObject({ table: customers, op: 'update' });
-      const fillSql = sqlWalk(statements[3].values?.phoneNumber);
+      const guardSql = sqlWalk(statements[1].query);
+      expect(guardSql.text).toContain('addresses_revision');
+      expect(guardSql.values).toEqual(expect.arrayContaining([WINNER_ID, LOSER_ID]));
+      expect(statements[2]).toMatchObject({ table: orders, op: 'update' });
+      expect(statements[3]).toMatchObject({ table: customers, op: 'update' });
+      const fillSql = sqlWalk(statements[4].values?.phoneNumber);
       expect(fillSql.text).toContain('COALESCE');
       expect(fillSql.values).toContain(LOSER_ID);
 
-      expect(statements[4]).toMatchObject({ table: customerAddresses, op: 'delete' });
-      const deleteSql = sqlWalk(statements[4].where?.[0]);
+      expect(statements[5]).toMatchObject({ table: customerAddresses, op: 'delete' });
+      const deleteSql = sqlWalk(statements[5].where?.[0]);
       expect(deleteSql.values).toEqual(expect.arrayContaining([LOSER_ID, 'la2']));
       expect(deleteSql.text).toContain('deleted_at = now()');
 
-      expect(statements[5]).toMatchObject({
+      expect(statements[6]).toMatchObject({
         table: customerAddresses,
         op: 'update',
         values: expect.objectContaining({ customerId: WINNER_ID, isDefault: false }),
       });
-      const moveSql = sqlWalk(statements[5].where?.[0]);
+      const moveSql = sqlWalk(statements[6].where?.[0]);
       expect(moveSql.values).toEqual(expect.arrayContaining([LOSER_ID, 'la1']));
     });
 
@@ -306,15 +312,101 @@ describe('customers merge module', () => {
       const result = await mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID });
 
       expect(result?.fieldsFilled).toEqual([]);
-      expect(batchedStatements[0]).toHaveLength(3);
+      expect(batchedStatements[0]).toHaveLength(4);
     });
 
     it('returns null when a concurrent merge retires the loser before the batch', async () => {
-      batchReturning.mockImplementation(async (statements: unknown[]) =>
-        statements.map((_, index) => (index === 0 ? { rows: [] } : []))
-      );
+      batchReturning.mockImplementation(async () => {
+        loserRow = null;
+        throw Object.assign(new Error('division by zero'), { code: '22012' });
+      });
 
       await expect(mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID })).resolves.toBeNull();
+      expect(batchedStatements).toHaveLength(1);
+    });
+
+    it('replans moved addresses after a concurrent revision conflict', async () => {
+      winnerAddressRows = [];
+      winnerRow = { ...baseWinner, phoneNumber: '54900' };
+      loserRow = { ...baseLoser, phoneNumber: '54900' };
+      loserAddressRows = [{ ...loserAddress }, { ...loserDuplicateAddress }];
+      batchReturning.mockImplementationOnce(async () => {
+        loserRow = { ...baseLoser, phoneNumber: '54900', addressesRevision: 1 };
+        loserAddressRows = [
+          ...loserAddressRows,
+          {
+            id: 'la3',
+            customerId: LOSER_ID,
+            address: 'Calle 3',
+            directions: 'Timbre 3',
+            isDefault: false,
+          },
+        ];
+        throw Object.assign(new Error('division by zero'), { code: '22012' });
+      });
+
+      const result = await mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID });
+
+      expect(result).toEqual({
+        winnerId: WINNER_ID,
+        loserId: LOSER_ID,
+        ordersMoved: 2,
+        fieldsFilled: ['addresses'],
+      });
+      expect(batchedStatements).toHaveLength(2);
+      const retryStatements = batchedStatements[1] as {
+        query?: unknown;
+        table?: unknown;
+        op?: string;
+        values?: Record<string, unknown>;
+        where?: unknown[];
+      }[];
+      const retryGuard = sqlWalk(retryStatements[1].query);
+      expect(retryGuard.values).toEqual(expect.arrayContaining([WINNER_ID, 0, LOSER_ID, 1]));
+      const moveStatement = retryStatements.find(
+        (statement) =>
+          statement.table === customerAddresses &&
+          statement.op === 'update' &&
+          (Array.isArray(statement.values) || statement.values?.customerId === WINNER_ID)
+      );
+      expect(moveStatement).toBeTruthy();
+      const moveSql = sqlWalk(moveStatement?.where?.[0]);
+      expect(moveSql.values).toEqual(expect.arrayContaining([LOSER_ID, 'la1', 'la3']));
+    });
+
+    it('keeps the concurrent winner usual address instead of promoting a moved loser address', async () => {
+      winnerAddressRows = [];
+      loserRow = { ...baseLoser, phoneNumber: '54900' };
+      batchReturning.mockImplementationOnce(async () => {
+        winnerAddressRows = [{ ...winnerAddress }];
+        winnerRow = { ...baseWinner, phoneNumber: '54900', addressesRevision: 1 };
+        throw Object.assign(new Error('division by zero'), { code: '22012' });
+      });
+
+      await mergeCustomers({ winnerId: WINNER_ID, loserId: LOSER_ID });
+
+      expect(batchedStatements).toHaveLength(2);
+      const retryStatements = batchedStatements[1] as {
+        table?: unknown;
+        op?: string;
+        values?: Record<string, unknown>;
+        where?: unknown[];
+      }[];
+      expect(
+        retryStatements.some(
+          (statement) =>
+            statement.table === customerAddresses &&
+            statement.op === 'update' &&
+            statement.values?.isDefault === true
+        )
+      ).toBe(false);
+      const moveStatement = retryStatements.find(
+        (statement) =>
+          statement.table === customerAddresses &&
+          statement.op === 'update' &&
+          statement.values?.customerId === WINNER_ID
+      );
+      expect(moveStatement?.values).toMatchObject({ isDefault: false });
     });
   });
 });
