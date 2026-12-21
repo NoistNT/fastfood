@@ -4,19 +4,27 @@ const SHELL_TOOLS = new Set(['shell', 'bash']);
 const LINT_PATTERN = /pnpm\s+lint/;
 
 function lintVerdict(output: string): string {
-  const tail = output.slice(-4000);
+  const tail = output.slice(-4000).trim();
   const eslint = tail.match(/(\d+) problems? \((\d+) errors?, (\d+) warnings?\)/);
   const rtkEslint = tail.match(/\bESLint: (\d+) errors?\b/);
+  const rtkTypeScript = tail.match(/\bTypeScript: (\d+) errors?\b/);
   const tscErrors = (tail.match(/\berror TS\d+/g) ?? []).length;
   const failed =
     (eslint ? Number(eslint[2]) : 0) > 0 ||
     (rtkEslint ? Number(rtkEslint[1]) : 0) > 0 ||
+    (rtkTypeScript ? Number(rtkTypeScript[1]) : 0) > 0 ||
     tscErrors > 0 ||
-    /\[ELIFECYCLE\]|ERR_PNPM|Oops! Something went wrong/.test(tail);
+    /ESLint output \(JSON parse failed|\[ELIFECYCLE\]|ERR_PNPM|Oops! Something went wrong|Command failed/.test(
+      tail
+    );
   if (failed) return 'Lint/type-check FAILED — fix the errors above before continuing.';
-  // A clean lint can print no summary at all, so completed lint with no
-  // failure markers passes.
-  return 'Lint/type-check passed ✓';
+  const clean =
+    tail === '' ||
+    /ESLint: No issues found/.test(tail) ||
+    /(^|\D)0 errors\b/.test(tail) ||
+    /No files? (found|fixed)/i.test(tail) ||
+    /TypeScript: No errors found/.test(tail);
+  return clean ? 'Lint/type-check passed ✓' : '';
 }
 
 interface ResultLike {
