@@ -33,8 +33,21 @@ vi.mock('@/modules/orders/actions/actions', () => ({
 }));
 
 vi.mock('@/modules/orders/components/order-details-dialog', () => ({
-  OrderDetailsDialog: ({ open }: { open?: boolean }) =>
-    open ? <div role="dialog">details dialog</div> : null,
+  OrderDetailsDialog: ({
+    open,
+    initialFocus,
+  }: {
+    open?: boolean;
+    initialFocus?: 'fee' | 'driver';
+  }) =>
+    open ? (
+      <div
+        role="dialog"
+        data-initial-focus={initialFocus ?? 'title'}
+      >
+        details dialog
+      </div>
+    ) : null,
 }));
 
 import { updateStatus } from '@/modules/orders/actions/actions';
@@ -116,6 +129,27 @@ describe('OrderCard', () => {
     expect(screen.queryByText(/Bob Brown/)).not.toBeInTheDocument();
   });
 
+  it('suppresses the status chip in lanes and uses the tinted advance action with a ghost menu', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        showStatus={false}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByText('Features.dashboard.table.row.status.pending')
+    ).not.toBeInTheDocument();
+    const advance = screen.getByRole('button', {
+      name: 'Features.dashboard.table.row.actions.preparing',
+    });
+    expect(advance).toHaveClass('bg-primary/10', 'text-primary');
+    const menuButton = screen.getByRole('button', { name: /orderActionsFor/ });
+    expect(menuButton).toHaveClass('hover:bg-accent');
+    expect(menuButton).toHaveAttribute('data-size', 'icon-sm');
+  });
+
   it('turns the primary action into add delivery fee when a fee blocks the next status', async () => {
     const user = userEvent.setup();
     render(
@@ -137,7 +171,7 @@ describe('OrderCard', () => {
     });
     addFeeButton.focus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-initial-focus', 'fee');
     expect(updateStatus).not.toHaveBeenCalled();
   });
 
@@ -160,7 +194,7 @@ describe('OrderCard', () => {
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.assignDriver' })
     );
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-initial-focus', 'driver');
     expect(updateStatus).not.toHaveBeenCalled();
   });
 
@@ -323,7 +357,7 @@ describe('OrderCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows pickup without a delivery fee line and suppresses pending fees on cancelled deliveries', () => {
+  it('omits the pickup delivery breakdown and suppresses pending fees on cancelled deliveries', () => {
     render(
       <>
         <StatefulOrderCard
@@ -350,31 +384,51 @@ describe('OrderCard', () => {
           })}
           onUpdated={vi.fn()}
         />
+        <StatefulOrderCard
+          view={makeView('pending', {
+            orderType: 'delivery',
+            subtotal: '20.00',
+            deliveryFee: null,
+            total: '20.00',
+            deliveryAddress: 'Calle 1',
+          })}
+          onUpdated={vi.fn()}
+        />
       </>
     );
 
     const articles = document.querySelectorAll('article[data-layout="grid"]');
-    expect(articles).toHaveLength(3);
+    expect(articles).toHaveLength(4);
     expect(articles[0]).toHaveClass('h-full');
 
     const footers = document.querySelectorAll('[data-slot="order-footer"]');
-    expect(footers).toHaveLength(3);
+    expect(footers).toHaveLength(4);
     for (const footer of footers) {
       expect(footer.textContent).toContain('Features.dashboard.table.row.total');
-      expect(footer.textContent).toContain('Features.dashboard.table.row.foodTotal');
     }
+    expect(footers[0].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
     expect(footers[0].textContent).not.toContain('Features.dashboard.table.row.deliveryFee');
     expect(footers[0].textContent).not.toContain('$0.00');
+    expect(footers[1].textContent).toContain('Features.dashboard.table.row.foodTotal');
     expect(footers[1].textContent).toContain('Features.dashboard.table.row.deliveryFee');
     expect(footers[1].textContent).toContain('$3.50');
+    expect(footers[2].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
     expect(footers[2].textContent).not.toContain('deliveryFeePending');
+    expect(footers[3].textContent).toContain('Features.dashboard.table.row.totalExclDelivery');
+    expect(footers[3].textContent).toContain('Features.dashboard.table.row.deliveryFee');
+    expect(footers[3].textContent).toContain('Features.dashboard.table.row.deliveryFeePending');
+    expect(footers[3].textContent).not.toContain('Features.dashboard.table.row.foodTotal');
   });
 
   it('formats order money with the viewer locale', () => {
     localeState.current = 'es';
     render(
       <StatefulOrderCard
-        view={makeView('pending')}
+        view={makeView('pending', {
+          orderType: 'delivery',
+          deliveryAddress: 'Calle 1',
+          deliveryFee: '3.50',
+        })}
         onUpdated={vi.fn()}
       />
     );
@@ -384,7 +438,7 @@ describe('OrderCard', () => {
     expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
 
-  it('shows an 8-char order ID, order type chip, tappable phone, and elapsed age', () => {
+  it('shows an 8-char order ID, order type meta, tappable phone, and elapsed age', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}

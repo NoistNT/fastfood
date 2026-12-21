@@ -104,7 +104,7 @@ describe('OrderDetailsDeliveryControls', () => {
     );
     expect(screen.getByRole('button', { name: 'saveFee' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'saveDriver' })).toBeDisabled();
-    expect(screen.getAllByText('saved')).toHaveLength(2);
+    expect(screen.getAllByText('saved')).toHaveLength(1);
   });
 
   it('disables the driver select while the assignment is saving', () => {

@@ -39,8 +39,10 @@ describe('ComponentsTestPage localization', () => {
     expect(screen.getByRole('heading', { name: 'Component Visual Test Page' })).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Buttons' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Destructive' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Advance' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Disabled' })).toBeDisabled();
     expect(screen.getByRole('heading', { name: 'Status badges' })).toBeVisible();
+    expect(screen.getAllByText('Phone')).toHaveLength(2);
     expect(screen.getByText('Card description supporting text.')).toBeVisible();
     expect(screen.getByLabelText('Email')).toHaveAttribute('placeholder', 'name@example.com');
     expect(screen.getByLabelText('Notes')).toHaveAttribute('placeholder', 'Order notes');

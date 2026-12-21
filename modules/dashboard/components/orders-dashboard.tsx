@@ -1,8 +1,9 @@
 'use client';
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
-import type { DashboardOrderView } from '@/modules/orders/types';
+import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
 
+import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -112,6 +113,25 @@ export default function OrdersDashboard({
     notify: toast,
   });
 
+  const focusAfterMoveRef = useRef<string | null>(null);
+  const handleCardUpdated = useCallback(
+    (id: string, patch: OrderDetailsPatch) => {
+      if (patch.status && detailsOrderId === null) focusAfterMoveRef.current = id;
+      handleUpdated(id, patch);
+    },
+    [detailsOrderId, handleUpdated]
+  );
+
+  useEffect(() => {
+    const id = focusAfterMoveRef.current;
+    if (!id) return;
+    focusAfterMoveRef.current = null;
+    const article = Array.from(document.querySelectorAll<HTMLElement>('[data-order-id]')).find(
+      (element) => element.dataset.orderId === id
+    );
+    article?.focus();
+  });
+
   const selectWidth = isDesktop ? undefined : 'w-full';
 
   const filterControls = (
@@ -195,16 +215,22 @@ export default function OrdersDashboard({
     </>
   );
 
-  const renderCard = (view: DashboardOrderView, layout: 'grid' | 'list', ageLabel?: string) => (
+  const renderCard = (
+    view: DashboardOrderView,
+    layout: 'grid' | 'list',
+    ageLabel?: string,
+    showStatus = true
+  ) => (
     <OrderCard
       key={view.order.id}
       view={view}
       drivers={drivers}
       layout={layout}
       ageLabel={ageLabel}
+      showStatus={showStatus}
       detailsOpen={detailsOrderId === view.order.id}
       onDetailsOpenChange={handleDetailsOpenChange}
-      onUpdated={handleUpdated}
+      onUpdated={handleCardUpdated}
     />
   );
 
@@ -254,10 +280,10 @@ export default function OrdersDashboard({
             className="space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card/60 px-3 py-2">
-              <div className="flex items-center gap-2">
+              <h2 className="flex items-center gap-2">
                 <OrderStatusBadge status={status} />
                 <span className="font-mono text-xs text-muted-foreground">{laneOrders.length}</span>
-              </div>
+              </h2>
               {oldestAge !== null && (
                 <span className="font-mono text-xs text-muted-foreground">
                   {t('oldestWaiting', { age: oldestAge })}
@@ -271,13 +297,13 @@ export default function OrdersDashboard({
             ) : isLaneGrid ? (
               <div className="space-y-3">
                 {laneOrders.map((view) =>
-                  renderCard(view, 'grid', formatAge(view.order.createdAt))
+                  renderCard(view, 'grid', formatAge(view.order.createdAt), false)
                 )}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {laneOrders.map((view) =>
-                  renderCard(view, 'list', formatAge(view.order.createdAt))
+                  renderCard(view, 'list', formatAge(view.order.createdAt), false)
                 )}
               </div>
             )}

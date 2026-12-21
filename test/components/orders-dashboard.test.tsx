@@ -282,6 +282,23 @@ describe('OrdersDashboard', () => {
     for (const name of names) expect(screen.getByText(name)).toBeInTheDocument();
     expect(document.querySelectorAll('article')).toHaveLength(5);
 
+    const pendingLane = screen.getByRole('region', {
+      name: 'Features.dashboard.table.row.status.pending',
+    });
+    expect(
+      within(pendingLane).getByText('Features.dashboard.table.row.status.pending')
+    ).toBeInTheDocument();
+    const pendingArticle = pendingLane.querySelector('article');
+    expect(pendingArticle?.textContent).not.toContain(
+      'Features.dashboard.table.row.status.pending'
+    );
+    const completedArticle = Array.from(document.querySelectorAll('article')).find((article) =>
+      article.textContent?.includes('Completed One')
+    );
+    expect(completedArticle?.textContent).toContain(
+      'Features.dashboard.table.row.status.completed'
+    );
+
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.viewList' }));
     for (const status of ['pending', 'preparing', 'ready']) {
       expect(
@@ -328,6 +345,22 @@ describe('OrdersDashboard', () => {
         })
       )
     );
+  });
+
+  it('moves focus to the card article after a card action changes its lane', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateStatus).mockResolvedValueOnce({ success: true });
+    renderDashboard([makeView('order-1', 'pending')]);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+
+    await waitFor(() => {
+      const article = document.querySelector('article[data-order-id="order-1"]');
+      expect(article).toBeInTheDocument();
+      expect(article).toHaveFocus();
+    });
   });
 
   it('opens details from ?order=<id> and keeps the URL query in sync on open and close', async () => {

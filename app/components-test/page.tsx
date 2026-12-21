@@ -36,7 +36,12 @@ import { Switch } from '@/modules/core/ui/switch';
 import { Textarea } from '@/modules/core/ui/textarea';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
-import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
+import {
+  OrderSourceBadge,
+  OrderSourceMeta,
+  OrderTypeBadge,
+  OrderTypeMeta,
+} from '@/modules/orders/components/order-meta-badges';
 import {
   ORDER_SOURCE,
   ORDER_STATUS,
@@ -110,6 +115,7 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Button variant="destructive">{t('buttons.destructive')}</Button>
             <Button variant="outline">{t('buttons.outline')}</Button>
             <Button variant="secondary">{t('buttons.secondary')}</Button>
+            <Button variant="advance">{t('buttons.advance')}</Button>
             <Button variant="ghost">{t('buttons.ghost')}</Button>
             <Button variant="link">{t('buttons.link')}</Button>
             <Button disabled>{t('buttons.disabled')}</Button>
@@ -165,6 +171,20 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             ))}
             {Object.values(ORDER_TYPE).map((orderType) => (
               <OrderTypeBadge
+                key={orderType}
+                orderType={orderType}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+            {Object.values(ORDER_SOURCE).map((source) => (
+              <OrderSourceMeta
+                key={source}
+                source={source}
+              />
+            ))}
+            {Object.values(ORDER_TYPE).map((orderType) => (
+              <OrderTypeMeta
                 key={orderType}
                 orderType={orderType}
               />

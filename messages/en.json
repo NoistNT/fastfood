@@ -183,7 +183,7 @@
           "details": "Details"
         },
         "row": {
-          "viewDetails": "View Details",
+          "viewDetails": "View details",
           "status": {
             "pending": "Pending",
             "preparing": "Preparing",
@@ -218,6 +218,7 @@
             "paid": "Paid"
           },
           "total": "Total",
+          "totalExclDelivery": "Total excl. delivery",
           "foodTotal": "Food",
           "deliveryFee": "Delivery",
           "deliveryFeePending": "fee pending"
@@ -1151,6 +1152,7 @@
       "destructive": "Destructive",
       "outline": "Outline",
       "secondary": "Secondary",
+      "advance": "Advance",
       "ghost": "Ghost",
       "link": "Link",
       "disabled": "Disabled"

@@ -106,9 +106,12 @@ test.describe('Staff operations journey', () => {
       await card
         .getByRole('button', { name: msg('Features.dashboard.table.row.actions.preparing') })
         .click();
-      await expect(
-        card.getByText(msg('Features.dashboard.table.row.status.preparing'))
-      ).toBeVisible();
+      const preparingCard = page
+        .getByRole('region', { name: msg('Features.dashboard.table.row.status.preparing') })
+        .locator('article')
+        .filter({ hasText: customerName });
+      await expect(preparingCard).toHaveCount(1);
+      await expect(preparingCard).toBeFocused();
     });
 
     await test.step('Collapse and persist the desktop sidebar', async () => {
