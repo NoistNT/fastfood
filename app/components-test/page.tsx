@@ -117,10 +117,16 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Button variant="outline">{t('buttons.outline')}</Button>
             <Button variant="secondary">{t('buttons.secondary')}</Button>
             <Button
-              variant="advance"
+              variant="default"
               size="card-action"
             >
               {t('buttons.advance')}
+            </Button>
+            <Button
+              variant="advance-blocker"
+              size="card-action"
+            >
+              {t('buttons.advanceBlocker')}
             </Button>
             <Button
               variant="ghost"

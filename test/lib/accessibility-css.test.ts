@@ -29,13 +29,18 @@ describe('landmark and accessibility CSS structure', () => {
     expect(variants).toContain('focus-visible:outline-ring');
   });
 
-  it('keeps the compact borderless card-action and icon-compact button sizes', () => {
-    const cardAction = buttonVariants({ variant: 'advance', size: 'card-action' });
-    expect(cardAction).toContain('bg-primary/[8%]');
-    expect(cardAction).toContain('hover:bg-primary/[14%]');
-    expect(cardAction).toContain('h-[1.875rem]');
-    expect(cardAction).toContain('text-[11px]');
-    expect(cardAction).not.toMatch(/(?:^|\s)border(?:\s|$)/);
+  it('keeps the solid transition and outlined blocker card-action sizes', () => {
+    const transition = buttonVariants({ variant: 'default', size: 'card-action' });
+    expect(transition).toContain('bg-primary');
+    expect(transition).toContain('h-9');
+    expect(transition).toContain('text-[13px]');
+    expect(transition).toContain('rounded-md');
+    expect(transition).not.toMatch(/(?:^|\s)border(?:\s|$)/);
+    const blocker = buttonVariants({ variant: 'advance-blocker', size: 'card-action' });
+    expect(blocker).toContain('border-border');
+    expect(blocker).toContain('bg-transparent');
+    expect(blocker).toContain('text-primary');
+    expect(blocker).toContain('h-9');
     const compact = buttonVariants({ size: 'icon-compact' });
     expect(compact).toContain('size-[1.625rem]');
     expect(compact).toContain('[&_svg]:size-[0.9375rem]');

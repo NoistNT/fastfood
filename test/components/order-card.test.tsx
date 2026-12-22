@@ -109,7 +109,7 @@ describe('OrderCard', () => {
     localeState.current = 'en';
   });
 
-  it('shows one status badge, channel icon, payment, and the next kitchen action for active orders', () => {
+  it('shows one status badge, type meta, payment, and the next kitchen action for active orders', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
@@ -118,7 +118,7 @@ describe('OrderCard', () => {
     );
 
     expect(screen.getAllByText('Features.dashboard.table.row.status.pending')).toHaveLength(1);
-    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
+    expect(screen.queryByText('Features.dashboard.table.row.source.phone')).not.toBeInTheDocument();
     expect(
       screen.getByText(/Features\.dashboard\.table\.row\.paymentStatus\.paid/)
     ).toBeInTheDocument();
@@ -131,22 +131,19 @@ describe('OrderCard', () => {
     expect(screen.queryByText(/Bob Brown/)).not.toBeInTheDocument();
   });
 
-  it('suppresses the status chip in lanes and uses the tinted advance action with a ghost menu', () => {
+  it('always shows the status chip and uses the solid transition action with a ghost menu', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         onUpdated={vi.fn()}
       />
     );
 
-    expect(
-      screen.queryByText('Features.dashboard.table.row.status.pending')
-    ).not.toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.table.row.status.pending')).toBeInTheDocument();
     const advance = screen.getByRole('button', {
       name: 'Features.dashboard.table.row.actions.preparing',
     });
-    expect(advance).toHaveClass('bg-primary/[8%]', 'text-primary');
+    expect(advance).toHaveClass('bg-primary', 'text-primary-foreground');
     expect(advance).toHaveAttribute('data-size', 'card-action');
     const menuButton = screen.getByRole('button', { name: /orderActionsFor/ });
     expect(menuButton).toHaveClass('hover:bg-accent');
@@ -406,7 +403,9 @@ describe('OrderCard', () => {
 
     const articles = document.querySelectorAll('article[data-layout="grid"]');
     expect(articles).toHaveLength(4);
-    expect(articles[0]).toHaveClass('h-full');
+    expect(articles[0]).toHaveAttribute('data-tier', 'small');
+    expect(articles[0]).toHaveClass('min-h-[14.625rem]');
+    expect(articles[0]).not.toHaveClass('h-full');
 
     const footers = document.querySelectorAll('[data-slot="order-footer"]');
     expect(footers).toHaveLength(4);
@@ -471,51 +470,52 @@ describe('OrderCard', () => {
     expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
   });
 
-  it('uses the fixed ledger, pinned amber note, and compact borderless CTA geometry', () => {
+  it('uses the tiered ledger, amber note, and solid CTA geometry', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
     );
 
     const article = document.querySelector('article');
-    const name = article?.querySelector('h2');
-    expect(name).toHaveClass('text-base', 'font-semibold', 'truncate');
-    expect(name).toHaveAttribute('title', 'Jane Smith');
+    expect(article).toHaveAttribute('data-tier', 'mediumNote');
+    const nameButton = screen.getByRole('button', { name: 'Jane Smith' });
+    expect(nameButton).toHaveClass('truncate', 'text-left');
+    expect(nameButton).toHaveAttribute('title', 'Jane Smith');
 
     const time = article?.querySelector('time');
     const meta = time?.parentElement;
-    expect(meta?.children).toHaveLength(5);
+    expect(meta?.children).toHaveLength(4);
     expect(meta?.children[0]).toHaveTextContent('Features.dashboard.table.row.type.pickup');
-    expect(meta?.children[2]).toHaveTextContent('Features.dashboard.table.row.source.phone');
-    expect(meta?.children[4]).toBe(time);
+    expect(meta?.children[2]).toBe(time);
+    expect(meta?.children[3]).toHaveTextContent('Features.dashboard.table.row.status.pending');
 
     const ledger = article?.children[1];
-    expect(ledger).toHaveClass('h-[10.625rem]', 'overflow-hidden', 'pt-3', 'pb-3');
-    const note = screen.getByText('No onions').closest('p');
+    expect(ledger).toHaveClass('flex-1', 'border-t', 'pt-[0.7rem]');
+    expect(ledger).not.toHaveClass('h-[10.625rem]');
+    const note = screen.getByText('No onions').closest('div');
     expect(note).toHaveClass(
-      'mt-auto',
       'bg-warning/[14%]',
       'border-warning/90',
       'dark:bg-warning/[7%]',
       'dark:border-warning/70'
     );
-    expect(screen.getByText('No onions')).toHaveClass('line-clamp-2');
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.orders.showFullNote' })
+    ).not.toBeInTheDocument();
 
     const cta = screen.getByRole('button', {
       name: 'Features.dashboard.table.row.actions.preparing',
     });
     expect(cta).toHaveClass(
-      'bg-primary/[8%]',
-      'hover:bg-primary/[14%]',
-      'h-[1.875rem]',
-      'rounded-sm',
-      'text-[11px]'
+      'bg-primary',
+      'text-primary-foreground',
+      'h-9',
+      'rounded-md',
+      'text-[13px]'
     );
-    expect(cta.className).not.toMatch(/(?:^|\s)border(?:\s|$)/);
     expect(cta.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('button', { name: /orderActionsFor/ })).toHaveClass(
       'size-[1.625rem]',
@@ -546,18 +546,17 @@ describe('OrderCard', () => {
     expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
 
-  it('shows type, source, and time meta plus a top-right elapsed age without ID or phone', () => {
+  it('shows type and time meta plus a top-right elapsed age without source, ID, or phone', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         onUpdated={vi.fn()}
         ageLabel="2 h"
       />
     );
 
     expect(screen.getByText('Features.dashboard.table.row.type.pickup')).toBeInTheDocument();
-    expect(screen.getByText('Features.dashboard.table.row.source.phone')).toBeInTheDocument();
+    expect(screen.queryByText('Features.dashboard.table.row.source.phone')).not.toBeInTheDocument();
     expect(document.querySelector('article time')).toHaveAttribute(
       'dateTime',
       '2026-12-16T10:00:00.000Z'
@@ -574,7 +573,6 @@ describe('OrderCard', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
@@ -597,45 +595,33 @@ describe('OrderCard', () => {
     ).not.toHaveClass('font-mono');
   });
 
-  it('lays desktop list rows out as centered horizontal ticket stubs', () => {
+  it('lays desktop list rows out as dense single rows with a full-height tear', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
         layout="list"
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
     );
 
     const article = document.querySelector('article[data-layout="list"]');
-    expect(article).toHaveClass('xl:grid-cols-[14.75rem_minmax(0,1fr)_16rem]');
+    expect(article).toHaveClass('xl:flex-row', 'xl:items-stretch', 'xl:p-0');
     expect(article?.firstElementChild).toHaveClass(
-      'xl:flex-col',
-      'xl:items-center',
-      'xl:justify-center',
-      'xl:text-center'
+      'xl:w-[11.5rem]',
+      'xl:shrink-0',
+      'xl:self-center'
     );
-    expect(article?.children[1]).toHaveClass(
-      'xl:h-[9.0625rem]',
-      'xl:border-t-0',
-      'xl:px-3',
-      'xl:py-0'
-    );
+    expect(article?.children[1]).toHaveClass('flex-1', 'xl:self-center', 'xl:px-4');
+    const tear = article?.children[2];
+    expect(tear).toHaveClass('hidden', 'xl:block', 'w-0', 'border-l', 'border-dashed');
+    expect(tear?.children[0]?.className).toContain('[clip-path:inset(50%_0_0_0)]');
+    expect(tear?.children[1]?.className).toContain('[clip-path:inset(0_0_50%_0)]');
     const footer = article?.querySelector('[data-slot="order-footer"]');
-    expect(footer).toHaveClass(
-      'xl:flex-col',
-      'xl:items-center',
-      'xl:border-l',
-      'xl:border-dashed',
-      'xl:pl-[0.9375rem]',
-      'xl:pr-4',
-      'xl:before:left-[-6px]',
-      'xl:after:bottom-[-7px]'
-    );
+    expect(footer).toHaveClass('xl:contents', 'py-[0.875rem]');
     expect(
-      screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}').parentElement
-    ).toHaveClass('xl:absolute', 'xl:right-0', 'xl:top-3', 'xl:w-64', 'xl:justify-center');
+      screen.getAllByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')
+    ).toHaveLength(2);
   });
 
   it('clears a blocked-action focus intent when details closes externally', async () => {
@@ -681,19 +667,18 @@ describe('OrderCard', () => {
     expect(await screen.findByRole('dialog')).toHaveAttribute('data-initial-focus', 'title');
   });
 
-  it('flags stale elapsed ages and lets the finished status chip replace the age', () => {
+  it('flags stale elapsed ages with overdue wording and always shows the status chip', () => {
     const { unmount } = render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         ageLabel="3 h"
         ageStale
         onUpdated={vi.fn()}
       />
     );
-    expect(screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}')).toHaveClass(
-      'text-warning'
-    );
+    const staleAge = screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}');
+    expect(staleAge).toHaveClass('text-warning');
+    expect(staleAge).toHaveTextContent('Features.dashboard.orders.overdueAge:{"age":"3 h"}');
     unmount();
 
     render(
@@ -705,8 +690,8 @@ describe('OrderCard', () => {
     );
     expect(screen.getByText('Features.dashboard.table.row.status.completed')).toBeInTheDocument();
     expect(
-      screen.queryByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}')
-    ).not.toBeInTheDocument();
+      screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}')
+    ).toBeInTheDocument();
   });
 
   it('caps visible items at three and shows a +N more line', () => {
@@ -797,5 +782,138 @@ describe('OrderCard', () => {
     expect(screen.getByText('No onions')).toBeInTheDocument();
     expect(screen.queryByText('Portón verde')).not.toBeInTheDocument();
     expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
+  });
+});
+
+describe('OrderCard v2 behaviours', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localeState.current = 'en';
+  });
+
+  it('opens details from the customer name and the overflow button', async () => {
+    const user = userEvent.setup();
+    render(
+      <StatefulOrderCard
+        view={{
+          ...makeView('pending'),
+          items: Array.from({ length: 5 }, (_, index) => ({
+            id: index + 1,
+            name: `Item ${index + 1}`,
+            quantity: 1,
+            subtotal: '4.00',
+          })),
+        }}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Jane Smith' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('opens details from the +N more items button aligned under item names', async () => {
+    const user = userEvent.setup();
+    render(
+      <StatefulOrderCard
+        view={{
+          ...makeView('pending'),
+          items: Array.from({ length: 5 }, (_, index) => ({
+            id: index + 1,
+            name: `Item ${index + 1}`,
+            quantity: 1,
+            subtotal: '4.00',
+          })),
+        }}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const overflow = screen.getByRole('button', {
+      name: 'Features.dashboard.orders.moreItems:{"count":2}',
+    });
+    expect(overflow).toHaveClass('pl-[2.15rem]', 'text-left');
+    await user.click(overflow);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('expands a long note inline and collapses it again', async () => {
+    const user = userEvent.setup();
+    const longNote =
+      'Sin cebolla en una mitad. Salsa extra aparte. Llamar al llegar — entregar en la puerta trasera. El timbre no funciona, tocar fuerte.';
+    render(
+      <StatefulOrderCard
+        view={makeView('pending', { notes: longNote })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const noteSpan = screen.getByText(longNote);
+    expect(noteSpan).toHaveClass('line-clamp-2');
+    const expander = screen.getByRole('button', {
+      name: 'Features.dashboard.orders.showFullNote',
+    });
+    expect(expander).toHaveAttribute('aria-expanded', 'false');
+    await user.click(expander);
+    expect(noteSpan).not.toHaveClass('line-clamp-2');
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.showLessNote' })
+    ).toHaveAttribute('aria-expanded', 'true');
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.showLessNote' })
+    );
+    expect(noteSpan).toHaveClass('line-clamp-2');
+  });
+
+  it('renders blocker actions as outline pencil buttons, not transitions', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('preparing', {
+          orderType: 'delivery',
+          deliveryFee: null,
+          total: '20.00',
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const blocker = screen.getByRole('button', {
+      name: 'Features.dashboard.table.row.actions.addDeliveryFee',
+    });
+    expect(blocker).toHaveClass('border', 'border-border', 'bg-transparent', 'text-primary');
+    expect(blocker.querySelector('.lucide-pencil')).not.toBeNull();
+    expect(blocker.querySelector('.lucide-arrow-right')).toBeNull();
+  });
+
+  it('offers Move back in the menu for in-flight orders only', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    const { unmount } = render(
+      <StatefulOrderCard
+        view={makeView('ready')}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    );
+    await waitFor(() => expect(updateStatus).toHaveBeenCalledWith('order-123456', 'preparing'));
+    unmount();
+
+    render(
+      <StatefulOrderCard
+        view={makeView('pending')}
+        onUpdated={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: /orderActionsFor/ }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.table.row.viewDetails' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    ).not.toBeInTheDocument();
   });
 });

@@ -229,12 +229,7 @@ export default function OrdersDashboard({
     </>
   );
 
-  const renderCard = (
-    view: DashboardOrderView,
-    layout: 'grid' | 'list',
-    ageLabel?: string,
-    showStatus = true
-  ) => (
+  const renderCard = (view: DashboardOrderView, layout: 'grid' | 'list', ageLabel?: string) => (
     <OrderCard
       key={view.order.id}
       view={view}
@@ -242,7 +237,6 @@ export default function OrdersDashboard({
       layout={layout}
       ageLabel={ageLabel}
       ageStale={ageLabel ? isAgeStale(view.order.createdAt) : false}
-      showStatus={showStatus}
       detailsOpen={detailsOrderId === view.order.id}
       onDetailsOpenChange={handleDetailsOpenChange}
       onUpdated={handleCardUpdated}
@@ -251,7 +245,7 @@ export default function OrdersDashboard({
 
   const renderCards = (views: DashboardOrderView[], layout: 'grid' | 'list', withAge = false) =>
     layout === 'grid' ? (
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-4">
         {views.map((view) =>
           renderCard(view, 'grid', withAge ? formatAge(view.order.createdAt) : undefined)
         )}
@@ -312,13 +306,13 @@ export default function OrdersDashboard({
             ) : isLaneGrid ? (
               <div className="space-y-3">
                 {laneOrders.map((view) =>
-                  renderCard(view, 'grid', formatAge(view.order.createdAt), false)
+                  renderCard(view, 'grid', formatAge(view.order.createdAt))
                 )}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {laneOrders.map((view) =>
-                  renderCard(view, 'list', formatAge(view.order.createdAt), false)
+                  renderCard(view, 'list', formatAge(view.order.createdAt))
                 )}
               </div>
             )}
