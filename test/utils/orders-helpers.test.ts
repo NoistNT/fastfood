@@ -6,7 +6,6 @@ import {
   TERMINAL_ORDER_STATUSES,
   canTransition,
   getDeliveryFeeBreakdown,
-  getOrderCardTier,
   isDeliveryFeePending,
   isOrderAgeStale,
   isTerminalStatus,
@@ -592,28 +591,5 @@ describe('getLatestStatusTimestamp', () => {
       new Date('2026-12-16T10:30:00Z')
     );
     expect(getLatestStatusTimestamp(statusHistory, ORDER_STATUS.CANCELLED)).toBeNull();
-  });
-});
-
-describe('getOrderCardTier', () => {
-  it('assigns small to at most two items without a note', () => {
-    expect(getOrderCardTier(0, false)).toBe('small');
-    expect(getOrderCardTier(1, false)).toBe('small');
-    expect(getOrderCardTier(2, false)).toBe('small');
-  });
-
-  it('assigns mediumItems to three visible items without a note, overflow or not', () => {
-    expect(getOrderCardTier(3, false)).toBe('mediumItems');
-    expect(getOrderCardTier(5, false)).toBe('mediumItems');
-  });
-
-  it('assigns mediumNote to a note with at most two visible items', () => {
-    expect(getOrderCardTier(1, true)).toBe('mediumNote');
-    expect(getOrderCardTier(2, true)).toBe('mediumNote');
-  });
-
-  it('assigns large to a note with the full three-row ledger', () => {
-    expect(getOrderCardTier(3, true)).toBe('large');
-    expect(getOrderCardTier(5, true)).toBe('large');
   });
 });

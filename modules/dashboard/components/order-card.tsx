@@ -1,6 +1,6 @@
 'use client';
 
-import type { DeliveryFeeBreakdown, OrderCardTier } from '@/modules/orders/helpers';
+import type { DeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
 
@@ -9,7 +9,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import {
   ArrowRight,
   Ban,
-  Check,
   Clock,
   Eye,
   Loader2,
@@ -33,7 +32,7 @@ import {
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
-import { canCancel, getDeliveryFeeBreakdown, getOrderCardTier } from '@/modules/orders/helpers';
+import { canCancel, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { ORDER_STATUS, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
@@ -57,14 +56,6 @@ const NOTE_COLLAPSED_CHARS = 84;
 const CARD_FOCUS_CLASS =
   'outline-none focus-visible:outline-[2px] focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring';
 
-/** Snap heights per collapsed-ledger tier (see DESIGN.md order card). */
-const TIER_CLASS: Record<OrderCardTier, string> = {
-  small: 'min-h-[14.625rem]',
-  mediumItems: 'min-h-[16.75rem]',
-  mediumNote: 'min-h-[17.125rem]',
-  large: 'min-h-[20.75rem]',
-};
-
 /**
  * Ticket-stub notches centred on the tear line. The pseudo fill matches the
  * board canvas (muted/30 over the app panel) so the notch reads as a cutout.
@@ -87,13 +78,29 @@ function OrderCardMoney({
   const locale = useLocale();
 
   const { showDelivery, feePending: isPending } = breakdown;
-  let totalLabel = tRow('total');
+  const feeText =
+    !isPending && showDelivery && order.deliveryFee !== null
+      ? formatMoney(order.deliveryFee, { locale })
+      : null;
+  let totalCaption: ReactNode = tRow('total');
   if (isPending) {
-    totalLabel = tRow('totalExclDelivery');
-  } else if (showDelivery && order.deliveryFee !== null) {
-    totalLabel = tRow('totalInclDelivery', {
-      fee: formatMoney(order.deliveryFee, { locale }),
-    });
+    totalCaption = tRow('totalExclDelivery');
+  } else if (feeText) {
+    totalCaption = tRow('totalInclDelivery', { fee: feeText })
+      .split(feeText)
+      .flatMap((part, index) =>
+        index === 0
+          ? [part]
+          : [
+              <span
+                key={index}
+                className="font-mono"
+              >
+                {feeText}
+              </span>,
+              part,
+            ]
+      );
   }
 
   const isPaid = order.paymentStatus === PAYMENT_STATUS.PAID;
@@ -113,7 +120,7 @@ function OrderCardMoney({
           isPending ? 'font-semibold text-warning' : 'text-muted-foreground'
         )}
       >
-        {totalLabel}
+        {totalCaption}
       </p>
       <p
         className={cn(
@@ -124,11 +131,10 @@ function OrderCardMoney({
         {formatMoney(order.total, { locale })}
       </p>
       {isPaid ? (
-        <p className="mt-1 flex w-fit items-center gap-1 whitespace-nowrap text-xs leading-[1.3] text-muted-foreground">
-          <Check
-            className="size-3 shrink-0 text-success"
-            strokeWidth={2.4}
+        <p className="mt-1 flex w-fit items-center gap-1 whitespace-nowrap text-xs font-medium leading-[1.3] text-success">
+          <span
             aria-hidden="true"
+            className="size-1.5 shrink-0 rounded-full bg-success"
           />
           {paymentLabel}
         </p>
@@ -210,7 +216,6 @@ export const OrderCard = memo(function OrderCard({
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep } = getNextStepBlockers(order);
   const isList = layout === 'list';
   const deliveryFeeBreakdown = getDeliveryFeeBreakdown(order);
-  const tier = getOrderCardTier(items.length, Boolean(order.notes));
 
   const quickChange = (newStatus: typeof order.status): Promise<boolean> =>
     changeStatus(order.id, newStatus, t('updateFailed'));
@@ -250,8 +255,6 @@ export const OrderCard = memo(function OrderCard({
   const customerName = order.contactName ? order.contactName : t('unnamedCustomer');
   const visibleItems = items.slice(0, MAX_VISIBLE_ITEMS);
   const hiddenItemsCount = items.length - visibleItems.length;
-  // Ledger content packs tight and centres as one block inside the tier
-  // height, so any slack splits equally between the hairline and stub gaps.
 
   const ageNode = ageLabel ? (
     <span
@@ -352,11 +355,11 @@ export const OrderCard = memo(function OrderCard({
   ) : null;
 
   const itemRows = (
-    <ul className="flex flex-col">
+    <ul className="flex flex-col gap-[0.3rem]">
       {visibleItems.map((item) => (
         <li
           key={item.id}
-          className="grid grid-cols-[1.7rem_minmax(0,1fr)] items-baseline gap-[0.45rem] py-[0.12rem] text-sm leading-[1.45] text-foreground"
+          className="grid grid-cols-[1.7rem_minmax(0,1fr)] items-baseline gap-[0.45rem] rounded-md bg-muted/50 px-[0.45rem] py-[0.12rem] text-sm leading-[1.45] text-foreground"
         >
           <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground/70">
             {item.quantity}
@@ -378,7 +381,7 @@ export const OrderCard = memo(function OrderCard({
       type="button"
       data-slot="inline-link"
       onClick={() => openDetails()}
-      className="mt-[0.3rem] self-start pl-[2.15rem] text-left text-xs font-semibold leading-[1.4] text-primary underline-offset-2 hover:underline"
+      className="mt-[0.3rem] self-start pl-[2.6rem] text-left text-xs font-semibold leading-[1.4] text-primary underline-offset-2 hover:underline"
     >
       {t('moreItems', { count: hiddenItemsCount })}
     </button>
@@ -387,7 +390,7 @@ export const OrderCard = memo(function OrderCard({
   const ledger = (
     <div
       data-slot="order-ledger"
-      className="mt-3 flex flex-1 flex-col justify-center border-t border-border/65 pt-[0.7rem]"
+      className="mt-3 flex flex-1 flex-col border-t border-border/65 pt-[0.7rem]"
     >
       {itemRows}
       {overflowButton}
@@ -525,13 +528,12 @@ export const OrderCard = memo(function OrderCard({
 
   if (isList) {
     const inlineItems = (
-      <p className="text-[13px] leading-[1.5] text-foreground">
-        {visibleItems.map((item, index) => (
+      <p className="flex flex-wrap items-baseline gap-[0.35rem] text-[13px] leading-[1.5] text-foreground">
+        {visibleItems.map((item) => (
           <span
             key={item.id}
-            className="whitespace-nowrap"
+            className="whitespace-nowrap rounded-md bg-muted/50 px-2 py-[0.14rem]"
           >
-            {index > 0 && <span className="text-muted-foreground/60"> · </span>}
             <span className="font-mono text-xs font-medium text-foreground/70">
               {item.quantity}
               <span className="text-muted-foreground/55">×</span>
@@ -540,17 +542,14 @@ export const OrderCard = memo(function OrderCard({
           </span>
         ))}
         {hiddenItemsCount > 0 && (
-          <>
-            <span className="text-muted-foreground/60"> · </span>
-            <button
-              type="button"
-              data-slot="inline-link"
-              onClick={() => openDetails()}
-              className="text-left font-semibold text-primary underline-offset-2 hover:underline"
-            >
-              {t('moreItems', { count: hiddenItemsCount })}
-            </button>
-          </>
+          <button
+            type="button"
+            data-slot="inline-link"
+            onClick={() => openDetails()}
+            className="inline-flex items-center rounded-md px-2 py-[0.14rem] text-left font-semibold text-primary underline-offset-2 hover:underline"
+          >
+            {t('moreItems', { count: hiddenItemsCount })}
+          </button>
         )}
       </p>
     );
@@ -559,17 +558,14 @@ export const OrderCard = memo(function OrderCard({
       <article
         ref={articleRef}
         data-layout="list"
-        data-tier={tier}
         data-order-id={order.id}
         tabIndex={-1}
         className={cn(
           'flex flex-col rounded-xl border bg-card px-4 pt-4 pb-0 transition-colors hover:border-input xl:flex-row xl:items-stretch xl:p-0',
-          TIER_CLASS[tier],
-          'xl:min-h-0',
           CARD_FOCUS_CLASS
         )}
       >
-        <div className="min-w-0 xl:w-[11.5rem] xl:shrink-0 xl:self-center xl:px-4 xl:py-[0.9rem]">
+        <div className="min-w-0 xl:w-[14rem] xl:shrink-0 xl:self-center xl:px-4 xl:py-[0.9rem]">
           <div className="flex max-w-full items-start justify-between gap-2.5 xl:justify-start">
             {nameButton}
             <span className="xl:hidden">{ageNode}</span>
@@ -601,8 +597,8 @@ export const OrderCard = memo(function OrderCard({
             HORIZONTAL_TEAR_NOTCHES
           )}
         >
-          <div className="xl:w-[10.5rem] xl:shrink-0 xl:self-center xl:pl-4">{money}</div>
-          <div className="flex shrink-0 flex-col gap-2 xl:self-center xl:pr-4">
+          <div className="xl:w-[10rem] xl:shrink-0 xl:self-center xl:pl-4">{money}</div>
+          <div className="flex shrink-0 flex-col gap-2 xl:w-[14.25rem] xl:items-end xl:self-center xl:pr-4">
             <span className="hidden xl:block">{ageNode}</span>
             {actions}
           </div>
@@ -618,12 +614,10 @@ export const OrderCard = memo(function OrderCard({
     <article
       ref={articleRef}
       data-layout="grid"
-      data-tier={tier}
       data-order-id={order.id}
       tabIndex={-1}
       className={cn(
         'flex flex-col rounded-xl border bg-card px-4 pt-4 pb-0 transition-colors hover:border-input',
-        TIER_CLASS[tier],
         CARD_FOCUS_CLASS
       )}
     >

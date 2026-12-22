@@ -403,8 +403,7 @@ describe('OrderCard', () => {
 
     const articles = document.querySelectorAll('article[data-layout="grid"]');
     expect(articles).toHaveLength(4);
-    expect(articles[0]).toHaveAttribute('data-tier', 'small');
-    expect(articles[0]).toHaveClass('min-h-[14.625rem]');
+    expect(articles[0]).not.toHaveAttribute('data-tier');
     expect(articles[0]).not.toHaveClass('h-full');
 
     const footers = document.querySelectorAll('[data-slot="order-footer"]');
@@ -447,6 +446,8 @@ describe('OrderCard', () => {
       'Features.dashboard.table.row.paymentStatus.paid · Features.dashboard.table.row.paymentMethod.cash'
     );
     expect(paidFooter?.querySelector('.text-success')).not.toBeNull();
+    expect(paidFooter?.querySelector('.bg-success')).not.toBeNull();
+    expect(paidFooter?.querySelector('.lucide-check')).toBeNull();
     expect(paidFooter?.querySelector('.bg-warning')).toBeNull();
     unmount();
 
@@ -470,7 +471,7 @@ describe('OrderCard', () => {
     expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
   });
 
-  it('uses the tiered ledger, amber note, and solid CTA geometry', () => {
+  it('uses the content-sized ledger, amber note, and solid CTA geometry', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
@@ -480,7 +481,7 @@ describe('OrderCard', () => {
     );
 
     const article = document.querySelector('article');
-    expect(article).toHaveAttribute('data-tier', 'mediumNote');
+    expect(article).not.toHaveAttribute('data-tier');
     const nameButton = screen.getByRole('button', { name: 'Jane Smith' });
     expect(nameButton).toHaveClass('truncate', 'text-left');
     expect(nameButton).toHaveAttribute('title', 'Jane Smith');
@@ -494,6 +495,7 @@ describe('OrderCard', () => {
 
     const ledger = article?.children[1];
     expect(ledger).toHaveClass('flex-1', 'border-t', 'pt-[0.7rem]');
+    expect(ledger?.querySelector('li')).toHaveClass('bg-muted/50', 'rounded-md', 'px-[0.45rem]');
     expect(ledger).not.toHaveClass('h-[10.625rem]');
     const note = screen.getByText('No onions').closest('div');
     expect(note).toHaveClass(
@@ -539,9 +541,7 @@ describe('OrderCard', () => {
     );
 
     expect(screen.getByText(/21,97\s*US\$/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Features\.dashboard\.table\.row\.totalInclDelivery:\{"fee":"3,50\s*US\$"\}/)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/3,50\s*US\$/)).toHaveClass('font-mono');
     expect(screen.queryByText(/17,98/)).not.toBeInTheDocument();
     expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
@@ -607,11 +607,7 @@ describe('OrderCard', () => {
 
     const article = document.querySelector('article[data-layout="list"]');
     expect(article).toHaveClass('xl:flex-row', 'xl:items-stretch', 'xl:p-0');
-    expect(article?.firstElementChild).toHaveClass(
-      'xl:w-[11.5rem]',
-      'xl:shrink-0',
-      'xl:self-center'
-    );
+    expect(article?.firstElementChild).toHaveClass('xl:w-[14rem]', 'xl:shrink-0', 'xl:self-center');
     expect(article?.children[1]).toHaveClass('flex-1', 'xl:self-center', 'xl:px-4');
     const tear = article?.children[2];
     expect(tear).toHaveClass('hidden', 'xl:block', 'w-0', 'border-l', 'border-dashed');
@@ -619,6 +615,13 @@ describe('OrderCard', () => {
     expect(tear?.children[1]?.className).toContain('[clip-path:inset(0_0_50%_0)]');
     const footer = article?.querySelector('[data-slot="order-footer"]');
     expect(footer).toHaveClass('xl:contents', 'py-[0.875rem]');
+    expect(footer?.children[0]).toHaveClass('xl:w-[10rem]', 'xl:shrink-0');
+    expect(footer?.children[1]).toHaveClass('xl:w-[14.25rem]', 'xl:items-end');
+    expect(screen.getAllByText(/Classic Burger/)[1]).toHaveClass(
+      'bg-muted/50',
+      'px-2',
+      'py-[0.14rem]'
+    );
     expect(
       screen.getAllByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}')
     ).toHaveLength(2);
@@ -832,7 +835,7 @@ describe('OrderCard v2 behaviours', () => {
     const overflow = screen.getByRole('button', {
       name: 'Features.dashboard.orders.moreItems:{"count":2}',
     });
-    expect(overflow).toHaveClass('pl-[2.15rem]', 'text-left');
+    expect(overflow).toHaveClass('pl-[2.6rem]', 'text-left');
     await user.click(overflow);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
