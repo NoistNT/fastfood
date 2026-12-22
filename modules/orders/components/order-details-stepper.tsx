@@ -36,15 +36,15 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         return (
           <li
             key={slot.column}
-            className="flex min-w-0 items-center sm:flex-auto"
+            className="flex min-w-0 flex-auto items-center last:flex-none"
             aria-current={isCurrent ? 'step' : undefined}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1 sm:gap-1.5">
               {slot.state === 'done' ? (
                 <span className="grid size-[15px] shrink-0 place-items-center rounded-full bg-foreground/[0.72] text-card">
                   <Check
                     className="size-[10px]"
-                    strokeWidth={2.5}
+                    strokeWidth={2.4}
                     aria-hidden="true"
                   />
                 </span>
@@ -77,7 +77,10 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
             {!isLast && (
               <span
                 aria-hidden="true"
-                className="mx-2 h-px min-w-2.5 flex-1 bg-border"
+                className={cn(
+                  'mx-[5px] h-px min-w-2.5 flex-1 sm:mx-2',
+                  slot.state === 'done' ? 'bg-foreground/40' : 'bg-border'
+                )}
               />
             )}
           </li>

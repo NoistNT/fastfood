@@ -11,9 +11,9 @@ interface OrderDetailsHandoffProps {
   showDeliveryDriver: boolean;
 }
 
-/** Draft rail section heading: small uppercase, semibold, wide tracking. */
-export const RAIL_HEADING_CLASS =
-  'flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.055em] text-muted-foreground';
+/** Draft section eyebrow shared by ledger, rail, and activity headings. */
+export const DETAIL_SECTION_HEADING_CLASS =
+  'flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.055em] text-muted-foreground';
 
 /** Compact handoff block, draft-style: destination/contact with inline assignee and icon phone link. */
 export function OrderDetailsHandoff({
@@ -30,7 +30,7 @@ export function OrderDetailsHandoff({
       aria-label={isDelivery ? t('deliveryTo') : t('contact')}
       className="min-w-0"
     >
-      <h3 className={RAIL_HEADING_CLASS}>
+      <h3 className={DETAIL_SECTION_HEADING_CLASS}>
         <HeadingIcon
           className="size-3.5"
           aria-hidden="true"
@@ -41,23 +41,23 @@ export function OrderDetailsHandoff({
         {isDelivery && (
           <div className="mt-[7px]">
             <dt className="sr-only">{t('deliveryAddress')}</dt>
-            <dd className="text-[0.86rem] leading-[1.38] font-medium break-words">
+            <dd className="text-sm leading-snug font-medium break-words">
               {order.deliveryAddress || '—'}
             </dd>
           </div>
         )}
         {isDelivery && order.deliveryDirections && (
           <div className="mt-1.5">
-            <dt className="text-[0.72rem] text-muted-foreground">{t('deliveryDirections')}</dt>
-            <dd className="mt-0.5 text-[0.78rem] leading-[1.4] break-words text-muted-foreground">
+            <dt className="text-xs text-muted-foreground">{t('deliveryDirections')}</dt>
+            <dd className="mt-0.5 text-xs leading-snug break-words text-muted-foreground">
               {order.deliveryDirections}
             </dd>
           </div>
         )}
         {isDelivery && order.deliveryNotes && (
           <div className="mt-1.5">
-            <dt className="text-[0.72rem] text-muted-foreground">{t('deliveryInstructions')}</dt>
-            <dd className="mt-0.5 text-[0.78rem] leading-[1.4] break-words text-muted-foreground">
+            <dt className="text-xs text-muted-foreground">{t('deliveryInstructions')}</dt>
+            <dd className="mt-0.5 text-xs leading-snug break-words text-muted-foreground">
               {order.deliveryNotes}
             </dd>
           </div>
@@ -68,7 +68,7 @@ export function OrderDetailsHandoff({
             {order.contactPhone ? (
               <a
                 href={`tel:${phoneHref}`}
-                className="inline-flex items-center gap-1.5 font-mono text-[0.78rem] font-medium break-all text-primary underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1.5 font-mono text-xs font-medium break-all text-primary underline-offset-4 hover:underline"
               >
                 <Phone
                   className="size-3 shrink-0"
@@ -87,12 +87,12 @@ export function OrderDetailsHandoff({
             )}
           </dd>
         </div>
-        <div className="mt-2 text-[0.76rem]">
+        <div className="mt-2 text-xs">
           <dt className="inline text-muted-foreground">{t('takenBy')} </dt>
           <dd className="inline font-medium text-foreground/85">{order.takenBy?.name ?? '—'}</dd>
         </div>
         {isDelivery && showDeliveryDriver && (
-          <div className="mt-1.5 text-[0.76rem]">
+          <div className="mt-1.5 text-xs">
             <dt className="inline text-muted-foreground">{t('deliveryDriver')} </dt>
             <dd className="inline font-medium text-foreground/85">
               {order.deliveredBy?.name ?? t('unassignedDriver')}

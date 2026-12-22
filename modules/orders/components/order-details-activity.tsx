@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { formatTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { RAIL_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
+import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import {
   ORDER_STATUS_PRESENTATION,
   ORDER_STATUS_TONE_DOT_CLASS,
@@ -25,7 +25,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
 
   return (
     <section className="border-t border-border bg-card px-[15px] pt-[11px] pb-[13px] sm:px-5">
-      <h3 className={RAIL_HEADING_CLASS}>{t('activity')}</h3>
+      <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('activity')}</h3>
       <ol
         aria-label={t('activity')}
         className="mt-[7px] flex flex-col gap-1.5"
@@ -46,7 +46,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
           return (
             <li
               key={`${event.kind}-${event.id}`}
-              className="grid min-w-0 grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-[7px] text-[0.77rem]"
+              className="grid min-w-0 grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-[7px] text-xs"
             >
               <span
                 aria-hidden="true"
@@ -60,7 +60,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
               </span>
               <time
                 dateTime={new Date(event.createdAt).toISOString()}
-                className="shrink-0 font-mono text-[0.71rem] whitespace-nowrap text-muted-foreground"
+                className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground"
               >
                 {formatTime(event.createdAt, { locale })}
               </time>

@@ -346,6 +346,7 @@
         "markPaidWithMethod": "Marcar pagado con {method}",
         "progressLabel": "Progreso del estado del pedido",
         "requiredForNextStep": "Necesario para el siguiente paso",
+        "requiredToComplete": "Necesario para completar",
         "unsavedChanges": "Cambios sin guardar",
         "confirmation": {
           "title": "Confirmar cambio de estado",

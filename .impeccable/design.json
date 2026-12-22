@@ -616,9 +616,9 @@
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Standard field with ring focus; money fields use mono text without hardcoded currency symbols.",
+      "description": "Standard shared input; order details may apply the documented compact field override.",
       "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { outline: none; height: 33px; border-radius: 9px; border: 1px solid hsl(var(--input)); background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 0 10px; font: 400 0.83rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.03); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
+      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
     },
     {
       "name": "Card",
@@ -632,8 +632,8 @@
       "name": "Kitchen Stepper",
       "kind": "custom",
       "description": "Inline order-details progress: filled checks, current tone dot with ring wash, hairline connectors; cancelled stops the track.",
-      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
-      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(26 9% 42%); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; } .ds-step-dot { width: 15px; height: 15px; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 0.625rem; } .ds-done { background: hsl(24 14% 12% / 0.7); color: hsl(0 0% 100%); } .ds-current { background: hsl(212 85% 40%); box-shadow: 0 0 0 3px hsl(212 85% 40% / 0.15); } .ds-upcoming { border: 1.5px solid hsl(28 16% 80%); background: hsl(0 0% 100%); } .ds-link { flex: 1; min-width: 0.75rem; height: 1px; background: hsl(28 16% 80%); margin: 0 0.5rem; }"
+      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
+      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(var(--muted-foreground)); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 auto; } .ds-stepper li:last-child { flex: none; } .ds-step-dot { width: 15px; height: 15px; border-radius: 9999px; display: inline-grid; place-items: center; } .ds-done { background: hsl(var(--foreground) / 0.72); color: hsl(var(--card)); } .ds-current { background: hsl(var(--info)); box-shadow: 0 0 0 3px hsl(var(--info) / 0.15); } .ds-upcoming { border: 1.5px solid hsl(var(--border)); background: hsl(var(--card)); } .ds-link { flex: 1; min-width: 10px; height: 1px; background: hsl(var(--border)); margin: 0 8px; }"
     },
     {
       "name": "Kitchen Note Wash",

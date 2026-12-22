@@ -9,7 +9,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
-import { RAIL_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
+import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import { getOrderAttention } from '@/modules/orders/requirements';
 
 export const DETAIL_FEE_ID = 'detail-delivery-fee';
@@ -22,22 +22,18 @@ function SetupFieldLabel({
 }: {
   htmlFor: string;
   label: string;
-  required?: boolean;
+  required?: 'requiredForNextStep' | 'requiredToComplete';
 }) {
   const t = useTranslations('Features.dashboard.details');
   return (
     <div className="mb-1 flex items-center justify-between gap-1.5">
       <label
         htmlFor={htmlFor}
-        className="text-[0.77rem] font-medium"
+        className="text-xs font-medium"
       >
         {label}
       </label>
-      {required && (
-        <span className="text-[0.68rem] font-semibold text-warning">
-          {t('requiredForNextStep')}
-        </span>
-      )}
+      {required && <span className="text-xs font-semibold text-warning">{t(required)}</span>}
     </div>
   );
 }
@@ -92,14 +88,28 @@ export function OrderDetailsDeliverySetup({
       aria-label={t('deliverySetup')}
       className="min-w-0"
     >
-      <h3 className={RAIL_HEADING_CLASS}>{t('deliverySetup')}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('deliverySetup')}</h3>
+        {showSaved && (
+          <p
+            role="status"
+            className="flex items-center gap-1 text-xs font-medium text-success"
+          >
+            <Check
+              className="size-3"
+              aria-hidden="true"
+            />
+            {t('saved')}
+          </p>
+        )}
+      </div>
 
       <div className="mt-2 space-y-[9px]">
         <div>
           <SetupFieldLabel
             htmlFor={DETAIL_FEE_ID}
             label={t('deliveryFee')}
-            required={feeBlocksNextStep}
+            required={feeBlocksNextStep ? 'requiredForNextStep' : undefined}
           />
           <Input
             id={DETAIL_FEE_ID}
@@ -110,13 +120,13 @@ export function OrderDetailsDeliverySetup({
             disabled={saving}
             aria-invalid={Boolean(fee.error)}
             aria-describedby={fee.error ? 'detail-delivery-fee-error' : undefined}
-            className="scroll-mb-36 h-[33px] rounded-[9px] bg-card px-2.5 font-mono text-[0.83rem] md:text-[0.83rem] dark:bg-card"
+            className="scroll-mb-36 h-[33px] rounded-[9px] bg-card px-2.5 font-mono text-sm"
           />
           {fee.error && (
             <p
               id="detail-delivery-fee-error"
               role="alert"
-              className="mt-1 text-[0.73rem] text-destructive"
+              className="mt-1 text-xs text-destructive"
             >
               {fee.error}
             </p>
@@ -127,14 +137,14 @@ export function OrderDetailsDeliverySetup({
           <SetupFieldLabel
             htmlFor={DETAIL_DRIVER_ID}
             label={t('deliveryDriver')}
-            required={driverBlocksNextStep}
+            required={driverBlocksNextStep ? 'requiredToComplete' : undefined}
           />
           <Select
             id={DETAIL_DRIVER_ID}
             value={driver.value}
             onChange={(event) => driver.onChange(event.target.value)}
             disabled={saving}
-            className="h-[33px] w-full min-w-0 rounded-[9px] bg-card px-2.5 text-[0.83rem] dark:bg-card"
+            className="h-[33px] w-full min-w-0 rounded-[9px] bg-card px-2.5 text-sm"
           >
             <option value="">{t('unassignedDriver')}</option>
             {drivers.map((option) => (
@@ -149,7 +159,7 @@ export function OrderDetailsDeliverySetup({
         </div>
       </div>
 
-      <div className="mt-[10px] flex flex-wrap items-center gap-2">
+      <div className="mt-[10px] flex flex-wrap items-center gap-[10px]">
         <Button
           type="button"
           size="sm"
@@ -167,19 +177,7 @@ export function OrderDetailsDeliverySetup({
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
         {anyDirty && (
-          <span className="text-[0.73rem] font-medium text-warning">{t('unsavedChanges')}</span>
-        )}
-        {showSaved && (
-          <p
-            role="status"
-            className="flex items-center gap-1 text-xs font-medium text-success"
-          >
-            <Check
-              className="size-3.5"
-              aria-hidden="true"
-            />
-            {t('saved')}
-          </p>
+          <span className="text-xs font-medium text-warning">{t('unsavedChanges')}</span>
         )}
       </div>
 

@@ -238,7 +238,7 @@ export function OrderDetailsDialog({
         onOpenChange={handleOpenChange}
       >
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[668px] max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[668px] max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const focusId =
@@ -252,8 +252,8 @@ export function OrderDetailsDialog({
             target?.focus();
           }}
         >
-          <DialogHeader className="shrink-0 border-b px-[15px] pt-[14px] pb-[10px] pr-12 sm:px-5 sm:pt-[17px] sm:pb-3 sm:pr-12">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <DialogHeader className="shrink-0 gap-0 border-b px-[15px] pt-[14px] pb-[10px] sm:px-5 sm:pt-[17px] sm:pb-3">
+            <div className="flex flex-wrap items-center gap-[9px] pr-8">
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
@@ -263,8 +263,8 @@ export function OrderDetailsDialog({
               </DialogTitle>
               <OrderStatusBadge status={status} />
             </div>
-            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.76rem]">
-              <span className="font-mono text-[0.75rem] text-foreground/80">
+            <DialogDescription className="mt-[6px] flex flex-wrap items-center gap-x-2 gap-y-[5px] text-xs">
+              <span className="font-mono text-xs text-foreground/[.78]">
                 #{order.id.slice(0, 8).toUpperCase()}
               </span>
               <span
@@ -273,14 +273,14 @@ export function OrderDetailsDialog({
               >
                 ·
               </span>
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-[5px]">
                 <Clock
                   className="size-3 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <time
                   dateTime={new Date(order.createdAt).toISOString()}
-                  className="font-mono"
+                  className="font-mono text-xs"
                 >
                   {formatDateTime(order.createdAt, { locale, month: 'short' })}
                 </time>
@@ -295,7 +295,7 @@ export function OrderDetailsDialog({
                   </span>
                   <span
                     aria-label={tOrders('elapsedAge', { age: ageLabel })}
-                    className="font-mono text-[0.72rem] text-foreground/80"
+                    className="font-mono text-xs text-foreground/80"
                   >
                     {ageLabel}
                   </span>
@@ -307,7 +307,7 @@ export function OrderDetailsDialog({
               >
                 ·
               </span>
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-[5px]">
                 {isDelivery ? (
                   <Truck
                     className="size-3 shrink-0"
@@ -391,8 +391,8 @@ export function OrderDetailsDialog({
           </div>
 
           {!readOnly && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-[10px] sm:pr-4 sm:pl-5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-[14px] py-[10px] sm:pr-4 sm:pl-5">
+              <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
                 {canCancel(status) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -433,9 +433,7 @@ export function OrderDetailsDialog({
                   </Button>
                 ) : (
                   <>
-                    <span className="mr-0.5 text-[0.76rem] text-muted-foreground">
-                      {t('markPaid')}
-                    </span>
+                    <span className="mr-0.5 text-xs text-muted-foreground">{t('markPaid')}</span>
                     {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
                       <Button
                         key={method}
@@ -455,18 +453,18 @@ export function OrderDetailsDialog({
                   </>
                 )}
               </div>
-              <div className="ml-auto flex items-center gap-1.5">
+              <div className="ml-auto flex items-center gap-1.5 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
                 {nextStatus && nextStatusBlockedReason && (
                   <p
                     id="order-next-blocked-reason"
                     role="status"
-                    className="max-w-[230px] text-[0.76rem] leading-tight font-medium text-warning"
+                    className="max-w-[230px] text-xs leading-tight font-medium text-warning"
                   >
                     <button
                       type="button"
                       data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="inline-flex items-center gap-[5px] rounded-md px-1 py-[3px] text-left hover:bg-warning/10"
+                      className="inline-flex items-center gap-[5px] rounded-[6px] px-1 py-[3px] text-left hover:bg-warning/10"
                     >
                       <AlertTriangle
                         className="size-[13px] shrink-0"
@@ -485,7 +483,7 @@ export function OrderDetailsDialog({
                     aria-describedby={
                       nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
                     }
-                    className="font-semibold [&_svg]:size-3.5"
+                    className="font-semibold max-sm:flex-1 [&_svg]:size-3.5"
                   >
                     {isUpdating && (
                       <Loader2

@@ -309,7 +309,7 @@ describe('OrderDetailsDialog', () => {
       screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverHint' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus();
-    expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.requiredToComplete')).toBeInTheDocument();
   });
 
   it('shows unsaved changes and disables fields while the combined save is pending', async () => {

@@ -346,6 +346,7 @@
         "markPaidWithMethod": "Mark paid with {method}",
         "progressLabel": "Kitchen status progress",
         "requiredForNextStep": "Needed for next step",
+        "requiredToComplete": "Needed to complete",
         "unsavedChanges": "Unsaved changes",
         "confirmation": {
           "title": "Confirm Status Update",
