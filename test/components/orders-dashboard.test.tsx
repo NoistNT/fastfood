@@ -287,13 +287,13 @@ describe('OrdersDashboard', () => {
     const pendingLane = screen.getByRole('region', {
       name: 'Features.dashboard.table.row.status.pending',
     });
+    // Lane header chip plus the card's permanent chip (duplication accepted
+    // until the dashboard follow-up reconciles lane headers).
     expect(
-      within(pendingLane).getByText('Features.dashboard.table.row.status.pending')
-    ).toBeInTheDocument();
+      within(pendingLane).getAllByText('Features.dashboard.table.row.status.pending')
+    ).toHaveLength(2);
     const pendingArticle = pendingLane.querySelector('article');
-    expect(pendingArticle?.textContent).not.toContain(
-      'Features.dashboard.table.row.status.pending'
-    );
+    expect(pendingArticle?.textContent).toContain('Features.dashboard.table.row.status.pending');
     const completedArticle = Array.from(document.querySelectorAll('article')).find((article) =>
       article.textContent?.includes('Completed One')
     );

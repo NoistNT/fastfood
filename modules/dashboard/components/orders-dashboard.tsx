@@ -251,7 +251,7 @@ export default function OrdersDashboard({
 
   const renderCards = (views: DashboardOrderView[], layout: 'grid' | 'list', withAge = false) =>
     layout === 'grid' ? (
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-4">
         {views.map((view) =>
           renderCard(view, 'grid', withAge ? formatAge(view.order.createdAt) : undefined)
         )}

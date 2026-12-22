@@ -156,17 +156,21 @@ with the first real deployment that has data that cannot be nuked.
 - Grid, list, and sub-`lg` views share Pending / Preparing / Ready lanes with
   counts, oldest-waiting timers, and a Finished section split into
   completed/cancelled counts.
-- Cards are ticket stubs: header with customer name, type/source/time meta and
-  top-right elapsed age (or status chip on finished cards), a fixed-height
-  ledger starting items at the top (three rows + `+N more items`) with a
-  two-line note pinned to the bottom, and a perforated stub footer showing
-  `Total` (or `Total excl. delivery` / `Total incl. {fee} delivery`), a concise
-  paid/unpaid line, the soft-tinted advance action, and a ghost overflow menu.
-  Order ID, phone, full items, Food/Delivery breakdown, and assignee live in
-  details. Lane cards omit the duplicate status stamp; finished cards keep it.
-- Desktop list rows reuse the ticket sideways: centered customer block, fixed
-  ledger, and a centered right-hand stub behind a vertical dashed tear line;
-  rows share equal height and stack into the same card below `xl`.
+- Cards are ticket stubs: header with the customer name (opens details),
+  type/time meta, a permanent status chip, and top-right elapsed age
+  (`Overdue · …` in warning ink after 120 minutes); a tier-snapped ledger
+  (S / M·items / M·note / L by collapsed content, no equalisation anywhere)
+  with tight rows (three + left-aligned `+N more items`) and a clamped
+  two-line amber note with an inline expander; and a perforated stub footer
+  (equal 14px insets, bites centred on the borderline) showing `Total` (or
+  `Total excl. delivery` with the figure in warning ink / `Total incl. {fee}
+delivery`), a concise paid/unpaid line, a solid arrow transition or an
+  outlined pencil blocker action, and a ghost overflow menu (View details /
+  Move back / Cancel). Order ID, phone, source, full items, Food/Delivery
+  breakdown, and assignee live in details.
+- Desktop list rows (`xl+`) are dense single rows: identity, inline items
+  over the note, a full-height vertical dashed tear, money, then age over
+  the actions; below `xl` the row stacks into the same card as mobile.
 - `Add delivery fee` and `Assign driver` open details when a fee or driver
   blocks the next step; pickup orders omit delivery wording, pending fees use
   the `Total excl. delivery` caption, and cancelled orders never show a pending
