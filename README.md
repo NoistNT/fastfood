@@ -194,11 +194,17 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   similar addresses prompt `Use saved address` / `Save as separate`. Orders
   snapshot address, directions, and delivery instructions
   separately.
-  Order details opens full-screen on small screens with explicit dirty saves,
-  inline fee validation, removal confirmation, merged contact/fulfillment,
-  delivery instructions, one receipt surface, an activity rail, and cancel in an
-  overflow menu. Initial focus goes to the title (or the blocked fee/driver field
-  from a card action).
+  Order details opens full-screen on small screens as a wide counter ticket: a
+  kitchen status stepper (cancelled orders stop at a `Cancelled` node), a
+  receipt ledger with items, kitchen notes, and Food/Delivery/Total math
+  beside a handoff rail (destination, labeled address directions and delivery
+  instructions, phone, assignees), and one dirty-aware delivery save with
+  inline fee validation, removal confirmation, and driver-only retry after a
+  partial failure. Payment is recorded with direct `Cash` / `Transfer`
+  buttons (or `Mark unpaid`), the full chronological activity list is always
+  shown, and cancel lives in an overflow menu. Initial focus goes to the
+  title (or the blocked fee/driver field from a card action), and clicking the
+  footer blocker reason focuses its missing field.
 
 ### Delivery orders and driver board
 
