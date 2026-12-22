@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   ORDER_STATUS_PRESENTATION,
-  type OrderStatusTone,
+  ORDER_STATUS_TONE_DOT_CLASS,
   type OrderStepperSlot,
 } from '@/modules/orders/status-presentation';
 
@@ -15,14 +15,6 @@ const COLUMN_CLASS: Record<OrderStepperSlot['column'], string> = {
   2: 'col-start-2',
   3: 'col-start-3',
   4: 'col-start-4',
-};
-
-const TONE_DOT_CLASS: Record<OrderStatusTone, string> = {
-  warning: 'bg-warning ring-warning/15',
-  info: 'bg-info ring-info/15',
-  primary: 'bg-primary ring-primary/15',
-  success: 'bg-success ring-success/15',
-  destructive: 'bg-destructive ring-destructive/15',
 };
 
 /**
@@ -83,7 +75,10 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               ) : (
                 <span
                   aria-hidden="true"
-                  className={cn('size-3.5 shrink-0 rounded-full ring-4', TONE_DOT_CLASS[tone])}
+                  className={cn(
+                    'size-3.5 shrink-0 rounded-full ring-4',
+                    ORDER_STATUS_TONE_DOT_CLASS[tone]
+                  )}
                 />
               )}
               <span

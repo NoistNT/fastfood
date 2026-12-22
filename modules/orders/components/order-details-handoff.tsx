@@ -11,6 +11,10 @@ interface OrderDetailsHandoffProps {
   showDeliveryDriver: boolean;
 }
 
+/** Shared muted-rail shell classes for the handoff and delivery-setup sections. */
+export const HANDOFF_RAIL_CLASS =
+  'min-w-0 border-t border-border bg-muted/30 px-4 py-4 sm:border-t-0 sm:border-l sm:px-6 sm:py-5';
+
 /** Muted handoff rail: destination/address/phone and assignees with explicit labels for each note kind. */
 export function OrderDetailsHandoff({
   order,
@@ -24,7 +28,7 @@ export function OrderDetailsHandoff({
   return (
     <section
       aria-label={isDelivery ? t('deliveryTo') : t('contact')}
-      className="min-w-0 border-t border-border bg-muted/30 px-4 py-4 sm:border-t-0 sm:border-l sm:px-6 sm:py-5"
+      className={HANDOFF_RAIL_CLASS}
     >
       <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         <HeadingIcon

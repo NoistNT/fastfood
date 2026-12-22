@@ -9,7 +9,36 @@ import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
+import { HANDOFF_RAIL_CLASS } from '@/modules/orders/components/order-details-handoff';
 import { getOrderAttention } from '@/modules/orders/requirements';
+
+export const DETAIL_FEE_ID = 'detail-delivery-fee';
+export const DETAIL_DRIVER_ID = 'detail-delivery-driver';
+
+function SetupFieldLabel({
+  htmlFor,
+  label,
+  required,
+}: {
+  htmlFor: string;
+  label: string;
+  required?: boolean;
+}) {
+  const t = useTranslations('Features.dashboard.details');
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <label
+        htmlFor={htmlFor}
+        className="text-xs font-medium"
+      >
+        {label}
+      </label>
+      {required && (
+        <span className="text-xs font-semibold text-warning">{t('requiredForNextStep')}</span>
+      )}
+    </div>
+  );
+}
 
 interface OrderDetailsFeeField {
   input: string;
@@ -59,7 +88,7 @@ export function OrderDetailsDeliverySetup({
   return (
     <section
       aria-label={t('deliverySetup')}
-      className="min-w-0 border-t border-border bg-muted/30 px-4 py-4 sm:border-t-0 sm:border-l sm:px-6 sm:py-5"
+      className={HANDOFF_RAIL_CLASS}
     >
       <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {t('deliverySetup')}
@@ -67,19 +96,13 @@ export function OrderDetailsDeliverySetup({
 
       <div className="mt-3 space-y-3">
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="detail-delivery-fee"
-              className="text-xs font-medium"
-            >
-              {t('deliveryFee')}
-            </label>
-            {feeBlocksNextStep && (
-              <span className="text-xs font-semibold text-warning">{t('requiredForNextStep')}</span>
-            )}
-          </div>
+          <SetupFieldLabel
+            htmlFor={DETAIL_FEE_ID}
+            label={t('deliveryFee')}
+            required={feeBlocksNextStep}
+          />
           <Input
-            id="detail-delivery-fee"
+            id={DETAIL_FEE_ID}
             inputMode="decimal"
             value={fee.input}
             onChange={(event) => fee.onChange(event.target.value)}
@@ -101,19 +124,13 @@ export function OrderDetailsDeliverySetup({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="detail-delivery-driver"
-              className="text-xs font-medium"
-            >
-              {t('deliveryDriver')}
-            </label>
-            {driverBlocksNextStep && (
-              <span className="text-xs font-semibold text-warning">{t('requiredForNextStep')}</span>
-            )}
-          </div>
+          <SetupFieldLabel
+            htmlFor={DETAIL_DRIVER_ID}
+            label={t('deliveryDriver')}
+            required={driverBlocksNextStep}
+          />
           <Select
-            id="detail-delivery-driver"
+            id={DETAIL_DRIVER_ID}
             value={driver.value}
             onChange={(event) => driver.onChange(event.target.value)}
             disabled={saving}
@@ -148,7 +165,7 @@ export function OrderDetailsDeliverySetup({
           )}
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
-        {anyDirty && !saving && (
+        {anyDirty && (
           <span className="text-xs font-medium text-warning">{t('unsavedChanges')}</span>
         )}
         {showSaved && (
