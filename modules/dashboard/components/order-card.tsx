@@ -4,7 +4,7 @@ import type { DeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
 
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ArrowRight,
@@ -68,9 +68,11 @@ const HORIZONTAL_TEAR_NOTCHES =
 function OrderCardMoney({
   order,
   breakdown,
+  wrapCaption = false,
 }: {
   order: DashboardOrderView['order'];
   breakdown: DeliveryFeeBreakdown;
+  wrapCaption?: boolean;
 }) {
   const tRow = useTranslations('Features.dashboard.table.row');
   const tStatus = useTranslations('Features.dashboard.table.row.paymentStatus');
@@ -86,21 +88,10 @@ function OrderCardMoney({
   if (isPending) {
     totalCaption = tRow('totalExclDelivery');
   } else if (feeText) {
-    totalCaption = tRow('totalInclDelivery', { fee: feeText })
-      .split(feeText)
-      .flatMap((part, index) =>
-        index === 0
-          ? [part]
-          : [
-              <span
-                key={index}
-                className="font-mono"
-              >
-                {feeText}
-              </span>,
-              part,
-            ]
-      );
+    totalCaption = tRow.rich('totalInclDelivery', {
+      fee: feeText,
+      amount: (chunks) => <span className="font-mono">{chunks}</span>,
+    });
   }
 
   const isPaid = order.paymentStatus === PAYMENT_STATUS.PAID;
@@ -116,7 +107,8 @@ function OrderCardMoney({
     >
       <p
         className={cn(
-          'whitespace-nowrap text-xs leading-[1.3]',
+          'text-xs leading-[1.3]',
+          !wrapCaption && 'whitespace-nowrap',
           isPending ? 'font-semibold text-warning' : 'text-muted-foreground'
         )}
       >
@@ -171,6 +163,7 @@ export const OrderCard = memo(function OrderCard({
   const [noteExpanded, setNoteExpanded] = useState(false);
   const [noteOverflows, setNoteOverflows] = useState<boolean | null>(null);
   const articleRef = useRef<HTMLElement>(null);
+  const noteTextId = useId();
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
 
   // Clear a card-triggered focus intent if the parent closes details externally.
@@ -197,8 +190,13 @@ export const OrderCard = memo(function OrderCard({
       }
     };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    if (typeof ResizeObserver === 'undefined' || !articleRef.current) {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(articleRef.current);
+    return () => observer.disconnect();
   }, [noteText, noteExpanded]);
   const canExpandNote = noteOverflows ?? noteText.length > NOTE_COLLAPSED_CHARS;
 
@@ -334,6 +332,7 @@ export const OrderCard = memo(function OrderCard({
       </span>
       <p className="min-w-0 text-xs leading-[1.45] text-foreground">
         <span
+          id={noteTextId}
           data-note-text
           className={cn(!noteExpanded && 'line-clamp-2')}
         >
@@ -344,6 +343,7 @@ export const OrderCard = memo(function OrderCard({
             type="button"
             data-slot="inline-link"
             aria-expanded={noteExpanded}
+            aria-controls={noteTextId}
             onClick={() => setNoteExpanded((value) => !value)}
             className="font-semibold text-primary underline underline-offset-2 hover:no-underline"
           >
@@ -390,7 +390,7 @@ export const OrderCard = memo(function OrderCard({
   const ledger = (
     <div
       data-slot="order-ledger"
-      className="mt-3 flex flex-1 flex-col border-t border-border/65 pt-[0.7rem]"
+      className="mt-3 flex flex-col border-t border-border/65 pt-[0.7rem]"
     >
       {itemRows}
       {overflowButton}
@@ -399,7 +399,7 @@ export const OrderCard = memo(function OrderCard({
   );
 
   const actions = (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
       {nextAction && (
         <Button
           type="button"
@@ -475,6 +475,7 @@ export const OrderCard = memo(function OrderCard({
     <OrderCardMoney
       order={order}
       breakdown={deliveryFeeBreakdown}
+      wrapCaption={isList}
     />
   );
 
@@ -546,7 +547,7 @@ export const OrderCard = memo(function OrderCard({
             type="button"
             data-slot="inline-link"
             onClick={() => openDetails()}
-            className="inline-flex items-center rounded-md px-2 py-[0.14rem] text-left font-semibold text-primary underline-offset-2 hover:underline"
+            className="inline-flex items-center rounded-md px-2 py-[0.14rem] text-left text-[13px] font-semibold leading-[1.5] text-primary underline-offset-2 hover:underline"
           >
             {t('moreItems', { count: hiddenItemsCount })}
           </button>
@@ -597,7 +598,7 @@ export const OrderCard = memo(function OrderCard({
             HORIZONTAL_TEAR_NOTCHES
           )}
         >
-          <div className="xl:w-[10rem] xl:shrink-0 xl:self-center xl:pl-4">{money}</div>
+          <div className="xl:w-[10.5rem] xl:shrink-0 xl:self-center xl:pl-4">{money}</div>
           <div className="flex shrink-0 flex-col gap-2 xl:w-[14.25rem] xl:items-end xl:self-center xl:pr-4">
             <span className="hidden xl:block">{ageNode}</span>
             {actions}

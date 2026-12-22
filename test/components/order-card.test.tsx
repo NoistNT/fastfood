@@ -9,9 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { localeState } = vi.hoisted(() => ({ localeState: { current: 'en' } }));
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
-    const full = namespace ? `${namespace}.${key}` : key;
-    return values ? `${full}:${JSON.stringify(values)}` : full;
+  useTranslations: (namespace?: string) => {
+    const translate = (key: string, values?: Record<string, unknown>) => {
+      const full = namespace ? `${namespace}.${key}` : key;
+      return values ? `${full}:${JSON.stringify(values)}` : full;
+    };
+    translate.rich = (key: string, values?: Record<string, unknown>) => {
+      const full = namespace ? `${namespace}.${key}` : key;
+      const fee = values?.fee;
+      return (
+        <>
+          {`${full}:${JSON.stringify({ fee })}`}
+          <span className="font-mono">{fee as string}</span>
+        </>
+      );
+    };
+    return translate;
   },
   useLocale: () => localeState.current,
 }));
@@ -416,9 +429,10 @@ describe('OrderCard', () => {
     expect(footers[0].textContent).not.toContain('$0.00');
     expect(footers[1].textContent).toContain('Features.dashboard.table.row.totalInclDelivery');
     expect(footers[1].textContent).toContain('$3.50');
-    expect(footers[1].querySelector('p')?.textContent).toBe(
+    expect(footers[1].querySelector('p')?.textContent).toContain(
       'Features.dashboard.table.row.totalInclDelivery:{"fee":"$3.50"}'
     );
+    expect(footers[1].querySelector('p .font-mono')).toHaveTextContent('$3.50');
     expect(footers[2].textContent).toContain('$20.00');
     expect(footers[2].textContent).not.toContain('deliveryFeePending');
     expect(footers[2].textContent).not.toContain('totalExclDelivery');
@@ -430,7 +444,7 @@ describe('OrderCard', () => {
     expect(footers[3].querySelector('p')).toHaveClass('font-semibold', 'text-warning');
   });
 
-  it('uses the concise payment line with a success check for paid orders and warning ink for unpaid', () => {
+  it('uses the concise payment line with a success dot for paid orders and warning ink for unpaid', () => {
     const { unmount } = render(
       <StatefulOrderCard
         view={makeView('pending', {
@@ -494,7 +508,8 @@ describe('OrderCard', () => {
     expect(meta?.children[3]).toHaveTextContent('Features.dashboard.table.row.status.pending');
 
     const ledger = article?.children[1];
-    expect(ledger).toHaveClass('flex-1', 'border-t', 'pt-[0.7rem]');
+    expect(ledger).toHaveClass('border-t', 'pt-[0.7rem]');
+    expect(ledger).not.toHaveClass('flex-1');
     expect(ledger?.querySelector('li')).toHaveClass('bg-muted/50', 'rounded-md', 'px-[0.45rem]');
     expect(ledger).not.toHaveClass('h-[10.625rem]');
     const note = screen.getByText('No onions').closest('div');
@@ -541,7 +556,7 @@ describe('OrderCard', () => {
     );
 
     expect(screen.getByText(/21,97\s*US\$/)).toBeInTheDocument();
-    expect(screen.getByText(/3,50\s*US\$/)).toHaveClass('font-mono');
+    expect(screen.getByText(/3,50\s*US\$/, { selector: 'span' })).toHaveClass('font-mono');
     expect(screen.queryByText(/17,98/)).not.toBeInTheDocument();
     expect(screen.queryByText('$21.97')).not.toBeInTheDocument();
   });
@@ -615,7 +630,7 @@ describe('OrderCard', () => {
     expect(tear?.children[1]?.className).toContain('[clip-path:inset(0_0_50%_0)]');
     const footer = article?.querySelector('[data-slot="order-footer"]');
     expect(footer).toHaveClass('xl:contents', 'py-[0.875rem]');
-    expect(footer?.children[0]).toHaveClass('xl:w-[10rem]', 'xl:shrink-0');
+    expect(footer?.children[0]).toHaveClass('xl:w-[10.5rem]', 'xl:shrink-0');
     expect(footer?.children[1]).toHaveClass('xl:w-[14.25rem]', 'xl:items-end');
     expect(screen.getAllByText(/Classic Burger/)[1]).toHaveClass(
       'bg-muted/50',
@@ -918,5 +933,45 @@ describe('OrderCard v2 behaviours', () => {
     expect(
       screen.queryByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('OrderCard list overflow alignment', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localeState.current = 'en';
+  });
+
+  it('renders inline item pills with a plain baseline-aligned overflow label', () => {
+    render(
+      <StatefulOrderCard
+        view={{
+          ...makeView('preparing'),
+          items: Array.from({ length: 5 }, (_, index) => ({
+            id: index + 1,
+            name: `Item ${index + 1}`,
+            quantity: 1,
+            subtotal: '4.00',
+          })),
+        }}
+        layout="list"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const pill = screen.getAllByText(/Item 2/)[1];
+    expect(pill).toHaveClass('bg-muted/50', 'px-2', 'py-[0.14rem]');
+    const overflow = screen.getAllByRole('button', {
+      name: 'Features.dashboard.orders.moreItems:{"count":2}',
+    })[1];
+    expect(overflow).toHaveClass(
+      'inline-flex',
+      'px-2',
+      'py-[0.14rem]',
+      'text-[13px]',
+      'leading-[1.5]'
+    );
+    expect(overflow).not.toHaveClass('bg-muted/50');
+    expect(overflow.parentElement).toHaveClass('flex-wrap', 'items-baseline');
   });
 });
