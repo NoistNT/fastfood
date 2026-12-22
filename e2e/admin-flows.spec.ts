@@ -453,11 +453,15 @@ test.describe('Admin operations flows', () => {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog.getByText(msg('Features.dashboard.details.activity'))).toBeVisible();
-      await expect(dialog.getByText(msg('Features.dashboard.details.contact'))).toBeVisible();
-      await expect(dialog.getByText(msg('Features.dashboard.details.fulfillment'))).toBeVisible();
+      await expect(dialog.getByText(msg('Features.dashboard.details.takenBy'))).toBeVisible();
       await expect(dialog.getByText('John Doe').first()).toBeVisible();
       await expect(
-        dialog.getByRole('button', { name: msg('Features.dashboard.details.markPaid') })
+        dialog.getByRole('button', {
+          name: msgRegex('Features.dashboard.details.markPaidWithMethod'),
+        })
+      ).toHaveCount(0);
+      await expect(
+        dialog.getByRole('button', { name: msg('Features.dashboard.details.markUnpaid') })
       ).toHaveCount(0);
       await closeLayerWithEscape(page, dialog);
 

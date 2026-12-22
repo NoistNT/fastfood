@@ -11,7 +11,10 @@ Every PR follows the gate in `AGENTS.md`:
    `docs/UI-REVIEW.md` for user-facing changes) during implementation. Record
    skipped findings with one-line reasons.
 2. At PR-ready, run the `code-review` skill for one full two-axis review
-   (Standards + Spec) against `dev` and the issue/spec.
+   (Standards + Spec) against `dev` and the issue/spec. For visual work with
+   an approved draft/comp, pass the comp screenshots as the Spec axis input:
+   code matching the comp but differing from stale `DESIGN.md`/`UI-REVIEW`
+   prose is a docs-update item, never a reason to alter the UI.
 3. Fix valid findings. After fixes, run one fresh single-subagent delta review
    (or equivalent if the skill is unavailable):
    - **Inputs:** fix delta since the reviewed commit (`git diff <rev>..HEAD`
@@ -290,7 +293,7 @@ Every PR follows the gate in `AGENTS.md`:
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
-- Order cards are the approved ticket-stub design in `DESIGN.md` + `docs/UI-REVIEW.md`: keep Inter for names, type/time meta, notes, CTA labels, and payment lines, and JetBrains Mono only for total (and the fee figure in its caption), time, age, quantities, and chips; don't "fix" cards back to phone links, order IDs, sources, Food/Delivery breakdowns, payment chips, or Unpaid backgrounds (all of that lives in details). Transitions are solid filled primary with an arrow; blockers are the outlined `advance-blocker` with a pencil — never mix the affordances, and keep the 14px equal stub insets, borderline-centred notch bites, content-sized heights with tight tinted rows (no row-spread slack, no equalisation), and 44px coarse-pointer growth. When revising around an approved component,
+- Order cards are LEGACY pending migration to the `DESIGN.md` open-ticket direction: until migrated, keep Inter for names, type/time meta, notes, CTA labels, and payment lines, and JetBrains Mono only for total (and the fee figure in its caption), time, age, quantities, and chips; don't "fix" cards back to phone links, order IDs, sources, Food/Delivery breakdowns, payment chips, or Unpaid backgrounds (all of that lives in details). Transitions are solid filled primary with an arrow; blockers are the outlined `advance-blocker` with a pencil — never mix the affordances, and keep the 14px equal stub insets, borderline-centred notch bites, content-sized heights with tight tinted rows (no row-spread slack, no equalisation), and 44px coarse-pointer growth. Do not treat legacy card anatomy as a constraint on new surfaces. When revising around an approved component,
   copy its exact markup/classes from the approved source instead of retyping
   approximations — retyped values drift silently and reviewers cannot diff intent.
 - Tests exercise real code — never placeholder suites that assert literals or
