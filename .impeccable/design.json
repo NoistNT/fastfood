@@ -764,7 +764,7 @@
       "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.",
       "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
       "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
-      "Don't put payment status back into a tinted chip on the order card, give Unpaid a chip background, or add a phone link, order ID, Food/Delivery breakdown, or PaymentStatusBadge to cards; those belong in details.",
+      "Don't put payment status back into a tinted chip on the order card, give Unpaid a chip background, or add a phone link, order ID, Food/Delivery breakdown, or PaymentStatusBadge to cards; those belong in details as the dot payment line, never as a details chip.",
       "Don't make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance-blocker` variant uses a transparent primary outline (pencil, no arrow); transitions stay solid with an arrow."
     ]
   }

@@ -1,6 +1,6 @@
 import type { DashboardOrderView } from '@/modules/orders/types';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -127,17 +127,26 @@ describe('OrderHistoryTable', () => {
     expect(screen.getByText('Features.dashboard.details.activity')).toBeInTheDocument();
     expect(screen.getByText('Features.dashboard.orders.ageHours:{"hours":2}')).toBeInTheDocument();
     const dialog = screen.getByRole('dialog');
-    const activityEvents = Array.from(dialog.querySelectorAll('ol > li'));
+    const activityList = within(dialog).getByRole('list', {
+      name: 'Features.dashboard.details.activity',
+    });
+    const activityEvents = within(activityList).getAllByRole('listitem');
     expect(activityEvents).toHaveLength(4);
     expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
     expect(activityEvents[activityEvents.length - 1]).toHaveTextContent(
       'Features.dashboard.table.row.status.completed'
     );
     expect(activityEvents[activityEvents.length - 1]).toHaveTextContent('Dana Driver');
-    expect(screen.getByText('Features.dashboard.details.contact')).toBeInTheDocument();
-    expect(screen.getByText('Features.dashboard.details.fulfillment')).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('region', { name: 'Features.dashboard.details.deliveryTo' })
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.details.markPaid' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: /Features\.dashboard\.details\.markPaidWithMethod/,
+      })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })

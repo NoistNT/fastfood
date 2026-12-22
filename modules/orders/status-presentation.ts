@@ -1,4 +1,8 @@
-import { ORDER_STATUS, type OrderStatus } from '@/modules/orders/types';
+import {
+  ORDER_STATUS,
+  type OrderStatus,
+  type OrderStatusHistoryView,
+} from '@/modules/orders/types';
 
 export type OrderStatusTone = 'warning' | 'info' | 'primary' | 'success' | 'destructive';
 
@@ -48,6 +52,75 @@ export const ORDER_STATUS_WORKFLOW = [
   ORDER_STATUS.COMPLETED,
   ORDER_STATUS.CANCELLED,
 ] as const satisfies readonly OrderStatus[];
+
+/** Four kitchen workflow steps shown on the order-details stepper; `cancelled` replaces the stopping slot. */
+export const KITCHEN_WORKFLOW_STEPS = [
+  ORDER_STATUS.PENDING,
+  ORDER_STATUS.PREPARING,
+  ORDER_STATUS.READY,
+  ORDER_STATUS.COMPLETED,
+] as const;
+
+export type OrderStepperSlotState = 'done' | 'current' | 'upcoming' | 'cancelled';
+
+export interface OrderStepperSlot {
+  column: 1 | 2 | 3 | 4;
+  state: OrderStepperSlotState;
+  status: OrderStatus;
+  /** Message key under `Features.dashboard.table.row`. */
+  labelKey: `status.${OrderStatus}`;
+}
+
+/** Visible stepper slots for an order; cancelled orders stop at the cancelled slot with no trailing steps. */
+export function buildOrderStepperSlots(
+  status: OrderStatus,
+  statusHistory: readonly OrderStatusHistoryView[] = []
+): OrderStepperSlot[] {
+  if (status !== ORDER_STATUS.CANCELLED) {
+    const currentIndex = KITCHEN_WORKFLOW_STEPS.indexOf(status);
+    return KITCHEN_WORKFLOW_STEPS.map((step, index) => ({
+      column: (index + 1) as OrderStepperSlot['column'],
+      state: index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'upcoming',
+      status: step,
+      labelKey: ORDER_STATUS_PRESENTATION[step].labelKey,
+    }));
+  }
+
+  const sorted = [...statusHistory].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+  let cancelledIndex = sorted.findLastIndex((entry) => entry.status === ORDER_STATUS.CANCELLED);
+  if (cancelledIndex < 0) cancelledIndex = sorted.length;
+  let originIndex = 0;
+  for (let index = cancelledIndex - 1; index >= 0; index -= 1) {
+    const candidate = sorted[index]?.status;
+    if (
+      candidate === ORDER_STATUS.PENDING ||
+      candidate === ORDER_STATUS.PREPARING ||
+      candidate === ORDER_STATUS.READY ||
+      candidate === ORDER_STATUS.COMPLETED
+    ) {
+      originIndex = KITCHEN_WORKFLOW_STEPS.indexOf(candidate);
+      break;
+    }
+  }
+
+  const slots: OrderStepperSlot[] = KITCHEN_WORKFLOW_STEPS.slice(0, originIndex).map(
+    (step, index) => ({
+      column: (index + 1) as OrderStepperSlot['column'],
+      state: 'done',
+      status: step,
+      labelKey: ORDER_STATUS_PRESENTATION[step].labelKey,
+    })
+  );
+  slots.push({
+    column: (originIndex + 1) as OrderStepperSlot['column'],
+    state: 'cancelled',
+    status: ORDER_STATUS.CANCELLED,
+    labelKey: ORDER_STATUS_PRESENTATION[ORDER_STATUS.CANCELLED].labelKey,
+  });
+  return slots;
+}
 
 /** Single source of truth for order status labels, tones, badges, and chart fills. */
 export const ORDER_STATUS_PRESENTATION = {
