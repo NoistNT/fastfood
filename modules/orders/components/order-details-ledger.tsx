@@ -84,7 +84,7 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-3 rounded-lg border border-warning/90 bg-warning/[14%] p-3 dark:border-warning/70 dark:bg-warning/[7%]">
+        <div className="mt-3 rounded-lg border border-warning/30 bg-warning/[12%] p-3 dark:border-warning/70 dark:bg-warning/[7%]">
           <p className="text-xs font-semibold text-warning">{t('notes')}</p>
           <p className="mt-0.5 break-words text-sm">{order.notes}</p>
         </div>
@@ -113,8 +113,8 @@ export function OrderDetailsLedger({
           <span
             className={
               feePending
-                ? 'font-mono text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-warning'
-                : 'font-mono text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground'
+                ? 'font-mono text-xl font-semibold tracking-tight text-warning'
+                : 'font-mono text-xl font-semibold tracking-tight text-foreground'
             }
           >
             {formatMoney(order.total, { locale })}

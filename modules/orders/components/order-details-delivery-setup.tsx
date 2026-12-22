@@ -110,7 +110,7 @@ export function OrderDetailsDeliverySetup({
             disabled={saving}
             aria-invalid={Boolean(fee.error)}
             aria-describedby={fee.error ? 'detail-delivery-fee-error' : undefined}
-            className="scroll-mb-36"
+            className="scroll-mb-36 font-mono"
           />
           {fee.error && (
             <p

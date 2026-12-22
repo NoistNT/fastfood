@@ -10,7 +10,7 @@ import type {
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, Loader2, MoreHorizontal } from 'lucide-react';
+import { ArrowRight, Clock, Loader2, MoreHorizontal } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
 import { isValidDeliveryFee } from '@/lib/money';
@@ -248,7 +248,7 @@ export function OrderDetailsDialog({
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
-                className="focus-visible:outline-hidden"
+                className="text-xl font-semibold tracking-tight focus-visible:outline-hidden"
               >
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
@@ -257,12 +257,18 @@ export function OrderDetailsDialog({
             <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
               <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
               <span aria-hidden="true">·</span>
-              <time
-                dateTime={new Date(order.createdAt).toISOString()}
-                className="font-mono"
-              >
-                {formatDateTime(order.createdAt, { locale, month: 'short' })}
-              </time>
+              <span className="inline-flex items-center gap-1">
+                <Clock
+                  className="size-3 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <time
+                  dateTime={new Date(order.createdAt).toISOString()}
+                  className="font-mono"
+                >
+                  {formatDateTime(order.createdAt, { locale, month: 'short' })}
+                </time>
+              </span>
               {ageLabel && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -290,45 +296,49 @@ export function OrderDetailsDialog({
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
               />
-              <div className="min-w-0">
+              <div className="flex min-w-0 flex-col">
                 <OrderDetailsHandoff
                   order={order}
                   isDelivery={isDelivery}
                   showDeliveryDriver={showDeliveryDriver}
                 />
                 {showDeliverySetup && (
-                  <OrderDetailsDeliverySetup
-                    order={order}
-                    drivers={drivers}
-                    feeBlocksNextStep={feeBlocksNextStep}
-                    driverBlocksNextStep={driverBlocksNextStep}
-                    showAttentionHints={!nextStatusBlockedReason}
-                    saved={deliverySaved}
-                    saving={deliverySaving}
-                    onSave={() => void handleSaveDeliveryDetails(false)}
-                    fee={{
-                      input: feeInput,
-                      error: feeError,
-                      dirty: feeDirty,
-                      onChange: (value) => {
-                        setFeeInput(value);
-                        setDeliverySaved(false);
-                      },
-                    }}
-                    driver={{
-                      value: driverInput,
-                      dirty: driverDirty,
-                      onChange: (driverId) => {
-                        setDriverInput(driverId);
-                        setDeliverySaved(false);
-                      },
-                    }}
-                  />
+                  <div className="max-sm:order-first">
+                    <OrderDetailsDeliverySetup
+                      order={order}
+                      drivers={drivers}
+                      feeBlocksNextStep={feeBlocksNextStep}
+                      driverBlocksNextStep={driverBlocksNextStep}
+                      showAttentionHints={!nextStatusBlockedReason}
+                      saved={deliverySaved}
+                      saving={deliverySaving}
+                      onSave={() => void handleSaveDeliveryDetails(false)}
+                      fee={{
+                        input: feeInput,
+                        error: feeError,
+                        dirty: feeDirty,
+                        onChange: (value) => {
+                          setFeeInput(value);
+                          setDeliverySaved(false);
+                        },
+                      }}
+                      driver={{
+                        value: driverInput,
+                        dirty: driverDirty,
+                        onChange: (driverId) => {
+                          setDriverInput(driverId);
+                          setDeliverySaved(false);
+                        },
+                      }}
+                    />
+                  </div>
                 )}
+                <OrderDetailsActivity
+                  events={activity}
+                  inRail
+                />
               </div>
             </div>
-
-            <OrderDetailsActivity events={activity} />
           </div>
 
           {!readOnly && (

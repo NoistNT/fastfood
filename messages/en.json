@@ -380,8 +380,6 @@
         "removeFeeDescription": "The order will show the delivery fee as pending until a new fee is added.",
         "removeFeeConfirm": "Remove fee",
         "removeFeeCancel": "Keep fee",
-        "activityStatusVerb": "Status changed to",
-        "activityPaymentVerb": "Payment marked as",
         "deliveryInstructions": "Delivery instructions",
         "deliveryDirections": "Address directions"
       },

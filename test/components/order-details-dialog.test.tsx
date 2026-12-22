@@ -915,11 +915,10 @@ describe('OrderDetailsDialog', () => {
     const activityEvents = within(activityList).getAllByRole('listitem');
     expect(activityEvents).toHaveLength(2);
     expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
-    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.details.activityStatusVerb');
+    expect(activityEvents[0]).toHaveTextContent('Bob Brown');
     expect(activityEvents[1]).toHaveTextContent(
       'Features.dashboard.table.row.paymentStatus.unpaid'
     );
-    expect(activityEvents[1]).toHaveTextContent('Features.dashboard.details.activityPaymentVerb');
     expect(updateStatusMock).not.toHaveBeenCalled();
     expect(updatePaymentMock).not.toHaveBeenCalled();
   });

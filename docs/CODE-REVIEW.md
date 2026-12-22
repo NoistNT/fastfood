@@ -11,7 +11,10 @@ Every PR follows the gate in `AGENTS.md`:
    `docs/UI-REVIEW.md` for user-facing changes) during implementation. Record
    skipped findings with one-line reasons.
 2. At PR-ready, run the `code-review` skill for one full two-axis review
-   (Standards + Spec) against `dev` and the issue/spec.
+   (Standards + Spec) against `dev` and the issue/spec. For visual work with
+   an approved draft/comp, pass the comp screenshots as the Spec axis input:
+   code matching the comp but differing from stale `DESIGN.md`/`UI-REVIEW`
+   prose is a docs-update item, never a reason to alter the UI.
 3. Fix valid findings. After fixes, run one fresh single-subagent delta review
    (or equivalent if the skill is unavailable):
    - **Inputs:** fix delta since the reviewed commit (`git diff <rev>..HEAD`

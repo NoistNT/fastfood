@@ -5,8 +5,9 @@ import type { OrderActivityEvent } from '@/modules/orders/helpers';
 import { useLocale, useTranslations } from 'next-intl';
 import { History } from 'lucide-react';
 
-import { formatDateTime } from '@/lib/dates';
+import { formatTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import { HANDOFF_RAIL_CLASS } from '@/modules/orders/components/order-details-handoff';
 import {
   ORDER_STATUS_PRESENTATION,
   ORDER_STATUS_TONE_DOT_CLASS,
@@ -15,19 +16,31 @@ import { PAYMENT_STATUS } from '@/modules/orders/types';
 
 interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
+  /** Render inside the muted handoff rail (uppercase label, rail shell) instead of a full-width band. */
+  inRail?: boolean;
 }
 
 /** Full chronological activity list in compact dot/label/actor rows (oldest first, as merged). */
-export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
+export function OrderDetailsActivity({ events, inRail = false }: OrderDetailsActivityProps) {
   const t = useTranslations('Features.dashboard.details');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
 
   return (
-    <section className="border-t border-border px-4 py-4 sm:px-6">
-      <h3 className="flex items-center gap-1.5 text-sm font-medium">
+    <section
+      className={
+        inRail ? cn(HANDOFF_RAIL_CLASS, 'sm:border-t') : 'border-t border-border px-4 py-4 sm:px-6'
+      }
+    >
+      <h3
+        className={
+          inRail
+            ? 'flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase'
+            : 'flex items-center gap-1.5 text-sm font-medium'
+        }
+      >
         <History
-          className="size-4 text-muted-foreground"
+          className={inRail ? 'size-3.5 text-muted-foreground' : 'size-4 text-muted-foreground'}
           aria-hidden="true"
         />
         {t('activity')}
@@ -59,9 +72,6 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
                 className={cn('size-1.5 shrink-0 translate-y-[-1px] rounded-full', dotClass)}
               />
               <span className="min-w-0 flex-1 break-words">
-                <span className="text-muted-foreground">
-                  {event.kind === 'status' ? t('activityStatusVerb') : t('activityPaymentVerb')}
-                </span>{' '}
                 <span className="font-medium text-foreground">{label}</span>
                 {event.actor && (
                   <span className="text-muted-foreground"> · {event.actor.name}</span>
@@ -69,9 +79,9 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
               </span>
               <time
                 dateTime={new Date(event.createdAt).toISOString()}
-                className="shrink-0 font-mono text-muted-foreground"
+                className="shrink-0 font-mono whitespace-nowrap text-muted-foreground"
               >
-                {formatDateTime(event.createdAt, { locale, month: 'short' })}
+                {formatTime(event.createdAt, { locale })}
               </time>
             </li>
           );

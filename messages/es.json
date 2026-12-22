@@ -380,8 +380,6 @@
         "removeFeeDescription": "El pedido va a mostrar el costo de envío como pendiente hasta que agregues uno nuevo.",
         "removeFeeConfirm": "Quitar costo de envío",
         "removeFeeCancel": "Mantener costo de envío",
-        "activityStatusVerb": "Estado cambiado a",
-        "activityPaymentVerb": "Pago marcado como",
         "deliveryInstructions": "Indicaciones de envío",
         "deliveryDirections": "Indicaciones de dirección"
       },

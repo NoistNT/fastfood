@@ -10,13 +10,6 @@ import {
   type OrderStepperSlot,
 } from '@/modules/orders/status-presentation';
 
-const COLUMN_CLASS: Record<OrderStepperSlot['column'], string> = {
-  1: 'col-start-1',
-  2: 'col-start-2',
-  3: 'col-start-3',
-  4: 'col-start-4',
-};
-
 /**
  * Kitchen progress orientation for order details: the same status labels and
  * semantic tones as `OrderStatusBadge`, with `cancelled` replacing the slot
@@ -28,39 +21,27 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
 
   if (slots.length === 0) return null;
 
-  const byColumn = new Map(slots.map((slot) => [slot.column, slot] as const));
+  const ordered = [...slots].sort((a, b) => a.column - b.column);
 
   return (
     <ol
       aria-label={tDetails('progressLabel')}
-      className="mt-3 grid grid-cols-4 items-start border-t border-border/70 pt-3"
+      className="mt-3 flex items-center border-t border-border/70 pt-3"
     >
-      {[1, 2, 3, 4].map((column) => {
-        const slot = byColumn.get(column as OrderStepperSlot['column']);
-        if (!slot) return null;
-
+      {ordered.map((slot, index) => {
         const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
-        const nextSlot = byColumn.get((column + 1) as OrderStepperSlot['column']);
         const isCurrent = slot.state === 'current' || slot.state === 'cancelled';
+        const isLast = index === ordered.length - 1;
 
         return (
           <li
             key={slot.column}
-            className={cn(
-              'relative flex min-w-0 flex-col items-start gap-1.5',
-              COLUMN_CLASS[slot.column]
-            )}
+            className="flex min-w-0 items-center"
             aria-current={isCurrent ? 'step' : undefined}
           >
-            {nextSlot ? (
-              <span
-                aria-hidden="true"
-                className="absolute top-[7px] left-[14px] right-[-7px] h-px bg-border"
-              />
-            ) : null}
-            <span className="relative flex flex-col items-start gap-1.5">
+            <span className="flex items-center gap-1.5">
               {slot.state === 'done' ? (
-                <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-foreground/70 text-card">
+                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-foreground/70 text-card">
                   <Check
                     className="size-2.5"
                     strokeWidth={3}
@@ -70,28 +51,34 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               ) : slot.state === 'upcoming' ? (
                 <span
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 rounded-full border-[1.5px] border-border bg-card"
+                  className="size-4 shrink-0 rounded-full border-[1.5px] border-border bg-card"
                 />
               ) : (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'size-3.5 shrink-0 rounded-full ring-4',
+                    'size-4 shrink-0 rounded-full ring-4',
                     ORDER_STATUS_TONE_DOT_CLASS[tone]
                   )}
                 />
               )}
               <span
                 className={cn(
-                  'text-xs',
+                  'truncate text-xs whitespace-nowrap',
                   (slot.state === 'done' || slot.state === 'upcoming') && 'text-muted-foreground',
                   slot.state === 'current' && 'font-semibold text-foreground',
-                  slot.state === 'cancelled' && 'text-destructive font-semibold'
+                  slot.state === 'cancelled' && 'font-semibold text-destructive'
                 )}
               >
                 {tRow(slot.labelKey)}
               </span>
             </span>
+            {!isLast && (
+              <span
+                aria-hidden="true"
+                className="mx-2 h-px min-w-3 flex-1 bg-border"
+              />
+            )}
           </li>
         );
       })}
