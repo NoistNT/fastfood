@@ -67,21 +67,20 @@ const frontColorValues = new Map(
 for (const [key, value] of frontColorValues) {
   const canonical = (sidecar.extensions.colorMeta[key] as { canonical?: string } | undefined)
     ?.canonical;
-  if (canonical !== undefined && canonical !== value) {
+  if (canonical !== value) {
     errors.push(`colors: "${key}" canonical "${canonical}" != frontmatter "${value}"`);
   }
 }
 
-const frontTypeSizes = new Map(
-  [...frontTypographyBlock.matchAll(/fontSize: '([^']+)'/g)].map((m, i) => [
-    frontTypography[i],
-    m[1],
-  ])
-);
+const frontTypeSizes = new Map<string, string>();
+for (const roleMatch of frontTypographyBlock.matchAll(/^ {2}([a-z0-9-]+):\n((?: {4}.*\n?)+)/gm)) {
+  const size = roleMatch[2].match(/fontSize: '([^']+)'/)?.[1];
+  if (size) frontTypeSizes.set(roleMatch[1], size);
+}
 for (const [role, size] of frontTypeSizes) {
   const metaSize = (sidecar.extensions.typographyMeta[role] as { fontSize?: string } | undefined)
     ?.fontSize;
-  if (metaSize !== undefined && metaSize !== size) {
+  if (metaSize !== size) {
     errors.push(`typography: "${role}" fontSize "${metaSize}" != frontmatter "${size}"`);
   }
 }
@@ -103,8 +102,11 @@ for (const key of frontComponents) {
   }
 }
 
-if (!normalizedDesign.includes(sidecar.narrative.overview.replace(/\*\*/g, '').slice(0, 80))) {
-  errors.push('narrative: overview opening not found verbatim in DESIGN.md');
+for (const paragraph of sidecar.narrative.overview.replace(/\*\*/g, '').split('\n\n')) {
+  const trimmed = paragraph.trim();
+  if (trimmed && !normalizedDesign.includes(trimmed)) {
+    errors.push(`narrative: overview paragraph "${trimmed.slice(0, 48)}…" not in DESIGN.md`);
+  }
 }
 for (const item of sidecar.narrative.keyCharacteristics) {
   if (!normalizedDesign.includes(item)) {

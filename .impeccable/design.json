@@ -618,7 +618,7 @@
       "refersTo": "input",
       "description": "Standard field with ring focus; money fields use mono text without hardcoded currency symbols.",
       "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
+      "css": ".ds-input { outline: none; height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
     },
     {
       "name": "Card",
@@ -671,8 +671,8 @@
       "kind": "card",
       "refersTo": "order-card",
       "description": "Legacy ticket-stub order card pending migration to the open-ticket direction.",
-      "html": "<div class=\"ds-card\"><strong>Jane Smith</strong><span>2x Classic Burger</span></div>",
-      "css": ".ds-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
+      "html": "<div class=\"ds-order-card\"><strong>Jane Smith</strong><span>2x Classic Burger</span></div>",
+      "css": ".ds-order-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-order-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
     }
   ],
   "narrative": {
