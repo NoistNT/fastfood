@@ -179,7 +179,11 @@ merging a PR.
    fixed-clock reset path and
    manual `visual-regression.yml` dispatch (when the local worktree lacks a
    seeded DB) are detailed in [`ENVIRONMENTS.md`](ENVIRONMENTS.md) § Visual
-   verification. Commit intended baseline updates, revert the rest.
+   verification. Commit intended baseline updates, revert the rest. Drafts and mockups get
+   the same treatment before they are shown for approval: render at shipped
+   size with the real fonts/tokens, screenshot-verify locally, and measure
+   claimed geometry (alignment, gaps, borderline centring) with DOM rects or
+   pixel scans — scaled renders hide 1–3px offsets that measurement catches.
 4. Eyeball the preview deployment at mobile + desktop (both locales) and
    record the viewports checked in the PR body Evidence.
 5. CodeRabbit cannot do visual review — never treat its silence on pixels

@@ -134,6 +134,10 @@ its own hostname) and are managed in the **Neon dashboard**.
    underlying SQL files remain available for Neon SQL Editor/manual execution,
    but the runner is preferred because it checks invariants before commit).
    `pnpm db:reset:showcase` remains an alias for `pnpm db:reset`.
+   Showcase live (today) orders are the explicit `showcase_live_orders` VALUES
+   table in `scripts/sql/showcase-seed.sql` (items in
+   `showcase_live_order_items`); the long completed/cancelled tail is the
+   generated `showcase_orders_seed` series in the same file.
 4. **Run:** `pnpm dev` → http://localhost:3000
 5. **Seeded logins** (passwords per seed: admin `AdminDemo2026`, staff `StaffDemo2026`; showcase seed adds delivery `DeliveryDemo2026`):
    | Role                                                                      | Email                                                           |
@@ -258,7 +262,13 @@ Local fixed-clock path (requires `.env.development` with a `development`
    running `NEXT_PUBLIC_DEMO_MODE=true pnpm build` — the production build reads
    `.env.production`, not `.env.development`, so pass the demo flag explicitly
    to match the baselines (or verify `.next/BUILD_ID` from such a production
-   build — a `.next` from `pnpm dev` is not enough).
+   build — a `.next` from `pnpm dev` is not enough). Playwright reuses anything already
+   listening on `:3000` (`reuseExistingServer`), so verify the port is free
+   before regenerating — a reused dev server has no fixed clock and silently
+   captures real-date data. Rebuild immediately before regenerating: a
+   `.next` older than your latest code change regenerates stale baselines.
+   After regenerating, sanity-check one unrelated snapshot (overview/reports
+   shows the fixed Jan 15 date) before committing churn.
 2. `pnpm db:reset:visual` — resets the `development` DB to the minimal seed
    shifted to the fixed visual clock. **This overwrites showcase data.**
 3. `E2E_DB_URL=true pnpm test:visual` — updates baselines via Playwright's
