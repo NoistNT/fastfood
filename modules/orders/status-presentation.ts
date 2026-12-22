@@ -53,6 +53,15 @@ export const ORDER_STATUS_WORKFLOW = [
   ORDER_STATUS.CANCELLED,
 ] as const satisfies readonly OrderStatus[];
 
+/** Literal dot+ring utilities per status tone, shared by the details stepper and activity rows. */
+export const ORDER_STATUS_TONE_DOT_CLASS: Record<OrderStatusTone, string> = {
+  warning: 'bg-warning ring-warning/15',
+  info: 'bg-info ring-info/15',
+  primary: 'bg-primary ring-primary/15',
+  success: 'bg-success ring-success/15',
+  destructive: 'bg-destructive ring-destructive/15',
+};
+
 /** Four kitchen workflow steps shown on the order-details stepper; `cancelled` replaces the stopping slot. */
 export const KITCHEN_WORKFLOW_STEPS = [
   ORDER_STATUS.PENDING,
@@ -95,12 +104,12 @@ export function buildOrderStepperSlots(
   for (let index = cancelledIndex - 1; index >= 0; index -= 1) {
     const candidate = sorted[index]?.status;
     if (
-      candidate === ORDER_STATUS.PENDING ||
-      candidate === ORDER_STATUS.PREPARING ||
-      candidate === ORDER_STATUS.READY ||
-      candidate === ORDER_STATUS.COMPLETED
+      candidate !== undefined &&
+      (KITCHEN_WORKFLOW_STEPS as readonly OrderStatus[]).includes(candidate)
     ) {
-      originIndex = KITCHEN_WORKFLOW_STEPS.indexOf(candidate);
+      originIndex = KITCHEN_WORKFLOW_STEPS.indexOf(
+        candidate as (typeof KITCHEN_WORKFLOW_STEPS)[number]
+      );
       break;
     }
   }

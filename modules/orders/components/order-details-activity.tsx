@@ -1,23 +1,17 @@
 'use client';
 
 import type { OrderActivityEvent } from '@/modules/orders/helpers';
-import type { OrderStatusTone } from '@/modules/orders/status-presentation';
 
 import { useLocale, useTranslations } from 'next-intl';
 import { History } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
+import {
+  ORDER_STATUS_PRESENTATION,
+  ORDER_STATUS_TONE_DOT_CLASS,
+} from '@/modules/orders/status-presentation';
 import { PAYMENT_STATUS } from '@/modules/orders/types';
-
-const STATUS_DOT_CLASS: Record<OrderStatusTone, string> = {
-  warning: 'bg-warning',
-  info: 'bg-info',
-  primary: 'bg-primary',
-  success: 'bg-success',
-  destructive: 'bg-destructive',
-};
 
 interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
@@ -30,10 +24,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
   const locale = useLocale();
 
   return (
-    <section
-      aria-label={t('activity')}
-      className="border-t border-border px-4 py-4 sm:px-6"
-    >
+    <section className="border-t border-border px-4 py-4 sm:px-6">
       <h3 className="flex items-center gap-1.5 text-sm font-medium">
         <History
           className="size-4 text-muted-foreground"
@@ -49,7 +40,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
           const isPaid = event.kind === 'payment' && event.paymentStatus === PAYMENT_STATUS.PAID;
           const dotClass =
             event.kind === 'status'
-              ? STATUS_DOT_CLASS[ORDER_STATUS_PRESENTATION[event.status].tone]
+              ? ORDER_STATUS_TONE_DOT_CLASS[ORDER_STATUS_PRESENTATION[event.status].tone]
               : isPaid
                 ? 'bg-success'
                 : 'bg-muted-foreground/50';

@@ -255,6 +255,98 @@ describe('OrderDetailsDialog', () => {
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
   });
 
+  it('shows a clickable fee-pending row for a null-fee delivery and focuses the fee input', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.table.row.totalExclDelivery')).toBeInTheDocument();
+    const feePendingButton = screen.getByRole('button', {
+      name: 'Features.dashboard.table.row.deliveryFeePending',
+    });
+    await user.click(feePendingButton);
+    expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
+    expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
+  });
+
+  it('shows fee pending as plain text in read-only mode without a button', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', { deliveryFee: null, total: '20.00' })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.table.row.deliveryFeePending')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.table.row.deliveryFeePending' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('focuses the driver select from the driver blocker reason', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('ready', { deliveryFee: '3.50', total: '23.50', deliveredBy: null })}
+        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverHint' })
+    );
+    expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus();
+    expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
+  });
+
+  it('shows unsaved changes and disables fields while the combined save is pending', async () => {
+    const user = userEvent.setup();
+    const feeRequest = deferred<{ success: boolean; deliveryFee: string; total: string }>();
+    updateDeliveryFeeMock.mockImplementationOnce(() => feeRequest.promise);
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
+    await user.type(feeInput, '3.5');
+    expect(screen.getByText('Features.dashboard.details.unsavedChanges')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.saveDeliveryDetails' })
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Features.dashboard.details.savingDeliveryDetails' })
+      ).toBeDisabled()
+    );
+    expect(feeInput).toBeDisabled();
+
+    await act(async () => {
+      feeRequest.resolve({ success: true, deliveryFee: '3.50', total: '23.50' });
+      await feeRequest.promise;
+    });
+    expect(feeInput).toHaveValue('3.50');
+  });
+
   it('shows the driver attention hint after the fee is set, without disabling the next step', () => {
     render(
       <OrderDetailsDialog

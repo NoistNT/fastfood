@@ -30,7 +30,11 @@ import {
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
 import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
-import { OrderDetailsDeliverySetup } from '@/modules/orders/components/order-details-delivery-setup';
+import {
+  DETAIL_DRIVER_ID,
+  DETAIL_FEE_ID,
+  OrderDetailsDeliverySetup,
+} from '@/modules/orders/components/order-details-delivery-setup';
 import { OrderDetailsHandoff } from '@/modules/orders/components/order-details-handoff';
 import { OrderDetailsLedger } from '@/modules/orders/components/order-details-ledger';
 import { OrderDetailsStepper } from '@/modules/orders/components/order-details-stepper';
@@ -46,6 +50,7 @@ import { getNextStepBlockers } from '@/modules/orders/requirements';
 import { buildOrderStepperSlots } from '@/modules/orders/status-presentation';
 import {
   ORDER_STATUS,
+  ORDER_TYPE,
   PAYMENT_METHOD,
   PAYMENT_STATUS,
   type PaymentMethod,
@@ -83,7 +88,7 @@ export function OrderDetailsDialog({
   const { items, order: orderView } = view;
   const status: OrderStatus = order.status;
   const paymentStatus: PaymentStatus = order.paymentStatus;
-  const isDelivery = order.orderType === 'delivery';
+  const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
   const isTerminal = isTerminalStatus(status);
   const incomingFee = order.deliveryFee ?? '';
   const incomingDriverId = order.deliveredBy?.id ?? '';
@@ -144,9 +149,9 @@ export function OrderDetailsDialog({
       ? t('deliveryDriverHint')
       : undefined;
   const blockerFieldId = feeBlocksNextStep
-    ? 'detail-delivery-fee'
+    ? DETAIL_FEE_ID
     : driverBlocksNextStep
-      ? 'detail-delivery-driver'
+      ? DETAIL_DRIVER_ID
       : undefined;
 
   const activity = mergeOrderActivity(orderView.statusHistory, orderView.paymentHistory ?? []);
@@ -229,9 +234,9 @@ export function OrderDetailsDialog({
             event.preventDefault();
             const focusId =
               initialFocus === 'fee'
-                ? 'detail-delivery-fee'
+                ? DETAIL_FEE_ID
                 : initialFocus === 'driver'
-                  ? 'detail-delivery-driver'
+                  ? DETAIL_DRIVER_ID
                   : 'order-details-title';
             const target =
               document.getElementById(focusId) ?? document.getElementById('order-details-title');
@@ -261,7 +266,12 @@ export function OrderDetailsDialog({
               {ageLabel && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span aria-label={tOrders('elapsedAge', { age: ageLabel })}>{ageLabel}</span>
+                  <span
+                    aria-label={tOrders('elapsedAge', { age: ageLabel })}
+                    className="font-mono"
+                  >
+                    {ageLabel}
+                  </span>
                 </>
               )}
               <span aria-hidden="true">·</span>
@@ -276,10 +286,8 @@ export function OrderDetailsDialog({
             <div className="grid sm:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
               <OrderDetailsLedger
                 order={order}
-                paymentStatus={paymentStatus}
-                isDelivery={isDelivery}
                 feePendingActionable={showDeliverySetup}
-                onFeePendingFocus={() => focusDeliveryField('detail-delivery-fee')}
+                onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
               />
               <div className="min-w-0">
@@ -393,6 +401,7 @@ export function OrderDetailsDialog({
                   >
                     <button
                       type="button"
+                      data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
                       className="text-left underline decoration-dotted underline-offset-4"
                     >

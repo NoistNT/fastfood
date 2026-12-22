@@ -7,7 +7,7 @@ import { ShoppingBag } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { isDeliveryFeePending } from '@/modules/orders/helpers';
-import { PAYMENT_STATUS, type PaymentStatus } from '@/modules/orders/types';
+import { ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
 
 interface OrderItemLine {
   id: number;
@@ -18,8 +18,6 @@ interface OrderItemLine {
 
 interface OrderDetailsLedgerProps {
   order: OrderDetailsData;
-  paymentStatus: PaymentStatus;
-  isDelivery: boolean;
   feePendingActionable: boolean;
   onFeePendingFocus?: () => void;
   items: OrderItemLine[];
@@ -28,8 +26,6 @@ interface OrderDetailsLedgerProps {
 /** Receipt surface: item rows, kitchen notes, dashed tear, Food/Delivery/Total math, and the dot payment line. */
 export function OrderDetailsLedger({
   order,
-  paymentStatus,
-  isDelivery,
   feePendingActionable,
   onFeePendingFocus,
   items,
@@ -38,7 +34,9 @@ export function OrderDetailsLedger({
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
   const feePending = isDeliveryFeePending(order);
-  const showDeliveryRow = isDelivery && (order.deliveryFee !== null || !feePending);
+  const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
+  const paymentStatus = order.paymentStatus;
+  const showDeliveryRow = isDelivery;
 
   const deliveryValue =
     order.deliveryFee !== null ? (
@@ -46,6 +44,7 @@ export function OrderDetailsLedger({
     ) : feePending && feePendingActionable ? (
       <button
         type="button"
+        data-slot="inline-link"
         onClick={onFeePendingFocus}
         className="text-warning underline decoration-dotted underline-offset-4"
       >
@@ -85,7 +84,7 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-3 rounded-lg border border-warning/40 bg-warning/[14%] p-3 dark:border-warning/70 dark:bg-warning/[7%]">
+        <div className="mt-3 rounded-lg border border-warning/90 bg-warning/[14%] p-3 dark:border-warning/70 dark:bg-warning/[7%]">
           <p className="text-xs font-semibold text-warning">{t('notes')}</p>
           <p className="mt-0.5 break-words text-sm">{order.notes}</p>
         </div>
@@ -114,8 +113,8 @@ export function OrderDetailsLedger({
           <span
             className={
               feePending
-                ? 'font-mono text-[22px] font-semibold text-warning'
-                : 'font-mono text-[22px] font-semibold text-foreground'
+                ? 'font-mono text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-warning'
+                : 'font-mono text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground'
             }
           >
             {formatMoney(order.total, { locale })}
