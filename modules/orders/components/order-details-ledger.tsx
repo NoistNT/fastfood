@@ -3,7 +3,6 @@
 import type { OrderDetailsData } from '@/modules/orders/types';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { ShoppingBag } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -38,16 +37,17 @@ export function OrderDetailsLedger({
   const isDelivery = order.orderType === ORDER_TYPE.DELIVERY;
   const paymentStatus = order.paymentStatus;
   const showDeliveryRow = isDelivery;
+  const unitCount = items.reduce((total, item) => total + item.quantity, 0);
 
   const deliveryValue =
     order.deliveryFee !== null ? (
-      <span className="font-mono">{formatMoney(order.deliveryFee, { locale })}</span>
+      <span className="font-mono text-[0.79rem]">{formatMoney(order.deliveryFee, { locale })}</span>
     ) : feePending && feePendingActionable ? (
       <button
         type="button"
         data-slot="inline-link"
         onClick={onFeePendingFocus}
-        className="text-warning underline decoration-dotted underline-offset-4"
+        className="text-[0.78rem] font-medium text-warning underline decoration-dotted underline-offset-[3px]"
       >
         {tRow('deliveryFeePending')}
       </button>
@@ -60,24 +60,27 @@ export function OrderDetailsLedger({
   return (
     <section
       aria-label={t('items')}
-      className="min-w-0 px-4 py-4 sm:px-6 sm:py-5"
+      className="min-w-0 px-[15px] pt-[13px] pb-[14px] sm:px-5 sm:pt-[15px] sm:pb-4"
     >
-      <h3 className="flex items-center gap-1.5 text-sm font-medium">
-        <ShoppingBag
-          className="size-4 text-muted-foreground"
-          aria-hidden="true"
-        />
-        {t('items')}
-      </h3>
-      <ul className="mt-2 divide-y divide-border">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[0.72rem] font-semibold tracking-[0.055em] text-muted-foreground uppercase">
+          {t('items')}
+        </h3>
+        <span className="font-mono text-xs text-muted-foreground">
+          {t('unitsCount', { count: unitCount })}
+        </span>
+      </div>
+      <ul className="mt-[7px]">
         {items.map(({ id, name, quantity, subtotal }) => (
           <li
             key={id}
-            className="flex min-w-0 items-start justify-between gap-3 py-2 text-sm"
+            className="flex min-w-0 items-baseline justify-between gap-2.5 py-1.5 text-sm"
           >
-            <span className="min-w-0 break-words">
-              <span className="mr-2 font-mono text-xs text-muted-foreground">{quantity}×</span>
-              {name}
+            <span className="flex min-w-0 items-baseline gap-[9px]">
+              <span className="w-[1.85rem] flex-none font-mono text-xs font-medium text-muted-foreground">
+                {quantity}×
+              </span>
+              <span className="min-w-0 break-words">{name}</span>
             </span>
             <span className="shrink-0 font-mono text-xs">{formatMoney(subtotal, { locale })}</span>
           </li>
@@ -85,44 +88,44 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-3 rounded-lg border border-warning/30 bg-warning/[12%] p-3 dark:border-warning/70 dark:bg-warning/[7%]">
-          <p className="text-xs font-semibold text-warning">{t('notes')}</p>
-          <p className="mt-0.5 break-words text-sm">{order.notes}</p>
+        <div className="mt-[9px] rounded-[9px] border border-warning/30 bg-warning/[12%] px-[11px] py-2">
+          <p className="mb-0.5 text-[0.7rem] font-semibold text-warning">{t('notes')}</p>
+          <p className="text-[0.8rem] leading-[1.42] break-words">{order.notes}</p>
         </div>
       )}
 
       <div
         data-slot="order-money"
-        className="mt-4 border-t border-dashed border-border pt-3"
+        className="mt-[13px] border-t border-dashed border-border pt-[10px]"
       >
-        <div className="flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-2.5 py-0.5 text-[0.79rem] text-muted-foreground">
           <span>{tRow('foodTotal')}</span>
           <span className="font-mono text-foreground/85">
             {formatMoney(order.subtotal, { locale })}
           </span>
         </div>
         {showDeliveryRow && (
-          <div className="mt-1 flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
+          <div className="flex items-baseline justify-between gap-2.5 py-0.5 text-[0.79rem] text-muted-foreground">
             <span>{tRow('deliveryFee')}</span>
             <span>{deliveryValue}</span>
           </div>
         )}
-        <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-border/70 pt-2">
-          <span className="text-sm font-semibold text-foreground">
+        <div className="mt-[5px] flex items-baseline justify-between gap-2.5 border-t border-border/70 pt-[7px]">
+          <span className="text-[0.88rem] font-semibold text-foreground">
             {feePending ? tRow('totalExclDelivery') : tRow('total')}
           </span>
           <span
             className={cn(
-              'font-mono text-xl font-semibold tracking-tight',
+              'font-mono text-[1.38rem] leading-[1.1] font-[650] tracking-[-0.025em]',
               feePending ? 'text-warning' : 'text-foreground'
             )}
           >
             {formatMoney(order.total, { locale })}
           </span>
         </div>
-        <div className="mt-1.5 flex justify-end">
+        <div className="mt-[9px] flex justify-end">
           {paymentStatus === PAYMENT_STATUS.PAID ? (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-success">
+            <p className="flex items-center gap-1.5 text-[0.79rem] font-medium text-success">
               <span
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-success"
@@ -132,7 +135,7 @@ export function OrderDetailsLedger({
                 : tRow('paymentStatus.paid')}
             </p>
           ) : (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-warning">
+            <p className="flex items-center gap-1.5 text-[0.79rem] font-semibold text-warning">
               <span
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-warning"

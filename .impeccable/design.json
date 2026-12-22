@@ -484,7 +484,7 @@
       "dialog-title": {
         "displayName": "Dialog Title",
         "purpose": "Order-details customer name and ticket-style dialog titles.",
-        "fontSize": "1.25rem"
+        "fontSize": "1.24rem"
       },
       "card-title": {
         "displayName": "Card Title",
@@ -514,7 +514,7 @@
       "mono-price": {
         "displayName": "Mono Price",
         "purpose": "Order totals in the details ledger and intake summary bar.",
-        "fontSize": "1.25rem"
+        "fontSize": "1.38rem"
       }
     },
     "shadows": [
@@ -618,7 +618,7 @@
       "refersTo": "input",
       "description": "Standard field with ring focus; money fields use mono text without hardcoded currency symbols.",
       "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { outline: none; height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
+      "css": ".ds-input { outline: none; height: 33px; border-radius: 9px; border: 1px solid hsl(var(--input)); background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 0 10px; font: 400 0.83rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.03); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
     },
     {
       "name": "Card",
@@ -633,14 +633,14 @@
       "kind": "custom",
       "description": "Inline order-details progress: filled checks, current tone dot with ring wash, hairline connectors; cancelled stops the track.",
       "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
-      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(26 9% 42%); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; } .ds-step-dot { width: 1rem; height: 1rem; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 0.625rem; } .ds-done { background: hsl(24 14% 12% / 0.7); color: hsl(0 0% 100%); } .ds-current { background: hsl(212 85% 40%); box-shadow: 0 0 0 4px hsl(212 85% 40% / 0.15); } .ds-upcoming { border: 1.5px solid hsl(28 16% 80%); background: hsl(0 0% 100%); } .ds-link { flex: 1; min-width: 0.75rem; height: 1px; background: hsl(28 16% 80%); margin: 0 0.5rem; }"
+      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(26 9% 42%); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; } .ds-step-dot { width: 15px; height: 15px; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 0.625rem; } .ds-done { background: hsl(24 14% 12% / 0.7); color: hsl(0 0% 100%); } .ds-current { background: hsl(212 85% 40%); box-shadow: 0 0 0 3px hsl(212 85% 40% / 0.15); } .ds-upcoming { border: 1.5px solid hsl(28 16% 80%); background: hsl(0 0% 100%); } .ds-link { flex: 1; min-width: 0.75rem; height: 1px; background: hsl(28 16% 80%); margin: 0 0.5rem; }"
     },
     {
       "name": "Kitchen Note Wash",
       "kind": "custom",
       "description": "Amber-wash kitchen note under ledger items with a labeled soft border in both modes.",
       "html": "<div class=\"ds-note\"><span class=\"ds-note-label\">Kitchen notes</span><span>Sin cebolla en una hamburguesa.</span></div>",
-      "css": ".ds-note { border: 1px solid hsl(32 92% 30% / 0.3); background: hsl(32 92% 30% / 0.12); border-radius: 0.75rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.125rem; font: 400 0.875rem Inter, sans-serif; color: hsl(24 14% 12%); } .ds-note-label { font-size: 0.75rem; font-weight: 600; color: hsl(32 92% 30%); } @media (prefers-color-scheme: dark) { .ds-note { border-color: hsl(36 92% 58% / 0.7); background: hsl(36 92% 58% / 0.07); color: hsl(34 22% 94%); } }"
+      "css": ".ds-note { border: 1px solid hsl(var(--warning) / 0.3); background: hsl(var(--warning) / 0.12); border-radius: 9px; padding: 8px 11px; display: flex; flex-direction: column; gap: 2px; font: 400 0.8rem/1.42 Inter, sans-serif; color: hsl(var(--foreground)); } .ds-note-label { font-size: 0.7rem; font-weight: 600; color: hsl(var(--warning)); }"
     },
     {
       "name": "Secondary Button",
@@ -677,7 +677,7 @@
   ],
   "narrative": {
     "northStar": "The Open Counter Ticket",
-    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational \u2014 never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and tonal layers separate the warm paper canvas, the white app panel, the ledger, and the muted handoff rail; ember orange-red appears only where it means action or attention. The only persistent flavor lives in the materials \u2014 warm neutrals, one functional ember accent, and receipt-like precision in monospace for numbers and identifiers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) ticket with an inline kitchen status stepper, an open ledger (items, amber kitchen-note wash, dashed tear, Food/Delivery/Total math, dot payment line) beside a muted handoff rail (destination with labeled address directions and delivery instructions, phone, assignees, stacked delivery setup, activity), and a pinned action footer. Order board cards and intake still use the previous ticket-stub styling pending migration to this language; treat their existing anatomy as legacy, not as a constraint on new work.\n\n- Warm paper and charcoal neutrals with one functional ember orange-red accent.\n- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.\n- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.\n- Tinted receipt-like status chips paired with solid action buttons in dialogs and boards; payment state inside order details is a quiet dot line under the total, never a chip.\n- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.\n- Semantic tokens only across both light and dark themes.",
+    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational \u2014 never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and tonal layers separate the warm paper canvas, the white app panel, the ledger, and the muted handoff rail; ember orange-red appears only where it means action or attention. The only persistent flavor lives in the materials \u2014 warm neutrals, one functional ember accent, and receipt-like precision in monospace for numbers and identifiers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-[668px]`) ticket with an inline kitchen status stepper, an open ledger (items with unit count, amber kitchen-note wash, dashed tear, Food/Delivery/Total math, dot payment line) beside a muted handoff rail (destination/contact, phone, assignees, stacked delivery setup), a full-width activity band below the two-column body, and a pinned action footer. Order board cards and intake still use the previous ticket-stub styling pending migration to this language; treat their existing anatomy as legacy, not as a constraint on new work.\n\n- Warm paper and charcoal neutrals with one functional ember orange-red accent.\n- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.\n- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.\n- Tinted receipt-like status chips paired with solid action buttons in dialogs and boards; payment state inside order details is a quiet dot line under the total, never a chip.\n- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.\n- Semantic tokens only across both light and dark themes.",
     "keyCharacteristics": [
       "Warm paper and charcoal neutrals with one functional ember orange-red accent.",
       "Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.",
@@ -699,7 +699,7 @@
       },
       {
         "name": "The Note Wash Rule",
-        "body": "The Note Wash Rule. Kitchen notes on ledger surfaces use a soft full-border amber wash: light `border-warning/30 bg-warning/[12%]`, dark `dark:border-warning/70 dark:bg-warning/[7%]`, with a small semibold `Kitchen notes` label in warning ink above Inter body copy. Notes stay legible in both modes and never render as a bare left-bar strip without a label.",
+        "body": "The Note Wash Rule. Kitchen notes on ledger surfaces use a soft full-border amber wash in both modes: `border-warning/30 bg-warning/[12%]` (`9px` radius, compact padding), with a small semibold `Kitchen notes` label in warning ink above Inter body copy. Notes stay legible in both modes and never render as a bare left-bar strip without a label.",
         "section": "colors"
       },
       {

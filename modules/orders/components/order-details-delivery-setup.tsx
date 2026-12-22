@@ -9,10 +9,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
-import {
-  HANDOFF_RAIL_CLASS,
-  HANDOFF_RAIL_HEADING_CLASS,
-} from '@/modules/orders/components/order-details-handoff';
+import { RAIL_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import { getOrderAttention } from '@/modules/orders/requirements';
 
 export const DETAIL_FEE_ID = 'detail-delivery-fee';
@@ -29,15 +26,17 @@ function SetupFieldLabel({
 }) {
   const t = useTranslations('Features.dashboard.details');
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="mb-1 flex items-center justify-between gap-1.5">
       <label
         htmlFor={htmlFor}
-        className="text-xs font-medium"
+        className="text-[0.77rem] font-medium"
       >
         {label}
       </label>
       {required && (
-        <span className="text-xs font-semibold text-warning">{t('requiredForNextStep')}</span>
+        <span className="text-[0.68rem] font-semibold text-warning">
+          {t('requiredForNextStep')}
+        </span>
       )}
     </div>
   );
@@ -91,12 +90,12 @@ export function OrderDetailsDeliverySetup({
   return (
     <section
       aria-label={t('deliverySetup')}
-      className={HANDOFF_RAIL_CLASS}
+      className="min-w-0"
     >
-      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>{t('deliverySetup')}</h3>
+      <h3 className={RAIL_HEADING_CLASS}>{t('deliverySetup')}</h3>
 
-      <div className="mt-3 space-y-3">
-        <div className="space-y-1.5">
+      <div className="mt-2 space-y-[9px]">
+        <div>
           <SetupFieldLabel
             htmlFor={DETAIL_FEE_ID}
             label={t('deliveryFee')}
@@ -111,20 +110,20 @@ export function OrderDetailsDeliverySetup({
             disabled={saving}
             aria-invalid={Boolean(fee.error)}
             aria-describedby={fee.error ? 'detail-delivery-fee-error' : undefined}
-            className="scroll-mb-36 font-mono"
+            className="scroll-mb-36 h-[33px] rounded-[9px] bg-card px-2.5 font-mono text-[0.83rem] md:text-[0.83rem] dark:bg-card"
           />
           {fee.error && (
             <p
               id="detail-delivery-fee-error"
               role="alert"
-              className="text-xs text-destructive"
+              className="mt-1 text-[0.73rem] text-destructive"
             >
               {fee.error}
             </p>
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div>
           <SetupFieldLabel
             htmlFor={DETAIL_DRIVER_ID}
             label={t('deliveryDriver')}
@@ -135,7 +134,7 @@ export function OrderDetailsDeliverySetup({
             value={driver.value}
             onChange={(event) => driver.onChange(event.target.value)}
             disabled={saving}
-            className="w-full min-w-0"
+            className="h-[33px] w-full min-w-0 rounded-[9px] bg-card px-2.5 text-[0.83rem] dark:bg-card"
           >
             <option value="">{t('unassignedDriver')}</option>
             {drivers.map((option) => (
@@ -150,14 +149,14 @@ export function OrderDetailsDeliverySetup({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-[10px] flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
           variant="outline"
           onClick={onSave}
           disabled={!anyDirty || Boolean(fee.error) || saving}
-          className="[&_svg]:size-3.5"
+          className="bg-card [&_svg]:size-3.5"
         >
           {saving && (
             <Loader2
@@ -168,7 +167,7 @@ export function OrderDetailsDeliverySetup({
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
         {anyDirty && (
-          <span className="text-xs font-medium text-warning">{t('unsavedChanges')}</span>
+          <span className="text-[0.73rem] font-medium text-warning">{t('unsavedChanges')}</span>
         )}
         {showSaved && (
           <p

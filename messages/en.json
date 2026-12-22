@@ -337,7 +337,7 @@
       },
       "details": {
         "items": "Items",
-        "contact": "Contact",
+        "contact": "Customer",
         "activity": "Activity",
         "deliveryTo": "Delivery to",
         "deliverySetup": "Delivery setup",
@@ -358,7 +358,8 @@
         "phone": "Phone",
         "deliveryAddress": "Delivery address",
         "notes": "Kitchen notes",
-        "markPaid": "Mark paid",
+        "markPaid": "Mark paid:",
+        "unitsCount": "{count, plural, one {# unit} other {# units}}",
         "markUnpaid": "Mark unpaid",
         "errors": {
           "updateStatus": "Could not update status",

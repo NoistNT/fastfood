@@ -670,6 +670,18 @@ describe('OrderDetailsDialog', () => {
       screen.getByRole('region', { name: 'Features.dashboard.details.deliveryTo' })
     ).toBeInTheDocument();
     expect(document.querySelectorAll('[data-slot="order-money"]')).toHaveLength(1);
+    expect(
+      screen.getByText('Features.dashboard.details.unitsCount:{"count":2}')
+    ).toBeInTheDocument();
+
+    const activityList = screen.getByRole('list', {
+      name: 'Features.dashboard.details.activity',
+    });
+    expect(activityList).toBeInTheDocument();
+    const handoff = screen.getByRole('region', {
+      name: 'Features.dashboard.details.deliveryTo',
+    });
+    expect(within(handoff).queryByRole('list')).not.toBeInTheDocument();
 
     const stepper = screen.getByRole('list', {
       name: 'Features.dashboard.details.progressLabel',

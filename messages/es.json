@@ -337,7 +337,7 @@
       },
       "details": {
         "items": "Productos",
-        "contact": "Contacto",
+        "contact": "Cliente",
         "activity": "Actividad",
         "deliveryTo": "Destino",
         "deliverySetup": "Datos de envío",
@@ -358,7 +358,8 @@
         "phone": "Teléfono",
         "deliveryAddress": "Dirección de envío",
         "notes": "Notas para cocina",
-        "markPaid": "Marcar pagado",
+        "markPaid": "Marcar pagado:",
+        "unitsCount": "{count, plural, one {# unidad} other {# unidades}}",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
           "updateStatus": "No se pudo actualizar el estado.",
