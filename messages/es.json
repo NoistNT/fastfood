@@ -220,7 +220,7 @@
           },
           "total": "Total",
           "totalExclDelivery": "Total sin envío",
-          "totalInclDelivery": "Total con envío {fee}",
+          "totalInclDelivery": "Total con envío <amount>{fee}</amount>",
           "foodTotal": "Comida",
           "deliveryFee": "Costo de envío",
           "deliveryFeePending": "costo pendiente"

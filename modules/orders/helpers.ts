@@ -110,20 +110,6 @@ export function isOrderAgeStale(createdAt: Date | string, nowMs: number): boolea
   return nowMs - new Date(createdAt).getTime() > STALE_ORDER_AGE_MINUTES * 60_000;
 }
 
-export type OrderCardTier = 'small' | 'mediumItems' | 'mediumNote' | 'large';
-
-/**
- * Snap-height tier for a board card from its collapsed ledger content:
- * small = at most two items without a note, mediumItems = three visible
- * items without a note (overflow optional), mediumNote = a note with at
- * most two visible items, large = a note with the full three-row ledger.
- */
-export function getOrderCardTier(itemCount: number, hasNote: boolean): OrderCardTier {
-  const visibleItems = Math.min(3, Math.max(0, itemCount));
-  if (!hasNote) return visibleItems <= 2 ? 'small' : 'mediumItems';
-  return visibleItems <= 2 ? 'mediumNote' : 'large';
-}
-
 /** Shared elapsed-age label for board cards and the details dialog. */
 export function formatOrderAge(
   createdAt: Date | string,

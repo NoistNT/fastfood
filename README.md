@@ -158,8 +158,8 @@ with the first real deployment that has data that cannot be nuked.
   completed/cancelled counts.
 - Cards are ticket stubs: header with the customer name (opens details),
   type/time meta, a permanent status chip, and top-right elapsed age
-  (`Overdue · …` in warning ink after 120 minutes); a tier-snapped ledger
-  (small / mediumItems / mediumNote / large by collapsed content, no equalisation anywhere)
+  (`Overdue · …` in warning ink after 120 minutes); a content-sized ledger
+  (no equalisation anywhere)
   with tight rows (three + left-aligned `+N more items`) and a clamped
   two-line amber note with an expander below the clamped text; and a perforated stub footer
   (equal 14px insets, bites centred on the borderline) showing `Total` (or

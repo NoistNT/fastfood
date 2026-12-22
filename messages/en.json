@@ -220,7 +220,7 @@
           },
           "total": "Total",
           "totalExclDelivery": "Total excl. delivery",
-          "totalInclDelivery": "Total incl. {fee} delivery",
+          "totalInclDelivery": "Total incl. <amount>{fee}</amount> delivery",
           "foodTotal": "Food",
           "deliveryFee": "Delivery",
           "deliveryFeePending": "fee pending"

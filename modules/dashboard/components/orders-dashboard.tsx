@@ -345,7 +345,7 @@ export default function OrdersDashboard({
           </span>
         )}
       </summary>
-      <div className="border-t p-3">
+      <div className={`border-t py-3 ${isLaneGrid ? 'px-3' : 'px-0'}`}>
         {renderCards(finishedOrders, isLaneGrid ? 'grid' : 'list', true)}
       </div>
     </details>
