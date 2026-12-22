@@ -164,7 +164,7 @@ export const OrderCard = memo(function OrderCard({
   const [detailsWasOpen, setDetailsWasOpen] = useState(detailsOpen);
   const [noteExpanded, setNoteExpanded] = useState(false);
   const [noteOverflows, setNoteOverflows] = useState<boolean | null>(null);
-  const noteTextRef = useRef<HTMLSpanElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
 
   // Clear a card-triggered focus intent if the parent closes details externally.
@@ -178,10 +178,17 @@ export const OrderCard = memo(function OrderCard({
   const noteText = order.notes ?? '';
   useEffect(() => {
     if (noteExpanded) return;
-    const el = noteTextRef.current;
-    if (!el) return;
     const measure = () => {
-      if (el.scrollHeight > 0) setNoteOverflows(el.scrollHeight > el.clientHeight + 1);
+      // The note renders twice in list layout (stacked + xl copies); only the
+      // visible copy has measurable layout, the hidden one reports 0.
+      const spans = articleRef.current?.querySelectorAll<HTMLElement>('[data-note-text]');
+      if (!spans) return;
+      for (const el of spans) {
+        if (el.scrollHeight > 0) {
+          setNoteOverflows(el.scrollHeight > el.clientHeight + 1);
+          break;
+        }
+      }
     };
     measure();
     window.addEventListener('resize', measure);
@@ -324,7 +331,7 @@ export const OrderCard = memo(function OrderCard({
       </span>
       <p className="min-w-0 text-xs leading-[1.45] text-foreground">
         <span
-          ref={noteTextRef}
+          data-note-text
           className={cn(!noteExpanded && 'line-clamp-2')}
         >
           {order.notes}
@@ -550,6 +557,7 @@ export const OrderCard = memo(function OrderCard({
 
     return (
       <article
+        ref={articleRef}
         data-layout="list"
         data-tier={tier}
         data-order-id={order.id}
@@ -608,6 +616,7 @@ export const OrderCard = memo(function OrderCard({
 
   return (
     <article
+      ref={articleRef}
       data-layout="grid"
       data-tier={tier}
       data-order-id={order.id}
