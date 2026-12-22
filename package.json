@@ -28,6 +28,7 @@
     "test:e2e:ui": "playwright test --project=chromium --project=firefox --project=webkit --ui",
     "test:visual": "playwright test --project=visual --update-snapshots",
     "test:visual:ci": "playwright test --project=visual",
+    "visual:refresh": "bash scripts/visual-refresh.sh",
     "visual:diff": "tsx scripts/visual-diff-summary.ts",
     "test:performance": "lhci autorun",
     "test:performance:local": "lighthouse http://localhost:3000 --output=json --output-path=./performance-report.json",
