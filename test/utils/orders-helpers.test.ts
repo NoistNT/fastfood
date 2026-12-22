@@ -597,23 +597,23 @@ describe('getLatestStatusTimestamp', () => {
 
 describe('getOrderCardTier', () => {
   it('assigns S to at most two items without a note', () => {
-    expect(getOrderCardTier(0, false)).toBe('S');
-    expect(getOrderCardTier(1, false)).toBe('S');
-    expect(getOrderCardTier(2, false)).toBe('S');
+    expect(getOrderCardTier(0, false)).toBe('small');
+    expect(getOrderCardTier(1, false)).toBe('small');
+    expect(getOrderCardTier(2, false)).toBe('small');
   });
 
   it('assigns M-items to three visible items without a note, overflow or not', () => {
-    expect(getOrderCardTier(3, false)).toBe('Mi');
-    expect(getOrderCardTier(5, false)).toBe('Mi');
+    expect(getOrderCardTier(3, false)).toBe('mediumItems');
+    expect(getOrderCardTier(5, false)).toBe('mediumItems');
   });
 
   it('assigns M-note to a note with at most two visible items', () => {
-    expect(getOrderCardTier(1, true)).toBe('Mn');
-    expect(getOrderCardTier(2, true)).toBe('Mn');
+    expect(getOrderCardTier(1, true)).toBe('mediumNote');
+    expect(getOrderCardTier(2, true)).toBe('mediumNote');
   });
 
   it('assigns L to a note with the full three-row ledger', () => {
-    expect(getOrderCardTier(3, true)).toBe('L');
-    expect(getOrderCardTier(5, true)).toBe('L');
+    expect(getOrderCardTier(3, true)).toBe('large');
+    expect(getOrderCardTier(5, true)).toBe('large');
   });
 });

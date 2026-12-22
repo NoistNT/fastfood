@@ -135,7 +135,6 @@ describe('OrderCard', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         onUpdated={vi.fn()}
       />
     );
@@ -404,7 +403,7 @@ describe('OrderCard', () => {
 
     const articles = document.querySelectorAll('article[data-layout="grid"]');
     expect(articles).toHaveLength(4);
-    expect(articles[0]).toHaveAttribute('data-tier', 'S');
+    expect(articles[0]).toHaveAttribute('data-tier', 'small');
     expect(articles[0]).toHaveClass('min-h-[14.625rem]');
     expect(articles[0]).not.toHaveClass('h-full');
 
@@ -475,14 +474,13 @@ describe('OrderCard', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
     );
 
     const article = document.querySelector('article');
-    expect(article).toHaveAttribute('data-tier', 'Mn');
+    expect(article).toHaveAttribute('data-tier', 'mediumNote');
     const nameButton = screen.getByRole('button', { name: 'Jane Smith' });
     expect(nameButton).toHaveClass('truncate', 'text-left');
     expect(nameButton).toHaveAttribute('title', 'Jane Smith');
@@ -552,7 +550,6 @@ describe('OrderCard', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         onUpdated={vi.fn()}
         ageLabel="2 h"
       />
@@ -576,7 +573,6 @@ describe('OrderCard', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
@@ -604,7 +600,6 @@ describe('OrderCard', () => {
       <StatefulOrderCard
         view={makeView('pending')}
         layout="list"
-        showStatus={false}
         ageLabel="2 h"
         onUpdated={vi.fn()}
       />
@@ -617,7 +612,7 @@ describe('OrderCard', () => {
       'xl:shrink-0',
       'xl:self-center'
     );
-    expect(article?.children[1]).toHaveClass('xl:flex-1', 'xl:self-center', 'xl:px-4');
+    expect(article?.children[1]).toHaveClass('flex-1', 'xl:self-center', 'xl:px-4');
     const tear = article?.children[2];
     expect(tear).toHaveClass('hidden', 'xl:block', 'w-0', 'border-l', 'border-dashed');
     expect(tear?.children[0]?.className).toContain('[clip-path:inset(50%_0_0_0)]');
@@ -676,7 +671,6 @@ describe('OrderCard', () => {
     const { unmount } = render(
       <StatefulOrderCard
         view={makeView('pending')}
-        showStatus={false}
         ageLabel="3 h"
         ageStale
         onUpdated={vi.fn()}
@@ -854,15 +848,21 @@ describe('OrderCard v2 behaviours', () => {
       />
     );
 
-    expect(screen.getByText(/Sin cebolla en una mitad\..*…/)).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.orders.showFullNote' })
-    );
-    expect(screen.getByText(longNote)).toBeInTheDocument();
+    const noteSpan = screen.getByText(longNote);
+    expect(noteSpan).toHaveClass('line-clamp-2');
+    const expander = screen.getByRole('button', {
+      name: 'Features.dashboard.orders.showFullNote',
+    });
+    expect(expander).toHaveAttribute('aria-expanded', 'false');
+    await user.click(expander);
+    expect(noteSpan).not.toHaveClass('line-clamp-2');
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.orders.showLessNote' })
+    ).toHaveAttribute('aria-expanded', 'true');
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.orders.showLessNote' })
     );
-    expect(screen.queryByText(longNote)).not.toBeInTheDocument();
+    expect(noteSpan).toHaveClass('line-clamp-2');
   });
 
   it('renders blocker actions as outline pencil buttons, not transitions', () => {

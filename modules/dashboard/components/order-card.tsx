@@ -2,9 +2,9 @@
 
 import type { DeliveryFeeBreakdown, OrderCardTier } from '@/modules/orders/helpers';
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
-import type { DashboardOrderView, OrderDetailsPatch, OrderStatus } from '@/modules/orders/types';
+import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
 
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   ArrowRight,
@@ -34,7 +34,7 @@ import { OrderDetailsDialog } from '@/modules/orders/components/order-details-di
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
 import { canCancel, getDeliveryFeeBreakdown, getOrderCardTier } from '@/modules/orders/helpers';
-import { getNextStepBlockers } from '@/modules/orders/requirements';
+import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { ORDER_STATUS, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 
@@ -47,24 +47,22 @@ interface Props {
   onUpdated: (id: string, patch: OrderDetailsPatch) => void;
   ageLabel?: string;
   ageStale?: boolean;
-  /** Kept for call-site compatibility; the status chip is always rendered now. */
-  showStatus?: boolean;
   detailsOpen: boolean;
   onDetailsOpenChange: (orderId: string, open: boolean) => void;
 }
 
 const MAX_VISIBLE_ITEMS = 3;
-/** Notes longer than this are clamped to two lines with an inline expander. */
+/** Fallback clamp guess used only when layout cannot be measured (tests/print). */
 const NOTE_COLLAPSED_CHARS = 84;
 const CARD_FOCUS_CLASS =
   'outline-none focus-visible:outline-[2px] focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring';
 
 /** Snap heights per collapsed-ledger tier (see DESIGN.md order card). */
 const TIER_CLASS: Record<OrderCardTier, string> = {
-  S: 'min-h-[14.625rem]',
-  Mi: 'min-h-[16.75rem]',
-  Mn: 'min-h-[17.125rem]',
-  L: 'min-h-[20.75rem]',
+  small: 'min-h-[14.625rem]',
+  mediumItems: 'min-h-[16.75rem]',
+  mediumNote: 'min-h-[17.125rem]',
+  large: 'min-h-[20.75rem]',
 };
 
 /**
@@ -75,17 +73,6 @@ const TIER_CLASS: Record<OrderCardTier, string> = {
  */
 const HORIZONTAL_TEAR_NOTCHES =
   "before:pointer-events-none before:absolute before:left-[-7px] before:top-[-7px] before:size-3 before:rounded-full before:border before:border-border before:bg-muted/30 before:content-[''] before:[clip-path:inset(0_0_0_50%)] after:pointer-events-none after:absolute after:right-[-7px] after:top-[-7px] after:size-3 after:rounded-full after:border after:border-border after:bg-muted/30 after:content-[''] after:[clip-path:inset(0_50%_0_0)]";
-
-const PREVIOUS_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
-  [ORDER_STATUS.PREPARING]: ORDER_STATUS.PENDING,
-  [ORDER_STATUS.READY]: ORDER_STATUS.PREPARING,
-};
-
-function truncateNote(note: string): string {
-  const cut = note.slice(0, NOTE_COLLAPSED_CHARS);
-  const boundary = cut.lastIndexOf(' ');
-  return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`;
-}
 
 function OrderCardMoney({
   order,
@@ -176,6 +163,8 @@ export const OrderCard = memo(function OrderCard({
   const [detailsIntent, setDetailsIntent] = useState<DetailsIntent>(null);
   const [detailsWasOpen, setDetailsWasOpen] = useState(detailsOpen);
   const [noteExpanded, setNoteExpanded] = useState(false);
+  const [noteOverflows, setNoteOverflows] = useState<boolean | null>(null);
+  const noteTextRef = useRef<HTMLSpanElement>(null);
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
 
   // Clear a card-triggered focus intent if the parent closes details externally.
@@ -185,6 +174,20 @@ export const OrderCard = memo(function OrderCard({
       setDetailsIntent(null);
     }
   }
+
+  const noteText = order.notes ?? '';
+  useEffect(() => {
+    if (noteExpanded) return;
+    const el = noteTextRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.scrollHeight > 0) setNoteOverflows(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [noteText, noteExpanded]);
+  const canExpandNote = noteOverflows ?? noteText.length > NOTE_COLLAPSED_CHARS;
 
   const openDetails = (intent: DetailsIntent = null) => {
     setDetailsIntent(intent);
@@ -274,11 +277,12 @@ export const OrderCard = memo(function OrderCard({
     <h2 className="min-w-0 max-w-full text-base font-semibold leading-tight tracking-[-0.01em]">
       <button
         type="button"
+        data-slot="button"
         onClick={() => openDetails()}
         title={order.contactName || undefined}
-        className="block max-w-full truncate text-left underline-offset-2 hover:underline"
+        className="flex min-w-0 max-w-full items-center truncate text-left underline-offset-2 hover:underline"
       >
-        {customerName}
+        <span className="truncate">{customerName}</span>
       </button>
     </h2>
   );
@@ -319,14 +323,17 @@ export const OrderCard = memo(function OrderCard({
         {t('noteLabel')}
       </span>
       <p className="min-w-0 text-xs leading-[1.45] text-foreground">
-        <span>
-          {noteExpanded || order.notes.length <= NOTE_COLLAPSED_CHARS
-            ? order.notes
-            : truncateNote(order.notes)}{' '}
-        </span>
-        {order.notes.length > NOTE_COLLAPSED_CHARS && (
+        <span
+          ref={noteTextRef}
+          className={cn(!noteExpanded && 'line-clamp-2')}
+        >
+          {order.notes}
+        </span>{' '}
+        {canExpandNote && (
           <button
             type="button"
+            data-slot="inline-link"
+            aria-expanded={noteExpanded}
             onClick={() => setNoteExpanded((value) => !value)}
             className="font-semibold text-primary underline underline-offset-2 hover:no-underline"
           >
@@ -362,6 +369,7 @@ export const OrderCard = memo(function OrderCard({
   const overflowButton = hiddenItemsCount > 0 && (
     <button
       type="button"
+      data-slot="inline-link"
       onClick={() => openDetails()}
       className="mt-[0.3rem] self-start pl-[2.15rem] text-left text-xs font-semibold leading-[1.4] text-primary underline-offset-2 hover:underline"
     >
@@ -464,7 +472,7 @@ export const OrderCard = memo(function OrderCard({
     <footer
       data-slot="order-footer"
       className={cn(
-        'relative -mx-4 mt-[0.7rem] flex items-center justify-between gap-x-2.5 border-t border-dashed border-border px-4 py-[0.875rem]',
+        'relative -mx-4 mt-[0.7rem] flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 border-t border-dashed border-border px-4 py-[0.875rem]',
         HORIZONTAL_TEAR_NOTCHES
       )}
     >
@@ -529,6 +537,7 @@ export const OrderCard = memo(function OrderCard({
             <span className="text-muted-foreground/60"> · </span>
             <button
               type="button"
+              data-slot="inline-link"
               onClick={() => openDetails()}
               className="text-left font-semibold text-primary underline-offset-2 hover:underline"
             >
@@ -547,6 +556,8 @@ export const OrderCard = memo(function OrderCard({
         tabIndex={-1}
         className={cn(
           'flex flex-col rounded-xl border bg-card px-4 pt-4 pb-0 transition-colors hover:border-input xl:flex-row xl:items-stretch xl:p-0',
+          TIER_CLASS[tier],
+          'xl:min-h-0',
           CARD_FOCUS_CLASS
         )}
       >
@@ -559,8 +570,8 @@ export const OrderCard = memo(function OrderCard({
           <span className="mt-2 hidden w-fit xl:block">{statusChip}</span>
         </div>
 
-        <div className="min-w-0 xl:flex-1 xl:self-center xl:px-4 xl:py-[0.9rem]">
-          <div className="xl:hidden">{ledger}</div>
+        <div className="flex min-w-0 flex-1 flex-col xl:block xl:self-center xl:px-4 xl:py-[0.9rem]">
+          <div className="flex flex-col flex-1 xl:hidden">{ledger}</div>
           <div className="hidden xl:block">
             {inlineItems}
             {noteBlock}
@@ -578,7 +589,7 @@ export const OrderCard = memo(function OrderCard({
         <div
           data-slot="order-footer"
           className={cn(
-            'relative -mx-4 mt-[0.7rem] flex items-center justify-between gap-x-2.5 border-t border-dashed border-border px-4 py-[0.875rem] xl:contents',
+            'relative -mx-4 mt-[0.7rem] flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 border-t border-dashed border-border px-4 py-[0.875rem] xl:contents',
             HORIZONTAL_TEAR_NOTCHES
           )}
         >
