@@ -39,6 +39,7 @@ import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-b
 import { OrderSourceMeta, OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
 import {
   canCancel,
+  isDeliveryFeePending,
   isTerminalStatus,
   mergeOrderActivity,
   toOrderDetailsData,
@@ -334,7 +335,7 @@ export function OrderDetailsDialog({
                     deliveryFee={order.deliveryFee}
                     total={order.total}
                     showDelivery={isDelivery}
-                    deliveryFeePending={status !== ORDER_STATUS.CANCELLED}
+                    feePending={isDeliveryFeePending(order)}
                   />
                 </div>
               </div>

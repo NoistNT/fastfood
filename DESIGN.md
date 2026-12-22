@@ -54,9 +54,10 @@ typography:
     letterSpacing: '-0.025em'
   title:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: '0.9375rem'
+    fontSize: '1rem'
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.25
+    letterSpacing: '-0.01em'
   body:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     fontSize: '0.875rem'
@@ -74,9 +75,10 @@ typography:
     lineHeight: 1.33
   mono-price:
     fontFamily: "JetBrains Mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
-    fontSize: '1.25rem'
+    fontSize: '1.375rem'
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.15
+    letterSpacing: '-0.02em'
 rounded:
   sm: '0.5rem'
   md: '0.625rem'
@@ -169,7 +171,7 @@ The UI leans on structure rather than ornament. Hairline borders and tonal layer
 
 - Warm paper and charcoal neutrals with one functional ember orange-red accent.
 - Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.
-- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, and numeric counters.
+- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.
 - Tinted receipt-like status chips paired with solid action buttons, with the soft-tinted `advance` variant as the single card-progression exception.
 - Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.
 - Semantic tokens only across both light and dark themes.
@@ -220,11 +222,11 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 - **Display** (Inter, 700, `1.875rem`, 1.2 line-height, `-0.025em` tracking): top-level page titles such as Overview. Reports scales from headline to display at `md`; directory pages (Customers, Staff, Products, Inventory) use the Headline scale for a consistent directory header.
 - **Headline** (Inter, 600, `1.5rem`, 1.33 line-height, `-0.025em` tracking): page section titles, auth headings, and error headings; most dashboard cards use the compact Card Title step or a small label.
 - **Card Title** (Inter, 600, `1.125rem`, 1 line-height, `-0.025em` tracking): default `CardTitle` scale for operational cards such as reports, overview panels, and alert cards, plus dialog and sheet titles.
-- **Title** (Inter, 600, `0.9375rem`, 1.2 line-height): order customer names and dense ticket headings.
+- **Title** (Inter, 600, `1rem`, 1.25 line-height, `-0.01em` tracking): order customer names and dense ticket headings.
 - **Body** (Inter, 400, `0.875rem`, 1.5 line-height): default interface copy, table cells, form text, and descriptions; `text-base` is reserved for small-screen input ergonomics before `md`.
 - **Label** (Inter, 500, `0.75rem`): metadata lines, helper labels, notes, and small supporting copy; dashboard eyebrow labels may use uppercase with wide tracking.
-- **Mono Label** (JetBrains Mono, 500, `0.75rem`): status chips, order IDs, timestamps, phone numbers, quantities, and compact counters.
-- **Mono Price** (JetBrains Mono, 600, `1.25rem`): order totals and headline stat numbers, often paired with smaller breakdown figures.
+- **Mono Label** (JetBrains Mono, 500, `0.75rem`): status chips, order IDs, timestamps, elapsed ages, phone numbers, quantities, and compact counters.
+- **Mono Price** (JetBrains Mono, 600, `1.375rem`, 1.15 line-height, `-0.02em` tracking): order totals and headline stat numbers, often paired with smaller breakdown figures.
 
 ### Named Rules
 
@@ -267,7 +269,7 @@ Elevation is border-first and flat at rest. Hairline borders, white/card surface
 
 The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px standard buttons, inputs, badges, source/type chips, dropdowns, and segmented controls (`rounded-md`), and 8px menu items, small affordances, the order-card note, and the compact order-card action/kebab controls (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, avatars, and small status/activity dots.
 
-Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, lane placeholders, chart placeholders, and intake empty/search callouts. Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
+Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, lane placeholders, chart placeholders, intake empty/search callouts, and the order-card ticket stub tear lines (with canvas-colored edge notches). Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
 
 ### Named Rules
 
@@ -302,8 +304,8 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 - **Do** use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.
 - **Do** keep orange-red `primary` for CTAs, active navigation, focus rings, and key highlights; keep one filled-primary CTA per view.
-- **Do** render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for action buttons, with the tinted `advance` card action as the exception.
-- **Do** reserve JetBrains Mono for prices, order IDs, phones, timestamps, quantities, counters, and chips.
+- **Do** render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for action buttons, with the soft-tinted `advance` card action as the exception.
+- **Do** reserve JetBrains Mono for prices, order IDs, phones, timestamps, elapsed ages, quantities, counters, and chips.
 - **Do** keep order-card customer names, type/source meta, note copy, CTA labels, and payment labels in Inter; use explicit `font-mono` only for the total, time, elapsed age, quantities, and status chip so the two-font split survives future edits.
 - **Do** keep the ticket-stub order card trimmed: ID, phone, full items, food/delivery breakdown, and assignee belong in details; notes pin to the bottom of the fixed ledger, items start at the top, the stub footer carries total + payment + next action, and the age turns warning ink after 120 minutes.
 - **Do** carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.

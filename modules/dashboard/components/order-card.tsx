@@ -1,5 +1,6 @@
 'use client';
 
+import type { DeliveryFeeBreakdown } from '@/modules/orders/helpers';
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
 
@@ -56,13 +57,11 @@ const VERTICAL_TEAR_NOTCHES_LG =
 
 function OrderCardMoney({
   order,
-  showDelivery,
-  deliveryFeePending,
+  breakdown,
   centerOnDesktop = false,
 }: {
   order: DashboardOrderView['order'];
-  showDelivery: boolean;
-  deliveryFeePending: boolean;
+  breakdown: DeliveryFeeBreakdown;
   centerOnDesktop?: boolean;
 }) {
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -70,7 +69,7 @@ function OrderCardMoney({
   const tMethod = useTranslations('Features.dashboard.table.row.paymentMethod');
   const locale = useLocale();
 
-  const isPending = showDelivery && order.deliveryFee === null && deliveryFeePending;
+  const { showDelivery, feePending: isPending } = breakdown;
   let totalLabel = tRow('total');
   if (isPending) {
     totalLabel = tRow('totalExclDelivery');
@@ -383,8 +382,7 @@ export const OrderCard = memo(function OrderCard({
     >
       <OrderCardMoney
         order={order}
-        showDelivery={deliveryFeeBreakdown.showDelivery}
-        deliveryFeePending={deliveryFeeBreakdown.deliveryFeePending}
+        breakdown={deliveryFeeBreakdown}
         centerOnDesktop={isList}
       />
       {actions}
