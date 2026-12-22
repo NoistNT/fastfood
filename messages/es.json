@@ -220,6 +220,7 @@
           },
           "total": "Total",
           "totalExclDelivery": "Total sin envío",
+          "totalInclDelivery": "Total con envío {fee}",
           "foodTotal": "Comida",
           "deliveryFee": "Costo de envío",
           "deliveryFeePending": "costo pendiente"
@@ -704,6 +705,8 @@
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
         "ageHoursMinutes": "{hours} h {minutes} min",
+        "moreItems": "+{count, plural, one {# artículo más} other {# artículos más}}",
+        "noteLabel": "Nota",
         "filters": "Filtros",
         "searchPlaceholderShort": "Buscar pedidos…",
         "attentionFilter": "Filtrar por atención",
@@ -1193,6 +1196,7 @@
       "outline": "Contorno",
       "secondary": "Secundario",
       "advance": "Avanzar",
+      "compactMenu": "Menú compacto",
       "ghost": "Fantasma",
       "link": "Enlace",
       "disabled": "Deshabilitado"

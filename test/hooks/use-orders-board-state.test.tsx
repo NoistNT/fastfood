@@ -224,6 +224,9 @@ describe('useOrdersBoardState', () => {
     expect(result.current.formatAge(new Date('2026-12-20T13:00:00Z'))).toBe(
       'orders.ageMinutes:{"minutes":0}'
     );
+    expect(result.current.isAgeStale(ready.order.createdAt)).toBe(true);
+    expect(result.current.isAgeStale(pendingOlder.order.createdAt)).toBe(false);
+    expect(result.current.isAgeStale(new Date('2026-12-20T09:59:00Z'))).toBe(true);
   });
 
   it('filters by normalized phone, name, id, notes, source, and attention', () => {

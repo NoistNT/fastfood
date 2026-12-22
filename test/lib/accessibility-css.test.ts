@@ -29,6 +29,18 @@ describe('landmark and accessibility CSS structure', () => {
     expect(variants).toContain('focus-visible:outline-ring');
   });
 
+  it('keeps the compact borderless card-action and icon-compact button sizes', () => {
+    const cardAction = buttonVariants({ variant: 'advance', size: 'card-action' });
+    expect(cardAction).toContain('bg-primary/[8%]');
+    expect(cardAction).toContain('hover:bg-primary/[14%]');
+    expect(cardAction).toContain('h-[1.875rem]');
+    expect(cardAction).toContain('text-[11px]');
+    expect(cardAction).not.toMatch(/(?:^|\s)border(?:\s|$)/);
+    const compact = buttonVariants({ size: 'icon-compact' });
+    expect(compact).toContain('size-[1.625rem]');
+    expect(compact).toContain('[&_svg]:size-[0.9375rem]');
+  });
+
   it('extends coarse-pointer targets to shared form, nav, menu, link, and toast controls', () => {
     const css = read('app/globals.css');
     const coarseStart = css.indexOf('@media (pointer: coarse)');
@@ -44,6 +56,7 @@ describe('landmark and accessibility CSS structure', () => {
     expect(coarse).toMatch(/a\[data-slot='badge'\]/);
     expect(coarse).toMatch(/\[data-slot='toast-close'\][\s\S]*opacity: 1/);
     expect(coarse).toMatch(/\[data-slot='input'\]/);
+    expect(coarse).toMatch(/\[data-size='icon-compact'\]/);
     expect(coarse).toMatch(/nav a:not\(\.flex\)/);
   });
 });

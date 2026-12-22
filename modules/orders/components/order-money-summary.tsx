@@ -11,8 +11,8 @@ interface OrderMoneySummaryProps {
   deliveryFee: string | null;
   total: string;
   actions?: ReactNode;
-  showDelivery?: boolean;
-  deliveryFeePending?: boolean;
+  showDelivery: boolean;
+  feePending: boolean;
 }
 
 /** Shared total + Food/Delivery breakdown with matching scale across board and details. */
@@ -21,12 +21,11 @@ export function OrderMoneySummary({
   deliveryFee,
   total,
   actions,
-  showDelivery = true,
-  deliveryFeePending = true,
+  showDelivery,
+  feePending,
 }: OrderMoneySummaryProps) {
   const t = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
-  const feePending = showDelivery && deliveryFee === null && deliveryFeePending;
 
   return (
     <div
@@ -38,7 +37,7 @@ export function OrderMoneySummary({
           <p className="text-xs text-muted-foreground">
             {feePending ? t('totalExclDelivery') : t('total')}
           </p>
-          <p className="font-mono text-xl font-semibold leading-tight">
+          <p className="font-mono text-[22px] font-semibold leading-[1.15] tracking-[-0.02em]">
             {formatMoney(total, { locale })}
           </p>
           {showDelivery && (

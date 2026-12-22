@@ -54,9 +54,10 @@ typography:
     letterSpacing: '-0.025em'
   title:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-    fontSize: '0.9375rem'
+    fontSize: '1rem'
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.25
+    letterSpacing: '-0.01em'
   body:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
     fontSize: '0.875rem'
@@ -74,9 +75,10 @@ typography:
     lineHeight: 1.33
   mono-price:
     fontFamily: "JetBrains Mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace"
-    fontSize: '1.25rem'
+    fontSize: '1.375rem'
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.15
+    letterSpacing: '-0.02em'
 rounded:
   sm: '0.5rem'
   md: '0.625rem'
@@ -105,11 +107,11 @@ components:
     padding: '0 1rem'
     height: '2.25rem'
   button-advance:
-    backgroundColor: 'hsl(var(--primary) / 0.10)'
+    backgroundColor: 'hsl(var(--primary) / 0.08)'
     textColor: 'hsl(var(--primary))'
-    rounded: '{rounded.md}'
-    padding: '0 1rem'
-    height: '2.25rem'
+    rounded: '{rounded.sm}'
+    padding: '0 0.625rem'
+    height: '1.875rem'
   button-outline:
     backgroundColor: 'hsl(var(--background))'
     textColor: 'hsl(var(--foreground))'
@@ -147,7 +149,7 @@ components:
     backgroundColor: 'hsl(var(--card))'
     textColor: 'hsl(var(--card-foreground))'
     rounded: '{rounded.xl}'
-    padding: '1.25rem'
+    padding: '1rem 1rem 0.875rem'
   order-source-chip:
     backgroundColor: 'hsl(var(--muted) / 0.20)'
     textColor: 'hsl(var(--muted-foreground))'
@@ -169,8 +171,8 @@ The UI leans on structure rather than ornament. Hairline borders and tonal layer
 
 - Warm paper and charcoal neutrals with one functional ember orange-red accent.
 - Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.
-- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, and numeric counters.
-- Tinted receipt-like status chips paired with solid action buttons, with the tinted `advance` variant as the single card-progression exception.
+- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.
+- Tinted receipt-like status chips paired with solid action buttons, with the soft-tinted `advance` variant as the single card-progression exception.
 - Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.
 - Semantic tokens only across both light and dark themes.
 
@@ -205,7 +207,9 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 
 **The Restraint Rule.** `primary` is reserved for CTAs, active states, focus rings, and key highlights. It never becomes a large surface fill or body text color.
 
-**The Tinted Chip Rule.** Every status variant (`default`, `success`, `warning`, `info`, `destructive`) is a tinted chip: `border-<token>/40 bg-<token>/10 text-<token>` (dark: `/30` border and `/8%` fill), rendered through the built-in badge variants; `secondary` and unfilled `outline` are supporting chip variants. Chips are tinted; buttons are solid except the tinted `advance` action; never inline raw palette colors.
+**The Tinted Chip Rule.** Every status variant (`default`, `success`, `warning`, `info`, `destructive`) is a tinted chip: `border-<token>/40 bg-<token>/10 text-<token>` (dark: `/30` border and `/8%` fill), rendered through the built-in badge variants; `secondary` and unfilled `outline` are supporting chip variants. Chips are tinted; buttons are solid except the soft-tinted `advance` action; never inline raw palette colors.
+
+**The Warning Wash Rule.** Notes and unpaid states stay legible in both modes. Light-mode note bars use the visible amber wash `bg-warning/[14%]` with a `border-warning/90` left rule; dark mode quiets to `dark:bg-warning/[7%]` and `dark:border-warning/70`. The `Unpaid` line is warning ink with a leading dot and **no chip background** in both modes; paid orders use a quiet muted line with a `success` check.
 
 **The Paired Modes Rule.** Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens (`background`, `foreground`, `card`, `primary`, `muted`, `border`, etc.). No raw palette utilities or hex values in components.
 
@@ -218,15 +222,15 @@ A warm, low-noise palette anchored by an ember orange-red functional primary ove
 - **Display** (Inter, 700, `1.875rem`, 1.2 line-height, `-0.025em` tracking): top-level page titles such as Overview. Reports scales from headline to display at `md`; directory pages (Customers, Staff, Products, Inventory) use the Headline scale for a consistent directory header.
 - **Headline** (Inter, 600, `1.5rem`, 1.33 line-height, `-0.025em` tracking): page section titles, auth headings, and error headings; most dashboard cards use the compact Card Title step or a small label.
 - **Card Title** (Inter, 600, `1.125rem`, 1 line-height, `-0.025em` tracking): default `CardTitle` scale for operational cards such as reports, overview panels, and alert cards, plus dialog and sheet titles.
-- **Title** (Inter, 600, `0.9375rem`, 1.2 line-height): order customer names and dense ticket headings.
+- **Title** (Inter, 600, `1rem`, 1.25 line-height, `-0.01em` tracking): order customer names and dense ticket headings.
 - **Body** (Inter, 400, `0.875rem`, 1.5 line-height): default interface copy, table cells, form text, and descriptions; `text-base` is reserved for small-screen input ergonomics before `md`.
 - **Label** (Inter, 500, `0.75rem`): metadata lines, helper labels, notes, and small supporting copy; dashboard eyebrow labels may use uppercase with wide tracking.
-- **Mono Label** (JetBrains Mono, 500, `0.75rem`): status chips, order IDs, timestamps, phone numbers, quantities, and compact counters.
-- **Mono Price** (JetBrains Mono, 600, `1.25rem`): order totals and headline stat numbers, often paired with smaller breakdown figures.
+- **Mono Label** (JetBrains Mono, 500, `0.75rem`): status chips, order IDs, timestamps, elapsed ages, phone numbers, quantities, and compact counters.
+- **Mono Price** (JetBrains Mono, 600, `1.375rem`, 1.15 line-height, `-0.02em` tracking): order totals and headline stat numbers, often paired with smaller breakdown figures.
 
 ### Named Rules
 
-**The Receipt Mono Rule.** JetBrains Mono is reserved for prices, order IDs, phones, timestamps, quantities, numeric counters, and status chips. Never set body copy, descriptions, or navigation labels in mono.
+**The Receipt Mono Rule.** JetBrains Mono is reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips. Never set body copy, descriptions, names, notes, CTA labels, payment labels, or navigation labels in mono. Order cards keep Inter for the customer name, type/source meta, note copy, CTA, and payment line; only the total, time, age, quantities, and status chip use `font-mono`.
 
 **The Noise Rule.** Hierarchy comes from size, weight, and color (`foreground`, `muted-foreground`, semantic status tokens), not from adding a third typeface or decorative lettering.
 
@@ -236,7 +240,7 @@ The app shell is viewport-bounded and framed: the body fills `100dvh` with hidde
 
 Inside the operational shell, a narrow sidebar (`w-56`, collapsing to `w-16` with a persisted toggle) meets the main column at a hairline `border-r`. The header is fixed at `h-14` with `border-b`; below it, the content area uses `bg-muted/30` with `p-4 sm:p-6` and an inner `max-w-6xl` wrapper. The delivery shell keeps the same header-and-scroll rhythm without the sidebar, using a max-width of `max-w-3xl`.
 
-Breakpoints follow Tailwind defaults: `sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px, `2xl` 1536px. Base styles are mobile-first; the sidebar appears at `md`, the mobile menu trigger is hidden at `md`, and order list rows lay out side-by-side only above `lg`. Below `xl`, Customers, Staff, Products, and Inventory directory tables become compact card rows (so the visible sidebar never clips actions at 768–1024px) and long descriptions open popovers.
+Breakpoints follow Tailwind defaults: `sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px, `2xl` 1536px. Base styles are mobile-first; the sidebar appears at `md`, the mobile menu trigger is hidden at `md`, and order list rows lay out side-by-side only from `xl`. Below `xl`, Customers, Staff, Products, and Inventory directory tables become compact card rows (so the visible sidebar never clips actions at 768–1024px) and long descriptions open popovers.
 
 Content rhythm uses a 4px base scale with common steps at 4, 8, 12, 16, 24, and 32px. Page sections space with `space-y-6`–`space-y-8`; grids use `gap-4` to `gap-8`; cards pad at `p-3`–`p-6`; the standard card uses `p-6`. The orders board grid sizes cards by `minmax(min(100%, 340px), 1fr)`. Auth and password flows center a `max-w-md` card with `p-8` on the warm canvas: the login card is `rounded-2xl`, while the forgot/reset-password cards are `rounded-lg`. Reports opens with a standard `Card` summary header using mono values for total revenue, orders, and change, a shared period selector aligned in the card header, and a dashed `bg-muted/20` callout when a selected period has only one revenue day instead of drawing a lone chart dot.
 
@@ -263,9 +267,9 @@ Elevation is border-first and flat at rest. Hairline borders, white/card surface
 
 ## Shapes
 
-The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px buttons, inputs, badges, source/type chips, dropdowns, and segmented controls (`rounded-md`), and 8px menu items and small affordances (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, avatars, and small status/activity dots.
+The shape language is softly rounded and tactile: 16px outer panels and the login card (`rounded-2xl`), 12px cards, order cards, table containers, forgot/reset-password cards, and nav rows (`rounded-lg`/`rounded-xl` — both resolve to 12px here), 10px standard buttons, inputs, badges, source/type chips, dropdowns, and segmented controls (`rounded-md`), and 8px menu items, small affordances, the order-card note, and the compact order-card action/kebab controls (`rounded-sm`). Full pills are reserved for the switch track, ingredient chips, avatars, and small status/activity dots.
 
-Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, lane placeholders, chart placeholders, and intake empty/search callouts. Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
+Borders are consistently hairline (1px) at rest. Dashed borders mark empty states, lane placeholders, chart placeholders, intake empty/search callouts, and the order-card ticket stub tear lines (with canvas-colored edge notches). Code blocks use the muted fill with a 10px radius. Clipping follows the container: overflow-hidden on card-like table wrappers and the app shell, with careful inner scroll regions.
 
 ### Named Rules
 
@@ -273,13 +277,18 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 ## Components
 
-**Buttons** — quiet, evenly weighted, and unmistakably solid versus tinted, except the single tinted `advance` card action. They use `rounded-md` (`0.625rem`) with `text-sm font-medium`, a 200ms color transition, and `disabled:opacity-50`. Variants: filled primary (`bg-primary text-primary-foreground`), destructive (solid red), destructive-soft (tinted error action for cancel/delete), advance (tinted primary action `border-primary/40 bg-primary/10 text-primary`, hover `bg-primary/20`, dark `border-primary/35 bg-primary/10` for the single contextual next step on order cards), outline (`border-input bg-background` with control lip), secondary (`bg-secondary`), ghost (accent hover), link (`text-primary underline-offset-4 hover:underline`), plus sidebar account/sheet helpers. Sizes: default (`h-9 px-4 py-2`), sm (`h-8 px-3 text-xs`), lg (`h-10 px-8`), icon (`size-9`), icon-sm (`size-8`), account (full-width left-aligned). Only one filled-primary CTA per view; the advance variant is the one allowed tinted action for card progression, while the details dialog footer keeps the filled primary next step; never override geometry or typography through `className` except positioning inside inputs. Coarse pointers raise every button, icon button, user-menu trigger, popover trigger, dialog/sheet/toast close control, wrapping and associated radio/checkbox/switch label, nav/menu item, tel/mailto/inline/auth link, and link-rendered badge to a 44px minimum target (`min-height`/`min-width: 2.75rem`); inputs, selects, and textareas share the 44px minimum height (textareas stay at least 72px), and toast close controls stay visible.
+**Buttons** — quiet, evenly weighted, and unmistakably solid versus tinted, except the single soft-tinted `advance` card action. They use `rounded-md` (`0.625rem`) with `text-sm font-medium`, a 200ms color transition, and `disabled:opacity-50`. Variants: filled primary (`bg-primary text-primary-foreground`), destructive (solid red), destructive-soft (tinted error action for cancel/delete), advance (borderless soft ember fill `bg-primary/[8%] text-primary`, hover `bg-primary/[14%]`, 30px tall, 8px radius, 11px Inter medium with a `size-3` arrow — reserved for the single contextual next step on order cards, never a chip-styled action), outline (`border-input bg-background` with control lip), secondary (`bg-secondary`), ghost (accent hover), link (`text-primary underline-offset-4 hover:underline`), plus sidebar account/sheet helpers. Sizes: default (`h-9 px-4 py-2`), sm (`h-8 px-3 text-xs`), lg (`h-10 px-8`), icon (`size-9`), icon-sm (`size-8`), icon-compact (`size-[1.625rem]` with `size-[0.9375rem]` icon and 8px radius for the order-card kebab), card-action (`h-[1.875rem] px-2.5 gap-1 rounded-sm text-[11px]` with `size-3` icons), account (full-width left-aligned). Only one filled-primary CTA per view; the advance variant is the one allowed tinted action for card progression, while the details dialog footer keeps the filled primary next step; never override geometry or typography through `className` except positioning inside inputs. Coarse pointers raise every button, icon button, user-menu trigger, popover trigger, dialog/sheet/toast close control, wrapping and associated radio/checkbox/switch label, nav/menu item, tel/mailto/inline/auth link, and link-rendered badge to a 44px minimum target (`min-height`/`min-width: 2.75rem`), including `icon-compact` width and `card-action` height; non-icon buttons grow vertically only, so order-card footers wrap the action row under the money block when needed; inputs, selects, and textareas share the 44px minimum height (textareas stay at least 72px), and toast close controls stay visible.
 
-**Chips and status badges** — receipt-like stamps using JetBrains Mono (`0.75rem`, medium), `rounded-md`, compact `px-2 py-0.5`, and a 1px tinted border with 10% fill. Built-in variants map to semantic tokens: default→primary, secondary→muted, outline→foreground, destructive→signal red, success→kitchen green, warning→ticket amber, info→courier blue. Dedicated wrappers own domain mapping: `OrderStatusBadge` (pending warning, preparing info, ready primary, completed success, cancelled destructive), `PaymentStatusBadge` (paid success with method; unpaid secondary without method), `OrderSourceBadge` (secondary chip with icon), and `OrderTypeBadge` (outline chip with map-pin or shopping-bag icon). Card and dialog meta lines use the quiet `OrderSourceMeta`/`OrderTypeMeta` labels instead of chips: `text-xs` muted ink with a `size-3` icon, no border or fill. Chips may slightly tighten their dark-mode fill to 8%. The dashboard overview's completed/cancelled links render as full-width **status-link tiles** through `Badge asChild` in a two-column grid: the same tinted variants with a `size-3` icon, a separate larger mono count, `min-h-9`, compact `px-1 py-1.5` padding stepping to `sm:px-2`, and a 44px coarse-pointer target from the shared badge rule.
+**Chips and status badges** — receipt-like stamps using JetBrains Mono (`0.75rem`, medium), `rounded-md`, compact `px-2 py-0.5`, and a 1px tinted border with 10% fill. Built-in variants map to semantic tokens: default→primary, secondary→muted, outline→foreground, destructive→signal red, success→kitchen green, warning→ticket amber, info→courier blue. Dedicated wrappers own domain mapping: `OrderStatusBadge` (pending warning, preparing info, ready primary, completed success, cancelled destructive), `PaymentStatusBadge` (paid success with method; unpaid secondary without method), `OrderSourceBadge` (secondary chip with icon), and `OrderTypeBadge` (outline chip with map-pin or shopping-bag icon). Card and dialog meta lines use the quiet `OrderSourceMeta`/`OrderTypeMeta` labels instead of chips: `text-xs` with a `size-3` icon, no border or fill; order-card meta overrides them to `font-medium`, 16px line height, `border-border`-free dot separators, and type-first emphasis, while details keeps its quiet source/type row. Order cards use the concise payment line described above instead of `PaymentStatusBadge`; the badge remains in the details dialog, history, and delivery boards. Chips may slightly tighten their dark-mode fill to 8%. The dashboard overview's completed/cancelled links render as full-width **status-link tiles** through `Badge asChild` in a two-column grid: the same tinted variants with a `size-3` icon, a separate larger mono count, `min-h-9`, compact `px-1 py-1.5` padding stepping to `sm:px-2`, and a 44px coarse-pointer target from the shared badge rule.
 
-**Cards** — border-first white (dark charcoal) surfaces with a hairline border, `rounded-lg` in the primitive (dashboard panels consistently use the same 12px radius via `rounded-xl`), and a 200ms color transition. The base Card pads header/content/footer at `p-6`; dashboard cards and stat tiles use `p-3`–`p-5` for tighter density. Order cards deepen their border on hover (`hover:border-border/80`); interactive tiles shift to the accent surface, never add lift. Headers pair a small icon at `size-4` in a semantic color with a compact title.
+**Cards** — border-first white (dark charcoal) surfaces with a hairline border, `rounded-lg` in the primitive (dashboard panels consistently use the same 12px radius via `rounded-xl`), and a 200ms color transition. The base Card pads header/content/footer at `p-6`; dashboard cards and stat tiles use `p-3`–`p-5` for tighter density. Order cards deepen their border on hover to `hover:border-input`; interactive tiles shift to the accent surface, never add lift. Headers pair a small icon at `size-4` in a semantic color with a compact title.
 
-**Order card** — the signature operational component, cut to four zones: identity, items callout, total, and next step. Identity pairs the customer name (`15px` semibold, truncated with a title tooltip) with one status chip on the right (lane cards omit the chip because the lane header already carries it; finished cards keep it), then a wrapping `text-xs` meta row with quiet `OrderSourceMeta`/`OrderTypeMeta` labels, mono time, optional elapsed age, and eight-character order ID, followed by the payment badge and a mono phone link (44px target comes from the coarse-pointer CSS rule, not a permanent `min-h-11`). Items sit in a soft tonal callout (`rounded-lg bg-secondary/70 px-3 py-2.5`, `text-sm`) with mono quantities; notes use a muted `line-clamp-2 border-l-2` rule. Grid cards use `p-4 sm:p-5` so mobile density tightens while desktop keeps the 20px pad. The footer is separated by `border-t pt-3`: total in `20px` mono semibold with `12px` supporting Food/Delivery breakdown (pending delivery fee switches the caption to Total excl. delivery and marks the fee pending in warning ink; pickup omits the delivery row and cancelled deliveries never show a pending fee) on the left, and the contextual tinted `advance` next step plus a ghost icon-sm `⋯` menu on the right. Grid cards stretch footers to equal height; list rows put identity, items/notes, and footer side-by-side above `lg` and stack below.
+**Order card — the ticket stub.** The signature operational component is a counter ticket in three zones: identity header, a fixed-height items/notes ledger, and a perforated stub footer. It is deliberately trimmed to what staff need at a glance; the order ID, phone number, full item list, Food/Delivery money breakdown, customer history, and assignee live in the details dialog.
+
+- **Header.** Customer name in Inter `16px` semibold, truncated with a title tooltip, with the elapsed age at top right (`Clock` `size-3` + mono `12px` medium; warning ink once an active order has waited more than 120 minutes). Lane cards omit the status chip because the lane header owns it; finished cards show the tinted status chip top-right instead of the age. Under the name, one `12px` medium meta line: quiet `OrderTypeMeta` (delivery first, foreground/85) → dot → `OrderSourceMeta` → dot → mono time (`formatTime`), all `h-4` leading-none. Minimum meta children share the same size/height so icons and the mono clock align. There is no phone link or ID here.
+- **Ledger body.** A fixed `10.625rem` grid zone (`mt-3`, hairline top border, `py-3`, overflow-hidden) so every grid card is the same height and the tear line aligns. Items start at the top: up to three single-line rows (mono `12px` quantity in a `1.625rem` gutter + `13px` Inter name truncated with title); a fourth+ item collapses to `+N more items` at `pl-[1.875rem]`. Kitchen notes pin to the bottom (`mt-auto`) as an amber wash bar (`rounded-r-sm border-l-2 border-warning/90 bg-warning/[14%]`; `dark:border-warning/70 dark:bg-warning/[7%]`): `10px` uppercase `Note` label + `12px` note copy clamped to two lines. Empty notes leave clean blank ticket paper below the items.
+- **Perforated stub.** The footer is separated by a dashed `1px` border with two 12px canvas-coloured notch cutouts at the card edges. Money sits left: `11px` caption (`Total`, amber `Total excl. delivery` when an active delivery has no fee, or `Total incl. {fee} delivery` when set; cancelled deliveries with no fee stay plain `Total`) → `22px` mono semibold total → `11.5px` Inter payment line (`Check` in `success` + `Paid · method` quiet; warning dot + bold warning `Unpaid` with no background). The contextual `advance` CTA (`size="card-action"`, soft ember tint, arrow) and ghost `icon-compact` `⋯` menu sit right, wrapped under the money block when narrow/coarse pointers need room. No Food/Delivery breakdown or payment badge appears on the card.
+- **List layout.** Rows are horizontal ticket stubs at `xl+` (`14.75rem minmax(0,1fr) 16rem`): customer name + meta centered both axes in the left column; the same fixed `9.0625rem` items/notes ledger with `12px` side padding in the middle (items top, note bottom); and a right-hand stub behind a vertical dashed tear line with two top/bottom notches. Age/status, caption, total, payment line, and CTA all share the stub's center axis; rows are equal height so notes align across the list. Below `xl` (and on mobile) list rows collapse to the exact stacked grid card above. The 16rem stub column keeps Spanish and coarse-pointer CTAs on one centered axis. This layout is approved as-is; do not reintroduce phone/ID/breakdown or left-aligned documents into it.
 
 **Inputs and form controls** — `h-9` fields with `rounded-md`, a 1px input-boundary border, `px-3 py-1`, a transparent light-mode fill (`dark:bg-input/30` in dark mode), `shadow-xs`, `text-base` on small screens stepping down to `text-sm` at `md`, and visible `focus-visible` treatments: border shifts to ring color plus a 3px `ring-ring/50` halo. Invalid fields switch to destructive border and ring; disabled controls drop to 50% opacity. Checkboxes are 16px with a 4px radius and primary fill when checked; switches use a pill track; labels and helper text stay `text-sm`/`text-xs` in muted ink. Selects reuse the same height, border, and focus grammar; textareas share the border and focus grammar with a 72px minimum height. Coarse pointers step inputs/selects to the 44px touch height.
 
@@ -295,8 +304,10 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 - **Do** use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.
 - **Do** keep orange-red `primary` for CTAs, active navigation, focus rings, and key highlights; keep one filled-primary CTA per view.
-- **Do** render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for action buttons, with the tinted `advance` card action as the exception.
-- **Do** reserve JetBrains Mono for prices, order IDs, phones, timestamps, quantities, counters, and chips.
+- **Do** render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for action buttons, with the soft-tinted `advance` card action as the exception.
+- **Do** reserve JetBrains Mono for prices, order IDs, phones, timestamps, elapsed ages, quantities, counters, and chips.
+- **Do** keep order-card customer names, type/source meta, note copy, CTA labels, and payment labels in Inter; use explicit `font-mono` only for the total, time, elapsed age, quantities, and status chip so the two-font split survives future edits.
+- **Do** keep the ticket-stub order card trimmed: ID, phone, full items, food/delivery breakdown, and assignee belong in details; notes pin to the bottom of the fixed ledger, items start at the top, the stub footer carries total + payment + next action, and the age turns warning ink after 120 minutes.
 - **Do** carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.
 - **Do** use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.
 - **Do** keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.
@@ -311,4 +322,5 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 - **Don't** place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.
 - **Don't** allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.
 - **Don't** use `history.back()` for nested-route navigation; render an explicit parent link in the header.
-- **Don't** make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance` variant uses a primary tint.
+- **Don't** make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance` variant uses a primary tint (soft fill, no status-chip border or dot).
+- **Don't** put payment status back into a tinted chip on the order card, give Unpaid a chip background, or add a phone link, order ID, Food/Delivery breakdown, or `PaymentStatusBadge` to cards; those belong in details.

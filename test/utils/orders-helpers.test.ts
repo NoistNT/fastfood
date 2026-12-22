@@ -5,6 +5,9 @@ import {
   NEXT_STATUS,
   TERMINAL_ORDER_STATUSES,
   canTransition,
+  getDeliveryFeeBreakdown,
+  isDeliveryFeePending,
+  isOrderAgeStale,
   isTerminalStatus,
   isValidStatus,
   getLatestStatusTimestamp,
@@ -34,6 +37,62 @@ import {
   type OrderStatus,
   type OrderStatusHistoryView,
 } from '@/modules/orders/types';
+
+describe('delivery fee breakdown helpers', () => {
+  it('centralizes fee visibility and pending state for every order type and status', () => {
+    const pendingDelivery = {
+      orderType: ORDER_TYPE.DELIVERY,
+      status: ORDER_STATUS.PREPARING,
+      deliveryFee: null,
+    };
+    expect(isDeliveryFeePending(pendingDelivery)).toBe(true);
+    expect(getDeliveryFeeBreakdown(pendingDelivery)).toEqual({
+      showDelivery: true,
+      deliveryFeePending: true,
+      feePending: true,
+    });
+
+    const cancelledDelivery = { ...pendingDelivery, status: ORDER_STATUS.CANCELLED };
+    expect(isDeliveryFeePending(cancelledDelivery)).toBe(false);
+    expect(getDeliveryFeeBreakdown(cancelledDelivery)).toEqual({
+      showDelivery: false,
+      deliveryFeePending: false,
+      feePending: false,
+    });
+
+    const completedDelivery = { ...pendingDelivery, status: ORDER_STATUS.COMPLETED };
+    expect(isDeliveryFeePending(completedDelivery)).toBe(true);
+    expect(getDeliveryFeeBreakdown(completedDelivery)).toEqual({
+      showDelivery: false,
+      deliveryFeePending: false,
+      feePending: false,
+    });
+
+    const pickup = { ...pendingDelivery, orderType: ORDER_TYPE.PICKUP };
+    expect(isDeliveryFeePending(pickup)).toBe(false);
+    expect(getDeliveryFeeBreakdown(pickup)).toEqual({
+      showDelivery: false,
+      deliveryFeePending: true,
+      feePending: false,
+    });
+
+    const paidDeliveryFee = { ...pendingDelivery, deliveryFee: '3.00' };
+    expect(isDeliveryFeePending(paidDeliveryFee)).toBe(false);
+    expect(getDeliveryFeeBreakdown(paidDeliveryFee)).toEqual({
+      showDelivery: true,
+      deliveryFeePending: true,
+      feePending: false,
+    });
+  });
+});
+
+describe('isOrderAgeStale', () => {
+  it('flags orders waiting longer than two hours from placement', () => {
+    const now = new Date('2026-12-20T12:00:00.000Z');
+    expect(isOrderAgeStale('2026-12-20T10:00:00.000Z', now.getTime())).toBe(false);
+    expect(isOrderAgeStale('2026-12-20T09:59:00.000Z', now.getTime())).toBe(true);
+  });
+});
 
 describe('canTransition', () => {
   it('allows the kitchen progression', () => {

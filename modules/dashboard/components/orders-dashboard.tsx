@@ -87,6 +87,7 @@ export default function OrdersDashboard({
     cancelledCount,
     oldestFinishedAge,
     formatAge,
+    isAgeStale,
     updateDraftFilters,
     setSearch,
     setFiltersOpen,
@@ -240,6 +241,7 @@ export default function OrdersDashboard({
       drivers={drivers}
       layout={layout}
       ageLabel={ageLabel}
+      ageStale={ageLabel ? isAgeStale(view.order.createdAt) : false}
       showStatus={showStatus}
       detailsOpen={detailsOrderId === view.order.id}
       onDetailsOpenChange={handleDetailsOpenChange}

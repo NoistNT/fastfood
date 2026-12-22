@@ -60,21 +60,55 @@ export const TERMINAL_ORDER_STATUSES = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CAN
 export const isTerminalStatus = (status: OrderStatus) =>
   (TERMINAL_ORDER_STATUSES as readonly OrderStatus[]).includes(status);
 
-/** Shared visibility rules for the delivery-fee row and its pending copy. */
+export interface DeliveryFeeBreakdown {
+  showDelivery: boolean;
+  /** Non-terminal orders still accept a fee edit. */
+  deliveryFeePending: boolean;
+  /** A visible delivery order that is missing its fee and can still receive one. */
+  feePending: boolean;
+}
+
+/**
+ * A non-cancelled delivery order that is still missing its fee. Completed
+ * records remain visible as missing rather than fabricating a zero fee.
+ */
+export function isDeliveryFeePending(order: {
+  orderType: OrderType;
+  deliveryFee: string | null;
+  status: OrderStatus;
+}): boolean {
+  return (
+    order.orderType === ORDER_TYPE.DELIVERY &&
+    order.deliveryFee === null &&
+    order.status !== ORDER_STATUS.CANCELLED
+  );
+}
+
+/** Shared visibility and pending-state rules for delivery fees across board and details. */
 export function getDeliveryFeeBreakdown(order: {
   orderType: OrderType;
   deliveryFee: string | null;
   status: OrderStatus;
-}): { showDelivery: boolean; deliveryFeePending: boolean } {
+}): DeliveryFeeBreakdown {
   const terminal = isTerminalStatus(order.status);
+  const showDelivery =
+    order.orderType === ORDER_TYPE.DELIVERY && (order.deliveryFee !== null || !terminal);
   return {
-    showDelivery:
-      order.orderType === ORDER_TYPE.DELIVERY && (order.deliveryFee !== null || !terminal),
+    showDelivery,
     deliveryFeePending: !terminal,
+    feePending: showDelivery && isDeliveryFeePending(order),
   };
 }
 
 export type OrderAgeKey = 'ageMinutes' | 'ageHours' | 'ageHoursMinutes';
+
+/** Board cards flag orders waiting longer than this since they were placed. */
+const STALE_ORDER_AGE_MINUTES = 120;
+
+/** True when an order has been waiting past the stale-age threshold. */
+export function isOrderAgeStale(createdAt: Date | string, nowMs: number): boolean {
+  return nowMs - new Date(createdAt).getTime() > STALE_ORDER_AGE_MINUTES * 60_000;
+}
 
 /** Shared elapsed-age label for board cards and the details dialog. */
 export function formatOrderAge(
