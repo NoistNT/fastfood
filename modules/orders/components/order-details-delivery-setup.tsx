@@ -9,7 +9,10 @@ import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
-import { HANDOFF_RAIL_CLASS } from '@/modules/orders/components/order-details-handoff';
+import {
+  HANDOFF_RAIL_CLASS,
+  HANDOFF_RAIL_HEADING_CLASS,
+} from '@/modules/orders/components/order-details-handoff';
 import { getOrderAttention } from '@/modules/orders/requirements';
 
 export const DETAIL_FEE_ID = 'detail-delivery-fee';
@@ -90,9 +93,7 @@ export function OrderDetailsDeliverySetup({
       aria-label={t('deliverySetup')}
       className={HANDOFF_RAIL_CLASS}
     >
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {t('deliverySetup')}
-      </h3>
+      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>{t('deliverySetup')}</h3>
 
       <div className="mt-3 space-y-3">
         <div className="space-y-1.5">
@@ -156,10 +157,11 @@ export function OrderDetailsDeliverySetup({
           variant="outline"
           onClick={onSave}
           disabled={!anyDirty || Boolean(fee.error) || saving}
+          className="[&_svg]:size-3.5"
         >
           {saving && (
             <Loader2
-              className="size-3.5 animate-spin"
+              className="animate-spin"
               aria-hidden="true"
             />
           )}

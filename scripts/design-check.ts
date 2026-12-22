@@ -11,6 +11,8 @@ const sidecar = JSON.parse(
   components: { name: string; refersTo?: string }[];
   narrative: {
     northStar: string;
+    overview: string;
+    keyCharacteristics: string[];
     rules: { name: string; body: string }[];
     dos: string[];
     donts: string[];
@@ -42,11 +44,71 @@ const checkKeys = (label: string, front: string[], side: Record<string, unknown>
 checkKeys('colors', frontColors, sidecar.extensions.colorMeta);
 checkKeys('typography', frontTypography, sidecar.extensions.typographyMeta);
 
+const allowedGroups = new Set([
+  'name',
+  'description',
+  'colors',
+  'typography',
+  'rounded',
+  'spacing',
+  'components',
+  'world',
+]);
+for (const line of frontmatter.split('\n')) {
+  const match = line.match(/^([a-zA-Z-]+):/);
+  if (match && !allowedGroups.has(match[1])) {
+    errors.push(`frontmatter: disallowed top-level group "${match[1]}"`);
+  }
+}
+
+const frontColorValues = new Map(
+  [...colorsBlock.matchAll(/^ {2}([a-z0-9-]+):\s*'([^']+)'/gm)].map((m) => [m[1], m[2]])
+);
+for (const [key, value] of frontColorValues) {
+  const canonical = (sidecar.extensions.colorMeta[key] as { canonical?: string } | undefined)
+    ?.canonical;
+  if (canonical !== undefined && canonical !== value) {
+    errors.push(`colors: "${key}" canonical "${canonical}" != frontmatter "${value}"`);
+  }
+}
+
+const frontTypeSizes = new Map(
+  [...frontTypographyBlock.matchAll(/fontSize: '([^']+)'/g)].map((m, i) => [
+    frontTypography[i],
+    m[1],
+  ])
+);
+for (const [role, size] of frontTypeSizes) {
+  const metaSize = (sidecar.extensions.typographyMeta[role] as { fontSize?: string } | undefined)
+    ?.fontSize;
+  if (metaSize !== undefined && metaSize !== size) {
+    errors.push(`typography: "${role}" fontSize "${metaSize}" != frontmatter "${size}"`);
+  }
+}
+
+const coveredComponents = new Set<string>();
 for (const component of sidecar.components) {
-  if (component.refersTo && !frontComponents.includes(component.refersTo)) {
-    errors.push(
-      `components: "${component.name}" refersTo unknown frontmatter component "${component.refersTo}"`
-    );
+  if (component.refersTo) {
+    coveredComponents.add(component.refersTo);
+    if (!frontComponents.includes(component.refersTo)) {
+      errors.push(
+        `components: "${component.name}" refersTo unknown frontmatter component "${component.refersTo}"`
+      );
+    }
+  }
+}
+for (const key of frontComponents) {
+  if (!coveredComponents.has(key)) {
+    errors.push(`components: frontmatter "${key}" has no sidecar exemplar`);
+  }
+}
+
+if (!normalizedDesign.includes(sidecar.narrative.overview.replace(/\*\*/g, '').slice(0, 80))) {
+  errors.push('narrative: overview opening not found verbatim in DESIGN.md');
+}
+for (const item of sidecar.narrative.keyCharacteristics) {
+  if (!normalizedDesign.includes(item)) {
+    errors.push(`narrative: keyCharacteristic "${item.slice(0, 40)}…" not in DESIGN.md`);
   }
 }
 

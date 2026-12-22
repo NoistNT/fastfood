@@ -7,7 +7,10 @@ import { History } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { HANDOFF_RAIL_CLASS } from '@/modules/orders/components/order-details-handoff';
+import {
+  HANDOFF_RAIL_CLASS,
+  HANDOFF_RAIL_HEADING_CLASS,
+} from '@/modules/orders/components/order-details-handoff';
 import {
   ORDER_STATUS_PRESENTATION,
   ORDER_STATUS_TONE_DOT_CLASS,
@@ -16,31 +19,19 @@ import { PAYMENT_STATUS } from '@/modules/orders/types';
 
 interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
-  /** Render inside the muted handoff rail (uppercase label, rail shell) instead of a full-width band. */
-  inRail?: boolean;
 }
 
-/** Full chronological activity list in compact dot/label/actor rows (oldest first, as merged). */
-export function OrderDetailsActivity({ events, inRail = false }: OrderDetailsActivityProps) {
+/** Full chronological activity list in compact dot/label/actor rows inside the handoff rail (oldest first, as merged). */
+export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
   const t = useTranslations('Features.dashboard.details');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
 
   return (
-    <section
-      className={
-        inRail ? cn(HANDOFF_RAIL_CLASS, 'sm:border-t') : 'border-t border-border px-4 py-4 sm:px-6'
-      }
-    >
-      <h3
-        className={
-          inRail
-            ? 'flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase'
-            : 'flex items-center gap-1.5 text-sm font-medium'
-        }
-      >
+    <section className={cn(HANDOFF_RAIL_CLASS, 'sm:border-t')}>
+      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>
         <History
-          className={inRail ? 'size-3.5 text-muted-foreground' : 'size-4 text-muted-foreground'}
+          className="size-3.5 text-muted-foreground"
           aria-hidden="true"
         />
         {t('activity')}

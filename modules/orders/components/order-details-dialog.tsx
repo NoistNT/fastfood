@@ -248,7 +248,7 @@ export function OrderDetailsDialog({
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
-                className="text-xl font-semibold tracking-tight focus-visible:outline-hidden"
+                className="text-xl leading-tight font-semibold tracking-tight focus-visible:outline-hidden"
               >
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
@@ -333,10 +333,7 @@ export function OrderDetailsDialog({
                     />
                   </div>
                 )}
-                <OrderDetailsActivity
-                  events={activity}
-                  inRail
-                />
+                <OrderDetailsActivity events={activity} />
               </div>
             </div>
           </div>
@@ -429,18 +426,16 @@ export function OrderDetailsDialog({
                     aria-describedby={
                       nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
                     }
+                    className="[&_svg]:size-3.5"
                   >
                     {isUpdating && (
                       <Loader2
-                        className="mr-1.5 size-3.5 animate-spin"
+                        className="mr-1.5 animate-spin"
                         aria-hidden="true"
                       />
                     )}
                     {nextStatusLabel}
-                    <ArrowRight
-                      className="size-3.5"
-                      aria-hidden="true"
-                    />
+                    <ArrowRight aria-hidden="true" />
                   </Button>
                 )}
               </div>

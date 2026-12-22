@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ShoppingBag } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { isDeliveryFeePending } from '@/modules/orders/helpers';
 import { ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
 
@@ -111,11 +112,10 @@ export function OrderDetailsLedger({
             {feePending ? tRow('totalExclDelivery') : tRow('total')}
           </span>
           <span
-            className={
-              feePending
-                ? 'font-mono text-xl font-semibold tracking-tight text-warning'
-                : 'font-mono text-xl font-semibold tracking-tight text-foreground'
-            }
+            className={cn(
+              'font-mono text-xl font-semibold tracking-tight',
+              feePending ? 'text-warning' : 'text-foreground'
+            )}
           >
             {formatMoney(order.total, { locale })}
           </span>

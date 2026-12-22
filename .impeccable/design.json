@@ -473,39 +473,48 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Top-level page titles such as Overview; reports scales to display at md."
+        "purpose": "Top-level page titles such as Overview; reports scales to display at md.",
+        "fontSize": "1.875rem"
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page section titles, auth and error headings, directory page headers."
+        "purpose": "Page section titles, auth and error headings, directory page headers.",
+        "fontSize": "1.5rem"
       },
       "dialog-title": {
         "displayName": "Dialog Title",
-        "purpose": "Order-details customer name and ticket-style dialog titles."
+        "purpose": "Order-details customer name and ticket-style dialog titles.",
+        "fontSize": "1.25rem"
       },
       "card-title": {
         "displayName": "Card Title",
-        "purpose": "Default CardTitle scale for operational cards."
+        "purpose": "Default CardTitle scale for operational cards.",
+        "fontSize": "1.125rem"
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Dense ticket headings inside panels and order customer names."
+        "purpose": "Dense ticket headings inside panels and order customer names.",
+        "fontSize": "1rem"
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Default interface copy, table cells, form text, descriptions."
+        "purpose": "Default interface copy, table cells, form text, descriptions.",
+        "fontSize": "0.875rem"
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metadata lines, helper labels, rail section labels."
+        "purpose": "Metadata lines, helper labels, rail section labels.",
+        "fontSize": "0.75rem"
       },
       "mono-label": {
         "displayName": "Mono Label",
-        "purpose": "Status chips, order IDs, timestamps, ages, phone numbers, quantities."
+        "purpose": "Status chips, order IDs, timestamps, ages, phone numbers, quantities.",
+        "fontSize": "0.75rem"
       },
       "mono-price": {
         "displayName": "Mono Price",
-        "purpose": "Order totals in the details ledger and intake summary bar."
+        "purpose": "Order totals in the details ledger and intake summary bar.",
+        "fontSize": "1.25rem"
       }
     },
     "shadows": [
@@ -516,7 +525,7 @@
       },
       {
         "name": "overlay-lift",
-        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1)",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
         "purpose": "Dialogs, sheets, toasts, dropdown submenus (shadow-lg)."
       },
       {
@@ -533,17 +542,17 @@
     "motion": [
       {
         "name": "dialog-enter",
-        "value": "200ms fade plus 95% to 100% zoom",
+        "value": "200ms",
         "purpose": "Dialog fade plus 95%\u2192100% zoom; menu fade plus zoom with 8px direction-aware slide."
       },
       {
         "name": "sidebar-rail",
-        "value": "200ms ease-out width",
+        "value": "200ms ease-out",
         "purpose": "Sidebar width animates between w-56 and w-16."
       },
       {
         "name": "color-transition",
-        "value": "200ms color",
+        "value": "200ms",
         "purpose": "Buttons and cards transition background/border colors."
       }
     ],
@@ -577,7 +586,7 @@
       "refersTo": "button-primary",
       "description": "Filled ember CTA; the single primary action per view (details footer next step).",
       "html": "<button class=\"ds-btn-primary\">Mark ready</button>",
-      "css": ".ds-btn-primary { background: hsl(12 82% 39%); color: hsl(0 0% 100%); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: hsl(12 82% 35%); } .ds-btn-primary:focus-visible { outline: 3px solid hsl(12 82% 39%); outline-offset: 2px; }"
+      "css": ".ds-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; transition: background-color 200ms; } .ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
     },
     {
       "name": "Outline Button",
@@ -593,7 +602,7 @@
       "refersTo": "badge-default",
       "description": "Tinted receipt-like status stamp (ready state uses the primary variant).",
       "html": "<span class=\"ds-chip-primary\">Ready</span>",
-      "css": ".ds-chip-primary { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(12 82% 39% / 0.4); background: hsl(12 82% 39% / 0.1); color: hsl(12 82% 39%); font: 500 0.75rem 'JetBrains Mono', monospace; }"
+      "css": ".ds-chip-primary { display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font: 500 0.75rem 'JetBrains Mono', monospace; }"
     },
     {
       "name": "Status Chip (Success)",
@@ -601,15 +610,15 @@
       "refersTo": "badge-success",
       "description": "Completed/paid tinted stamp on boards and history.",
       "html": "<span class=\"ds-chip-success\">Completed</span>",
-      "css": ".ds-chip-success { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(145 63% 27% / 0.4); background: hsl(145 63% 27% / 0.1); color: hsl(145 63% 27%); font: 500 0.75rem 'JetBrains Mono', monospace; }"
+      "css": ".ds-chip-success { display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(var(--success) / 0.4); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font: 500 0.75rem 'JetBrains Mono', monospace; }"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Standard field; money fields pair it with a leading adornment and mono text.",
+      "description": "Standard field with ring focus; money fields use mono text without hardcoded currency symbols.",
       "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(28 16% 72%); background: transparent; color: hsl(24 14% 12%); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { outline: none; border-color: hsl(12 82% 39%); box-shadow: 0 0 0 3px hsl(12 82% 39% / 0.5); }"
+      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
     },
     {
       "name": "Card",
@@ -617,13 +626,13 @@
       "refersTo": "card",
       "description": "Border-first operational surface; hierarchy from hairlines, never shadows.",
       "html": "<div class=\"ds-card\"><strong>Customer</strong><span>Details</span></div>",
-      "css": ".ds-card { background: hsl(0 0% 100%); color: hsl(24 14% 12%); border: 1px solid hsl(28 16% 80%); border-radius: 0.75rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; font: 400 0.875rem Inter, sans-serif; }"
+      "css": ".ds-card { background: hsl(0 0% 100%); color: hsl(24 14% 12%); border: 1px solid hsl(28 16% 80%); border-radius: 0.75rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
     },
     {
       "name": "Kitchen Stepper",
       "kind": "custom",
       "description": "Inline order-details progress: filled checks, current tone dot with ring wash, hairline connectors; cancelled stops the track.",
-      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\">\u2713</span><span>Pending</span></li><li class=\"ds-link\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
+      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
       "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(26 9% 42%); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; } .ds-step-dot { width: 1rem; height: 1rem; border-radius: 9999px; display: inline-grid; place-items: center; font-size: 0.625rem; } .ds-done { background: hsl(24 14% 12% / 0.7); color: hsl(0 0% 100%); } .ds-current { background: hsl(212 85% 40%); box-shadow: 0 0 0 4px hsl(212 85% 40% / 0.15); } .ds-upcoming { border: 1.5px solid hsl(28 16% 80%); background: hsl(0 0% 100%); } .ds-link { flex: 1; min-width: 0.75rem; height: 1px; background: hsl(28 16% 80%); margin: 0 0.5rem; }"
     },
     {
@@ -631,7 +640,39 @@
       "kind": "custom",
       "description": "Amber-wash kitchen note under ledger items with a labeled soft border in both modes.",
       "html": "<div class=\"ds-note\"><span class=\"ds-note-label\">Kitchen notes</span><span>Sin cebolla en una hamburguesa.</span></div>",
-      "css": ".ds-note { border: 1px solid hsl(32 92% 30% / 0.3); background: hsl(32 92% 30% / 0.12); border-radius: 0.75rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.125rem; font: 400 0.875rem Inter, sans-serif; color: hsl(24 14% 12%); } .ds-note-label { font-size: 0.75rem; font-weight: 600; color: hsl(32 92% 30%); }"
+      "css": ".ds-note { border: 1px solid hsl(32 92% 30% / 0.3); background: hsl(32 92% 30% / 0.12); border-radius: 0.75rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.125rem; font: 400 0.875rem Inter, sans-serif; color: hsl(24 14% 12%); } .ds-note-label { font-size: 0.75rem; font-weight: 600; color: hsl(32 92% 30%); } @media (prefers-color-scheme: dark) { .ds-note { border-color: hsl(36 92% 58% / 0.7); background: hsl(36 92% 58% / 0.07); color: hsl(34 22% 94%); } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Toasted-sand secondary action.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); } .ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Advance Blocker Button",
+      "kind": "button",
+      "refersTo": "button-advance-blocker",
+      "description": "Outlined primary action that opens details to unblock the next step (pencil, no arrow).",
+      "html": "<button class=\"ds-btn-blocker\">Add delivery fee</button>",
+      "css": ".ds-btn-blocker { background: transparent; color: hsl(var(--primary)); border: 1px solid hsl(var(--border)); border-radius: 0.625rem; padding: 0 0.875rem; height: 2.25rem; font: 600 0.8125rem Inter, sans-serif; cursor: pointer; } .ds-btn-blocker:hover { background: hsl(var(--primary) / 0.1); } .ds-btn-blocker:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Soft Button",
+      "kind": "button",
+      "refersTo": "button-destructive-soft",
+      "description": "Tinted destructive action for cancel/delete confirmations.",
+      "html": "<button class=\"ds-btn-destructive-soft\">Cancel order</button>",
+      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Order Card (legacy)",
+      "kind": "card",
+      "refersTo": "order-card",
+      "description": "Legacy ticket-stub order card pending migration to the open-ticket direction.",
+      "html": "<div class=\"ds-card\"><strong>Jane Smith</strong><span>2x Classic Burger</span></div>",
+      "css": ".ds-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
     }
   ],
   "narrative": {
@@ -721,7 +762,7 @@
       "Don't use emoji in interface chrome or set body copy, descriptions, or navigation labels in monospace.",
       "Don't introduce a third typeface, extra accent hue, or large primary surface fills.",
       "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.",
-      "Don't use ad-hoc arbitrary font sizes or line-heights (`text-[13px]`, `leading-[1.45]`) in components; use the documented type scale.",
+      "Don't use ad-hoc arbitrary font sizes or line-heights (`text-[13px]`, `leading-[1.45]`) in components; use the documented type scale (documented primitive tokens such as `card-action` in `utils-button` are the only exception).",
       "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
       "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
       "Don't make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance-blocker` variant uses a transparent primary outline (pencil, no arrow); transitions stay solid with an arrow.",

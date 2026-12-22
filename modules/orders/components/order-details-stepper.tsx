@@ -36,7 +36,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         return (
           <li
             key={slot.column}
-            className="flex min-w-0 items-center"
+            className="flex min-w-0 items-center sm:flex-1"
             aria-current={isCurrent ? 'step' : undefined}
           >
             <span className="flex items-center gap-1.5">

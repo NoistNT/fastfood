@@ -339,6 +339,7 @@ describe('OrderDetailsDialog', () => {
       ).toBeDisabled()
     );
     expect(feeInput).toBeDisabled();
+    expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toBeDisabled();
     expect(screen.getByText('Features.dashboard.details.unsavedChanges')).toBeInTheDocument();
 
     await act(async () => {

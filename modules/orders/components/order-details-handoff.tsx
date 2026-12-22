@@ -15,6 +15,10 @@ interface OrderDetailsHandoffProps {
 export const HANDOFF_RAIL_CLASS =
   'min-w-0 border-t border-border bg-muted/30 px-4 py-4 sm:border-t-0 sm:border-l sm:px-6 sm:py-5';
 
+/** Shared uppercase rail section-heading classes. */
+export const HANDOFF_RAIL_HEADING_CLASS =
+  'flex items-center gap-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase';
+
 /** Muted handoff rail: destination/address/phone and assignees with explicit labels for each note kind. */
 export function OrderDetailsHandoff({
   order,
@@ -30,7 +34,7 @@ export function OrderDetailsHandoff({
       aria-label={isDelivery ? t('deliveryTo') : t('contact')}
       className={HANDOFF_RAIL_CLASS}
     >
-      <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>
         <HeadingIcon
           className="size-3.5"
           aria-hidden="true"
