@@ -68,7 +68,10 @@ export interface DeliveryFeeBreakdown {
   feePending: boolean;
 }
 
-/** A delivery order whose fee is still missing and editable. */
+/**
+ * A non-cancelled delivery order that is still missing its fee. Completed
+ * records remain visible as missing rather than fabricating a zero fee.
+ */
 export function isDeliveryFeePending(order: {
   orderType: OrderType;
   deliveryFee: string | null;
@@ -77,7 +80,7 @@ export function isDeliveryFeePending(order: {
   return (
     order.orderType === ORDER_TYPE.DELIVERY &&
     order.deliveryFee === null &&
-    !isTerminalStatus(order.status)
+    order.status !== ORDER_STATUS.CANCELLED
   );
 }
 

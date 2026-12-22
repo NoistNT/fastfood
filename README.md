@@ -166,7 +166,7 @@ with the first real deployment that has data that cannot be nuked.
   details. Lane cards omit the duplicate status stamp; finished cards keep it.
 - Desktop list rows reuse the ticket sideways: centered customer block, fixed
   ledger, and a centered right-hand stub behind a vertical dashed tear line;
-  rows share equal height and stack into the same card below `lg`.
+  rows share equal height and stack into the same card below `xl`.
 - `Add delivery fee` and `Assign driver` open details when a fee or driver
   blocks the next step; pickup orders omit delivery wording, pending fees use
   the `Total excl. delivery` caption, and cancelled orders never show a pending

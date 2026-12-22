@@ -37,7 +37,7 @@ export function OrderMoneySummary({
           <p className="text-xs text-muted-foreground">
             {feePending ? t('totalExclDelivery') : t('total')}
           </p>
-          <p className="font-mono text-xl font-semibold leading-tight">
+          <p className="font-mono text-[22px] font-semibold leading-[1.15] tracking-[-0.02em]">
             {formatMoney(total, { locale })}
           </p>
           {showDelivery && (

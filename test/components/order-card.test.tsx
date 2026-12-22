@@ -467,7 +467,60 @@ describe('OrderCard', () => {
     expect(unpaidFooter?.textContent).not.toContain('paymentMethod');
     const unpaidLine = unpaidFooter?.querySelector('.text-warning');
     expect(unpaidLine).toHaveClass('font-semibold', 'text-warning');
+    expect(unpaidLine?.className).not.toMatch(/(?:^|\s)bg-/);
     expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
+  });
+
+  it('uses the fixed ledger, pinned amber note, and compact borderless CTA geometry', () => {
+    render(
+      <StatefulOrderCard
+        view={makeView('pending', { notes: 'No onions' })}
+        showStatus={false}
+        ageLabel="2 h"
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const article = document.querySelector('article');
+    const name = article?.querySelector('h2');
+    expect(name).toHaveClass('text-base', 'font-semibold', 'truncate');
+    expect(name).toHaveAttribute('title', 'Jane Smith');
+
+    const time = article?.querySelector('time');
+    const meta = time?.parentElement;
+    expect(meta?.children).toHaveLength(5);
+    expect(meta?.children[0]).toHaveTextContent('Features.dashboard.table.row.type.pickup');
+    expect(meta?.children[2]).toHaveTextContent('Features.dashboard.table.row.source.phone');
+    expect(meta?.children[4]).toBe(time);
+
+    const ledger = article?.children[1];
+    expect(ledger).toHaveClass('h-[10.625rem]', 'overflow-hidden', 'pt-3', 'pb-3');
+    const note = screen.getByText('No onions').closest('p');
+    expect(note).toHaveClass(
+      'mt-auto',
+      'bg-warning/[14%]',
+      'border-warning/90',
+      'dark:bg-warning/[7%]',
+      'dark:border-warning/70'
+    );
+    expect(screen.getByText('No onions')).toHaveClass('line-clamp-2');
+
+    const cta = screen.getByRole('button', {
+      name: 'Features.dashboard.table.row.actions.preparing',
+    });
+    expect(cta).toHaveClass(
+      'bg-primary/[8%]',
+      'hover:bg-primary/[14%]',
+      'h-[1.875rem]',
+      'rounded-sm',
+      'text-[11px]'
+    );
+    expect(cta.className).not.toMatch(/(?:^|\s)border(?:\s|$)/);
+    expect(cta.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /orderActionsFor/ })).toHaveClass(
+      'size-[1.625rem]',
+      'rounded-sm'
+    );
   });
 
   it('formats order money and the included delivery fee with the viewer locale', () => {
@@ -556,14 +609,76 @@ describe('OrderCard', () => {
     );
 
     const article = document.querySelector('article[data-layout="list"]');
-    expect(article).toHaveClass('lg:grid-cols-[14.75rem_minmax(0,1fr)_12rem]');
-    expect(article?.querySelector('[data-slot="order-footer"]')).toHaveClass(
-      'lg:flex-col',
-      'lg:items-center'
+    expect(article).toHaveClass('xl:grid-cols-[14.75rem_minmax(0,1fr)_16rem]');
+    expect(article?.firstElementChild).toHaveClass(
+      'xl:flex-col',
+      'xl:items-center',
+      'xl:justify-center',
+      'xl:text-center'
+    );
+    expect(article?.children[1]).toHaveClass(
+      'xl:h-[9.0625rem]',
+      'xl:border-t-0',
+      'xl:px-3',
+      'xl:py-0'
+    );
+    const footer = article?.querySelector('[data-slot="order-footer"]');
+    expect(footer).toHaveClass(
+      'xl:flex-col',
+      'xl:items-center',
+      'xl:border-l',
+      'xl:border-dashed',
+      'xl:pl-[0.9375rem]',
+      'xl:pr-4',
+      'xl:before:left-[-6px]',
+      'xl:after:bottom-[-7px]'
     );
     expect(
       screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"2 h"}').parentElement
-    ).toHaveClass('lg:absolute', 'lg:w-48', 'lg:justify-center');
+    ).toHaveClass('xl:absolute', 'xl:right-0', 'xl:top-3', 'xl:w-64', 'xl:justify-center');
+  });
+
+  it('clears a blocked-action focus intent when details closes externally', async () => {
+    const user = userEvent.setup();
+    function ExternallyControlledCard() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <OrderCard
+            view={makeView('preparing', {
+              orderType: 'delivery',
+              deliveryFee: null,
+              total: '20.00',
+            })}
+            detailsOpen={open}
+            onDetailsOpenChange={(_orderId, next) => setOpen(next)}
+            onUpdated={vi.fn()}
+          />
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+          >
+            external close
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+          >
+            external open
+          </button>
+        </>
+      );
+    }
+    render(<ExternallyControlledCard />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.addDeliveryFee' })
+    );
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-initial-focus', 'fee');
+    await user.click(screen.getByRole('button', { name: 'external close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'external open' }));
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-initial-focus', 'title');
   });
 
   it('flags stale elapsed ages and lets the finished status chip replace the age', () => {

@@ -60,6 +60,14 @@ describe('delivery fee breakdown helpers', () => {
       feePending: false,
     });
 
+    const completedDelivery = { ...pendingDelivery, status: ORDER_STATUS.COMPLETED };
+    expect(isDeliveryFeePending(completedDelivery)).toBe(true);
+    expect(getDeliveryFeeBreakdown(completedDelivery)).toEqual({
+      showDelivery: false,
+      deliveryFeePending: false,
+      feePending: false,
+    });
+
     const pickup = { ...pendingDelivery, orderType: ORDER_TYPE.PICKUP };
     expect(isDeliveryFeePending(pickup)).toBe(false);
     expect(getDeliveryFeeBreakdown(pickup)).toEqual({

@@ -52,8 +52,8 @@ const CARD_FOCUS_CLASS =
 const HORIZONTAL_TEAR_NOTCHES =
   "before:pointer-events-none before:absolute before:left-[-7px] before:top-[-6px] before:size-3 before:rounded-full before:border before:border-border before:bg-muted/30 before:content-[''] before:[clip-path:inset(0_0_0_50%)] after:pointer-events-none after:absolute after:right-[-7px] after:top-[-6px] after:size-3 after:rounded-full after:border after:border-border after:bg-muted/30 after:content-[''] after:[clip-path:inset(0_50%_0_0)]";
 
-const VERTICAL_TEAR_NOTCHES_LG =
-  'lg:before:left-[-6px] lg:before:top-[-7px] lg:before:[clip-path:inset(50%_0_0_0)] lg:after:bottom-[-7px] lg:after:left-[-6px] lg:after:right-auto lg:after:top-auto lg:after:[clip-path:inset(0_0_50%_0)]';
+const VERTICAL_TEAR_NOTCHES_XL =
+  'xl:before:left-[-6px] xl:before:top-[-7px] xl:before:[clip-path:inset(50%_0_0_0)] xl:after:bottom-[-7px] xl:after:left-[-6px] xl:after:right-auto xl:after:top-auto xl:after:[clip-path:inset(0_0_50%_0)]';
 
 function OrderCardMoney({
   order,
@@ -88,7 +88,7 @@ function OrderCardMoney({
   return (
     <div
       data-slot="order-card-money"
-      className={cn('flex min-w-0 flex-col', centerOnDesktop && 'lg:items-center')}
+      className={cn('flex min-w-0 flex-col', centerOnDesktop && 'xl:items-center')}
     >
       <p
         className={cn(
@@ -140,7 +140,16 @@ export const OrderCard = memo(function OrderCard({
   const locale = useLocale();
   const [confirmAction, setConfirmAction] = useState<'cancel' | 'complete' | null>(null);
   const [detailsIntent, setDetailsIntent] = useState<DetailsIntent>(null);
+  const [detailsWasOpen, setDetailsWasOpen] = useState(detailsOpen);
   const { isUpdating, changeStatus } = useOrderMutations({ onUpdated });
+
+  // Clear a card-triggered focus intent if the parent closes details externally.
+  if (detailsWasOpen !== detailsOpen) {
+    setDetailsWasOpen(detailsOpen);
+    if (!detailsOpen && detailsIntent !== null) {
+      setDetailsIntent(null);
+    }
+  }
 
   const openDetails = (intent: DetailsIntent = null) => {
     setDetailsIntent(intent);
@@ -186,7 +195,7 @@ export const OrderCard = memo(function OrderCard({
       className={cn(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap pt-0.5 font-mono text-xs font-medium leading-[1.3]',
         ageStale ? 'text-warning' : 'text-muted-foreground',
-        isList && 'lg:pt-0'
+        isList && 'xl:pt-0'
       )}
       aria-label={t('elapsedAge', { age: ageLabel })}
     >
@@ -202,7 +211,7 @@ export const OrderCard = memo(function OrderCard({
   const statusNode =
     statusMeta &&
     (isList ? (
-      <span className="inline-flex shrink-0 lg:absolute lg:right-0 lg:top-3 lg:flex lg:w-48 lg:justify-center">
+      <span className="inline-flex shrink-0 xl:absolute xl:right-0 xl:top-3 xl:flex xl:w-64 xl:justify-center">
         {statusMeta}
       </span>
     ) : (
@@ -214,7 +223,7 @@ export const OrderCard = memo(function OrderCard({
       className={cn(
         'min-w-0',
         isList &&
-          'lg:flex lg:min-h-0 lg:flex-col lg:items-center lg:justify-center lg:px-4 lg:py-3 lg:text-center'
+          'xl:flex xl:min-h-0 xl:flex-col xl:items-center xl:justify-center xl:px-4 xl:py-3 xl:text-center'
       )}
     >
       <div className="flex max-w-full items-start justify-between gap-2.5">
@@ -229,7 +238,7 @@ export const OrderCard = memo(function OrderCard({
       <p
         className={cn(
           'mt-[5px] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-none text-muted-foreground',
-          isList && 'lg:justify-center'
+          isList && 'xl:justify-center'
         )}
       >
         <OrderTypeMeta
@@ -262,7 +271,7 @@ export const OrderCard = memo(function OrderCard({
     <div
       className={cn(
         'mt-3 flex h-[10.625rem] flex-col overflow-hidden border-t border-border/65 pt-3 pb-3',
-        isList && 'lg:my-3 lg:h-[9.0625rem] lg:border-t-0 lg:px-3 lg:py-0'
+        isList && 'xl:my-3 xl:h-[9.0625rem] xl:border-t-0 xl:px-3 xl:py-0'
       )}
     >
       <ul className="flex flex-col gap-1">
@@ -307,7 +316,7 @@ export const OrderCard = memo(function OrderCard({
     <div
       className={cn(
         'ml-auto flex shrink-0 items-center gap-0.5',
-        isList && 'lg:ml-0 lg:justify-center'
+        isList && 'xl:ml-0 xl:justify-center'
       )}
     >
       {nextAction && (
@@ -375,8 +384,8 @@ export const OrderCard = memo(function OrderCard({
         HORIZONTAL_TEAR_NOTCHES,
         isList &&
           cn(
-            'lg:mx-0 lg:my-0 lg:flex-nowrap lg:flex-col lg:items-center lg:justify-end lg:gap-2 lg:border-t-0 lg:border-l lg:border-dashed lg:border-border lg:px-4 lg:py-3 lg:pl-[1.125rem]',
-            VERTICAL_TEAR_NOTCHES_LG
+            'xl:mx-0 xl:my-0 xl:flex-nowrap xl:flex-col xl:items-center xl:justify-end xl:gap-2 xl:border-t-0 xl:border-l xl:border-dashed xl:border-border xl:py-3 xl:pl-[0.9375rem] xl:pr-4',
+            VERTICAL_TEAR_NOTCHES_XL
           )
       )}
     >
@@ -431,7 +440,7 @@ export const OrderCard = memo(function OrderCard({
         data-order-id={order.id}
         tabIndex={-1}
         className={cn(
-          'flex flex-col rounded-xl border bg-card p-4 pb-3.5 transition-colors hover:border-input lg:relative lg:grid lg:grid-cols-[14.75rem_minmax(0,1fr)_12rem] lg:p-0',
+          'flex flex-col rounded-xl border bg-card p-4 pb-3.5 transition-colors hover:border-input xl:relative xl:grid xl:grid-cols-[14.75rem_minmax(0,1fr)_16rem] xl:p-0',
           CARD_FOCUS_CLASS
         )}
       >
