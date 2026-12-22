@@ -339,6 +339,7 @@ describe('OrderDetailsDialog', () => {
       ).toBeDisabled()
     );
     expect(feeInput).toBeDisabled();
+    expect(screen.getByText('Features.dashboard.details.unsavedChanges')).toBeInTheDocument();
 
     await act(async () => {
       feeRequest.resolve({ success: true, deliveryFee: '3.50', total: '23.50' });
