@@ -107,6 +107,12 @@ describe('canTransition', () => {
     expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.CANCELLED)).toBe(true);
   });
 
+  it('allows moving back one kitchen step while in flight', () => {
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.PENDING)).toBe(true);
+    expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.PREPARING)).toBe(true);
+    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.READY)).toBe(false);
+  });
+
   it('prevents skipping steps and leaving terminal states', () => {
     expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.READY)).toBe(false);
     expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.COMPLETED)).toBe(false);

@@ -503,7 +503,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metadata lines, helper labels, rail section labels.",
+        "purpose": "Metadata lines, helper labels, and small supporting copy.",
         "fontSize": "0.75rem"
       },
       "mono-label": {
@@ -519,7 +519,7 @@
       "2xs": {
         "displayName": "Micro (2xs)",
         "fontSize": "0.625rem",
-        "purpose": "Compact receipt text: stepper labels, metadata line, chips, unit counts, handoff text, field labels, tags, hints, blockers, activity rows, menu micro copy."
+        "purpose": "Compact receipt text: stepper labels, metadata line, chips, unit counts, handoff text, field labels, tags, hints, blockers, and activity rows."
       }
     },
     "shadows": [
@@ -630,7 +630,7 @@
       "kind": "chip",
       "refersTo": "badge-default",
       "description": "Tinted receipt-like status stamp using mono 2xs.",
-      "html": "<span class=\"ds-chip-primary\">Pending</span>",
+      "html": "<span class=\"ds-chip-primary\">Ready</span>",
       "css": ".ds-chip-primary { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.5rem; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font: 500 0.625rem \"JetBrains Mono\", monospace; white-space: nowrap; }"
     },
     {

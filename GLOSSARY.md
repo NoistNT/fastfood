@@ -27,7 +27,7 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Order type** — `pickup` or `delivery`.
 - **Payment method** — `cash` or `transfer`; recorded manually only when the order is paid. Unpaid orders have no payment method (`orders.payment_method` is `NULL`).
 - **Payment status** — `unpaid` or `paid`; marking an order paid requires choosing `cash` or `transfer`, and marking it unpaid clears the method.
-- **Kitchen status** — `pending → preparing → ready → completed`; `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only, and each entry records its `changed_by_id` actor.
+- **Kitchen status** — `pending → preparing → ready → completed`; in-flight orders may also move back one step (`preparing → pending`, `ready → preparing`), and `cancelled` is reachable from any non-terminal status. `orders.status` is authoritative; `order_status_history` is the timeline only, and each entry records its `changed_by_id` actor.
 - **Payment history** — `order_payment_history` records every `payment_status` change with its actor and timestamp.
 - **Taken by** — `orders.taken_by_id`, the staff account that transcribed the order.
 - **Delivered by** — `orders.delivered_by_id`, the active `delivery`-role account assigned to deliver the order; required before a delivery order can be marked `completed`.

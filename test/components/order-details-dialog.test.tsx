@@ -860,6 +860,54 @@ describe('OrderDetailsDialog', () => {
     expect(confirmButtons[confirmButtons.length - 1]).toBeEnabled();
   });
 
+  it('moves an order back from the kebab menu when a previous status exists', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    );
+    await waitFor(() => expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'pending'));
+    expect(onUpdated).toHaveBeenCalledWith('order-12345678', { status: 'pending' });
+  });
+
+  it('omits Move back for pending orders', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    );
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    ).not.toBeInTheDocument();
+  });
+
   it('blocks dismissing the details dialog while a status update is pending', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();

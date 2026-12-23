@@ -245,8 +245,8 @@ export function OrderDetailsDialog({
         onOpenChange={handleOpenChange}
       >
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
-          overlayClassName="data-[state=open]:animate-none data-[state=closed]:animate-none"
+          disableMotion
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const focusId =
@@ -423,7 +423,8 @@ export function OrderDetailsDialog({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent
                       align="start"
-                      className="min-w-44 data-[state=open]:animate-none data-[state=closed]:animate-none"
+                      disableMotion
+                      className="min-w-44"
                     >
                       {previousStatus && (
                         <DropdownMenuItem
