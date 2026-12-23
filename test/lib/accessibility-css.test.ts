@@ -34,7 +34,7 @@ describe('landmark and accessibility CSS structure', () => {
     expect(transition).toContain('bg-primary');
     expect(transition).toContain('h-9');
     expect(transition).toContain('text-[13px]');
-    expect(transition).toContain('rounded-md');
+    expect(transition).toContain('rounded-sm');
     expect(transition).not.toMatch(/(?:^|\s)border(?:\s|$)/);
     const blocker = buttonVariants({ variant: 'advance-blocker', size: 'card-action' });
     expect(blocker).toContain('border-border');

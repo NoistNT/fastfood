@@ -70,6 +70,8 @@ export interface DialogContentProps extends React.ComponentProps<typeof DialogPr
    * dismissal paths and disable the close control.
    */
   busy?: boolean;
+  /** Optional class for the overlay (e.g. to suppress motion on a surface). */
+  overlayClassName?: string;
 }
 
 export const DialogContent = React.forwardRef<
@@ -79,6 +81,7 @@ export const DialogContent = React.forwardRef<
   (
     {
       className,
+      overlayClassName,
       children,
       busy = false,
       onCloseAutoFocus,
@@ -119,7 +122,7 @@ export const DialogContent = React.forwardRef<
 
     return (
       <DialogPortal data-slot="dialog-portal">
-        <DialogOverlay />
+        <DialogOverlay className={overlayClassName} />
         <DialogPrimitive.Content
           ref={setContentRef}
           data-slot="dialog-content"
@@ -156,7 +159,7 @@ export const DialogContent = React.forwardRef<
             data-slot="dialog-close"
             disabled={busy}
             className={cn(
-              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
+              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
               focusRingClass
             )}
           >

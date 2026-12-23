@@ -48,7 +48,7 @@ export function OrderDetailsLedger({
         type="button"
         data-slot="inline-link"
         onClick={onFeePendingFocus}
-        className="text-xs font-medium text-warning underline decoration-dotted underline-offset-[3px]"
+        className="text-xs font-medium text-warning underline decoration-dotted underline-offset-2"
       >
         {tRow('deliveryFeePending')}
       </button>
@@ -61,22 +61,22 @@ export function OrderDetailsLedger({
   return (
     <section
       aria-label={t('items')}
-      className="min-w-0 px-[15px] pt-[13px] pb-[14px] sm:px-5 sm:pt-[15px] sm:pb-4"
+      className="min-w-0 px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('items')}</h3>
-        <span className="font-mono text-xs font-semibold tracking-normal text-muted-foreground">
+        <span className="font-mono text-2xs font-semibold tracking-normal text-muted-foreground">
           {t('unitsCount', { count: unitCount })}
         </span>
       </div>
-      <ul className="mt-[7px]">
+      <ul className="mt-2">
         {items.map(({ id, name, quantity, subtotal }) => (
           <li
             key={id}
-            className="flex min-w-0 items-baseline justify-between gap-2.5 py-1.5 text-sm"
+            className="flex min-w-0 items-baseline justify-between gap-2.5 py-1.5 text-xs"
           >
-            <span className="flex min-w-0 items-baseline gap-[9px]">
-              <span className="w-[1.85rem] flex-none font-mono text-xs font-medium text-muted-foreground">
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="w-7 flex-none font-mono text-xs font-medium text-muted-foreground">
                 {quantity}×
               </span>
               <span className="min-w-0 break-words">{name}</span>
@@ -87,15 +87,15 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-[9px] rounded-[9px] border border-warning/30 bg-warning/[12%] px-[11px] py-2">
-          <p className="mb-0.5 text-xs font-semibold text-warning">{t('notes')}</p>
+        <div className="mt-2 rounded-sm border border-warning/30 bg-warning/10 px-3 py-2">
+          <p className="mb-0.5 text-2xs font-semibold text-warning">{t('notes')}</p>
           <p className="text-xs leading-snug break-words">{order.notes}</p>
         </div>
       )}
 
       <div
         data-slot="order-money"
-        className="mt-[13px] border-t border-dashed border-border pt-[10px]"
+        className="mt-3 border-t border-dashed border-border pt-2.5"
       >
         <div className="flex items-baseline justify-between gap-2.5 py-0.5 text-xs text-muted-foreground">
           <span>{tRow('foodTotal')}</span>
@@ -109,20 +109,20 @@ export function OrderDetailsLedger({
             <span>{deliveryValue}</span>
           </div>
         )}
-        <div className="mt-[5px] flex items-baseline justify-between gap-2.5 border-t border-border/70 pt-[7px]">
-          <span className="text-sm font-semibold text-foreground">
+        <div className="mt-1.5 flex items-baseline justify-between gap-2.5 border-t border-border/70 pt-2">
+          <span className="text-xs font-semibold text-foreground">
             {feePending ? tRow('totalExclDelivery') : tRow('total')}
           </span>
           <span
             className={cn(
-              'font-mono text-[1.38rem] leading-[1.1] font-[650] tracking-[-0.025em]',
+              'font-mono text-xl leading-none font-bold tracking-tight',
               feePending ? 'text-warning' : 'text-foreground'
             )}
           >
             {formatMoney(order.total, { locale })}
           </span>
         </div>
-        <div className="mt-[9px] flex justify-end">
+        <div className="mt-2 flex justify-end">
           {paymentStatus === PAYMENT_STATUS.PAID ? (
             <p className="flex items-center gap-1.5 text-xs font-medium text-success">
               <span

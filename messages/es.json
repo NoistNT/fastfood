@@ -371,6 +371,8 @@
         "takenBy": "Registrado por",
         "deliveryFee": "Costo de envío",
         "deliveryFeeHint": "Agregá un costo de envío antes de marcar este pedido como listo o completado.",
+        "deliveryFeeBlocker": "Falta costo de envío para seguir",
+        "deliveryDriverBlocker": "Falta repartidor para completar",
         "feePlaceholder": "ej. 3.50",
         "deliveryDriver": "Repartidor",
         "unassignedDriver": "Sin asignar",

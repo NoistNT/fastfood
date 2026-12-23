@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
   ShoppingBag,
   Truck,
+  Undo,
 } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
@@ -55,7 +56,7 @@ import {
   mergeOrderActivity,
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
-import { getNextStepBlockers } from '@/modules/orders/requirements';
+import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { buildOrderStepperSlots } from '@/modules/orders/status-presentation';
 import {
   ORDER_STATUS,
@@ -151,11 +152,17 @@ export function OrderDetailsDialog({
 
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep, blocked } =
     getNextStepBlockers(order);
+  const previousStatus = PREVIOUS_STATUS[status];
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
   const nextStatusBlockedReason = feeBlocksNextStep
     ? t('deliveryFeeHint')
     : driverBlocksNextStep
       ? t('deliveryDriverHint')
+      : undefined;
+  const nextStatusBlockerLabel = feeBlocksNextStep
+    ? t('deliveryFeeBlocker')
+    : driverBlocksNextStep
+      ? t('deliveryDriverBlocker')
       : undefined;
   const blockerFieldId = feeBlocksNextStep
     ? DETAIL_FEE_ID
@@ -238,7 +245,8 @@ export function OrderDetailsDialog({
         onOpenChange={handleOpenChange}
       >
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-[668px] max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 data-[state=open]:animate-none data-[state=closed]:animate-none"
+          overlayClassName="data-[state=open]:animate-none data-[state=closed]:animate-none"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const focusId =
@@ -252,19 +260,19 @@ export function OrderDetailsDialog({
             target?.focus();
           }}
         >
-          <DialogHeader className="shrink-0 gap-0 border-b px-[15px] pt-[14px] pb-[10px] sm:px-5 sm:pt-[17px] sm:pb-3">
-            <div className="flex flex-wrap items-center gap-[9px] pr-8">
+          <DialogHeader className="shrink-0 gap-0 border-b px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3">
+            <div className="flex flex-wrap items-center gap-2 pr-8">
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
-                className="text-[1.24rem] leading-[1.2] font-[650] tracking-[-0.025em] focus-visible:outline-hidden"
+                className="text-lg leading-tight font-semibold tracking-tight focus-visible:outline-hidden"
               >
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
             </div>
-            <DialogDescription className="mt-[6px] flex flex-wrap items-center gap-x-2 gap-y-[5px] text-xs">
-              <span className="font-mono text-xs text-foreground/[.78]">
+            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
+              <span className="font-mono text-2xs text-foreground/80">
                 #{order.id.slice(0, 8).toUpperCase()}
               </span>
               <span
@@ -273,14 +281,14 @@ export function OrderDetailsDialog({
               >
                 ·
               </span>
-              <span className="inline-flex items-center gap-[5px]">
+              <span className="inline-flex items-center gap-1">
                 <Clock
                   className="size-3 text-muted-foreground"
                   aria-hidden="true"
                 />
                 <time
                   dateTime={new Date(order.createdAt).toISOString()}
-                  className="font-mono text-xs"
+                  className="font-mono text-2xs"
                 >
                   {formatDateTime(order.createdAt, { locale, month: 'short' })}
                 </time>
@@ -295,7 +303,7 @@ export function OrderDetailsDialog({
                   </span>
                   <span
                     aria-label={tOrders('elapsedAge', { age: ageLabel })}
-                    className="font-mono text-xs text-foreground/80"
+                    className="font-mono text-2xs text-foreground/80"
                   >
                     {ageLabel}
                   </span>
@@ -307,7 +315,7 @@ export function OrderDetailsDialog({
               >
                 ·
               </span>
-              <span className="inline-flex items-center gap-[5px]">
+              <span className="inline-flex items-center gap-1">
                 {isDelivery ? (
                   <Truck
                     className="size-3 shrink-0"
@@ -327,7 +335,10 @@ export function OrderDetailsDialog({
               >
                 ·
               </span>
-              <OrderSourceMeta source={order.source} />
+              <OrderSourceMeta
+                source={order.source}
+                className="text-2xs"
+              />
             </DialogDescription>
             <OrderDetailsStepper slots={stepperSlots} />
           </DialogHeader>
@@ -340,7 +351,7 @@ export function OrderDetailsDialog({
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
               />
-              <aside className="flex min-w-0 flex-col gap-3.5 border-t border-border bg-muted/[.36] px-[15px] pt-[13px] pb-[14px] sm:border-t-0 sm:border-l sm:px-[18px] sm:pt-[15px] sm:pb-4">
+              <aside className="flex min-w-0 flex-col gap-3.5 border-t border-border bg-muted/35 px-4 pt-3 pb-3.5 sm:border-t-0 sm:border-l sm:px-4 sm:pt-3.5 sm:pb-4">
                 <div
                   className={cn(
                     'min-w-0',
@@ -391,7 +402,7 @@ export function OrderDetailsDialog({
           </div>
 
           {!readOnly && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-[14px] py-[10px] sm:pr-4 sm:pl-5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-3.5 py-2.5 sm:pr-4 sm:pl-5">
               <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
                 {canCancel(status) && (
                   <DropdownMenu>
@@ -402,6 +413,7 @@ export function OrderDetailsDialog({
                         size="icon-sm"
                         aria-label={t('moreActions')}
                         disabled={busy}
+                        className="text-muted-foreground hover:text-foreground"
                       >
                         <MoreHorizontal
                           className="size-4"
@@ -409,9 +421,25 @@ export function OrderDetailsDialog({
                         />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
+                    <DropdownMenuContent
+                      align="start"
+                      className="min-w-44 data-[state=open]:animate-none data-[state=closed]:animate-none"
+                    >
+                      {previousStatus && (
+                        <DropdownMenuItem
+                          className="text-xs transition-none [&>svg]:size-3.5"
+                          disabled={busy}
+                          onSelect={() => void changeStatus(previousStatus)}
+                        >
+                          <Undo
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                          {tOrders('moveBack')}
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
+                        className="text-xs text-destructive transition-none hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
                         disabled={busy}
                         onSelect={() => setCancelOpen(true)}
                       >
@@ -425,7 +453,7 @@ export function OrderDetailsDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="bg-card"
+                    className="bg-card px-2.5 text-2xs"
                     onClick={() => void changePayment(PAYMENT_STATUS.UNPAID, null)}
                     disabled={busy}
                   >
@@ -433,14 +461,14 @@ export function OrderDetailsDialog({
                   </Button>
                 ) : (
                   <>
-                    <span className="mr-0.5 text-xs text-muted-foreground">{t('markPaid')}</span>
+                    <span className="mr-0.5 text-2xs text-muted-foreground">{t('markPaid')}</span>
                     {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
                       <Button
                         key={method}
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="bg-card"
+                        className="bg-card px-2.5 text-2xs"
                         disabled={busy}
                         aria-label={t('markPaidWithMethod', {
                           method: tRow(`paymentMethod.${method}`),
@@ -458,32 +486,33 @@ export function OrderDetailsDialog({
                   <p
                     id="order-next-blocked-reason"
                     role="status"
-                    className="max-w-[230px] text-xs leading-tight font-medium text-warning"
+                    className="max-w-56 text-2xs leading-tight font-medium text-warning"
                   >
                     <button
                       type="button"
                       data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="inline-flex items-center gap-[5px] rounded-[6px] px-1 py-[3px] text-left hover:bg-warning/10"
+                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-warning/10"
                     >
                       <AlertTriangle
-                        className="size-[13px] shrink-0"
+                        className="size-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      {nextStatusBlockedReason}
+                      {nextStatusBlockerLabel}
                     </button>
                   </p>
                 )}
                 {nextStatus && (
                   <Button
                     type="button"
+                    size="sm"
                     onClick={() => void changeStatus(nextStatus)}
                     disabled={busy || blocked}
                     title={nextStatusBlockedReason}
                     aria-describedby={
                       nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
                     }
-                    className="font-semibold max-sm:flex-1 [&_svg]:size-3.5"
+                    className="gap-1.5 px-3.5 text-2xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
                   >
                     {isUpdating && (
                       <Loader2

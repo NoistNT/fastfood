@@ -245,12 +245,12 @@ describe('OrderDetailsDialog', () => {
     expect(readyButton).toHaveAttribute('title', 'Features.dashboard.details.deliveryFeeHint');
     expect(readyButton).toHaveAttribute('aria-describedby', 'order-next-blocked-reason');
     expect(document.getElementById('order-next-blocked-reason')).toHaveTextContent(
-      'Features.dashboard.details.deliveryFeeHint'
+      'Features.dashboard.details.deliveryFeeBlocker'
     );
-    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeBlocker')).toHaveLength(1);
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryFeeHint' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryFeeBlocker' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
   });
@@ -274,7 +274,10 @@ describe('OrderDetailsDialog', () => {
     await user.click(feePendingButton);
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
     expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
-    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
+    expect(
+      screen.queryByText('Features.dashboard.details.deliveryFeeHint')
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeBlocker')).toHaveLength(1);
   });
 
   it('shows fee pending as plain text in read-only mode without a button', () => {
@@ -306,7 +309,7 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverHint' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverBlocker' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus();
     expect(screen.getByText('Features.dashboard.details.requiredToComplete')).toBeInTheDocument();

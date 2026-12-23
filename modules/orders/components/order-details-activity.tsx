@@ -24,11 +24,11 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
   const locale = useLocale();
 
   return (
-    <section className="border-t border-border bg-card px-[15px] pt-[11px] pb-[13px] sm:px-5">
+    <section className="border-t border-border bg-card px-4 pt-3 pb-3.5 sm:px-5">
       <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('activity')}</h3>
       <ol
         aria-label={t('activity')}
-        className="mt-[7px] flex flex-col gap-1.5"
+        className="mt-2 flex flex-col gap-1.5"
       >
         {events.map((event) => {
           const isPaid = event.kind === 'payment' && event.paymentStatus === PAYMENT_STATUS.PAID;
@@ -46,13 +46,13 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
           return (
             <li
               key={`${event.kind}-${event.id}`}
-              className="grid min-w-0 grid-cols-[8px_minmax(0,1fr)_auto] items-baseline gap-x-[7px] text-xs"
+              className="flex min-w-0 items-baseline gap-x-2 text-2xs"
             >
               <span
                 aria-hidden="true"
-                className={cn('size-1.5 justify-self-center rounded-full', dotClass)}
+                className={cn('size-1.5 shrink-0 rounded-full', dotClass)}
               />
-              <span className="min-w-0 break-words">
+              <span className="min-w-0 flex-1 break-words">
                 <span className="font-medium text-foreground">{label}</span>
                 {event.actor && (
                   <span className="font-normal text-muted-foreground"> · {event.actor.name}</span>
@@ -60,7 +60,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
               </span>
               <time
                 dateTime={new Date(event.createdAt).toISOString()}
-                className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground"
+                className="shrink-0 font-mono text-2xs whitespace-nowrap text-muted-foreground"
               >
                 {formatTime(event.createdAt, { locale })}
               </time>

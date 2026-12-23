@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T22:00:00.000Z",
+  "generatedAt": "2026-12-23T00:00:00.000Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -484,7 +484,7 @@
       "dialog-title": {
         "displayName": "Dialog Title",
         "purpose": "Order-details customer name and ticket-style dialog titles.",
-        "fontSize": "1.24rem"
+        "fontSize": "1.125rem"
       },
       "card-title": {
         "displayName": "Card Title",
@@ -514,7 +514,12 @@
       "mono-price": {
         "displayName": "Mono Price",
         "purpose": "Order totals in the details ledger and intake summary bar.",
-        "fontSize": "1.38rem"
+        "fontSize": "1.25rem"
+      },
+      "2xs": {
+        "displayName": "Micro (2xs)",
+        "fontSize": "0.625rem",
+        "purpose": "Compact receipt text: stepper labels, metadata line, chips, unit counts, handoff text, field labels, tags, hints, blockers, activity rows, menu micro copy."
       }
     },
     "shadows": [
@@ -584,63 +589,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Filled ember CTA; the single primary action per view (details footer next step).",
+      "description": "Filled ember CTA; one primary action per view. Order details uses size sm with text-2xs, px-3.5, semibold.",
       "html": "<button class=\"ds-btn-primary\">Mark ready</button>",
-      "css": ".ds-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; transition: background-color 200ms; } .ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
-    },
-    {
-      "name": "Outline Button",
-      "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary actions including Save and Cash/Transfer payment buttons in details.",
-      "html": "<button class=\"ds-btn-outline\">Cash</button>",
-      "css": ".ds-btn-outline { background: hsl(0 0% 100%); color: hsl(24 14% 12%); border: 1px solid hsl(28 16% 72%); border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); cursor: pointer; } .ds-btn-outline:hover { background: hsl(32 20% 91%); } .ds-btn-outline:focus-visible { outline: 3px solid hsl(12 82% 39%); outline-offset: 2px; }"
-    },
-    {
-      "name": "Status Chip (Primary)",
-      "kind": "chip",
-      "refersTo": "badge-default",
-      "description": "Tinted receipt-like status stamp (ready state uses the primary variant).",
-      "html": "<span class=\"ds-chip-primary\">Ready</span>",
-      "css": ".ds-chip-primary { display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font: 500 0.75rem 'JetBrains Mono', monospace; }"
-    },
-    {
-      "name": "Status Chip (Success)",
-      "kind": "chip",
-      "refersTo": "badge-success",
-      "description": "Completed/paid tinted stamp on boards and history.",
-      "html": "<span class=\"ds-chip-success\">Completed</span>",
-      "css": ".ds-chip-success { display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border-radius: 0.625rem; border: 1px solid hsl(var(--success) / 0.4); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font: 500 0.75rem 'JetBrains Mono', monospace; }"
-    },
-    {
-      "name": "Text Input",
-      "kind": "input",
-      "refersTo": "input",
-      "description": "Standard shared input; order details may apply the documented compact field override.",
-      "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
-    },
-    {
-      "name": "Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "Border-first operational surface; hierarchy from hairlines, never shadows.",
-      "html": "<div class=\"ds-card\"><strong>Customer</strong><span>Details</span></div>",
-      "css": ".ds-card { background: hsl(0 0% 100%); color: hsl(24 14% 12%); border: 1px solid hsl(28 16% 80%); border-radius: 0.75rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
-    },
-    {
-      "name": "Kitchen Stepper",
-      "kind": "custom",
-      "description": "Inline order-details progress: filled checks, current tone dot with ring wash, hairline connectors; cancelled stops the track.",
-      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link ds-link-done\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
-      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.75rem Inter, sans-serif; color: hsl(var(--muted-foreground)); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 auto; } .ds-stepper li:last-child { flex: none; } .ds-step-dot { width: 15px; height: 15px; border-radius: 9999px; display: inline-grid; place-items: center; } .ds-done { background: hsl(var(--foreground) / 0.72); color: hsl(var(--card)); } .ds-current { background: hsl(var(--info)); box-shadow: 0 0 0 3px hsl(var(--info) / 0.15); } .ds-upcoming { border: 1.5px solid hsl(var(--border)); background: hsl(var(--card)); } .ds-link { flex: 1; min-width: 10px; height: 1px; background: hsl(var(--border)); margin: 0 8px; } .ds-link-done { background: hsl(var(--foreground) / 0.4); }"
-    },
-    {
-      "name": "Kitchen Note Wash",
-      "kind": "custom",
-      "description": "Amber-wash kitchen note under ledger items with a labeled soft border in both modes.",
-      "html": "<div class=\"ds-note\"><span class=\"ds-note-label\">Kitchen notes</span><span>Sin cebolla en una hamburguesa.</span></div>",
-      "css": ".ds-note { border: 1px solid hsl(var(--warning) / 0.3); background: hsl(var(--warning) / 0.12); border-radius: 9px; padding: 8px 11px; display: flex; flex-direction: column; gap: 2px; font: 400 0.75rem/1.375 Inter, sans-serif; color: hsl(var(--foreground)); } .ds-note-label { font-size: 0.75rem; font-weight: 600; color: hsl(var(--warning)); }"
+      "css": ".ds-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; transition: background-color 200ms; } .ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
     },
     {
       "name": "Secondary Button",
@@ -648,7 +599,15 @@
       "refersTo": "button-secondary",
       "description": "Toasted-sand secondary action.",
       "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); } .ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); } .ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action including Save and Cash/Transfer payment buttons. Order details renders outline controls on bg-card with text-2xs and px-2.5.",
+      "html": "<button class=\"ds-btn-outline\">Cash</button>",
+      "css": ".ds-btn-outline { background: hsl(var(--background)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--input)); border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); cursor: pointer; } .ds-btn-outline:hover { background: hsl(var(--accent)); } .ds-btn-outline:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
     },
     {
       "name": "Advance Blocker Button",
@@ -656,7 +615,7 @@
       "refersTo": "button-advance-blocker",
       "description": "Outlined primary action that opens details to unblock the next step (pencil, no arrow).",
       "html": "<button class=\"ds-btn-blocker\">Add delivery fee</button>",
-      "css": ".ds-btn-blocker { background: transparent; color: hsl(var(--primary)); border: 1px solid hsl(var(--border)); border-radius: 0.625rem; padding: 0 0.875rem; height: 2.25rem; font: 600 0.8125rem Inter, sans-serif; cursor: pointer; } .ds-btn-blocker:hover { background: hsl(var(--primary) / 0.1); } .ds-btn-blocker:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-blocker { background: transparent; color: hsl(var(--primary)); border: 1px solid hsl(var(--border)); border-radius: 0.5rem; padding: 0 0.875rem; height: 2.25rem; font: 600 0.8125rem Inter, sans-serif; cursor: pointer; } .ds-btn-blocker:hover { background: hsl(var(--primary) / 0.1); } .ds-btn-blocker:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
     },
     {
       "name": "Destructive Soft Button",
@@ -664,7 +623,39 @@
       "refersTo": "button-destructive-soft",
       "description": "Tinted destructive action for cancel/delete confirmations.",
       "html": "<button class=\"ds-btn-destructive-soft\">Cancel order</button>",
-      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: none; border-radius: 0.625rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Chip (Primary)",
+      "kind": "chip",
+      "refersTo": "badge-default",
+      "description": "Tinted receipt-like status stamp using mono 2xs.",
+      "html": "<span class=\"ds-chip-primary\">Pending</span>",
+      "css": ".ds-chip-primary { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.5rem; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font: 500 0.625rem \"JetBrains Mono\", monospace; white-space: nowrap; }"
+    },
+    {
+      "name": "Status Chip (Success)",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Completed/paid tinted stamp on boards and history.",
+      "html": "<span class=\"ds-chip-success\">Completed</span>",
+      "css": ".ds-chip-success { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.5rem; border: 1px solid hsl(var(--success) / 0.4); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font: 500 0.625rem \"JetBrains Mono\", monospace; white-space: nowrap; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard shared input; order details applies the documented compact override (h-8, rounded-sm, bg-card in both modes, text-xs, mono for money).",
+      "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
+      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Border-first operational surface with normalized 10px radius; hierarchy from hairlines, never shadows.",
+      "html": "<div class=\"ds-card\"><strong>Customer</strong><span>Details</span></div>",
+      "css": ".ds-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.625rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; font: 400 0.875rem Inter, sans-serif; }"
     },
     {
       "name": "Order Card (legacy)",
@@ -672,24 +663,40 @@
       "refersTo": "order-card",
       "description": "Legacy ticket-stub order card pending migration to the open-ticket direction.",
       "html": "<div class=\"ds-order-card\"><strong>Jane Smith</strong><span>2x Classic Burger</span></div>",
-      "css": ".ds-order-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; } @media (prefers-color-scheme: dark) { .ds-order-card { background: hsl(22 9% 12%); color: hsl(34 22% 94%); border-color: hsl(24 8% 21%); } }"
+      "css": ".ds-order-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; }"
+    },
+    {
+      "name": "Kitchen Stepper",
+      "kind": "custom",
+      "description": "Inline order-details progress: 16px nodes, ring-2 current wash, done connectors foreground/40, 2xs labels; cancelled stops the track.",
+      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link ds-link-done\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
+      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.625rem Inter, sans-serif; color: hsl(var(--muted-foreground)); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 auto; } .ds-stepper li:last-child { flex: none; } .ds-step-dot { width: 1rem; height: 1rem; border-radius: 9999px; display: inline-grid; place-items: center; } .ds-done { background: hsl(var(--foreground) / 0.7); color: hsl(var(--card)); } .ds-current { background: hsl(var(--info)); box-shadow: 0 0 0 2px hsl(var(--info) / 0.15); } .ds-upcoming { border: 2px solid hsl(var(--border)); background: hsl(var(--card)); } .ds-link { flex: 1; min-width: 10px; height: 1px; background: hsl(var(--border)); margin: 0 8px; } .ds-link-done { background: hsl(var(--foreground) / 0.4); }"
+    },
+    {
+      "name": "Kitchen Note Wash",
+      "kind": "custom",
+      "description": "Amber-wash kitchen note under ledger items with rounded-sm surface and 2xs label.",
+      "html": "<div class=\"ds-note\"><span class=\"ds-note-label\">Kitchen notes</span><span>Sin cebolla en una hamburguesa.</span></div>",
+      "css": ".ds-note { border: 1px solid hsl(var(--warning) / 0.3); background: hsl(var(--warning) / 0.1); border-radius: 0.5rem; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font: 400 0.75rem/1.375 Inter, sans-serif; color: hsl(var(--foreground)); } .ds-note-label { font-size: 0.625rem; font-weight: 600; color: hsl(var(--warning)); }"
     }
   ],
   "narrative": {
     "northStar": "The Open Counter Ticket",
-    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational \u2014 never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and tonal layers separate the warm paper canvas, the white app panel, the ledger, and the muted handoff rail; ember orange-red appears only where it means action or attention. The only persistent flavor lives in the materials \u2014 warm neutrals, one functional ember accent, and receipt-like precision in monospace for numbers and identifiers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-[668px]`) ticket with an inline kitchen status stepper, an open ledger (items with unit count, amber kitchen-note wash, dashed tear, Food/Delivery/Total math, dot payment line) beside a muted handoff rail (destination/contact, phone, assignees, stacked delivery setup), a full-width activity band below the two-column body, and a pinned action footer. Order board cards and intake still use the previous ticket-stub styling pending migration to this language; treat their existing anatomy as legacy, not as a constraint on new work.\n\n- Warm paper and charcoal neutrals with one functional ember orange-red accent.\n- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.\n- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.\n- Tinted receipt-like status chips paired with solid action buttons in dialogs and boards; payment state inside order details is a quiet dot line under the total, never a chip.\n- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.\n- Semantic tokens only across both light and dark themes.",
+    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational \u2014 never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and tonal layers separate the warm paper canvas, the white app panel, the ledger, and the muted handoff rail; ember orange-red appears only where it means action or attention. The only persistent flavor lives in the materials \u2014 warm neutrals, one functional ember accent, and receipt-like precision in monospace for numbers and identifiers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) `bg-card` ticket with an inline kitchen status stepper, an open ledger (uppercase `ITEMS` heading with mono unit count, clean item rows, amber kitchen-note wash, dashed tear, Food/Delivery/Total math, dot payment line) beside a muted handoff rail (destination/contact, phone link, assignees, stacked delivery setup), a full-width activity band below the two-column body, and a pinned action footer. Its compact type scale uses the `2xs` token (`0.625rem`) alongside `text-xs`, with normalized Tailwind radii and spacing. Order board cards and intake still use the previous ticket-stub styling pending migration to this language; treat their existing anatomy as legacy, not as a constraint on new work.\n\n- Warm paper and charcoal neutrals with one functional ember orange-red accent.\n- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.\n- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips.\n- Tinted receipt-like status chips paired with solid action buttons; payment state inside order details is a quiet dot line under the total, never a chip.\n- Compact normalized scale: `2xs` (10px) for receipt metadata, labels, stepper, badges, and secondary text; `text-xs` (12px) for ledger rows and detail copy; `text-lg` title; `text-xl` bold ledger total.\n- Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; ticket-style dialogs opt out of entrance motion.\n- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.\n- Semantic tokens only across both light and dark themes.",
     "keyCharacteristics": [
       "Warm paper and charcoal neutrals with one functional ember orange-red accent.",
       "Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.",
-      "Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, and numeric counters.",
-      "Tinted receipt-like status chips paired with solid action buttons in dialogs and boards; payment state inside order details is a quiet dot line under the total, never a chip.",
+      "Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips.",
+      "Tinted receipt-like status chips paired with solid action buttons; payment state inside order details is a quiet dot line under the total, never a chip.",
+      "Compact normalized scale: `2xs` (10px) for receipt metadata, labels, stepper, badges, and secondary text; `text-xs` (12px) for ledger rows and detail copy; `text-lg` title; `text-xl` bold ledger total.",
+      "Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; ticket-style dialogs opt out of entrance motion.",
       "Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.",
       "Semantic tokens only across both light and dark themes."
     ],
     "rules": [
       {
         "name": "The Restraint Rule",
-        "body": "The Restraint Rule. `primary` is reserved for CTAs, active states, focus rings, and key highlights. It never becomes a large surface fill or body text color.",
+        "body": "The Restraint Rule. `primary` is reserved for CTAs, active states, focus rings, dirty-field borders, and key highlights. It never becomes a large surface fill or body text color.",
         "section": "colors"
       },
       {
@@ -699,7 +706,7 @@
       },
       {
         "name": "The Note Wash Rule",
-        "body": "The Note Wash Rule. Kitchen notes on ledger surfaces use a soft full-border amber wash in both modes: `border-warning/30 bg-warning/[12%]` (`9px` radius, compact padding), with a small semibold `Kitchen notes` label in warning ink above Inter body copy. Notes stay legible in both modes and never render as a bare left-bar strip without a label.",
+        "body": "The Note Wash Rule. Kitchen notes on ledger surfaces use a soft full-border amber wash in both modes: `border-warning/30 bg-warning/10` on a `rounded-sm` surface with `px-3 py-2` compact padding, a `text-2xs` semibold `Kitchen notes` label in warning ink, and `text-xs leading-snug` Inter copy. Notes stay legible in both modes and never render as a bare left-bar strip without a label.",
         "section": "colors"
       },
       {
@@ -725,12 +732,12 @@
       {
         "name": "The One Scroller Rule",
         "body": "The One Scroller Rule. The shell stays fixed to the viewport; the sidebar, account menu, header, and demo banner never scroll away. Only the content region scrolls. Dialogs keep the same discipline: header and action footer stay pinned while only the dialog body scrolls.",
-        "section": "colors"
+        "section": "layout"
       },
       {
         "name": "The Touch Target Rule",
         "body": "The Touch Target Rule. On coarse pointers, buttons, popover triggers, icon controls, close controls, inputs, selects, textareas, wrapping and associated radio/checkbox/switch labels, nav/menu items, tel/mailto/inline/auth links, link-rendered badges, inline-link buttons (`data-slot=\"inline-link\"`), and toast close controls get a 44px minimum target (`min-height`/`min-width: 2.75rem`) without changing desktop density, and toast close stays visible. Below `lg`, the orders board and admin order history keep search visible and collapse their filters into bottom `Filters` sheets; small-screen order details expand to a full-height, full-screen dialog with its action footer pinned.",
-        "section": "colors"
+        "section": "layout"
       },
       {
         "name": "The Hairline Rule",
@@ -738,22 +745,24 @@
         "section": "elevation"
       },
       {
-        "name": "The Three-Radius Rule",
-        "body": "The Three-Radius Rule. Keep forms within three steps: 16px for the outermost panel, 12px for cards and grouped rows, 10px for controls and chips. Smaller inner affordances step down to 8px rather than introducing new radii.",
-        "section": "colors"
+        "name": "The Radius Ladder Rule",
+        "body": "The Radius Ladder Rule. Keep radii in four normalized steps: 16px for outer panels/auth (`rounded-2xl`), 12px for dialogs, dashboard panels, and order cards (`rounded-lg`/`rounded-xl`), 10px for cards/menus/standard inputs (`rounded-md`), and 8px for buttons, badges, chips, compact order-details fields, notes, and menu items (`rounded-sm`).",
+        "section": "shapes"
       }
     ],
     "dos": [
       "Do use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.",
-      "Do keep orange-red `primary` for CTAs, active navigation, focus rings, and key highlights; keep one filled-primary CTA per view.",
-      "Do render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-md`); use solid fills for action buttons, with the outlined `advance-blocker` card action as the exception.",
+      "Do keep orange-red `primary` for CTAs, active navigation, focus rings, dirty-field borders, and key highlights; keep one filled-primary CTA per view.",
+      "Do render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-sm`); use solid fills for action buttons, with the outlined `advance-blocker` card action as the exception.",
+      "Do use normalized Tailwind classes from the token scale \u2014 including the `--text-2xs` theme token (`text-2xs`) for compact receipt text \u2014 rather than arbitrary `px`/`rem` sizes.",
       "Do reserve JetBrains Mono for prices, order IDs, phones, timestamps, elapsed ages, quantities, counters, and chips.",
       "Do keep customer names, type/source meta, note copy, CTA labels, and payment labels in Inter; use explicit `font-mono` only for totals, times, ages, quantities, and status chips.",
       "Do design detail surfaces as an open ledger beside a muted handoff rail: notes with the food, destination fields explicitly labeled and never merged, one dirty-aware delivery save with partial-failure retry, dot payment line under the total, full chronological activity, and blocker reasons that focus their missing field.",
+      "Do keep order-details motion quiet: no dialog/overlay/kebab entrance animation, no menu-item color transition, and immediate dirty-border feedback.",
       "Do carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.",
-      "Do use the three-radius ladder: 16px outer panels, 12px cards and grouped rows, 10px controls and chips, stepping to 8px inside.",
+      "Do use the radius ladder: 16px outer panels, 12px dialogs/panels/order cards, 10px cards/menus/standard inputs, 8px buttons/badges/compact details controls.",
       "Do keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.",
-      "Do use lucide-react icons only, typically at `size-4` (chips and order-card/details meta labels use `size-3`, spinners `size-3`, `size-3.5`, or `size-4`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.",
+      "Do use lucide-react icons only, typically at `size-4` (chips and meta labels use `size-3`, spinners `size-3`, `size-3.5`, or `size-4`, arrow/undo glyphs `size-3.5`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.",
       "Do regenerate this document and `.impeccable/design.json` with Impeccable `document` overwrite after an approved visual change lands in code; never hand-maintain either file in a feature PR."
     ],
     "donts": [
@@ -761,12 +770,11 @@
       "Don't add drop shadows to ordinary cards, order cards, tables, or stat tiles.",
       "Don't use emoji in interface chrome or set body copy, descriptions, or navigation labels in monospace.",
       "Don't introduce a third typeface, extra accent hue, or large primary surface fills.",
-      "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size`.",
-      "Don't use ad-hoc arbitrary font sizes or line-heights (`text-[13px]`, `leading-[1.45]`) in components; use the documented type scale (documented primitive tokens such as `card-action` in `utils-button` are the only exception).",
+      "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size` (the documented order-details overrides \u2014 payment/blocker `text-2xs`, `px-2.5`/`px-3.5`, primary `size=\"sm\"`, `[&_svg]:size-3.5` \u2014 are the exception).",
       "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
       "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
       "Don't make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance-blocker` variant uses a transparent primary outline (pencil, no arrow); transitions stay solid with an arrow.",
-      "Don't put payment status into a tinted chip inside order details, give Unpaid a chip background, or merge address directions, delivery instructions, and kitchen notes into one line; details uses the dot payment line and three explicitly labeled fields.",
+      "Don't put payment status into a tinted chip inside order details, give Unpaid a chip background, or merge address directions, delivery instructions, and kitchen notes into one line; details uses the dot payment line and keeps directions/instructions/notes distinct as single lines.",
       "Don't hand-edit `DESIGN.md` or `.impeccable/design.json` to chase code; change the code to the approved design, then regenerate both with Impeccable `document`."
     ]
   }

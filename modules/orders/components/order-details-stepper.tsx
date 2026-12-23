@@ -26,7 +26,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
   return (
     <ol
       aria-label={tDetails('progressLabel')}
-      className="mt-[13px] flex items-center border-t border-border/70 pt-[11px]"
+      className="mt-3 flex items-center border-t border-border/70 pt-3"
     >
       {ordered.map((slot, index) => {
         const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
@@ -41,9 +41,9 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
           >
             <span className="flex items-center gap-1 sm:gap-1.5">
               {slot.state === 'done' ? (
-                <span className="grid size-[15px] shrink-0 place-items-center rounded-full bg-foreground/[0.72] text-card">
+                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-foreground/70 text-card">
                   <Check
-                    className="size-[10px]"
+                    className="size-2.5"
                     strokeWidth={2.4}
                     aria-hidden="true"
                   />
@@ -51,21 +51,21 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               ) : slot.state === 'upcoming' ? (
                 <span
                   aria-hidden="true"
-                  className="size-[15px] shrink-0 rounded-full border-[1.5px] border-border bg-card"
+                  className="size-4 shrink-0 rounded-full border-2 border-border bg-card"
                 />
               ) : (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'size-[15px] shrink-0 rounded-full ring-[3px]',
+                    'size-4 shrink-0 rounded-full ring-2',
                     ORDER_STATUS_TONE_DOT_CLASS[tone]
                   )}
                 />
               )}
               <span
                 className={cn(
-                  'truncate text-xs whitespace-nowrap',
-                  slot.state === 'done' && 'text-foreground/[0.78]',
+                  'truncate text-2xs whitespace-nowrap',
+                  slot.state === 'done' && 'text-foreground/80',
                   slot.state === 'upcoming' && 'text-muted-foreground',
                   slot.state === 'current' && 'font-semibold text-foreground',
                   slot.state === 'cancelled' && 'font-semibold text-destructive'
@@ -78,7 +78,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'mx-[5px] h-px min-w-2.5 flex-1 sm:mx-2',
+                  'mx-1 h-px min-w-2.5 flex-1 sm:mx-2',
                   slot.state === 'done' ? 'bg-foreground/40' : 'bg-border'
                 )}
               />
