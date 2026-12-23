@@ -16,7 +16,7 @@ Turbopack: clear `.next` if stale.
 
 - Default to current official library practice (`asChild` slots, no nested interactive elements); propose upgrades on anti-patterns.
 - No legacy shims (compatibility facades, aliases, fallback paths, re-export barrels); import from the original module and migrate all callers/tests/seeds/docs.
-- **Draft precedence**: user-approved comps override `DESIGN.md`/`UI-REVIEW.md`; regenerate design docs via Impeccable `document`, never hand-maintain them. `globals.css` = tokens + base/a11y only; no ad-hoc type sizes in components.
+- **Draft precedence**: user-approved comps override `DESIGN.md`/`UI-REVIEW.md`; regenerate design docs via Impeccable `document`, never hand-maintain them.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
 - **Review gate** (every PR; steps in `docs/CODE-REVIEW.md` § Review workflow): self-check relevant `CODE-REVIEW`/`UI-REVIEW` sections and record skipped findings; at PR-ready run full two-axis `code-review` against `dev` + spec; fix valid findings then one fresh delta review (skip only lint/test/CI-covered mechanical fixes, recording that self-check in PR Evidence; full review again only on scope/design or high-risk changes); no merge until review ran and findings fixed.

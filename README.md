@@ -145,9 +145,10 @@ with the first real deployment that has data that cannot be nuked.
 - Intake keeps a same-tab draft with an unload guard, retries customer-search and
   catalog failures, validates quantities (1–99) and the 50-item cap with
   accessible inline errors, and surfaces duplicate-phone customer handling.
-- Kitchen status flow is `pending → preparing → ready → completed`, plus
-  `cancelled`; payment is manual `unpaid`/`paid`. Unpaid orders carry no
-  payment method; marking an order paid records `cash` or `transfer`.
+- Kitchen status flow is `pending → preparing → ready → completed`, with one-step
+  Move back (`preparing → pending`, `ready → preparing`), plus `cancelled`;
+  payment is manual `unpaid`/`paid`. Unpaid orders carry no payment method;
+  marking an order paid records `cash` or `transfer`.
 
 ### Orders board and details
 
@@ -194,17 +195,19 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   similar addresses prompt `Use saved address` / `Save as separate`. Orders
   snapshot address, directions, and delivery instructions
   separately.
-  Order details opens full-screen on small screens as a wide counter ticket: a
-  kitchen status stepper (cancelled orders stop at a `Cancelled` node), a
-  receipt ledger with items, kitchen notes, and Food/Delivery/Total math
-  beside a handoff rail (destination, labeled address directions and delivery
+  Order details opens full-screen on small screens as a wide `bg-card` counter
+  ticket with a kitchen status stepper (cancelled orders stop at a `Cancelled`
+  node), a receipt ledger with items, kitchen notes, and Food/Delivery/Total
+  math beside a handoff rail (destination, address directions, delivery
   instructions, phone, assignees), and one dirty-aware delivery save with
   inline fee validation, removal confirmation, and driver-only retry after a
   partial failure. Payment is recorded with direct `Cash` / `Transfer`
   buttons (or `Mark unpaid`), the full chronological activity list is always
-  shown, and cancel lives in an overflow menu. Initial focus goes to the
-  title (or the blocked fee/driver field from a card action), and clicking the
-  footer blocker reason focuses its missing field.
+  shown, and the kebab menu holds `Move back` (preparing/ready) and
+  `Cancel order` (destructive tint on hover/focus). The footer blocker shows
+  a short warning reason with an alert icon and focuses the missing field.
+  Entrance/menu motion is disabled on this dialog; initial focus goes to the
+  title (or the blocked fee/driver field from a card action).
 
 ### Delivery orders and driver board
 

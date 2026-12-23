@@ -245,12 +245,12 @@ describe('OrderDetailsDialog', () => {
     expect(readyButton).toHaveAttribute('title', 'Features.dashboard.details.deliveryFeeHint');
     expect(readyButton).toHaveAttribute('aria-describedby', 'order-next-blocked-reason');
     expect(document.getElementById('order-next-blocked-reason')).toHaveTextContent(
-      'Features.dashboard.details.deliveryFeeHint'
+      'Features.dashboard.details.deliveryFeeBlocker'
     );
-    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeBlocker')).toHaveLength(1);
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryFeeHint' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryFeeBlocker' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
   });
@@ -274,7 +274,10 @@ describe('OrderDetailsDialog', () => {
     await user.click(feePendingButton);
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
     expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
-    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeHint')).toHaveLength(1);
+    expect(
+      screen.queryByText('Features.dashboard.details.deliveryFeeHint')
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Features.dashboard.details.deliveryFeeBlocker')).toHaveLength(1);
   });
 
   it('shows fee pending as plain text in read-only mode without a button', () => {
@@ -306,10 +309,10 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverHint' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverBlocker' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus();
-    expect(screen.getByText('Features.dashboard.details.requiredForNextStep')).toBeInTheDocument();
+    expect(screen.getByText('Features.dashboard.details.requiredToComplete')).toBeInTheDocument();
   });
 
   it('shows unsaved changes and disables fields while the combined save is pending', async () => {
@@ -670,6 +673,18 @@ describe('OrderDetailsDialog', () => {
       screen.getByRole('region', { name: 'Features.dashboard.details.deliveryTo' })
     ).toBeInTheDocument();
     expect(document.querySelectorAll('[data-slot="order-money"]')).toHaveLength(1);
+    expect(
+      screen.getByText('Features.dashboard.details.unitsCount:{"count":2}')
+    ).toBeInTheDocument();
+
+    const activityList = screen.getByRole('list', {
+      name: 'Features.dashboard.details.activity',
+    });
+    expect(activityList).toBeInTheDocument();
+    const handoff = screen.getByRole('region', {
+      name: 'Features.dashboard.details.deliveryTo',
+    });
+    expect(within(handoff).queryByRole('list')).not.toBeInTheDocument();
 
     const stepper = screen.getByRole('list', {
       name: 'Features.dashboard.details.progressLabel',
@@ -843,6 +858,54 @@ describe('OrderDetailsDialog', () => {
     );
     expect(screen.getByText('Features.dashboard.orders.cancelConfirmTitle')).toBeInTheDocument();
     expect(confirmButtons[confirmButtons.length - 1]).toBeEnabled();
+  });
+
+  it('moves an order back from the kebab menu when a previous status exists', async () => {
+    const user = userEvent.setup();
+    const onUpdated = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={onUpdated}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    );
+    await waitFor(() => expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'pending'));
+    expect(onUpdated).toHaveBeenCalledWith('order-12345678', { status: 'pending' });
+  });
+
+  it('omits Move back for pending orders', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    );
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.table.row.actions.cancelled',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
+    ).not.toBeInTheDocument();
   });
 
   it('blocks dismissing the details dialog while a status update is pending', async () => {

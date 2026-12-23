@@ -47,13 +47,16 @@ export function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrim
 
 export function DialogOverlay({
   className,
+  disableMotion = false,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { disableMotion?: boolean }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
+        !disableMotion &&
+          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+        'fixed inset-0 z-50 bg-black/50',
         className
       )}
       {...props}
@@ -70,6 +73,8 @@ export interface DialogContentProps extends React.ComponentProps<typeof DialogPr
    * dismissal paths and disable the close control.
    */
   busy?: boolean;
+  /** Omit entrance/exit animation utilities (for surfaces that appear without motion). */
+  disableMotion?: boolean;
 }
 
 export const DialogContent = React.forwardRef<
@@ -79,6 +84,7 @@ export const DialogContent = React.forwardRef<
   (
     {
       className,
+      disableMotion = false,
       children,
       busy = false,
       onCloseAutoFocus,
@@ -119,13 +125,15 @@ export const DialogContent = React.forwardRef<
 
     return (
       <DialogPortal data-slot="dialog-portal">
-        <DialogOverlay />
+        <DialogOverlay disableMotion={disableMotion} />
         <DialogPrimitive.Content
           ref={setContentRef}
           data-slot="dialog-content"
           aria-busy={busy || undefined}
           className={cn(
-            'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg',
+            'bg-background fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg',
+            !disableMotion &&
+              'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 duration-200',
             className
           )}
           onCloseAutoFocus={(event) => {
@@ -156,7 +164,7 @@ export const DialogContent = React.forwardRef<
             data-slot="dialog-close"
             disabled={busy}
             className={cn(
-              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
+              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
               focusRingClass
             )}
           >

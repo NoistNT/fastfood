@@ -10,10 +10,20 @@ import type {
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, Clock, Loader2, MoreHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Clock,
+  Loader2,
+  MoreHorizontal,
+  ShoppingBag,
+  Truck,
+  Undo,
+} from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
 import { isValidDeliveryFee } from '@/lib/money';
+import { cn } from '@/lib/utils';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
@@ -39,14 +49,14 @@ import { OrderDetailsHandoff } from '@/modules/orders/components/order-details-h
 import { OrderDetailsLedger } from '@/modules/orders/components/order-details-ledger';
 import { OrderDetailsStepper } from '@/modules/orders/components/order-details-stepper';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { OrderSourceMeta, OrderTypeMeta } from '@/modules/orders/components/order-meta-badges';
+import { OrderSourceMeta } from '@/modules/orders/components/order-meta-badges';
 import {
   canCancel,
   isTerminalStatus,
   mergeOrderActivity,
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
-import { getNextStepBlockers } from '@/modules/orders/requirements';
+import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { buildOrderStepperSlots } from '@/modules/orders/status-presentation';
 import {
   ORDER_STATUS,
@@ -142,11 +152,17 @@ export function OrderDetailsDialog({
 
   const { nextStatus, feeBlocksNextStep, driverBlocksNextStep, blocked } =
     getNextStepBlockers(order);
+  const previousStatus = PREVIOUS_STATUS[status];
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
   const nextStatusBlockedReason = feeBlocksNextStep
     ? t('deliveryFeeHint')
     : driverBlocksNextStep
       ? t('deliveryDriverHint')
+      : undefined;
+  const nextStatusBlockerLabel = feeBlocksNextStep
+    ? t('deliveryFeeBlocker')
+    : driverBlocksNextStep
+      ? t('deliveryDriverBlocker')
       : undefined;
   const blockerFieldId = feeBlocksNextStep
     ? DETAIL_FEE_ID
@@ -229,7 +245,8 @@ export function OrderDetailsDialog({
         onOpenChange={handleOpenChange}
       >
         <DialogContent
-          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
+          disableMotion
+          className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const focusId =
@@ -243,20 +260,27 @@ export function OrderDetailsDialog({
             target?.focus();
           }}
         >
-          <DialogHeader className="shrink-0 border-b px-4 pt-4 pb-3 pr-14 sm:px-6 sm:pt-6 sm:pr-12">
-            <div className="flex flex-wrap items-center gap-2">
+          <DialogHeader className="shrink-0 gap-0 border-b px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4 sm:pb-3">
+            <div className="flex flex-wrap items-center gap-2 pr-8">
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
-                className="text-xl leading-tight font-semibold tracking-tight focus-visible:outline-hidden"
+                className="text-lg leading-tight font-semibold tracking-tight focus-visible:outline-hidden"
               >
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
             </div>
-            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-              <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span>
-              <span aria-hidden="true">·</span>
+            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
+              <span className="font-mono text-2xs text-foreground/80">
+                #{order.id.slice(0, 8).toUpperCase()}
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-border"
+              >
+                ·
+              </span>
               <span className="inline-flex items-center gap-1">
                 <Clock
                   className="size-3 text-muted-foreground"
@@ -264,31 +288,62 @@ export function OrderDetailsDialog({
                 />
                 <time
                   dateTime={new Date(order.createdAt).toISOString()}
-                  className="font-mono"
+                  className="font-mono text-2xs"
                 >
                   {formatDateTime(order.createdAt, { locale, month: 'short' })}
                 </time>
               </span>
               {ageLabel && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span
+                    aria-hidden="true"
+                    className="text-border"
+                  >
+                    ·
+                  </span>
                   <span
                     aria-label={tOrders('elapsedAge', { age: ageLabel })}
-                    className="font-mono"
+                    className="font-mono text-2xs text-foreground/80"
                   >
                     {ageLabel}
                   </span>
                 </>
               )}
-              <span aria-hidden="true">·</span>
-              <OrderTypeMeta orderType={order.orderType} />
-              <span aria-hidden="true">·</span>
-              <OrderSourceMeta source={order.source} />
+              <span
+                aria-hidden="true"
+                className="text-border"
+              >
+                ·
+              </span>
+              <span className="inline-flex items-center gap-1">
+                {isDelivery ? (
+                  <Truck
+                    className="size-3 shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ShoppingBag
+                    className="size-3 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                {tRow(`type.${order.orderType}`)}
+              </span>
+              <span
+                aria-hidden="true"
+                className="text-border"
+              >
+                ·
+              </span>
+              <OrderSourceMeta
+                source={order.source}
+                className="text-2xs"
+              />
             </DialogDescription>
             <OrderDetailsStepper slots={stepperSlots} />
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 overflow-y-auto pb-6 scroll-pb-8">
+          <div className="min-h-0 flex-1 overflow-y-auto scroll-pb-8">
             <div className="grid sm:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
               <OrderDetailsLedger
                 order={order}
@@ -296,14 +351,21 @@ export function OrderDetailsDialog({
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
               />
-              <div className="flex min-w-0 flex-col">
-                <OrderDetailsHandoff
-                  order={order}
-                  isDelivery={isDelivery}
-                  showDeliveryDriver={showDeliveryDriver}
-                />
+              <aside className="flex min-w-0 flex-col gap-3.5 border-t border-border bg-muted/35 px-4 pt-3 pb-3.5 sm:border-t-0 sm:border-l sm:px-4 sm:pt-3.5 sm:pb-4">
+                <div
+                  className={cn(
+                    'min-w-0',
+                    showDeliverySetup && 'max-sm:border-t max-sm:border-border/75 max-sm:pt-3.5'
+                  )}
+                >
+                  <OrderDetailsHandoff
+                    order={order}
+                    isDelivery={isDelivery}
+                    showDeliveryDriver={showDeliveryDriver}
+                  />
+                </div>
                 {showDeliverySetup && (
-                  <div className="max-sm:order-first">
+                  <div className="min-w-0 border-t border-border/75 pt-3.5 max-sm:order-first max-sm:border-t-0 max-sm:pt-0">
                     <OrderDetailsDeliverySetup
                       order={order}
                       drivers={drivers}
@@ -333,14 +395,15 @@ export function OrderDetailsDialog({
                     />
                   </div>
                 )}
-                <OrderDetailsActivity events={activity} />
-              </div>
+              </aside>
             </div>
+
+            <OrderDetailsActivity events={activity} />
           </div>
 
           {!readOnly && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-4 py-3 sm:px-6 sm:py-4">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-3.5 py-2.5 sm:pr-4 sm:pl-5">
+              <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
                 {canCancel(status) && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -350,6 +413,7 @@ export function OrderDetailsDialog({
                         size="icon-sm"
                         aria-label={t('moreActions')}
                         disabled={busy}
+                        className="text-muted-foreground hover:text-foreground"
                       >
                         <MoreHorizontal
                           className="size-4"
@@ -357,9 +421,26 @@ export function OrderDetailsDialog({
                         />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
+                    <DropdownMenuContent
+                      align="start"
+                      disableMotion
+                      className="min-w-44"
+                    >
+                      {previousStatus && (
+                        <DropdownMenuItem
+                          className="text-xs transition-none [&>svg]:size-3.5"
+                          disabled={busy}
+                          onSelect={() => void changeStatus(previousStatus)}
+                        >
+                          <Undo
+                            className="size-3.5"
+                            aria-hidden="true"
+                          />
+                          {tOrders('moveBack')}
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
+                        className="text-xs text-destructive transition-none hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
                         disabled={busy}
                         onSelect={() => setCancelOpen(true)}
                       >
@@ -373,6 +454,7 @@ export function OrderDetailsDialog({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="bg-card px-2.5 text-2xs"
                     onClick={() => void changePayment(PAYMENT_STATUS.UNPAID, null)}
                     disabled={busy}
                   >
@@ -380,13 +462,14 @@ export function OrderDetailsDialog({
                   </Button>
                 ) : (
                   <>
-                    <span className="text-xs text-muted-foreground">{t('markPaid')}</span>
+                    <span className="mr-0.5 text-2xs text-muted-foreground">{t('markPaid')}</span>
                     {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
                       <Button
                         key={method}
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="bg-card px-2.5 text-2xs"
                         disabled={busy}
                         aria-label={t('markPaidWithMethod', {
                           method: tRow(`paymentMethod.${method}`),
@@ -399,20 +482,24 @@ export function OrderDetailsDialog({
                   </>
                 )}
               </div>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-1.5 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
                 {nextStatus && nextStatusBlockedReason && (
                   <p
                     id="order-next-blocked-reason"
                     role="status"
-                    className="text-xs text-warning"
+                    className="max-w-56 text-2xs leading-tight font-medium text-warning"
                   >
                     <button
                       type="button"
                       data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="text-left underline decoration-dotted underline-offset-4"
+                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-warning/10"
                     >
-                      {nextStatusBlockedReason}
+                      <AlertTriangle
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      {nextStatusBlockerLabel}
                     </button>
                   </p>
                 )}
@@ -426,11 +513,11 @@ export function OrderDetailsDialog({
                     aria-describedby={
                       nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
                     }
-                    className="[&_svg]:size-3.5"
+                    className="gap-1.5 px-3.5 text-2xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
                   >
                     {isUpdating && (
                       <Loader2
-                        className="mr-1.5 animate-spin"
+                        className="animate-spin"
                         aria-hidden="true"
                       />
                     )}

@@ -9,10 +9,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { Select } from '@/modules/core/ui/select';
-import {
-  HANDOFF_RAIL_CLASS,
-  HANDOFF_RAIL_HEADING_CLASS,
-} from '@/modules/orders/components/order-details-handoff';
+import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import { getOrderAttention } from '@/modules/orders/requirements';
 
 export const DETAIL_FEE_ID = 'detail-delivery-fee';
@@ -25,20 +22,18 @@ function SetupFieldLabel({
 }: {
   htmlFor: string;
   label: string;
-  required?: boolean;
+  required?: 'requiredForNextStep' | 'requiredToComplete';
 }) {
   const t = useTranslations('Features.dashboard.details');
   return (
-    <div className="flex items-center justify-between gap-2">
+    <div className="mb-1 flex items-center justify-between gap-1.5">
       <label
         htmlFor={htmlFor}
-        className="text-xs font-medium"
+        className="text-2xs font-medium"
       >
         {label}
       </label>
-      {required && (
-        <span className="text-xs font-semibold text-warning">{t('requiredForNextStep')}</span>
-      )}
+      {required && <span className="text-2xs font-semibold text-warning">{t(required)}</span>}
     </div>
   );
 }
@@ -91,16 +86,30 @@ export function OrderDetailsDeliverySetup({
   return (
     <section
       aria-label={t('deliverySetup')}
-      className={HANDOFF_RAIL_CLASS}
+      className="min-w-0"
     >
-      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>{t('deliverySetup')}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('deliverySetup')}</h3>
+        {showSaved && (
+          <p
+            role="status"
+            className="flex items-center gap-1 text-2xs font-medium text-success"
+          >
+            <Check
+              className="size-3"
+              aria-hidden="true"
+            />
+            {t('saved')}
+          </p>
+        )}
+      </div>
 
-      <div className="mt-3 space-y-3">
-        <div className="space-y-1.5">
+      <div className="mt-2 space-y-2">
+        <div>
           <SetupFieldLabel
             htmlFor={DETAIL_FEE_ID}
             label={t('deliveryFee')}
-            required={feeBlocksNextStep}
+            required={feeBlocksNextStep ? 'requiredForNextStep' : undefined}
           />
           <Input
             id={DETAIL_FEE_ID}
@@ -111,31 +120,31 @@ export function OrderDetailsDeliverySetup({
             disabled={saving}
             aria-invalid={Boolean(fee.error)}
             aria-describedby={fee.error ? 'detail-delivery-fee-error' : undefined}
-            className="scroll-mb-36 font-mono"
+            className={`scroll-mb-36 h-8 rounded-sm border-input bg-card px-2.5 font-mono text-xs md:text-xs dark:bg-card ${fee.dirty && !fee.error ? 'border-primary' : ''}`}
           />
           {fee.error && (
             <p
               id="detail-delivery-fee-error"
               role="alert"
-              className="text-xs text-destructive"
+              className="mt-1 text-2xs text-destructive"
             >
               {fee.error}
             </p>
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div>
           <SetupFieldLabel
             htmlFor={DETAIL_DRIVER_ID}
             label={t('deliveryDriver')}
-            required={driverBlocksNextStep}
+            required={driverBlocksNextStep ? 'requiredToComplete' : undefined}
           />
           <Select
             id={DETAIL_DRIVER_ID}
             value={driver.value}
             onChange={(event) => driver.onChange(event.target.value)}
             disabled={saving}
-            className="w-full min-w-0"
+            className={`h-8 w-full min-w-0 rounded-sm border-input bg-card px-2.5 text-xs dark:bg-card ${driver.dirty ? 'border-primary' : ''}`}
           >
             <option value="">{t('unassignedDriver')}</option>
             {drivers.map((option) => (
@@ -150,14 +159,14 @@ export function OrderDetailsDeliverySetup({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
         <Button
           type="button"
           size="sm"
           variant="outline"
           onClick={onSave}
           disabled={!anyDirty || Boolean(fee.error) || saving}
-          className="[&_svg]:size-3.5"
+          className="bg-card px-2.5 text-2xs [&_svg]:size-3.5"
         >
           {saving && (
             <Loader2
@@ -168,26 +177,14 @@ export function OrderDetailsDeliverySetup({
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
         {anyDirty && (
-          <span className="text-xs font-medium text-warning">{t('unsavedChanges')}</span>
-        )}
-        {showSaved && (
-          <p
-            role="status"
-            className="flex items-center gap-1 text-xs font-medium text-success"
-          >
-            <Check
-              className="size-3.5"
-              aria-hidden="true"
-            />
-            {t('saved')}
-          </p>
+          <span className="text-2xs font-medium text-warning">{t('unsavedChanges')}</span>
         )}
       </div>
 
       {showAttentionHints && attention.missingFee && (
         <p
           role="status"
-          className="mt-2 text-xs text-warning"
+          className="mt-2 text-2xs text-warning"
         >
           {t('deliveryFeeHint')}
         </p>
@@ -195,7 +192,7 @@ export function OrderDetailsDeliverySetup({
       {showAttentionHints && !attention.missingFee && attention.missingDriver && (
         <p
           role="status"
-          className="mt-2 text-xs text-warning"
+          className="mt-2 text-2xs text-warning"
         >
           {t('deliveryDriverHint')}
         </p>

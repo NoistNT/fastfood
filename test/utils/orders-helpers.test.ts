@@ -14,6 +14,7 @@ import {
   mergeOrderActivity,
   toOrderDetailsData,
 } from '@/modules/orders/helpers';
+import { PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import {
   ACTIVE_ORDER_STATUSES,
   DELIVERY_DRIVER_REQUIRED_NEXT_STATUSES,
@@ -105,6 +106,15 @@ describe('canTransition', () => {
     expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.CANCELLED)).toBe(true);
     expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED)).toBe(true);
     expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.CANCELLED)).toBe(true);
+  });
+
+  it('allows moving back one kitchen step while in flight', () => {
+    expect(canTransition(ORDER_STATUS.PREPARING, ORDER_STATUS.PENDING)).toBe(true);
+    expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.PREPARING)).toBe(true);
+    expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.READY)).toBe(false);
+    for (const [from, to] of Object.entries(PREVIOUS_STATUS)) {
+      expect(canTransition(from as OrderStatus, to)).toBe(true);
+    }
   });
 
   it('prevents skipping steps and leaving terminal states', () => {

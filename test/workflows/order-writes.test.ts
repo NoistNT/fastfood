@@ -60,6 +60,30 @@ describe('order writes', () => {
     expect(revalidateTagMock).toHaveBeenCalledWith('orders', { expire: 0 });
   });
 
+  it('allows moving an in-flight delivery order back one step without fee/driver requirements', async () => {
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'preparing',
+      orderType: 'delivery',
+      deliveryFee: null,
+      total: '20.00',
+    });
+    await expect(
+      changeOrderStatus({ orderId: 'o1', newStatus: 'pending', actorId: 'u1' })
+    ).resolves.toEqual({ ok: true });
+
+    findFirstMock.mockResolvedValue({
+      ...baseOrder,
+      status: 'ready',
+      orderType: 'delivery',
+      deliveredById: null,
+    });
+    await expect(
+      changeOrderStatus({ orderId: 'o1', newStatus: 'preparing', actorId: 'u1' })
+    ).resolves.toEqual({ ok: true });
+    expect(executeMock).toHaveBeenCalledTimes(2);
+  });
+
   it('returns a typed failure without expiring the tag when a transition is rejected', async () => {
     findFirstMock.mockResolvedValue({ ...baseOrder, status: 'completed' });
 

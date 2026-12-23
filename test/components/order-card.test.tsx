@@ -530,7 +530,7 @@ describe('OrderCard', () => {
       'bg-primary',
       'text-primary-foreground',
       'h-9',
-      'rounded-md',
+      'rounded-sm',
       'text-[13px]'
     );
     expect(cta.querySelector('svg')).not.toBeNull();

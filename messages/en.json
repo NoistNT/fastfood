@@ -337,7 +337,7 @@
       },
       "details": {
         "items": "Items",
-        "contact": "Contact",
+        "contact": "Customer",
         "activity": "Activity",
         "deliveryTo": "Delivery to",
         "deliverySetup": "Delivery setup",
@@ -346,6 +346,7 @@
         "markPaidWithMethod": "Mark paid with {method}",
         "progressLabel": "Kitchen status progress",
         "requiredForNextStep": "Needed for next step",
+        "requiredToComplete": "Needed to complete",
         "unsavedChanges": "Unsaved changes",
         "confirmation": {
           "title": "Confirm Status Update",
@@ -358,7 +359,8 @@
         "phone": "Phone",
         "deliveryAddress": "Delivery address",
         "notes": "Kitchen notes",
-        "markPaid": "Mark paid",
+        "markPaid": "Mark paid:",
+        "unitsCount": "{count, plural, one {# unit} other {# units}}",
         "markUnpaid": "Mark unpaid",
         "errors": {
           "updateStatus": "Could not update status",
@@ -369,6 +371,8 @@
         "takenBy": "Taken by",
         "deliveryFee": "Delivery fee",
         "deliveryFeeHint": "Add a delivery fee before marking this order ready or completed.",
+        "deliveryFeeBlocker": "Fee needed for next step",
+        "deliveryDriverBlocker": "Driver needed to complete",
         "feePlaceholder": "e.g. 3.50",
         "deliveryDriver": "Delivery driver",
         "unassignedDriver": "Unassigned",

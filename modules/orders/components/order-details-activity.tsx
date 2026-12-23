@@ -3,14 +3,10 @@
 import type { OrderActivityEvent } from '@/modules/orders/helpers';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { History } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import {
-  HANDOFF_RAIL_CLASS,
-  HANDOFF_RAIL_HEADING_CLASS,
-} from '@/modules/orders/components/order-details-handoff';
+import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import {
   ORDER_STATUS_PRESENTATION,
   ORDER_STATUS_TONE_DOT_CLASS,
@@ -21,24 +17,18 @@ interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
 }
 
-/** Full chronological activity list in compact dot/label/actor rows inside the handoff rail (oldest first, as merged). */
+/** Full chronological activity band below the ledger/rail grid: compact dot/label/actor/time rows. */
 export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
   const t = useTranslations('Features.dashboard.details');
   const tRow = useTranslations('Features.dashboard.table.row');
   const locale = useLocale();
 
   return (
-    <section className={cn(HANDOFF_RAIL_CLASS, 'sm:border-t')}>
-      <h3 className={HANDOFF_RAIL_HEADING_CLASS}>
-        <History
-          className="size-3.5 text-muted-foreground"
-          aria-hidden="true"
-        />
-        {t('activity')}
-      </h3>
+    <section className="border-t border-border bg-card px-4 pt-3 pb-3.5 sm:px-5">
+      <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('activity')}</h3>
       <ol
         aria-label={t('activity')}
-        className="mt-3 space-y-2"
+        className="mt-2 flex flex-col gap-1.5"
       >
         {events.map((event) => {
           const isPaid = event.kind === 'payment' && event.paymentStatus === PAYMENT_STATUS.PAID;
@@ -56,21 +46,21 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
           return (
             <li
               key={`${event.kind}-${event.id}`}
-              className="flex min-w-0 items-baseline gap-2 text-xs"
+              className="flex min-w-0 items-baseline gap-x-2 text-2xs"
             >
               <span
                 aria-hidden="true"
-                className={cn('size-1.5 shrink-0 translate-y-[-1px] rounded-full', dotClass)}
+                className={cn('size-1.5 shrink-0 rounded-full', dotClass)}
               />
               <span className="min-w-0 flex-1 break-words">
                 <span className="font-medium text-foreground">{label}</span>
                 {event.actor && (
-                  <span className="text-muted-foreground"> · {event.actor.name}</span>
+                  <span className="font-normal text-muted-foreground"> · {event.actor.name}</span>
                 )}
               </span>
               <time
                 dateTime={new Date(event.createdAt).toISOString()}
-                className="shrink-0 font-mono whitespace-nowrap text-muted-foreground"
+                className="shrink-0 font-mono text-2xs whitespace-nowrap text-muted-foreground"
               >
                 {formatTime(event.createdAt, { locale })}
               </time>

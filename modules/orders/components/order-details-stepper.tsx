@@ -36,36 +36,37 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         return (
           <li
             key={slot.column}
-            className="flex min-w-0 items-center sm:flex-1"
+            className="flex min-w-0 flex-auto items-center last:flex-none"
             aria-current={isCurrent ? 'step' : undefined}
           >
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1 sm:gap-1.5">
               {slot.state === 'done' ? (
                 <span className="grid size-4 shrink-0 place-items-center rounded-full bg-foreground/70 text-card">
                   <Check
                     className="size-2.5"
-                    strokeWidth={3}
+                    strokeWidth={2.4}
                     aria-hidden="true"
                   />
                 </span>
               ) : slot.state === 'upcoming' ? (
                 <span
                   aria-hidden="true"
-                  className="size-4 shrink-0 rounded-full border-[1.5px] border-border bg-card"
+                  className="size-4 shrink-0 rounded-full border-2 border-border bg-card"
                 />
               ) : (
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'size-4 shrink-0 rounded-full ring-4',
+                    'size-4 shrink-0 rounded-full ring-2',
                     ORDER_STATUS_TONE_DOT_CLASS[tone]
                   )}
                 />
               )}
               <span
                 className={cn(
-                  'truncate text-xs whitespace-nowrap',
-                  (slot.state === 'done' || slot.state === 'upcoming') && 'text-muted-foreground',
+                  'truncate text-2xs whitespace-nowrap',
+                  slot.state === 'done' && 'text-foreground/80',
+                  slot.state === 'upcoming' && 'text-muted-foreground',
                   slot.state === 'current' && 'font-semibold text-foreground',
                   slot.state === 'cancelled' && 'font-semibold text-destructive'
                 )}
@@ -76,7 +77,10 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
             {!isLast && (
               <span
                 aria-hidden="true"
-                className="mx-2 h-px min-w-3 flex-1 bg-border"
+                className={cn(
+                  'mx-1 h-px min-w-2.5 flex-1 sm:mx-2',
+                  slot.state === 'done' ? 'bg-foreground/40' : 'bg-border'
+                )}
               />
             )}
           </li>
