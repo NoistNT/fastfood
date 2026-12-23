@@ -145,9 +145,10 @@ with the first real deployment that has data that cannot be nuked.
 - Intake keeps a same-tab draft with an unload guard, retries customer-search and
   catalog failures, validates quantities (1–99) and the 50-item cap with
   accessible inline errors, and surfaces duplicate-phone customer handling.
-- Kitchen status flow is `pending → preparing → ready → completed`, plus
-  `cancelled`; payment is manual `unpaid`/`paid`. Unpaid orders carry no
-  payment method; marking an order paid records `cash` or `transfer`.
+- Kitchen status flow is `pending → preparing → ready → completed`, with one-step
+  Move back (`preparing → pending`, `ready → preparing`), plus `cancelled`;
+  payment is manual `unpaid`/`paid`. Unpaid orders carry no payment method;
+  marking an order paid records `cash` or `transfer`.
 
 ### Orders board and details
 

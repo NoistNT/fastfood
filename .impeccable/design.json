@@ -621,9 +621,9 @@
       "name": "Destructive Soft Button",
       "kind": "button",
       "refersTo": "button-destructive-soft",
-      "description": "Tinted destructive action for cancel/delete confirmations.",
+      "description": "Tinted destructive action with destructive border for cancel/delete confirmations.",
       "html": "<button class=\"ds-btn-destructive-soft\">Cancel order</button>",
-      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: 1px solid hsl(var(--destructive) / 0.3); border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
     },
     {
       "name": "Status Chip (Primary)",
@@ -754,7 +754,7 @@
       "Do use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.",
       "Do keep orange-red `primary` for CTAs, active navigation, focus rings, dirty-field borders, and key highlights; keep one filled-primary CTA per view.",
       "Do render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-sm`); use solid fills for action buttons, with the outlined `advance-blocker` card action as the exception.",
-      "Do use normalized Tailwind classes from the token scale \u2014 including the `--text-2xs` theme token (`text-2xs`) for compact receipt text \u2014 rather than arbitrary `px`/`rem` sizes.",
+      "Do use normalized Tailwind classes from the token scale \u2014 including the `--text-2xs` theme token (`text-2xs`) for compact receipt text \u2014 rather than arbitrary `px`/`rem` sizes (documented primitive tokens such as `card-action` `text-[13px]` and `icon-compact` sizes are the exception).",
       "Do reserve JetBrains Mono for prices, order IDs, phones, timestamps, elapsed ages, quantities, counters, and chips.",
       "Do keep customer names, type/source meta, note copy, CTA labels, and payment labels in Inter; use explicit `font-mono` only for totals, times, ages, quantities, and status chips.",
       "Do design detail surfaces as an open ledger beside a muted handoff rail: notes with the food, destination fields explicitly labeled and never merged, one dirty-aware delivery save with partial-failure retry, dot payment line under the total, full chronological activity, and blocker reasons that focus their missing field.",

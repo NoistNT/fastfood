@@ -14,7 +14,7 @@ export const ACTIVE_ORDER_STATUSES = [
   ORDER_STATUS.READY,
 ] as const;
 
-/** Previous in-flight status per status, for the card Move back action. */
+/** Previous in-flight status per status, for Move back actions (order card and details). */
 export const PREVIOUS_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   [ORDER_STATUS.PREPARING]: ORDER_STATUS.PENDING,
   [ORDER_STATUS.READY]: ORDER_STATUS.PREPARING,
