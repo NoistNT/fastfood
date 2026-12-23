@@ -113,7 +113,7 @@ describe('canTransition', () => {
     expect(canTransition(ORDER_STATUS.READY, ORDER_STATUS.PREPARING)).toBe(true);
     expect(canTransition(ORDER_STATUS.PENDING, ORDER_STATUS.READY)).toBe(false);
     for (const [from, to] of Object.entries(PREVIOUS_STATUS)) {
-      expect(canTransition(from as OrderStatus, to as OrderStatus)).toBe(true);
+      expect(canTransition(from as OrderStatus, to)).toBe(true);
     }
   });
 
