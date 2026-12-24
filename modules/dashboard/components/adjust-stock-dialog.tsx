@@ -160,6 +160,7 @@ export function AdjustStockDialog({ item, onOpenChange }: AdjustStockDialogProps
                       id="adjust-quantity"
                       type="number"
                       step="1"
+                      className="font-mono"
                       {...field}
                     />
                   </FormControl>

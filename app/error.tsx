@@ -32,7 +32,7 @@ export default function ErrorPage({
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
 
@@ -40,7 +40,7 @@ export default function ErrorPage({
           <div className="text-left">
             <details className="rounded-md bg-muted p-4">
               <summary className="cursor-pointer text-sm font-medium">{t('errorDetails')}</summary>
-              <div className="mt-2 space-y-2 font-mono text-xs">
+              <div className="mt-2 space-y-2 text-xs">
                 <div>
                   <strong>{t('errorName')}:</strong> {details.name}
                 </div>

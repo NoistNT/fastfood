@@ -245,7 +245,11 @@ describe('dashboard overview components', () => {
     render(<RecentOrders orders={makeSummary().recentOrders} />);
 
     expect(screen.getByText('Alice Johnson')).toBeInTheDocument();
-    expect(screen.getByText(/Features\.dashboard\.table\.row\.type\.delivery/)).toBeInTheDocument();
+    const typeMeta = screen
+      .getByText(/Features\.dashboard\.table\.row\.type\.delivery/)
+      .closest('p');
+    expect(typeMeta).not.toHaveClass('font-mono');
+    expect(typeMeta?.querySelector('span')).toHaveClass('font-mono');
     expect(screen.getByRole('link', { name: /Alice Johnson/ })).toHaveAttribute(
       'href',
       '/dashboard/orders?order=order-222222'

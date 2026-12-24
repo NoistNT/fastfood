@@ -16,7 +16,7 @@ export function DeliveryBoardSkeleton() {
         {Array.from({ length: 3 }).map((_, i) => (
           <div
             key={`stat-${i}`}
-            className="space-y-2 rounded-xl border bg-card p-4"
+            className="space-y-2 rounded-xl border bg-card p-3"
           >
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-7 w-16" />

@@ -109,6 +109,7 @@ describe('OrderIntakeCustomerPicker', () => {
 
     const option = screen.getByRole('option', { name: /Ana/ });
     expect(option).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('listbox')).toHaveClass('rounded-md', 'bg-popover');
 
     fireEvent.change(combobox, { target: { value: 'an' } });
     expect(customer.handleQueryChange).toHaveBeenCalledWith('an');
