@@ -64,12 +64,12 @@ export const ORDER_STATUS_WORKFLOW = [
   ORDER_STATUS.CANCELLED,
 ] as const satisfies readonly OrderStatus[];
 
-/** Literal dot+ring utilities per status tone, shared by the details stepper and activity rows. */
-export const ORDER_STATUS_TONE_DOT_CLASS: Record<OrderStatusTone, string> = {
-  stone: 'bg-stone ring-stone/15',
-  primary: 'bg-primary ring-primary/15',
-  success: 'bg-success ring-success/15',
-  destructive: 'bg-destructive ring-destructive/15',
+/** Filled tone utilities for progress-track segments and activity dots. */
+export const ORDER_STATUS_TONE_FILL_CLASS: Record<OrderStatusTone, string> = {
+  stone: 'bg-stone',
+  primary: 'bg-primary',
+  success: 'bg-success',
+  destructive: 'bg-destructive',
 };
 
 /** Four kitchen workflow steps shown on the order-details stepper; `cancelled` replaces the stopping slot. */

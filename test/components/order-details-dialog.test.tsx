@@ -99,7 +99,7 @@ function makeView(
       ],
       ...overrides,
     },
-    items: [{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '20.00' }],
+    items: [{ id: 1, name: 'Classic Burger', quantity: 2, unitPrice: '10.00', subtotal: '20.00' }],
   } as unknown as DashboardOrderView;
 }
 
@@ -243,16 +243,14 @@ describe('OrderDetailsDialog', () => {
       name: 'Features.dashboard.table.row.actions.ready',
     });
     expect(readyButton).toBeDisabled();
-    expect(readyButton).toHaveAttribute('title', 'Features.dashboard.details.deliveryFeeHint');
+    expect(readyButton).not.toHaveAttribute('title');
     expect(readyButton).toHaveAttribute('aria-describedby', 'order-next-blocked-reason');
     expect(document.getElementById('order-next-blocked-reason')).toHaveTextContent(
       'Features.dashboard.details.deliveryFeeBlocker'
     );
     expect(screen.getAllByText('Features.dashboard.details.deliveryFeeBlocker')).toHaveLength(1);
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryFeeBlocker' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.setFee' }));
     expect(screen.getByLabelText('Features.dashboard.details.deliveryFee')).toHaveFocus();
   });
 
@@ -310,7 +308,7 @@ describe('OrderDetailsDialog', () => {
     );
 
     await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.deliveryDriverBlocker' })
+      screen.getByRole('button', { name: 'Features.dashboard.details.assignDriver' })
     );
     expect(screen.getByLabelText('Features.dashboard.details.deliveryDriver')).toHaveFocus();
     expect(screen.getByText('Features.dashboard.details.requiredToComplete')).toBeInTheDocument();
@@ -392,8 +390,17 @@ describe('OrderDetailsDialog', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Features.dashboard.details.markPaidWithMethod:{"method":"Features.dashboard.table.row.paymentMethod.cash"}',
+        name: 'Features.dashboard.details.recordPaymentWithMethod:{"method":"Features.dashboard.table.row.paymentMethod.cash"}',
       })
+    );
+    expect(updatePaymentMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        'Features.dashboard.details.paymentConfirmTitle:{"total":"$20.00","method":"Features.dashboard.table.row.paymentMethod.cash"}'
+      )
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.paymentConfirmAction' })
     );
     await waitFor(() =>
       expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid', 'cash')
@@ -614,7 +621,7 @@ describe('OrderDetailsDialog', () => {
     await waitFor(() => expect(title).toHaveFocus());
     expect(
       screen.getByRole('button', {
-        name: 'Features.dashboard.details.markPaidWithMethod:{"method":"Features.dashboard.table.row.paymentMethod.cash"}',
+        name: 'Features.dashboard.details.recordPaymentWithMethod:{"method":"Features.dashboard.table.row.paymentMethod.cash"}',
       })
     ).not.toHaveFocus();
   });
@@ -862,7 +869,7 @@ describe('OrderDetailsDialog', () => {
     expect(confirmButtons[confirmButtons.length - 1]).toBeEnabled();
   });
 
-  it('moves an order back from the kebab menu when a previous status exists', async () => {
+  it('moves an order back from the visible footer action when a previous status exists', async () => {
     const user = userEvent.setup();
     const onUpdated = vi.fn();
     render(
@@ -875,12 +882,7 @@ describe('OrderDetailsDialog', () => {
       />
     );
 
-    await user.click(
-      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.moveBack' }));
     await waitFor(() => expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'pending'));
     expect(onUpdated).toHaveBeenCalledWith('order-12345678', { status: 'pending' });
   });
@@ -897,6 +899,9 @@ describe('OrderDetailsDialog', () => {
       />
     );
 
+    expect(
+      screen.queryByRole('button', { name: 'Features.dashboard.orders.moveBack' })
+    ).not.toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
     );
@@ -905,9 +910,6 @@ describe('OrderDetailsDialog', () => {
         name: 'Features.dashboard.table.row.actions.cancelled',
       })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Features.dashboard.orders.moveBack' })
-    ).not.toBeInTheDocument();
   });
 
   it('blocks dismissing the details dialog while a status update is pending', async () => {
@@ -961,11 +963,8 @@ describe('OrderDetailsDialog', () => {
       screen.queryByLabelText('Features.dashboard.details.deliveryFee')
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Features.dashboard.details.markPaid' })
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole('button', {
-        name: /Features\.dashboard\.details\.markPaidWithMethod/,
+        name: /Features\.dashboard\.details\.recordPaymentWithMethod/,
       })
     ).not.toBeInTheDocument();
     expect(
@@ -980,12 +979,448 @@ describe('OrderDetailsDialog', () => {
     });
     const activityEvents = within(activityList).getAllByRole('listitem');
     expect(activityEvents).toHaveLength(2);
-    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
-    expect(activityEvents[0]).toHaveTextContent('Bob Brown');
-    expect(activityEvents[1]).toHaveTextContent(
+    expect(activityEvents[0]).toHaveTextContent(
       'Features.dashboard.table.row.paymentStatus.unpaid'
     );
+    expect(activityEvents[0]).toHaveTextContent('Bob Brown');
+    expect(activityEvents[1]).toHaveTextContent('Features.dashboard.table.row.status.pending');
     expect(updateStatusMock).not.toHaveBeenCalled();
     expect(updatePaymentMock).not.toHaveBeenCalled();
+  });
+
+  it('shows a stale age badge beside active order statuses only', () => {
+    const { rerender } = render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        ageLabel="3 h"
+        ageStale
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('Features.dashboard.orders.waitingOverdue:{"age":"3 h"}')
+    ).toBeInTheDocument();
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed')}
+        ageLabel="5 h"
+        ageStale
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(
+      screen.queryByText('Features.dashboard.orders.waitingOverdue:{"age":"5 h"}')
+    ).not.toBeInTheDocument();
+  });
+
+  it('guards dirty fee dismissal with Save & close and Discard', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onOpenChange={onOpenChange}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
+    await user.type(feeInput, '3.5');
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('Features.dashboard.details.dirtyDismissTitle')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.discard' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(updateDeliveryFeeMock).not.toHaveBeenCalled();
+  });
+
+  it('saves dirty delivery details before closing from the guard', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onOpenChange={onOpenChange}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.type(screen.getByLabelText('Features.dashboard.details.deliveryFee'), '3.5');
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.saveAndClose' })
+    );
+
+    await waitFor(() =>
+      expect(updateDeliveryFeeMock).toHaveBeenCalledWith('order-12345678', '3.5')
+    );
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  it('guards dirty driver dismissal independently of the fee field', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('ready', {
+          deliveryFee: '3.50',
+          total: '23.50',
+          deliveredBy: null,
+        })}
+        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
+        onOpenChange={onOpenChange}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await chooseOption(
+      user,
+      screen.getByLabelText('Features.dashboard.details.deliveryDriver'),
+      'Dana Driver'
+    );
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    expect(
+      await screen.findByText('Features.dashboard.details.dirtyDismissTitle')
+    ).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.discard' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(assignDriverMock).not.toHaveBeenCalled();
+  });
+
+  it('reverts dirty delivery fields back to their saved values', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing', { deliveryFee: '3.50', total: '23.50' })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
+    await user.type(feeInput, '9');
+    expect(feeInput).toHaveValue('3.509');
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.revert' }));
+    expect(feeInput).toHaveValue('3.50');
+    expect(screen.queryByText('Features.dashboard.details.unsavedChanges')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.details.saveDeliveryDetails' })
+    ).toBeDisabled();
+  });
+
+  it('confirms payment, shows the success chip and announcement, and undoes from the toast', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Features.dashboard.details.recordPaymentWithMethod:{"method":"Features.dashboard.table.row.paymentMethod.cash"}',
+      })
+    );
+    expect(updatePaymentMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        'Features.dashboard.details.paymentConfirmTitle:{"total":"$20.00","method":"Features.dashboard.table.row.paymentMethod.cash"}'
+      )
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.paymentConfirmAction' })
+    );
+
+    await waitFor(() =>
+      expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'paid', 'cash')
+    );
+    expect(
+      screen.getByText(
+        'Features.dashboard.details.paidByJustNow:{"method":"Features.dashboard.table.row.paymentMethod.cash"}'
+      )
+    ).toBeInTheDocument();
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.details.paymentRecordedAnnouncement:{"total":"$20.00","method":"Features.dashboard.table.row.paymentMethod.cash"}'
+    );
+    const successCall = toastMock.mock.calls.find(
+      ([arg]) => typeof arg.title === 'string' && arg.title.includes('paymentRecordedAnnouncement')
+    )?.[0];
+    const undoClick = (successCall?.action?.props as { onClick?: () => void } | undefined)?.onClick;
+    expect(undoClick).toBeTypeOf('function');
+
+    await act(async () => {
+      undoClick?.();
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'unpaid', null)
+    );
+    expect(
+      screen.queryByText(/Features\.dashboard\.details\.paidByJustNow/)
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.details.paymentUndoneAnnouncement'
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title: 'Features.dashboard.details.paymentUndoneAnnouncement',
+    });
+  });
+
+  it('marks a paid order unpaid from the More menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing', { paymentStatus: 'paid', paymentMethod: 'transfer' })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', {
+        name: /Features\.dashboard\.details\.recordPaymentWithMethod/,
+      })
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.moreActions' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Features.dashboard.details.markUnpaid',
+      })
+    );
+    await waitFor(() =>
+      expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'unpaid', null)
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title: 'Features.dashboard.details.paymentUndoneAnnouncement',
+    });
+  });
+
+  it('announces status success with an Undo toast that confirms the reversal', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+    await waitFor(() =>
+      expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'preparing')
+    );
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.preparing"}'
+    );
+    const successCall = toastMock.mock.calls.find(
+      ([arg]) => typeof arg.title === 'string' && arg.title.includes('statusUpdated')
+    )?.[0];
+    const undoClick = (successCall?.action?.props as { onClick?: () => void } | undefined)?.onClick;
+    expect(undoClick).toBeTypeOf('function');
+
+    await act(async () => {
+      undoClick?.();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'pending'));
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.pending"}'
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title:
+        'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.pending"}',
+    });
+  });
+
+  it('shows unit price, newest-first activity with day groups, and an empty activity state', () => {
+    const { rerender } = render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('$10.00')).toBeInTheDocument();
+    expect(screen.getByText(/Features\.dashboard\.details\.each/)).toBeInTheDocument();
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', {
+          statusHistory: [
+            {
+              id: 'h1',
+              orderId: 'order-12345678',
+              status: 'pending',
+              changedById: 'u1',
+              createdAt: new Date('2026-12-15T10:00:00Z'),
+              updatedAt: new Date('2026-12-15T10:00:00Z'),
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+            {
+              id: 'h2',
+              orderId: 'order-12345678',
+              status: 'completed',
+              changedById: 'u1',
+              createdAt: new Date('2026-12-16T10:00:00Z'),
+              updatedAt: new Date('2026-12-16T10:00:00Z'),
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+          ],
+          paymentHistory: [],
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(
+      screen.getAllByRole('list', { name: 'Features.dashboard.details.activity' })
+    ).toHaveLength(2);
+    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(2);
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', { statusHistory: [], paymentHistory: [] })}
+        onUpdated={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Features.dashboard.details.activityEmpty')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Features.dashboard.details.activity' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the compact stepper summary and description', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        'Features.dashboard.details.stepOf:{"step":2,"total":4,"status":"Features.dashboard.table.row.status.preparing"}'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Features.dashboard.details.statusDescription.preparing')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the read-only banner and returns to history from the footer', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', { deliveryFee: '3.50', total: '23.50' })}
+        onOpenChange={onOpenChange}
+      />
+    );
+
+    expect(screen.getByText('Features.dashboard.details.readOnlyBanner')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.backToHistory' })
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('copies the order id, phone, and address with content-width copy actions', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const addressButton = screen.getByRole('button', {
+      name: 'Features.dashboard.details.copyAddress',
+    });
+    expect(addressButton).toHaveTextContent('Features.dashboard.details.copyAddress');
+    expect(addressButton).toHaveClass('w-fit');
+    await user.click(addressButton);
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('Calle 1'));
+
+    await user.click(screen.getByRole('button', { name: 'Features.dashboard.details.copyPhone' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('5491133333333'));
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.details.copyOrderId' })
+    );
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('ORDER-12'));
+  });
+
+  it('shows an assigned driver as a handoff fact while delivery setup is active', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing', {
+          deliveryFee: '3.50',
+          total: '23.50',
+          deliveredBy: { id: 'driver-1', name: 'Dana Driver' },
+        })}
+        drivers={[{ id: 'driver-1', name: 'Dana Driver' }]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const handoff = screen.getByRole('region', {
+      name: 'Features.dashboard.details.deliveryTo',
+    });
+    expect(within(handoff).getByText('Dana Driver')).toBeInTheDocument();
   });
 });

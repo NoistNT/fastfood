@@ -44,6 +44,7 @@ export interface OrderProductView {
   id: Product['id'];
   name: Product['name'];
   quantity: number;
+  unitPrice: string;
   subtotal: string;
 }
 

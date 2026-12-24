@@ -62,6 +62,7 @@ interface OrderDetailsDeliverySetupProps {
   saved: boolean;
   saving: boolean;
   onSave: () => void;
+  onRevert: () => void;
 }
 
 /** Stacked delivery fee/driver fields with one dirty-aware save, shared Saved status, and early attention hints. */
@@ -76,6 +77,7 @@ export function OrderDetailsDeliverySetup({
   saved,
   saving,
   onSave,
+  onRevert,
 }: OrderDetailsDeliverySetupProps) {
   const t = useTranslations('Features.dashboard.details');
   // Hints are early attention cues, not transition blockers (see GLOSSARY).
@@ -176,7 +178,21 @@ export function OrderDetailsDeliverySetup({
           )}
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
-        {anyDirty && <span className="text-xs font-medium text-link">{t('unsavedChanges')}</span>}
+        {anyDirty && (
+          <>
+            <span className="text-xs font-medium text-link">{t('unsavedChanges')}</span>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={onRevert}
+              disabled={saving}
+              className="h-auto px-0 text-xs"
+            >
+              {t('revert')}
+            </Button>
+          </>
+        )}
       </div>
 
       {showAttentionHints && attention.missingFee && (

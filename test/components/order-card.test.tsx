@@ -718,6 +718,7 @@ describe('OrderCard', () => {
             id: index + 1,
             name: `Item ${index + 1}`,
             quantity: 1,
+            unitPrice: '4.00',
             subtotal: '4.00',
           })),
         }}
@@ -816,6 +817,7 @@ describe('OrderCard v2 behaviours', () => {
             id: index + 1,
             name: `Item ${index + 1}`,
             quantity: 1,
+            unitPrice: '4.00',
             subtotal: '4.00',
           })),
         }}
@@ -837,6 +839,7 @@ describe('OrderCard v2 behaviours', () => {
             id: index + 1,
             name: `Item ${index + 1}`,
             quantity: 1,
+            unitPrice: '4.00',
             subtotal: '4.00',
           })),
         }}
@@ -948,6 +951,7 @@ describe('OrderCard list overflow alignment', () => {
             id: index + 1,
             name: `Item ${index + 1}`,
             quantity: 1,
+            unitPrice: '4.00',
             subtotal: '4.00',
           })),
         }}

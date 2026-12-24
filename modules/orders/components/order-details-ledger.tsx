@@ -15,6 +15,7 @@ interface OrderItemLine {
   id: number;
   name: string;
   quantity: number;
+  unitPrice: string;
   subtotal: string;
 }
 
@@ -71,17 +72,22 @@ export function OrderDetailsLedger({
         </span>
       </div>
       <ul className="mt-2">
-        {items.map(({ id, name, quantity, subtotal }) => (
+        {items.map(({ id, name, quantity, unitPrice, subtotal }) => (
           <li
             key={id}
-            className="flex min-w-0 items-baseline justify-between gap-2.5 py-1.5 text-xs"
+            className="flex min-w-0 items-start justify-between gap-2.5 py-1.5 text-xs"
           >
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="w-7 flex-none font-mono text-xs font-medium text-muted-foreground">
-                {quantity}×
-              </span>
-              <span className="min-w-0 break-words">{name}</span>
-            </span>
+            <div className="min-w-0">
+              <p className="flex min-w-0 items-baseline gap-2">
+                <span className="w-7 flex-none font-mono text-xs font-medium text-muted-foreground">
+                  {quantity}×
+                </span>
+                <span className="min-w-0 break-words">{name}</span>
+              </p>
+              <p className="mt-0.5 pl-9 text-xs text-muted-foreground">
+                <span className="font-mono">{formatMoney(unitPrice, { locale })}</span> {t('each')}
+              </p>
+            </div>
             <span className="shrink-0 font-mono text-xs">{formatMoney(subtotal, { locale })}</span>
           </li>
         ))}
@@ -129,7 +135,7 @@ export function OrderDetailsLedger({
             {formatMoney(order.total, { locale })}
           </span>
         </div>
-        <div className="mt-2 flex justify-end">
+        <div className="mt-1 flex justify-end">
           {paymentStatus === PAYMENT_STATUS.PAID ? (
             <p className="flex items-center gap-1.5 text-xs font-medium text-success">
               <span
@@ -137,7 +143,7 @@ export function OrderDetailsLedger({
                 className="size-1.5 rounded-full bg-success"
               />
               {order.paymentMethod
-                ? `${tRow('paymentStatus.paid')} · ${tRow(`paymentMethod.${order.paymentMethod}`)}`
+                ? t('paidBy', { method: tRow(`paymentMethod.${order.paymentMethod}`) })
                 : tRow('paymentStatus.paid')}
             </p>
           ) : (

@@ -502,6 +502,7 @@ export const OrderCard = memo(function OrderCard({
       mode="manage"
       drivers={drivers}
       ageLabel={ageLabel}
+      ageStale={ageStale}
       initialFocus={
         detailsIntent === 'fee' ? 'fee' : detailsIntent === 'driver' ? 'driver' : undefined
       }

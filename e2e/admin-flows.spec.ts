@@ -466,7 +466,7 @@ test.describe('Admin operations flows', () => {
       await expect(dialog.getByText('John Doe').first()).toBeVisible();
       await expect(
         dialog.getByRole('button', {
-          name: msgRegex('Features.dashboard.details.markPaidWithMethod'),
+          name: msgRegex('Features.dashboard.details.recordPaymentWithMethod'),
         })
       ).toHaveCount(0);
       await expect(

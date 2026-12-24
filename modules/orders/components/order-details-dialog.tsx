@@ -5,10 +5,11 @@ import type {
   DashboardOrderView,
   OrderDetailsPatch,
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
 } from '@/modules/orders/types';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AlertTriangle,
@@ -22,8 +23,9 @@ import {
 } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
-import { isValidDeliveryFee } from '@/lib/money';
+import { formatMoney, isValidDeliveryFee } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/modules/core/ui/badge';
 import { Button } from '@/modules/core/ui/button';
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
 import {
@@ -39,7 +41,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
+import { ToastAction } from '@/modules/core/ui/toast';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
+import { OrderDetailsCopyButton } from '@/modules/orders/components/order-details-copy-button';
+import { OrderDetailsDirtyDismissDialog } from '@/modules/orders/components/order-details-dirty-dismiss-dialog';
 import {
   DETAIL_DRIVER_ID,
   DETAIL_FEE_ID,
@@ -58,13 +64,7 @@ import {
 } from '@/modules/orders/helpers';
 import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { buildOrderStepperSlots } from '@/modules/orders/status-presentation';
-import {
-  ORDER_STATUS,
-  ORDER_TYPE,
-  PAYMENT_METHOD,
-  PAYMENT_STATUS,
-  type PaymentMethod,
-} from '@/modules/orders/types';
+import { ORDER_STATUS, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
@@ -76,8 +76,12 @@ interface Props {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   ageLabel?: string;
+  ageStale?: boolean;
   initialFocus?: 'fee' | 'driver';
 }
+
+const PAYMENT_METHODS = [PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER] as const;
+const PAYMENT_CHIP_TIMEOUT_MS = 6000;
 
 export function OrderDetailsDialog({
   view,
@@ -87,6 +91,7 @@ export function OrderDetailsDialog({
   open,
   onOpenChange,
   ageLabel,
+  ageStale = false,
   initialFocus,
 }: Props) {
   const t = useTranslations('Features.dashboard.details');
@@ -112,6 +117,25 @@ export function OrderDetailsDialog({
   const [deliverySaved, setDeliverySaved] = useState(false);
   const [removeFeeOpen, setRemoveFeeOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [dirtyDismissOpen, setDirtyDismissOpen] = useState(false);
+  const [paymentConfirmMethod, setPaymentConfirmMethod] = useState<PaymentMethod | null>(null);
+  const [localPayment, setLocalPayment] = useState<{
+    status: PaymentStatus;
+    method: PaymentMethod | null;
+  } | null>(null);
+  const [recentPaymentMethod, setRecentPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const closeAfterSaveRef = useRef(false);
+
+  useEffect(() => {
+    closeAfterSaveRef.current = false;
+  }, [order.id]);
+
+  useEffect(() => {
+    if (!recentPaymentMethod) return;
+    const timeout = setTimeout(() => setRecentPaymentMethod(null), PAYMENT_CHIP_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [recentPaymentMethod]);
 
   if (stateOrderId !== order.id) {
     setStateOrderId(order.id);
@@ -124,6 +148,11 @@ export function OrderDetailsDialog({
     setDeliverySaved(false);
     setRemoveFeeOpen(false);
     setCancelOpen(false);
+    setDirtyDismissOpen(false);
+    setPaymentConfirmMethod(null);
+    setLocalPayment(null);
+    setRecentPaymentMethod(null);
+    setAnnouncement('');
   } else {
     if (syncedFee !== incomingFee) {
       setSyncedFee(incomingFee);
@@ -155,14 +184,14 @@ export function OrderDetailsDialog({
   const previousStatus = PREVIOUS_STATUS[status];
   const nextStatusLabel = nextStatus ? tRow(`actions.${nextStatus}`) : null;
   const nextStatusBlockedReason = feeBlocksNextStep
-    ? t('deliveryFeeHint')
-    : driverBlocksNextStep
-      ? t('deliveryDriverHint')
-      : undefined;
-  const nextStatusBlockerLabel = feeBlocksNextStep
     ? t('deliveryFeeBlocker')
     : driverBlocksNextStep
       ? t('deliveryDriverBlocker')
+      : undefined;
+  const nextStatusBlockerAction = feeBlocksNextStep
+    ? t('setFee')
+    : driverBlocksNextStep
+      ? t('assignDriver')
       : undefined;
   const blockerFieldId = feeBlocksNextStep
     ? DETAIL_FEE_ID
@@ -173,10 +202,6 @@ export function OrderDetailsDialog({
   const activity = mergeOrderActivity(orderView.statusHistory, orderView.paymentHistory ?? []);
   const stepperSlots = buildOrderStepperSlots(status, orderView.statusHistory);
 
-  const { handleOpenChange } = useDialogAction((nextOpen) => onOpenChange?.(nextOpen), {
-    isBusy: busy,
-  });
-
   const feeTrimmed = feeInput.trim();
   const feeDirty = feeTrimmed !== savedFee;
   const feeError =
@@ -184,12 +209,122 @@ export function OrderDetailsDialog({
   const feeRemovalPending = feeDirty && feeTrimmed === '' && savedFee !== '';
   const driverDirty = driverInput !== savedDriverId;
   const deliverySaving = isFeeSaving || isDriverSaving;
+  const showDeliveryDriver = isDelivery && (order.deliveredBy !== null || readOnly || isTerminal);
+  const showDeliverySetup = isDelivery && !isTerminal && !readOnly;
+  const deliveryDirty = showDeliverySetup && (feeDirty || driverDirty);
 
-  const changeStatus = (newStatus: OrderStatus): Promise<boolean> =>
-    runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
+  const effectivePaymentStatus = localPayment?.status ?? paymentStatus;
+  const effectivePaymentMethod = localPayment ? localPayment.method : order.paymentMethod;
+  const ledgerOrder = {
+    ...order,
+    paymentStatus: effectivePaymentStatus,
+    paymentMethod: effectivePaymentMethod,
+  };
+  const showPaymentBand = effectivePaymentStatus !== PAYMENT_STATUS.PAID;
+  const shortId = order.id.slice(0, 8).toUpperCase();
+  const showStale = Boolean(ageStale && ageLabel) && !isTerminal;
 
-  const changePayment = (nextPaymentStatus: PaymentStatus, method: PaymentMethod | null) =>
-    runChangePayment(order.id, nextPaymentStatus, method, t('errors.updatePayment'));
+  const { handleOpenChange: guardOpenChange } = useDialogAction(
+    (nextOpen) => onOpenChange?.(nextOpen),
+    { isBusy: busy }
+  );
+
+  const handleOpenChange = (nextOpen: boolean): boolean => {
+    if (!nextOpen && deliveryDirty) {
+      if (busy) return false;
+      setDirtyDismissOpen(true);
+      return false;
+    }
+    return guardOpenChange(nextOpen);
+  };
+
+  async function applyStatusChange(newStatus: OrderStatus, withUndo = true): Promise<boolean> {
+    const ok = await runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
+    if (!ok) return false;
+    const message = tOrders('statusUpdated', {
+      name: order.contactName || tOrders('unnamedCustomer'),
+      status: tRow(`status.${newStatus}`),
+    });
+    setAnnouncement(message);
+    const undoStatus = withUndo ? PREVIOUS_STATUS[newStatus] : undefined;
+    if (undoStatus) {
+      toast({
+        title: message,
+        action: (
+          <ToastAction
+            altText={t('undo')}
+            onClick={() => {
+              void applyStatusChange(undoStatus, false);
+            }}
+          >
+            {t('undo')}
+          </ToastAction>
+        ),
+      });
+    } else {
+      toast({ title: message });
+    }
+    return true;
+  }
+
+  const changeStatus = (newStatus: OrderStatus): Promise<boolean> => applyStatusChange(newStatus);
+
+  const changePayment = async (
+    nextPaymentStatus: PaymentStatus,
+    method: PaymentMethod | null
+  ): Promise<boolean> => {
+    const ok = await runChangePayment(
+      order.id,
+      nextPaymentStatus,
+      method,
+      t('errors.updatePayment')
+    );
+    if (!ok) return false;
+    setLocalPayment({
+      status: nextPaymentStatus,
+      method: nextPaymentStatus === PAYMENT_STATUS.PAID ? method : null,
+    });
+    return true;
+  };
+
+  async function markPaymentUnpaid(): Promise<boolean> {
+    const ok = await changePayment(PAYMENT_STATUS.UNPAID, null);
+    if (!ok) return false;
+    const message = t('paymentUndoneAnnouncement');
+    setRecentPaymentMethod(null);
+    setAnnouncement(message);
+    toast({ title: message });
+    return true;
+  }
+
+  const handleConfirmPayment = async (): Promise<boolean> => {
+    if (!paymentConfirmMethod) return false;
+    const method = paymentConfirmMethod;
+    const ok = await changePayment(PAYMENT_STATUS.PAID, method);
+    if (!ok) return false;
+    setRecentPaymentMethod(method);
+    const totalLabel = formatMoney(order.total, { locale });
+    const methodLabel = tRow(`paymentMethod.${method}`);
+    const message = t('paymentRecordedAnnouncement', {
+      total: totalLabel,
+      method: methodLabel,
+    });
+    setAnnouncement(message);
+    toast({
+      title: message,
+      action: (
+        <ToastAction
+          altText={t('undo')}
+          onClick={() => {
+            void markPaymentUnpaid();
+          }}
+        >
+          {t('undo')}
+        </ToastAction>
+      ),
+    });
+    return true;
+  };
 
   const saveDeliveryFeeValue = async (value: string): Promise<boolean> => {
     const result = await runSaveDeliveryFee(order.id, value, t('errors.updateDeliveryFee'));
@@ -210,33 +345,66 @@ export function OrderDetailsDialog({
    * failure stops before the driver attempt; a driver failure keeps the
    * committed fee clean and leaves only the driver dirty for retry.
    */
-  const handleSaveDeliveryDetails = async (forceFeeRemoval = false): Promise<void> => {
-    if (busy || readOnly) return;
-    if ((!feeDirty && !driverDirty) || feeError) return;
+  const handleSaveDeliveryDetails = async (forceFeeRemoval = false): Promise<boolean> => {
+    if (busy || readOnly) return false;
+    if ((!feeDirty && !driverDirty) || feeError) return false;
 
     if (feeRemovalPending && !forceFeeRemoval) {
       setRemoveFeeOpen(true);
-      return;
+      return false;
     }
 
     if (feeDirty) {
       const feeSavedOk = await saveDeliveryFeeValue(feeTrimmed);
-      if (!feeSavedOk) return;
+      if (!feeSavedOk) {
+        closeAfterSaveRef.current = false;
+        return false;
+      }
     }
     if (driverDirty) {
       const driverSavedOk = await changeDriver(driverInput);
-      if (!driverSavedOk) return;
+      if (!driverSavedOk) {
+        closeAfterSaveRef.current = false;
+        return false;
+      }
     }
     setDeliverySaved(true);
+    if (closeAfterSaveRef.current) {
+      closeAfterSaveRef.current = false;
+      guardOpenChange(false);
+    }
+    return true;
+  };
+
+  const revertDeliveryDetails = () => {
+    setFeeInput(savedFee);
+    setDriverInput(savedDriverId);
+    setDeliverySaved(false);
+  };
+
+  const discardDirtyAndClose = () => {
+    revertDeliveryDetails();
+    closeAfterSaveRef.current = false;
+    setDirtyDismissOpen(false);
+    guardOpenChange(false);
+  };
+
+  const saveDirtyAndClose = async (): Promise<boolean> => {
+    if (feeRemovalPending) {
+      closeAfterSaveRef.current = true;
+      setRemoveFeeOpen(true);
+      return true;
+    }
+    closeAfterSaveRef.current = true;
+    const saved = await handleSaveDeliveryDetails(false);
+    if (!saved) closeAfterSaveRef.current = false;
+    return saved;
   };
 
   const focusDeliveryField = (fieldId: string | undefined) => {
     if (!fieldId) return;
     document.getElementById(fieldId)?.focus();
   };
-
-  const showDeliveryDriver = isDelivery && (readOnly || isTerminal);
-  const showDeliverySetup = isDelivery && !isTerminal && !readOnly;
 
   return (
     <>
@@ -245,6 +413,7 @@ export function OrderDetailsDialog({
         onOpenChange={handleOpenChange}
       >
         <DialogContent
+          busy={busy}
           disableMotion
           className="flex max-h-[90vh] flex-col gap-0 overflow-hidden bg-card p-0 sm:max-w-2xl max-sm:inset-0 max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0"
           onOpenAutoFocus={(event) => {
@@ -270,10 +439,23 @@ export function OrderDetailsDialog({
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
+              {showStale && ageLabel && (
+                <Badge
+                  variant="destructive"
+                  className="gap-1"
+                >
+                  <AlertTriangle aria-hidden="true" />
+                  {tOrders('waitingOverdue', { age: ageLabel })}
+                </Badge>
+              )}
             </div>
             <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className="font-mono text-xs text-foreground/80">
-                #{order.id.slice(0, 8).toUpperCase()}
+              <span className="inline-flex items-center gap-0.5">
+                <span className="font-mono text-xs text-foreground/80">#{shortId}</span>
+                <OrderDetailsCopyButton
+                  value={shortId}
+                  label={t('copyOrderId')}
+                />
               </span>
               <span
                 aria-hidden="true"
@@ -343,10 +525,25 @@ export function OrderDetailsDialog({
             <OrderDetailsStepper slots={stepperSlots} />
           </DialogHeader>
 
+          {readOnly && (
+            <div className="shrink-0 border-b border-border bg-muted/45 px-4 py-2 text-xs text-muted-foreground sm:px-5">
+              {t('readOnlyBanner')}
+            </div>
+          )}
+
+          <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="sr-only"
+          >
+            {announcement}
+          </p>
+
           <div className="min-h-0 flex-1 overflow-y-auto scroll-pb-8">
             <div className="grid sm:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
               <OrderDetailsLedger
-                order={order}
+                order={ledgerOrder}
                 feePendingActionable={showDeliverySetup}
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
@@ -375,6 +572,7 @@ export function OrderDetailsDialog({
                       saved={deliverySaved}
                       saving={deliverySaving}
                       onSave={() => void handleSaveDeliveryDetails(false)}
+                      onRevert={revertDeliveryDetails}
                       fee={{
                         input: feeInput,
                         error: feeError,
@@ -401,69 +599,36 @@ export function OrderDetailsDialog({
             <OrderDetailsActivity events={activity} />
           </div>
 
+          {!readOnly && nextStatus && blocked && (
+            <div
+              id="order-next-blocked-reason"
+              role="status"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-destructive/25 bg-destructive/10 px-4 py-2 text-xs text-destructive sm:px-5"
+            >
+              <span className="flex items-center gap-1.5 font-medium">
+                <AlertTriangle
+                  className="size-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                {nextStatusBlockedReason}
+              </span>
+              <button
+                type="button"
+                data-slot="inline-link"
+                onClick={() => focusDeliveryField(blockerFieldId)}
+                className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-semibold underline underline-offset-2 hover:bg-destructive/10"
+              >
+                {nextStatusBlockerAction}
+              </button>
+            </div>
+          )}
+
           {!readOnly && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t px-3.5 py-2.5 sm:pr-4 sm:pl-5">
-              <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
-                {canCancel(status) && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t('moreActions')}
-                        disabled={busy}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <MoreHorizontal
-                          className="size-4"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="start"
-                      disableMotion
-                      className="min-w-44"
-                    >
-                      {previousStatus && (
-                        <DropdownMenuItem
-                          className="text-xs transition-none [&>svg]:size-3.5"
-                          disabled={busy}
-                          onSelect={() => void changeStatus(previousStatus)}
-                        >
-                          <Undo
-                            className="size-3.5"
-                            aria-hidden="true"
-                          />
-                          {tOrders('moveBack')}
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        className="text-xs text-destructive transition-none hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
-                        disabled={busy}
-                        onSelect={() => setCancelOpen(true)}
-                      >
-                        {tRow('actions.cancelled')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                {paymentStatus === PAYMENT_STATUS.PAID ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="bg-card px-2.5 text-xs"
-                    onClick={() => void changePayment(PAYMENT_STATUS.UNPAID, null)}
-                    disabled={busy}
-                  >
-                    {t('markUnpaid')}
-                  </Button>
-                ) : (
-                  <>
-                    <span className="mr-0.5 text-xs text-muted-foreground">{t('markPaid')}</span>
-                    {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
+            <footer className="shrink-0 border-t">
+              {showPaymentBand && (
+                <div className="flex items-center gap-2 border-b border-border/70 px-3.5 py-2 sm:px-5">
+                  <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 min-[560px]:flex-none min-[560px]:justify-start">
+                    {PAYMENT_METHODS.map((method) => (
                       <Button
                         key={method}
                         type="button"
@@ -471,62 +636,135 @@ export function OrderDetailsDialog({
                         size="sm"
                         className="bg-card px-2.5 text-xs"
                         disabled={busy}
-                        aria-label={t('markPaidWithMethod', {
+                        aria-label={t('recordPaymentWithMethod', {
                           method: tRow(`paymentMethod.${method}`),
                         })}
-                        onClick={() => void changePayment(PAYMENT_STATUS.PAID, method)}
+                        onClick={() => setPaymentConfirmMethod(method)}
                       >
                         {tRow(`paymentMethod.${method}`)}
                       </Button>
                     ))}
-                  </>
-                )}
-              </div>
-              <div className="ml-auto flex items-center gap-1.5 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
-                {nextStatus && nextStatusBlockedReason && (
-                  <p
-                    id="order-next-blocked-reason"
-                    role="status"
-                    className="max-w-56 text-xs leading-tight font-medium text-destructive"
-                  >
-                    <button
+                  </div>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {t('recordPayment')}
+                  </span>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-2.5 sm:pr-4 sm:pl-5">
+                <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
+                  {(canCancel(status) || effectivePaymentStatus === PAYMENT_STATUS.PAID) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t('moreActions')}
+                          disabled={busy}
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <MoreHorizontal
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="start"
+                        disableMotion
+                        className="min-w-44"
+                      >
+                        {effectivePaymentStatus === PAYMENT_STATUS.PAID && (
+                          <DropdownMenuItem
+                            className="text-xs transition-none [&>svg]:size-3.5"
+                            disabled={busy}
+                            onSelect={() => void markPaymentUnpaid()}
+                          >
+                            {t('markUnpaid')}
+                          </DropdownMenuItem>
+                        )}
+                        {canCancel(status) && (
+                          <DropdownMenuItem
+                            className="text-xs text-destructive transition-none hover:bg-destructive/10 focus:bg-destructive/10 focus:text-destructive"
+                            disabled={busy}
+                            onSelect={() => setCancelOpen(true)}
+                          >
+                            {tRow('actions.cancelled')}
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                  {previousStatus && (
+                    <Button
                       type="button"
-                      data-slot="inline-link"
-                      onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-destructive/10"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void changeStatus(previousStatus)}
+                      disabled={busy}
+                      className="gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
                     >
-                      <AlertTriangle
-                        className="size-3.5 shrink-0"
+                      <Undo
+                        className="size-3.5"
                         aria-hidden="true"
                       />
-                      {nextStatusBlockerLabel}
-                    </button>
-                  </p>
-                )}
-                {nextStatus && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => void changeStatus(nextStatus)}
-                    disabled={busy || blocked}
-                    title={nextStatusBlockedReason}
-                    aria-describedby={
-                      nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
-                    }
-                    className="gap-1.5 px-3.5 text-xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
-                  >
-                    {isUpdating && (
-                      <Loader2
-                        className="animate-spin"
+                      {tOrders('moveBack')}
+                    </Button>
+                  )}
+                  {recentPaymentMethod && (
+                    <Badge
+                      variant="success"
+                      className="gap-1.5"
+                    >
+                      <span
                         aria-hidden="true"
+                        className="size-1.5 shrink-0 rounded-full bg-success"
                       />
-                    )}
-                    {nextStatusLabel}
-                    <ArrowRight aria-hidden="true" />
-                  </Button>
-                )}
+                      {t('paidByJustNow', {
+                        method: tRow(`paymentMethod.${recentPaymentMethod}`),
+                      })}
+                    </Badge>
+                  )}
+                </div>
+                <div className="ml-auto flex items-center gap-1.5 max-sm:ml-0 max-sm:w-full">
+                  {nextStatus && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void changeStatus(nextStatus)}
+                      disabled={busy || blocked}
+                      aria-describedby={
+                        nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
+                      }
+                      className="gap-1.5 px-3.5 text-xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
+                    >
+                      {isUpdating && (
+                        <Loader2
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {nextStatusLabel}
+                      <ArrowRight aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
+            </footer>
+          )}
+
+          {readOnly && (
+            <footer className="flex shrink-0 items-center justify-end border-t px-3.5 py-2.5 sm:pr-4 sm:pl-5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="bg-card px-2.5 text-xs"
+                onClick={() => onOpenChange?.(false)}
+              >
+                {t('backToHistory')}
+              </Button>
+            </footer>
           )}
         </DialogContent>
       </Dialog>
@@ -543,12 +781,42 @@ export function OrderDetailsDialog({
       />
       <ConfirmationDialog
         open={removeFeeOpen}
-        onOpenChange={setRemoveFeeOpen}
+        onOpenChange={(nextOpen) => {
+          setRemoveFeeOpen(nextOpen);
+          if (!nextOpen) closeAfterSaveRef.current = false;
+        }}
         title={t('removeFeeTitle')}
         description={t('removeFeeDescription')}
         onConfirm={() => handleSaveDeliveryDetails(true)}
         cancelText={t('removeFeeCancel')}
         confirmText={t('removeFeeConfirm')}
+      />
+      <ConfirmationDialog
+        open={paymentConfirmMethod !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPaymentConfirmMethod(null);
+        }}
+        title={
+          paymentConfirmMethod
+            ? t('paymentConfirmTitle', {
+                total: formatMoney(order.total, { locale }),
+                method: tRow(`paymentMethod.${paymentConfirmMethod}`),
+              })
+            : ''
+        }
+        description={t('paymentConfirmDescription')}
+        onConfirm={handleConfirmPayment}
+        cancelText={t('paymentCancel')}
+        confirmText={t('paymentConfirmAction')}
+        confirmVariant="default"
+      />
+      <OrderDetailsDirtyDismissDialog
+        open={dirtyDismissOpen}
+        busy={busy}
+        canSave={!feeError}
+        onCancel={() => setDirtyDismissOpen(false)}
+        onDiscard={discardDirtyAndClose}
+        onSaveAndClose={saveDirtyAndClose}
       />
     </>
   );

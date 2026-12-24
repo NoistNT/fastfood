@@ -86,6 +86,7 @@ export function mapOrder(order: MappableOrder): DashboardOrderView {
       id,
       name,
       quantity,
+      unitPrice,
       subtotal: lineSubtotal(unitPrice, quantity),
     })),
   };
