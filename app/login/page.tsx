@@ -88,7 +88,7 @@ export default function LoginPage() {
           >
             <div className="flex flex-col items-center space-y-2">
               <Loader2
-                className="h-8 w-8 animate-spin text-primary"
+                className="h-8 w-8 animate-spin text-link"
                 aria-hidden="true"
               />
               <p className="text-sm text-muted-foreground">
@@ -221,7 +221,7 @@ export default function LoginPage() {
             <Link
               href="/forgot-password"
               data-slot="auth-link"
-              className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+              className="text-sm font-medium text-link hover:text-link/80 transition-colors"
               tabIndex={isFormDisabled ? -1 : undefined}
               aria-disabled={isFormDisabled || undefined}
             >

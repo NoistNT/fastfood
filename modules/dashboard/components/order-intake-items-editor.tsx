@@ -189,7 +189,7 @@ export function OrderIntakeItemsEditor({
                       {formatMoney(product.price, { locale })}
                     </span>
                     <Plus
-                      className="size-3.5 text-primary"
+                      className="size-3.5 text-link"
                       aria-hidden="true"
                     />
                   </span>

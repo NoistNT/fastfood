@@ -14,9 +14,9 @@ export async function DemoBanner() {
     <div
       role="note"
       aria-label={t('demoBanner.title')}
-      className="border-b border-warning/40 bg-warning/10 px-4 py-1.5 text-center"
+      className="border-b bg-muted px-4 py-1.5 text-center"
     >
-      <p className="text-xs font-medium text-warning">
+      <p className="text-xs font-medium text-muted-foreground">
         {t('demoBanner.title')} · {t('demoBanner.description')}
       </p>
     </div>

@@ -101,7 +101,7 @@ function SidebarContent({ onNavigate, collapsed = false, onToggleCollapse }: Sid
               className={cn(
                 'flex min-h-9 items-center gap-3 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
                 active
-                  ? 'bg-primary/10 text-primary'
+                  ? 'bg-primary/10 text-link'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
               )}
             >

@@ -405,7 +405,7 @@ Every PR follows the gate in `AGENTS.md`:
   Forecast payloads carry the fixed 30-day window date keys and the UI labels
   the forecast independent of the selected period; status buckets share one
   `status-data.ts` normalizer/sort in `ORDER_STATUS` workflow order (zeros
-  omitted) with semantic status colors matching the badge variants and
+  omitted) with semantic status colors matching `ORDER_STATUS_PRESENTATION` chart fills and
   largest-remainder integer shares; report
   queries fail fast into one shared retry; period params canonicalize
   server-side and period changes use history-friendly router pushes. Chart

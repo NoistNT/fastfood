@@ -29,11 +29,11 @@ function SetupFieldLabel({
     <div className="mb-1 flex items-center justify-between gap-1.5">
       <label
         htmlFor={htmlFor}
-        className="text-2xs font-medium"
+        className="text-xs font-medium"
       >
         {label}
       </label>
-      {required && <span className="text-2xs font-semibold text-warning">{t(required)}</span>}
+      {required && <span className="text-xs font-semibold text-destructive">{t(required)}</span>}
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function OrderDetailsDeliverySetup({
         {showSaved && (
           <p
             role="status"
-            className="flex items-center gap-1 text-2xs font-medium text-success"
+            className="flex items-center gap-1 text-xs font-medium text-success"
           >
             <Check
               className="size-3"
@@ -126,7 +126,7 @@ export function OrderDetailsDeliverySetup({
             <p
               id="detail-delivery-fee-error"
               role="alert"
-              className="mt-1 text-2xs text-destructive"
+              className="mt-1 text-xs text-destructive"
             >
               {fee.error}
             </p>
@@ -166,7 +166,7 @@ export function OrderDetailsDeliverySetup({
           variant="outline"
           onClick={onSave}
           disabled={!anyDirty || Boolean(fee.error) || saving}
-          className="bg-card px-2.5 text-2xs [&_svg]:size-3.5"
+          className="bg-card px-2.5 text-xs [&_svg]:size-3.5"
         >
           {saving && (
             <Loader2
@@ -176,15 +176,13 @@ export function OrderDetailsDeliverySetup({
           )}
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
-        {anyDirty && (
-          <span className="text-2xs font-medium text-warning">{t('unsavedChanges')}</span>
-        )}
+        {anyDirty && <span className="text-xs font-medium text-link">{t('unsavedChanges')}</span>}
       </div>
 
       {showAttentionHints && attention.missingFee && (
         <p
           role="status"
-          className="mt-2 text-2xs text-warning"
+          className="mt-2 text-xs text-muted-foreground"
         >
           {t('deliveryFeeHint')}
         </p>
@@ -192,7 +190,7 @@ export function OrderDetailsDeliverySetup({
       {showAttentionHints && !attention.missingFee && attention.missingDriver && (
         <p
           role="status"
-          className="mt-2 text-2xs text-warning"
+          className="mt-2 text-xs text-muted-foreground"
         >
           {t('deliveryDriverHint')}
         </p>

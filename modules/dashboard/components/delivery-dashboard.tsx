@@ -220,7 +220,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                     <div className="flex items-start gap-2">
                       <dt className="sr-only">{t('address')}</dt>
                       <MapPin
-                        className="mt-0.5 size-4 shrink-0 text-primary"
+                        className="mt-0.5 size-4 shrink-0 text-link"
                         aria-hidden="true"
                       />
                       <dd className="min-w-0 break-words text-muted-foreground">

@@ -258,7 +258,7 @@ export const OrderCard = memo(function OrderCard({
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap pt-0.5 font-mono text-xs font-medium leading-[1.3]',
-        ageStale ? 'text-warning' : 'text-muted-foreground'
+        ageStale ? 'text-destructive' : 'text-muted-foreground'
       )}
       aria-label={t('elapsedAge', { age: ageLabel })}
     >
@@ -326,11 +326,13 @@ export const OrderCard = memo(function OrderCard({
   );
 
   const noteBlock = order.notes ? (
-    <div className="mt-[0.65rem] flex items-baseline gap-1.5 rounded-r-sm border-l-2 border-warning/90 bg-warning/[14%] px-2 py-1.5 dark:border-warning/70 dark:bg-warning/[7%]">
-      <span className="shrink-0 text-xs font-semibold leading-[1.45] text-warning">
-        {t('noteLabel')}
-      </span>
+    <div className="mt-[0.65rem] flex items-start gap-1.5 rounded-r-sm border-l-[3px] border-warm-gray bg-muted px-2 py-1.5">
+      <Pencil
+        className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
       <p className="min-w-0 text-xs leading-[1.45] text-foreground">
+        <span className="font-semibold">{t('noteLabel')}</span>{' '}
         <span
           id={noteTextId}
           data-note-text
@@ -345,7 +347,7 @@ export const OrderCard = memo(function OrderCard({
             aria-expanded={noteExpanded}
             aria-controls={noteTextId}
             onClick={() => setNoteExpanded((value) => !value)}
-            className="font-semibold text-primary underline underline-offset-2 hover:no-underline"
+            className="font-semibold text-link underline underline-offset-2 hover:no-underline"
           >
             {noteExpanded ? t('showLessNote') : t('showFullNote')}
           </button>
@@ -381,7 +383,7 @@ export const OrderCard = memo(function OrderCard({
       type="button"
       data-slot="inline-link"
       onClick={() => openDetails()}
-      className="mt-[0.3rem] self-start pl-[2.6rem] text-left text-xs font-semibold leading-[1.4] text-primary underline-offset-2 hover:underline"
+      className="mt-[0.3rem] self-start pl-[2.6rem] text-left text-xs font-semibold leading-[1.4] text-link underline-offset-2 hover:underline"
     >
       {t('moreItems', { count: hiddenItemsCount })}
     </button>
@@ -529,7 +531,7 @@ export const OrderCard = memo(function OrderCard({
 
   if (isList) {
     const inlineItems = (
-      <p className="flex flex-wrap items-baseline gap-[0.35rem] text-[13px] leading-[1.5] text-foreground">
+      <p className="flex flex-wrap items-baseline gap-[0.35rem] text-sm leading-[1.5] text-foreground">
         {visibleItems.map((item) => (
           <span
             key={item.id}
@@ -547,7 +549,7 @@ export const OrderCard = memo(function OrderCard({
             type="button"
             data-slot="inline-link"
             onClick={() => openDetails()}
-            className="inline-flex items-center rounded-md px-2 py-[0.14rem] text-left text-[13px] font-semibold leading-[1.5] text-primary underline-offset-2 hover:underline"
+            className="inline-flex items-center rounded-md px-2 py-[0.14rem] text-left text-sm font-semibold leading-[1.5] text-link underline-offset-2 hover:underline"
           >
             {t('moreItems', { count: hiddenItemsCount })}
           </button>

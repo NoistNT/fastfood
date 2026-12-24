@@ -18,8 +18,6 @@
 }
 
 @theme {
-  --text-2xs: 0.625rem;
-  --text-2xs--line-height: 0.875rem;
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
 
@@ -50,8 +48,19 @@
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
 
-  --color-info: hsl(var(--info));
-  --color-info-foreground: hsl(var(--info-foreground));
+  --color-link: hsl(var(--link));
+  --color-stone: hsl(var(--stone));
+  --color-warm-gray: hsl(var(--warm-gray));
+  --color-paper: hsl(var(--paper));
+  --color-rail: hsl(var(--rail));
+  --color-ink: hsl(var(--ink));
+  --color-ink2: hsl(var(--ink2));
+  --color-ink3: hsl(var(--ink3));
+  --color-line: hsl(var(--line));
+  --color-line2: hsl(var(--line2));
+  --color-ember: hsl(var(--ember));
+  --color-disabled: hsl(var(--disabled));
+  --color-disabled-foreground: hsl(var(--disabled-foreground));
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -128,87 +137,119 @@
 
 @layer base {
   :root {
-    /* Warm paper canvas + white app panel; orange-red functional primary. */
-    --background: 32 22% 94%;
-    --foreground: 24 14% 12%;
-    --card: 0 0% 100%;
-    --card-foreground: 24 14% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 24 14% 12%;
-    --primary: 12 82% 39%;
+    /* Light foundation: warm paper surfaces, tinted rail frame, warm ink ramp, ember accent. */
+    --paper: 36 45.5% 97.8%;
+    --rail: 32.3 37.1% 93.1%;
+    --ink: 26.7 15.3% 11.6%;
+    --ink2: 27 10% 35%;
+    --ink3: 27 8% 42%;
+    --line: 28 16% 86%;
+    --line2: 28 14% 74%;
+    --ember: 12.1 81.9% 39%;
+    --link: 12.1 81.9% 39%;
+    --amber: 32.5 94.8% 30%;
+    --red: 4.2 76.5% 40%;
+    --green: 150 55.1% 27.1%;
+    --stone: 30 6% 42%;
+    --warm-gray: 28 10% 62%;
+    --disabled: var(--line);
+    --disabled-foreground: var(--ink3);
+
+    --background: var(--rail);
+    --foreground: var(--ink);
+    --card: var(--paper);
+    --card-foreground: var(--ink);
+    --popover: var(--paper);
+    --popover-foreground: var(--ink);
+    --primary: var(--ember);
     --primary-foreground: 0 0% 100%;
-    --secondary: 32 18% 92%;
-    --secondary-foreground: 24 12% 15%;
-    --muted: 32 18% 93%;
-    --muted-foreground: 26 9% 42%;
-    --accent: 32 20% 91%;
-    --accent-foreground: 24 14% 15%;
-    --destructive: 0 72% 43%;
+    --secondary: var(--rail);
+    --secondary-foreground: var(--ink);
+    --muted: var(--rail);
+    --muted-foreground: var(--ink2);
+    --accent: var(--rail);
+    --accent-foreground: var(--ink);
+    --destructive: var(--red);
     --destructive-foreground: 0 0% 100%;
-    --success: 145 63% 27%;
+    --success: var(--green);
     --success-foreground: 0 0% 100%;
-    --warning: 32 92% 30%;
-    --warning-foreground: 32 90% 10%;
-    --info: 212 85% 40%;
-    --info-foreground: 0 0% 100%;
-    --border: 28 16% 80%;
-    --input: 28 16% 72%;
-    --ring: 12 82% 39%;
-    --chart-1: 12 82% 39%;
-    --chart-2: 32 85% 52%;
-    --chart-3: 145 55% 38%;
-    --chart-4: 212 72% 48%;
-    --chart-5: 280 45% 52%;
+    --warning: var(--amber);
+    --warning-foreground: 0 0% 100%;
+    --border: var(--line);
+    --input: var(--line2);
+    --ring: var(--ember);
+    --chart-1: var(--ember);
+    --chart-2: var(--amber);
+    --chart-3: var(--green);
+    --chart-4: var(--stone);
+    --chart-5: var(--red);
     --radius: 0.75rem;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 26 10% 30%;
-    --sidebar-primary: 12 82% 39%;
+    --sidebar-background: var(--paper);
+    --sidebar-foreground: var(--ink2);
+    --sidebar-primary: var(--ember);
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 32 20% 92%;
-    --sidebar-accent-foreground: 12 60% 32%;
-    --sidebar-border: 28 16% 80%;
-    --sidebar-ring: 12 82% 39%;
+    --sidebar-accent: var(--rail);
+    --sidebar-accent-foreground: var(--ember);
+    --sidebar-border: var(--line);
+    --sidebar-ring: var(--ember);
+    color-scheme: light;
   }
   .dark {
-    /* Warm charcoal surfaces with the same orange-red accent, lifted for AA. */
-    --background: 20 10% 8%;
-    --foreground: 34 22% 94%;
-    --card: 22 9% 12%;
-    --card-foreground: 34 22% 94%;
-    --popover: 22 9% 14%;
-    --popover-foreground: 34 22% 94%;
-    --primary: 16 88% 62%;
-    --primary-foreground: 20 18% 8%;
-    --secondary: 24 8% 17%;
-    --secondary-foreground: 34 22% 94%;
-    --muted: 24 8% 17%;
-    --muted-foreground: 30 9% 67%;
-    --accent: 24 9% 19%;
-    --accent-foreground: 34 22% 96%;
-    --destructive: 0 78% 72%;
-    --destructive-foreground: 20 18% 8%;
-    --success: 142 58% 48%;
+    /* Dark foundation: warm charcoal paper, tinted rail, warm white ink, lifted ember and link. */
+    --paper: 30 13.3% 11.8%;
+    --rail: 30 13.2% 14.9%;
+    --ink: 35 37.5% 93.7%;
+    --ink2: 31.4 16.3% 74.7%;
+    --ink3: 30 10.9% 56.9%;
+    --line: 27.7 13.1% 19.4%;
+    --line2: 30 13.6% 25.9%;
+    --ember: 13.1 72.5% 45.7%;
+    --link: 14.4 85.9% 66.7%;
+    --amber: 35.7 83.1% 65.1%;
+    --red: 6.4 100% 72.4%;
+    --green: 150.6 52.9% 60%;
+    --stone: 30 6% 62%;
+    --warm-gray: 30 10.9% 56.9%;
+    --disabled: var(--line);
+    --disabled-foreground: var(--ink3);
+
+    --background: var(--rail);
+    --foreground: var(--ink);
+    --card: var(--paper);
+    --card-foreground: var(--ink);
+    --popover: var(--paper);
+    --popover-foreground: var(--ink);
+    --primary: var(--ember);
+    --primary-foreground: 0 0% 100%;
+    --secondary: var(--rail);
+    --secondary-foreground: var(--ink);
+    --muted: var(--rail);
+    --muted-foreground: var(--ink2);
+    --accent: var(--line);
+    --accent-foreground: var(--ink);
+    --destructive: var(--red);
+    --destructive-foreground: 30 13.3% 11.8%;
+    --success: var(--green);
     --success-foreground: 150 40% 6%;
-    --warning: 36 92% 58%;
+    --warning: var(--amber);
     --warning-foreground: 26 83% 10%;
-    --info: 210 85% 62%;
-    --info-foreground: 216 50% 8%;
-    --border: 24 8% 21%;
-    --input: 24 8% 24%;
-    --ring: 16 88% 62%;
-    --chart-1: 16 88% 62%;
-    --chart-2: 36 88% 60%;
-    --chart-3: 142 58% 52%;
-    --chart-4: 210 82% 64%;
-    --chart-5: 280 55% 68%;
-    --sidebar-background: 22 9% 10%;
-    --sidebar-foreground: 32 12% 82%;
-    --sidebar-primary: 16 88% 62%;
-    --sidebar-primary-foreground: 20 18% 8%;
-    --sidebar-accent: 24 9% 17%;
-    --sidebar-accent-foreground: 24 88% 78%;
-    --sidebar-border: 24 8% 19%;
-    --sidebar-ring: 16 88% 62%;
+    --border: var(--line);
+    --input: var(--line2);
+    --ring: var(--link);
+    --chart-1: var(--link);
+    --chart-2: var(--amber);
+    --chart-3: var(--green);
+    --chart-4: var(--stone);
+    --chart-5: var(--red);
+    --sidebar-background: var(--paper);
+    --sidebar-foreground: var(--ink2);
+    --sidebar-primary: var(--ember);
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: var(--line);
+    --sidebar-accent-foreground: var(--link);
+    --sidebar-border: var(--line);
+    --sidebar-ring: var(--link);
+    color-scheme: dark;
   }
 }
 
@@ -216,8 +257,16 @@
   * {
     @apply border-border;
   }
+  html {
+    accent-color: hsl(var(--primary));
+  }
   body {
     @apply bg-background text-foreground;
+    caret-color: hsl(var(--primary));
+  }
+  ::selection {
+    background-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
   }
 }
 
@@ -262,7 +311,6 @@
   [role='button']:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
     outline: 3px solid hsl(var(--ring));
@@ -277,7 +325,6 @@
 
   /* Focus for form elements */
   input:focus-visible,
-  select:focus-visible,
   textarea:focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
@@ -316,9 +363,9 @@
   [data-slot='sheet-close'],
   [data-slot='toast-close'],
   [data-slot='popover-trigger'],
+  [data-slot='select'],
   input[data-slot='input'],
-  input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
-  select {
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
     min-height: 2.75rem;
   }
 
@@ -362,6 +409,8 @@
   [role='menuitem'],
   [role='menuitemradio'],
   [role='menuitemcheckbox'],
+  [role='option'],
+  [data-slot='select-item'],
   [data-radix-collection-item] {
     min-height: 2.75rem;
   }

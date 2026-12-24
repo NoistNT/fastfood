@@ -20,6 +20,7 @@ vi.mock('@/modules/core/hooks/use-toast', () => ({
 
 import { AdjustStockDialog } from '@/modules/dashboard/components/adjust-stock-dialog';
 import { deferred } from '@/test/utils/deferred';
+import { chooseOption } from '@/test/utils/select';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -70,10 +71,11 @@ describe('AdjustStockDialog', () => {
     );
 
     const typeSelect = await screen.findByLabelText('type');
-    expect(typeSelect.tagName).toBe('SELECT');
+    expect(typeSelect.tagName).toBe('BUTTON');
+    expect(typeSelect).toHaveAttribute('data-slot', 'select');
     expect(typeSelect).toHaveClass('w-full');
 
-    await user.selectOptions(typeSelect, 'out');
+    await chooseOption(user, typeSelect, 'typeOut');
     await user.type(screen.getByLabelText('quantity'), '2');
     await user.click(screen.getByRole('button', { name: 'save' }));
 

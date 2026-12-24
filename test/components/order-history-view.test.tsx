@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrderHistoryView } from '@/modules/dashboard/components/order-history-view';
+import { chooseOption } from '@/test/utils/select';
 
 vi.mock('next-intl', () => ({
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) =>
@@ -119,7 +120,7 @@ describe('OrderHistoryView', () => {
     const statusSelect = screen.getByLabelText('Features.dashboard.orderHistory.statusFilter');
     expect(statusSelect).toHaveAttribute('data-slot', 'select');
     expect(statusSelect).toHaveClass('w-full');
-    await user.selectOptions(statusSelect, 'completed');
+    await chooseOption(user, statusSelect, 'Features.dashboard.table.row.status.completed');
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.orderHistory.apply' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -267,9 +268,10 @@ describe('OrderHistoryView', () => {
       screen.getByRole('button', { name: 'Features.dashboard.orderHistory.filters' })
     );
     const sheet = await screen.findByRole('dialog');
-    await user.selectOptions(
+    await chooseOption(
+      user,
       within(sheet).getByLabelText('Features.dashboard.orderHistory.statusFilter'),
-      'completed'
+      'Features.dashboard.table.row.status.completed'
     );
     await user.click(
       within(sheet).getByRole('button', { name: 'Features.dashboard.orderHistory.apply' })

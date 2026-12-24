@@ -5,6 +5,7 @@ import { signIn } from '@/e2e/helpers/auth';
 import { closeLayerWithEscape } from '@/e2e/helpers/dialogs';
 import { msg, msgRegex } from '@/e2e/helpers/i18n';
 import { requireBoundingBox } from '@/e2e/helpers/layout';
+import { chooseOption } from '@/e2e/helpers/select';
 
 test.describe('Admin operations flows', () => {
   // Requires a real (seeded) database, same as the staff journey. Skipped by
@@ -28,9 +29,11 @@ test.describe('Admin operations flows', () => {
     await filtersButton.click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toBeVisible();
-    await sheet
-      .getByLabel(msg('Features.dashboard.orderHistory.statusFilter'))
-      .selectOption('completed');
+    await chooseOption(
+      page,
+      sheet.getByLabel(msg('Features.dashboard.orderHistory.statusFilter')),
+      msg('Features.dashboard.table.row.status.completed')
+    );
     await sheet.getByRole('button', { name: msg('Features.dashboard.orderHistory.apply') }).click();
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -45,9 +48,11 @@ test.describe('Admin operations flows', () => {
     await page.getByRole('button', { name: msgRegex('Features.dashboard.orders.filters') }).click();
     const ordersSheet = page.getByRole('dialog');
     await expect(ordersSheet).toBeVisible();
-    await ordersSheet
-      .getByLabel(msg('Features.dashboard.orders.statusFilter'))
-      .selectOption('completed');
+    await chooseOption(
+      page,
+      ordersSheet.getByLabel(msg('Features.dashboard.orders.statusFilter')),
+      msg('Features.dashboard.table.row.status.completed')
+    );
     await ordersSheet.getByRole('button', { name: msg('Features.dashboard.orders.apply') }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(/status=completed/);
@@ -322,7 +327,11 @@ test.describe('Admin operations flows', () => {
       await dialog
         .getByLabel(msg('Features.dashboard.staff.form.email'), { exact: true })
         .fill(staffEmail);
-      await dialog.getByLabel(msg('Features.dashboard.staff.form.role')).selectOption('staff');
+      await chooseOption(
+        page,
+        dialog.getByLabel(msg('Features.dashboard.staff.form.role')),
+        msg('Features.dashboard.staff.form.roleStaff')
+      );
       await dialog.getByRole('button', { name: msg('Features.dashboard.staff.form.save') }).click();
 
       await expect(

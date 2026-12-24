@@ -33,13 +33,14 @@ describe('landmark and accessibility CSS structure', () => {
     const transition = buttonVariants({ variant: 'default', size: 'card-action' });
     expect(transition).toContain('bg-primary');
     expect(transition).toContain('h-9');
-    expect(transition).toContain('text-[13px]');
+    expect(transition).toContain('text-sm');
     expect(transition).toContain('rounded-sm');
     expect(transition).not.toMatch(/(?:^|\s)border(?:\s|$)/);
+    expect(transition).not.toContain('disabled:opacity-50');
     const blocker = buttonVariants({ variant: 'advance-blocker', size: 'card-action' });
     expect(blocker).toContain('border-border');
     expect(blocker).toContain('bg-transparent');
-    expect(blocker).toContain('text-primary');
+    expect(blocker).toContain('text-link');
     expect(blocker).toContain('h-9');
     const compact = buttonVariants({ size: 'icon-compact' });
     expect(compact).toContain('size-[1.625rem]');
@@ -61,6 +62,8 @@ describe('landmark and accessibility CSS structure', () => {
     expect(coarse).toMatch(/a\[data-slot='badge'\]/);
     expect(coarse).toMatch(/\[data-slot='toast-close'\][\s\S]*opacity: 1/);
     expect(coarse).toMatch(/\[data-slot='input'\]/);
+    expect(coarse).toMatch(/\[data-slot='select'\]/);
+    expect(coarse).toMatch(/\[role='option'\]/);
     expect(coarse).toMatch(/\[data-size='icon-compact'\]/);
     expect(coarse).toMatch(/nav a:not\(\.flex\)/);
   });

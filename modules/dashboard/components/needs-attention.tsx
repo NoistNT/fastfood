@@ -40,7 +40,7 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
       title: t('unassignedDriver'),
       hint: t('unassignedDriverHint'),
       icon: Truck,
-      iconClass: 'text-info',
+      iconClass: 'text-destructive',
     },
     {
       key: 'lowStock',

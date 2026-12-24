@@ -40,7 +40,7 @@ interface OrderIntakeOrderOptionsProps {
 
 const radioPillClass =
   'relative inline-flex min-h-11 max-w-full cursor-pointer select-none items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-ring';
-const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-primary';
+const radioPillSelectedClass = 'border-primary/40 bg-primary/10 text-link';
 const radioPillIdleClass = 'border-border bg-background text-muted-foreground hover:bg-accent';
 
 interface RadioPillProps {
@@ -398,7 +398,7 @@ export function OrderIntakeOrderOptions({
             {similarAddressPrompt && (
               <div
                 role="alert"
-                className="min-w-0 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm sm:col-span-2"
+                className="min-w-0 space-y-2 rounded-md border bg-muted p-3 text-sm sm:col-span-2"
               >
                 <p>
                   {t('similarAddressPrompt', {

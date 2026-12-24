@@ -511,7 +511,7 @@ export function CustomerFormDialog({
             {similarPrompt && (
               <div
                 role="alert"
-                className="space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm"
+                className="space-y-2 rounded-md border bg-muted p-3 text-sm"
               >
                 <p>
                   {t('similarAddressPrompt', {

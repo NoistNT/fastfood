@@ -1,479 +1,434 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T00:00:00.000Z",
+  "generatedAt": "2026-12-24T19:25:12Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
-      "ember-orange-red": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "hsl(36 45.5% 97.8%)",
+        "tonalRamp": [
+          "hsl(36 17% 15%)",
+          "hsl(36 25% 25%)",
+          "hsl(36 36% 35%)",
+          "hsl(36 46% 45%)",
+          "hsl(36 41% 56%)",
+          "hsl(36 32% 68%)",
+          "hsl(36 18% 81%)",
+          "hsl(36 5% 93%)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "hsl(32.3 37.1% 93.1%)",
+        "tonalRamp": [
+          "hsl(32.3 14% 15%)",
+          "hsl(32.3 20% 25%)",
+          "hsl(32.3 30% 35%)",
+          "hsl(32.3 37% 45%)",
+          "hsl(32.3 33% 56%)",
+          "hsl(32.3 26% 68%)",
+          "hsl(32.3 15% 81%)",
+          "hsl(32.3 4% 93%)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "hsl(26.7 15.3% 11.6%)",
+        "tonalRamp": [
+          "hsl(26.7 6% 15%)",
+          "hsl(26.7 8% 25%)",
+          "hsl(26.7 12% 35%)",
+          "hsl(26.7 15% 45%)",
+          "hsl(26.7 14% 56%)",
+          "hsl(26.7 11% 68%)",
+          "hsl(26.7 6% 81%)",
+          "hsl(26.7 2% 93%)"
+        ]
+      },
+      "ink2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "hsl(27 10% 35%)",
+        "tonalRamp": [
+          "hsl(27 4% 15%)",
+          "hsl(27 6% 25%)",
+          "hsl(27 8% 35%)",
+          "hsl(27 10% 45%)",
+          "hsl(27 9% 56%)",
+          "hsl(27 7% 68%)",
+          "hsl(27 4% 81%)",
+          "hsl(27 1% 93%)"
+        ]
+      },
+      "ink3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "hsl(27 8% 42%)",
+        "tonalRamp": [
+          "hsl(27 3% 15%)",
+          "hsl(27 4% 25%)",
+          "hsl(27 6% 35%)",
+          "hsl(27 8% 45%)",
+          "hsl(27 7% 56%)",
+          "hsl(27 6% 68%)",
+          "hsl(27 3% 81%)",
+          "hsl(27 1% 93%)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "hsl(28 16% 86%)",
+        "tonalRamp": [
+          "hsl(28 6% 15%)",
+          "hsl(28 9% 25%)",
+          "hsl(28 13% 35%)",
+          "hsl(28 16% 45%)",
+          "hsl(28 14% 56%)",
+          "hsl(28 11% 68%)",
+          "hsl(28 6% 81%)",
+          "hsl(28 2% 93%)"
+        ]
+      },
+      "line2": {
+        "role": "neutral",
+        "displayName": "Line 2",
+        "canonical": "hsl(28 14% 74%)",
+        "tonalRamp": [
+          "hsl(28 5% 15%)",
+          "hsl(28 8% 25%)",
+          "hsl(28 11% 35%)",
+          "hsl(28 14% 45%)",
+          "hsl(28 13% 56%)",
+          "hsl(28 10% 68%)",
+          "hsl(28 6% 81%)",
+          "hsl(28 2% 93%)"
+        ]
+      },
+      "ember": {
         "role": "primary",
-        "displayName": "Ember Orange-Red",
-        "canonical": "hsl(12 82% 39%)",
+        "displayName": "Ember",
+        "canonical": "hsl(12.1 81.9% 39%)",
         "tonalRamp": [
-          "hsl(12 31% 15%)",
-          "hsl(12 48% 25%)",
-          "hsl(12 66% 35%)",
-          "hsl(12 82% 45%)",
-          "hsl(12 74% 56%)",
-          "hsl(12 59% 68%)",
-          "hsl(12 35% 81%)",
-          "hsl(12 16% 93%)"
+          "hsl(12.1 31% 15%)",
+          "hsl(12.1 45% 25%)",
+          "hsl(12.1 66% 35%)",
+          "hsl(12.1 82% 45%)",
+          "hsl(12.1 74% 56%)",
+          "hsl(12.1 57% 68%)",
+          "hsl(12.1 33% 81%)",
+          "hsl(12.1 10% 93%)"
         ]
       },
-      "ember-orange-red-lifted": {
+      "link": {
         "role": "primary",
-        "displayName": "Ember Orange-Red Lifted",
-        "canonical": "hsl(16 88% 62%)",
+        "displayName": "Link",
+        "canonical": "hsl(12.1 81.9% 39%)",
         "tonalRamp": [
-          "hsl(16 34% 15%)",
-          "hsl(16 51% 25%)",
-          "hsl(16 71% 35%)",
-          "hsl(16 88% 45%)",
-          "hsl(16 79% 56%)",
-          "hsl(16 63% 68%)",
-          "hsl(16 37% 81%)",
-          "hsl(16 18% 93%)"
+          "hsl(12.1 31% 15%)",
+          "hsl(12.1 45% 25%)",
+          "hsl(12.1 66% 35%)",
+          "hsl(12.1 82% 45%)",
+          "hsl(12.1 74% 56%)",
+          "hsl(12.1 57% 68%)",
+          "hsl(12.1 33% 81%)",
+          "hsl(12.1 10% 93%)"
         ]
       },
-      "ember-charcoal": {
-        "role": "neutral",
-        "displayName": "Ember Charcoal",
-        "canonical": "hsl(20 10% 8%)",
+      "amber": {
+        "role": "accent-money",
+        "displayName": "Amber",
+        "canonical": "hsl(32.5 94.8% 30%)",
         "tonalRamp": [
-          "hsl(20 4% 15%)",
-          "hsl(20 6% 25%)",
-          "hsl(20 8% 35%)",
-          "hsl(20 10% 45%)",
-          "hsl(20 9% 56%)",
-          "hsl(20 7% 68%)",
-          "hsl(20 4% 81%)",
-          "hsl(20 2% 93%)"
+          "hsl(32.5 36% 15%)",
+          "hsl(32.5 52% 25%)",
+          "hsl(32.5 76% 35%)",
+          "hsl(32.5 95% 45%)",
+          "hsl(32.5 85% 56%)",
+          "hsl(32.5 66% 68%)",
+          "hsl(32.5 38% 81%)",
+          "hsl(32.5 11% 93%)"
         ]
       },
-      "paper-cream": {
-        "role": "neutral",
-        "displayName": "Paper Cream",
-        "canonical": "hsl(32 22% 94%)",
+      "danger": {
+        "role": "destructive",
+        "displayName": "Danger",
+        "canonical": "hsl(4.2 76.5% 40%)",
         "tonalRamp": [
-          "hsl(32 8% 15%)",
-          "hsl(32 13% 25%)",
-          "hsl(32 18% 35%)",
-          "hsl(32 22% 45%)",
-          "hsl(32 20% 56%)",
-          "hsl(32 16% 68%)",
-          "hsl(32 9% 81%)",
-          "hsl(32 4% 93%)"
+          "hsl(4.2 29% 15%)",
+          "hsl(4.2 42% 25%)",
+          "hsl(4.2 61% 35%)",
+          "hsl(4.2 76% 45%)",
+          "hsl(4.2 69% 56%)",
+          "hsl(4.2 54% 68%)",
+          "hsl(4.2 31% 81%)",
+          "hsl(4.2 9% 93%)"
         ]
       },
-      "surface-white": {
-        "role": "neutral",
-        "displayName": "Surface White",
-        "canonical": "hsl(0 0% 100%)",
+      "success": {
+        "role": "success",
+        "displayName": "Success",
+        "canonical": "hsl(150 55.1% 27.1%)",
         "tonalRamp": [
-          "hsl(0 0% 15%)",
-          "hsl(0 0% 25%)",
-          "hsl(0 0% 35%)",
-          "hsl(0 0% 45%)",
-          "hsl(0 0% 56%)",
-          "hsl(0 0% 68%)",
-          "hsl(0 0% 81%)",
-          "hsl(0 0% 93%)"
+          "hsl(150 21% 15%)",
+          "hsl(150 30% 25%)",
+          "hsl(150 44% 35%)",
+          "hsl(150 55% 45%)",
+          "hsl(150 50% 56%)",
+          "hsl(150 39% 68%)",
+          "hsl(150 22% 81%)",
+          "hsl(150 7% 93%)"
         ]
       },
-      "toasted-sand": {
+      "stone": {
         "role": "neutral",
-        "displayName": "Toasted Sand",
-        "canonical": "hsl(32 18% 92%)",
+        "displayName": "Stone",
+        "canonical": "hsl(30 6% 42%)",
         "tonalRamp": [
-          "hsl(32 7% 15%)",
-          "hsl(32 11% 25%)",
-          "hsl(32 15% 35%)",
-          "hsl(32 18% 45%)",
-          "hsl(32 16% 56%)",
-          "hsl(32 13% 68%)",
-          "hsl(32 8% 81%)",
-          "hsl(32 4% 93%)"
+          "hsl(30 2% 15%)",
+          "hsl(30 3% 25%)",
+          "hsl(30 5% 35%)",
+          "hsl(30 6% 45%)",
+          "hsl(30 5% 56%)",
+          "hsl(30 4% 68%)",
+          "hsl(30 2% 81%)",
+          "hsl(30 1% 93%)"
         ]
       },
-      "sand-accent": {
+      "warm-gray": {
         "role": "neutral",
-        "displayName": "Sand Accent",
-        "canonical": "hsl(32 20% 91%)",
+        "displayName": "Warm Gray",
+        "canonical": "hsl(28 10% 62%)",
         "tonalRamp": [
-          "hsl(32 8% 15%)",
-          "hsl(32 12% 25%)",
-          "hsl(32 16% 35%)",
-          "hsl(32 20% 45%)",
-          "hsl(32 18% 56%)",
-          "hsl(32 14% 68%)",
-          "hsl(32 9% 81%)",
-          "hsl(32 4% 93%)"
+          "hsl(28 4% 15%)",
+          "hsl(28 6% 25%)",
+          "hsl(28 8% 35%)",
+          "hsl(28 10% 45%)",
+          "hsl(28 9% 56%)",
+          "hsl(28 7% 68%)",
+          "hsl(28 4% 81%)",
+          "hsl(28 1% 93%)"
         ]
       },
-      "warm-taupe": {
+      "dark-paper": {
         "role": "neutral",
-        "displayName": "Warm Taupe",
-        "canonical": "hsl(26 9% 42%)",
+        "displayName": "Dark Paper",
+        "canonical": "hsl(30 13.3% 11.8%)",
         "tonalRamp": [
-          "hsl(26 3% 15%)",
-          "hsl(26 5% 25%)",
-          "hsl(26 7% 35%)",
-          "hsl(26 9% 45%)",
-          "hsl(26 8% 56%)",
-          "hsl(26 6% 68%)",
-          "hsl(26 4% 81%)",
-          "hsl(26 2% 93%)"
-        ]
-      },
-      "dark-muted-taupe": {
-        "role": "neutral",
-        "displayName": "Dark Muted Taupe",
-        "canonical": "hsl(30 9% 67%)",
-        "tonalRamp": [
-          "hsl(30 3% 15%)",
-          "hsl(30 5% 25%)",
-          "hsl(30 7% 35%)",
-          "hsl(30 9% 45%)",
-          "hsl(30 8% 56%)",
-          "hsl(30 6% 68%)",
-          "hsl(30 4% 81%)",
+          "hsl(30 5% 15%)",
+          "hsl(30 7% 25%)",
+          "hsl(30 11% 35%)",
+          "hsl(30 13% 45%)",
+          "hsl(30 12% 56%)",
+          "hsl(30 9% 68%)",
+          "hsl(30 5% 81%)",
           "hsl(30 2% 93%)"
         ]
       },
-      "hairline": {
+      "dark-rail": {
         "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "hsl(28 16% 80%)",
+        "displayName": "Dark Rail",
+        "canonical": "hsl(30 13.2% 14.9%)",
         "tonalRamp": [
-          "hsl(28 6% 15%)",
-          "hsl(28 9% 25%)",
-          "hsl(28 13% 35%)",
-          "hsl(28 16% 45%)",
-          "hsl(28 14% 56%)",
-          "hsl(28 12% 68%)",
-          "hsl(28 7% 81%)",
-          "hsl(28 3% 93%)"
+          "hsl(30 5% 15%)",
+          "hsl(30 7% 25%)",
+          "hsl(30 11% 35%)",
+          "hsl(30 13% 45%)",
+          "hsl(30 12% 56%)",
+          "hsl(30 9% 68%)",
+          "hsl(30 5% 81%)",
+          "hsl(30 2% 93%)"
         ]
       },
-      "input-boundary": {
+      "dark-ink": {
         "role": "neutral",
-        "displayName": "Input Boundary",
-        "canonical": "hsl(28 16% 72%)",
+        "displayName": "Dark Ink",
+        "canonical": "hsl(35 37.5% 93.7%)",
         "tonalRamp": [
-          "hsl(28 6% 15%)",
-          "hsl(28 9% 25%)",
-          "hsl(28 13% 35%)",
-          "hsl(28 16% 45%)",
-          "hsl(28 14% 56%)",
-          "hsl(28 12% 68%)",
-          "hsl(28 7% 81%)",
-          "hsl(28 3% 93%)"
+          "hsl(35 14% 15%)",
+          "hsl(35 21% 25%)",
+          "hsl(35 30% 35%)",
+          "hsl(35 38% 45%)",
+          "hsl(35 34% 56%)",
+          "hsl(35 26% 68%)",
+          "hsl(35 15% 81%)",
+          "hsl(35 4% 93%)"
         ]
       },
-      "charcoal-panel": {
+      "dark-ink2": {
         "role": "neutral",
-        "displayName": "Charcoal Panel",
-        "canonical": "hsl(22 9% 12%)",
+        "displayName": "Dark Ink 2",
+        "canonical": "hsl(31.4 16.3% 74.7%)",
         "tonalRamp": [
-          "hsl(22 3% 15%)",
-          "hsl(22 5% 25%)",
-          "hsl(22 7% 35%)",
-          "hsl(22 9% 45%)",
-          "hsl(22 8% 56%)",
-          "hsl(22 6% 68%)",
-          "hsl(22 4% 81%)",
-          "hsl(22 2% 93%)"
+          "hsl(31.4 6% 15%)",
+          "hsl(31.4 9% 25%)",
+          "hsl(31.4 13% 35%)",
+          "hsl(31.4 16% 45%)",
+          "hsl(31.4 15% 56%)",
+          "hsl(31.4 11% 68%)",
+          "hsl(31.4 7% 81%)",
+          "hsl(31.4 2% 93%)"
         ]
       },
-      "charcoal-popover": {
+      "dark-ink3": {
         "role": "neutral",
-        "displayName": "Charcoal Popover",
-        "canonical": "hsl(22 9% 14%)",
+        "displayName": "Dark Ink 3",
+        "canonical": "hsl(30 10.9% 56.9%)",
         "tonalRamp": [
-          "hsl(22 3% 15%)",
-          "hsl(22 5% 25%)",
-          "hsl(22 7% 35%)",
-          "hsl(22 9% 45%)",
-          "hsl(22 8% 56%)",
-          "hsl(22 6% 68%)",
-          "hsl(22 4% 81%)",
-          "hsl(22 2% 93%)"
+          "hsl(30 4% 15%)",
+          "hsl(30 6% 25%)",
+          "hsl(30 9% 35%)",
+          "hsl(30 11% 45%)",
+          "hsl(30 10% 56%)",
+          "hsl(30 8% 68%)",
+          "hsl(30 4% 81%)",
+          "hsl(30 1% 93%)"
         ]
       },
-      "warm-ink": {
+      "dark-line": {
         "role": "neutral",
-        "displayName": "Warm Ink",
-        "canonical": "hsl(24 14% 12%)",
+        "displayName": "Dark Line",
+        "canonical": "hsl(27.7 13.1% 19.4%)",
         "tonalRamp": [
-          "hsl(24 5% 15%)",
-          "hsl(24 8% 25%)",
-          "hsl(24 11% 35%)",
-          "hsl(24 14% 45%)",
-          "hsl(24 13% 56%)",
-          "hsl(24 10% 68%)",
-          "hsl(24 6% 81%)",
-          "hsl(24 3% 93%)"
+          "hsl(27.7 5% 15%)",
+          "hsl(27.7 7% 25%)",
+          "hsl(27.7 10% 35%)",
+          "hsl(27.7 13% 45%)",
+          "hsl(27.7 12% 56%)",
+          "hsl(27.7 9% 68%)",
+          "hsl(27.7 5% 81%)",
+          "hsl(27.7 2% 93%)"
         ]
       },
-      "secondary-ink": {
+      "dark-line2": {
         "role": "neutral",
-        "displayName": "Secondary Ink",
-        "canonical": "hsl(24 12% 15%)",
+        "displayName": "Dark Line 2",
+        "canonical": "hsl(30 13.6% 25.9%)",
         "tonalRamp": [
-          "hsl(24 5% 15%)",
-          "hsl(24 7% 25%)",
-          "hsl(24 9% 35%)",
-          "hsl(24 10% 45%)",
-          "hsl(24 9% 56%)",
-          "hsl(24 7% 68%)",
-          "hsl(24 4% 81%)",
-          "hsl(24 2% 93%)"
+          "hsl(30 5% 15%)",
+          "hsl(30 7% 25%)",
+          "hsl(30 11% 35%)",
+          "hsl(30 14% 45%)",
+          "hsl(30 12% 56%)",
+          "hsl(30 10% 68%)",
+          "hsl(30 5% 81%)",
+          "hsl(30 2% 93%)"
         ]
       },
-      "warm-white-ink": {
-        "role": "neutral",
-        "displayName": "Warm White Ink",
-        "canonical": "hsl(34 22% 94%)",
+      "dark-ember": {
+        "role": "primary",
+        "displayName": "Dark Ember",
+        "canonical": "hsl(13.1 72.5% 45.7%)",
         "tonalRamp": [
-          "hsl(34 8% 15%)",
-          "hsl(34 13% 25%)",
-          "hsl(34 18% 35%)",
-          "hsl(34 22% 45%)",
-          "hsl(34 20% 56%)",
-          "hsl(34 16% 68%)",
-          "hsl(34 9% 81%)",
-          "hsl(34 4% 93%)"
+          "hsl(13.1 28% 15%)",
+          "hsl(13.1 40% 25%)",
+          "hsl(13.1 58% 35%)",
+          "hsl(13.1 72% 45%)",
+          "hsl(13.1 65% 56%)",
+          "hsl(13.1 51% 68%)",
+          "hsl(13.1 29% 81%)",
+          "hsl(13.1 9% 93%)"
         ]
       },
-      "signal-red": {
+      "dark-link": {
+        "role": "primary",
+        "displayName": "Dark Link",
+        "canonical": "hsl(14.4 85.9% 66.7%)",
+        "tonalRamp": [
+          "hsl(14.4 33% 15%)",
+          "hsl(14.4 47% 25%)",
+          "hsl(14.4 69% 35%)",
+          "hsl(14.4 86% 45%)",
+          "hsl(14.4 77% 56%)",
+          "hsl(14.4 60% 68%)",
+          "hsl(14.4 34% 81%)",
+          "hsl(14.4 10% 93%)"
+        ]
+      },
+      "dark-amber": {
+        "role": "accent-money",
+        "displayName": "Dark Amber",
+        "canonical": "hsl(35.7 83.1% 65.1%)",
+        "tonalRamp": [
+          "hsl(35.7 32% 15%)",
+          "hsl(35.7 46% 25%)",
+          "hsl(35.7 66% 35%)",
+          "hsl(35.7 83% 45%)",
+          "hsl(35.7 75% 56%)",
+          "hsl(35.7 58% 68%)",
+          "hsl(35.7 33% 81%)",
+          "hsl(35.7 10% 93%)"
+        ]
+      },
+      "dark-danger": {
         "role": "destructive",
-        "displayName": "Signal Red",
-        "canonical": "hsl(0 72% 43%)",
+        "displayName": "Dark Danger",
+        "canonical": "hsl(6.4 100% 72.4%)",
         "tonalRamp": [
-          "hsl(0 28% 15%)",
-          "hsl(0 42% 25%)",
-          "hsl(0 58% 35%)",
-          "hsl(0 72% 45%)",
-          "hsl(0 65% 56%)",
-          "hsl(0 52% 68%)",
-          "hsl(0 31% 81%)",
-          "hsl(0 14% 93%)"
+          "hsl(6.4 38% 15%)",
+          "hsl(6.4 55% 25%)",
+          "hsl(6.4 80% 35%)",
+          "hsl(6.4 100% 45%)",
+          "hsl(6.4 90% 56%)",
+          "hsl(6.4 70% 68%)",
+          "hsl(6.4 40% 81%)",
+          "hsl(6.4 12% 93%)"
         ]
       },
-      "kitchen-green": {
+      "dark-success": {
         "role": "success",
-        "displayName": "Kitchen Green",
-        "canonical": "hsl(145 63% 27%)",
+        "displayName": "Dark Success",
+        "canonical": "hsl(150.6 52.9% 60%)",
         "tonalRamp": [
-          "hsl(145 24% 15%)",
-          "hsl(145 37% 25%)",
-          "hsl(145 51% 35%)",
-          "hsl(145 63% 45%)",
-          "hsl(145 57% 56%)",
-          "hsl(145 45% 68%)",
-          "hsl(145 27% 81%)",
-          "hsl(145 13% 93%)"
+          "hsl(150.6 20% 15%)",
+          "hsl(150.6 29% 25%)",
+          "hsl(150.6 42% 35%)",
+          "hsl(150.6 53% 45%)",
+          "hsl(150.6 48% 56%)",
+          "hsl(150.6 37% 68%)",
+          "hsl(150.6 21% 81%)",
+          "hsl(150.6 6% 93%)"
         ]
       },
-      "ticket-amber": {
-        "role": "warning",
-        "displayName": "Ticket Amber",
-        "canonical": "hsl(32 92% 30%)",
-        "tonalRamp": [
-          "hsl(32 35% 15%)",
-          "hsl(32 54% 25%)",
-          "hsl(32 74% 35%)",
-          "hsl(32 92% 45%)",
-          "hsl(32 83% 56%)",
-          "hsl(32 66% 68%)",
-          "hsl(32 39% 81%)",
-          "hsl(32 18% 93%)"
-        ]
-      },
-      "courier-blue": {
-        "role": "info",
-        "displayName": "Courier Blue",
-        "canonical": "hsl(212 85% 40%)",
-        "tonalRamp": [
-          "hsl(212 33% 15%)",
-          "hsl(212 50% 25%)",
-          "hsl(212 69% 35%)",
-          "hsl(212 85% 45%)",
-          "hsl(212 77% 56%)",
-          "hsl(212 61% 68%)",
-          "hsl(212 36% 81%)",
-          "hsl(212 17% 93%)"
-        ]
-      },
-      "dark-signal-red": {
-        "role": "destructive",
-        "displayName": "Dark Signal Red",
-        "canonical": "hsl(0 78% 72%)",
-        "tonalRamp": [
-          "hsl(0 30% 15%)",
-          "hsl(0 46% 25%)",
-          "hsl(0 63% 35%)",
-          "hsl(0 78% 45%)",
-          "hsl(0 70% 56%)",
-          "hsl(0 56% 68%)",
-          "hsl(0 33% 81%)",
-          "hsl(0 16% 93%)"
-        ]
-      },
-      "dark-kitchen-green": {
-        "role": "success",
-        "displayName": "Dark Kitchen Green",
-        "canonical": "hsl(142 58% 48%)",
-        "tonalRamp": [
-          "hsl(142 22% 15%)",
-          "hsl(142 34% 25%)",
-          "hsl(142 47% 35%)",
-          "hsl(142 58% 45%)",
-          "hsl(142 52% 56%)",
-          "hsl(142 42% 68%)",
-          "hsl(142 25% 81%)",
-          "hsl(142 12% 93%)"
-        ]
-      },
-      "dark-ticket-amber": {
-        "role": "warning",
-        "displayName": "Dark Ticket Amber",
-        "canonical": "hsl(36 92% 58%)",
-        "tonalRamp": [
-          "hsl(36 35% 15%)",
-          "hsl(36 54% 25%)",
-          "hsl(36 74% 35%)",
-          "hsl(36 92% 45%)",
-          "hsl(36 83% 56%)",
-          "hsl(36 66% 68%)",
-          "hsl(36 39% 81%)",
-          "hsl(36 18% 93%)"
-        ]
-      },
-      "dark-courier-blue": {
-        "role": "info",
-        "displayName": "Dark Courier Blue",
-        "canonical": "hsl(210 85% 62%)",
-        "tonalRamp": [
-          "hsl(210 33% 15%)",
-          "hsl(210 50% 25%)",
-          "hsl(210 69% 35%)",
-          "hsl(210 85% 45%)",
-          "hsl(210 77% 56%)",
-          "hsl(210 61% 68%)",
-          "hsl(210 36% 81%)",
-          "hsl(210 17% 93%)"
-        ]
-      },
-      "dark-hairline": {
+      "dark-stone": {
         "role": "neutral",
-        "displayName": "Dark Hairline",
-        "canonical": "hsl(24 8% 21%)",
+        "displayName": "Dark Stone",
+        "canonical": "hsl(30 6% 62%)",
         "tonalRamp": [
-          "hsl(24 3% 15%)",
-          "hsl(24 5% 25%)",
-          "hsl(24 6% 35%)",
-          "hsl(24 8% 45%)",
-          "hsl(24 7% 56%)",
-          "hsl(24 6% 68%)",
-          "hsl(24 3% 81%)",
-          "hsl(24 2% 93%)"
+          "hsl(30 2% 15%)",
+          "hsl(30 3% 25%)",
+          "hsl(30 5% 35%)",
+          "hsl(30 6% 45%)",
+          "hsl(30 5% 56%)",
+          "hsl(30 4% 68%)",
+          "hsl(30 2% 81%)",
+          "hsl(30 1% 93%)"
         ]
       },
-      "dark-input-boundary": {
+      "dark-warm-gray": {
         "role": "neutral",
-        "displayName": "Dark Input Boundary",
-        "canonical": "hsl(24 8% 24%)",
+        "displayName": "Dark Warm Gray",
+        "canonical": "hsl(30 10.9% 56.9%)",
         "tonalRamp": [
-          "hsl(24 3% 15%)",
-          "hsl(24 5% 25%)",
-          "hsl(24 6% 35%)",
-          "hsl(24 8% 45%)",
-          "hsl(24 7% 56%)",
-          "hsl(24 6% 68%)",
-          "hsl(24 3% 81%)",
-          "hsl(24 2% 93%)"
-        ]
-      },
-      "dark-secondary-surface": {
-        "role": "neutral",
-        "displayName": "Dark Secondary Surface",
-        "canonical": "hsl(24 8% 17%)",
-        "tonalRamp": [
-          "hsl(24 3% 15%)",
-          "hsl(24 5% 25%)",
-          "hsl(24 6% 35%)",
-          "hsl(24 8% 45%)",
-          "hsl(24 7% 56%)",
-          "hsl(24 6% 68%)",
-          "hsl(24 3% 81%)",
-          "hsl(24 2% 93%)"
-        ]
-      },
-      "chart-sun": {
-        "role": "chart",
-        "displayName": "Chart Sun",
-        "canonical": "hsl(32 85% 52%)",
-        "tonalRamp": [
-          "hsl(32 33% 15%)",
-          "hsl(32 50% 25%)",
-          "hsl(32 69% 35%)",
-          "hsl(32 85% 45%)",
-          "hsl(32 77% 56%)",
-          "hsl(32 61% 68%)",
-          "hsl(32 36% 81%)",
-          "hsl(32 17% 93%)"
-        ]
-      },
-      "chart-mint": {
-        "role": "chart",
-        "displayName": "Chart Mint",
-        "canonical": "hsl(145 55% 38%)",
-        "tonalRamp": [
-          "hsl(145 21% 15%)",
-          "hsl(145 32% 25%)",
-          "hsl(145 44% 35%)",
-          "hsl(145 55% 45%)",
-          "hsl(145 50% 56%)",
-          "hsl(145 40% 68%)",
-          "hsl(145 23% 81%)",
-          "hsl(145 11% 93%)"
-        ]
-      },
-      "chart-sky": {
-        "role": "chart",
-        "displayName": "Chart Sky",
-        "canonical": "hsl(212 72% 48%)",
-        "tonalRamp": [
-          "hsl(212 28% 15%)",
-          "hsl(212 42% 25%)",
-          "hsl(212 58% 35%)",
-          "hsl(212 72% 45%)",
-          "hsl(212 65% 56%)",
-          "hsl(212 52% 68%)",
-          "hsl(212 31% 81%)",
-          "hsl(212 14% 93%)"
-        ]
-      },
-      "chart-plum": {
-        "role": "chart",
-        "displayName": "Chart Plum",
-        "canonical": "hsl(280 45% 52%)",
-        "tonalRamp": [
-          "hsl(280 17% 15%)",
-          "hsl(280 26% 25%)",
-          "hsl(280 36% 35%)",
-          "hsl(280 45% 45%)",
-          "hsl(280 41% 56%)",
-          "hsl(280 32% 68%)",
-          "hsl(280 19% 81%)",
-          "hsl(280 9% 93%)"
+          "hsl(30 4% 15%)",
+          "hsl(30 6% 25%)",
+          "hsl(30 9% 35%)",
+          "hsl(30 11% 45%)",
+          "hsl(30 10% 56%)",
+          "hsl(30 8% 68%)",
+          "hsl(30 4% 81%)",
+          "hsl(30 1% 93%)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Top-level page titles such as Overview; reports scales to display at md.",
+        "purpose": "Top-level page titles such as Overview.",
         "fontSize": "1.875rem"
       },
       "headline": {
@@ -483,8 +438,8 @@
       },
       "dialog-title": {
         "displayName": "Dialog Title",
-        "purpose": "Order-details customer name and ticket-style dialog titles.",
-        "fontSize": "1.125rem"
+        "purpose": "Dialog and order-details titles, mapped from the ~1.3rem/700 role to text-xl bold.",
+        "fontSize": "1.25rem"
       },
       "card-title": {
         "displayName": "Card Title",
@@ -493,7 +448,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Dense ticket headings inside panels and order customer names.",
+        "purpose": "Dense ticket headings inside panels.",
         "fontSize": "1rem"
       },
       "body": {
@@ -503,23 +458,18 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metadata lines, helper labels, and small supporting copy.",
+        "purpose": "Metadata lines, helper labels, status chips, and small supporting copy (12px minimum).",
         "fontSize": "0.75rem"
       },
       "mono-label": {
         "displayName": "Mono Label",
-        "purpose": "Status chips, order IDs, timestamps, ages, phone numbers, quantities.",
+        "purpose": "Order IDs, timestamps, elapsed ages, phone numbers, quantities, and compact counters.",
         "fontSize": "0.75rem"
       },
       "mono-price": {
         "displayName": "Mono Price",
-        "purpose": "Order totals in the details ledger and intake summary bar.",
-        "fontSize": "1.25rem"
-      },
-      "2xs": {
-        "displayName": "Micro (2xs)",
-        "fontSize": "0.625rem",
-        "purpose": "Compact receipt text: stepper labels, metadata line, chips, unit counts, handoff text, field labels, tags, hints, blockers, and activity rows."
+        "purpose": "Order totals such as the order-details ledger total, mapped from the ~1.5rem/800 role to text-2xl extrabold.",
+        "fontSize": "1.5rem"
       }
     },
     "shadows": [
@@ -536,19 +486,19 @@
       {
         "name": "floating-menu",
         "value": "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-        "purpose": "Dropdown menu content and popovers (shadow-md)."
+        "purpose": "Dropdown menu content, popovers, and custom select listboxes (shadow-md)."
       },
       {
         "name": "control-lip",
         "value": "0 1px 2px rgb(0 0 0 / 0.05)",
-        "purpose": "Inputs, checkboxes, switches, outline buttons, calendar (shadow-xs)."
+        "purpose": "Inputs, select triggers, checkboxes, switches, outline buttons, calendar (shadow-xs)."
       }
     ],
     "motion": [
       {
         "name": "dialog-enter",
         "value": "200ms",
-        "purpose": "Dialog fade plus 95%\u2192100% zoom; menu fade plus zoom with 8px direction-aware slide."
+        "purpose": "Dialog fade plus 95%→100% zoom; menu/popover fade plus zoom with 8px direction-aware slide."
       },
       {
         "name": "sidebar-rail",
@@ -588,107 +538,118 @@
     {
       "name": "Primary Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Filled ember CTA; one primary action per view. Order details uses size sm with text-2xs, px-3.5, semibold.",
-      "html": "<button class=\"ds-btn-primary\">Mark ready</button>",
-      "css": ".ds-btn-primary { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; transition: background-color 200ms; } .ds-btn-primary:hover { background: hsl(var(--primary) / 0.9); } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; }"
+      "description": "Filled ember CTA; explicit disabled fill/text tokens instead of opacity.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.5rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font: 500 0.875rem/1 Inter, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, hsl(var(--primary)) 90%, transparent); } .ds-btn-primary:disabled { background: hsl(var(--disabled)); color: hsl(var(--disabled-foreground)); cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }",
+      "refersTo": "button-primary"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Toasted-sand secondary action.",
+      "description": "Rail-filled supporting action.",
       "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
-      "css": ".ds-btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border: none; border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: hsl(var(--secondary) / 0.8); } .ds-btn-secondary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { height: 2.25rem; padding: 0 1rem; border-radius: 0.5rem; background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); font: 500 0.875rem/1 Inter, sans-serif; } .ds-btn-secondary:hover { background: color-mix(in oklab, hsl(var(--secondary)) 80%, transparent); }",
+      "refersTo": "button-secondary"
     },
     {
       "name": "Outline Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary action including Save and Cash/Transfer payment buttons. Order details renders outline controls on bg-card with text-2xs and px-2.5.",
-      "html": "<button class=\"ds-btn-outline\">Cash</button>",
-      "css": ".ds-btn-outline { background: hsl(var(--background)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--input)); border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); cursor: pointer; } .ds-btn-outline:hover { background: hsl(var(--accent)); } .ds-btn-outline:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "description": "Paper fill with input hairline and control lip.",
+      "html": "<button class=\"ds-btn-outline\">More</button>",
+      "css": ".ds-btn-outline { height: 2.25rem; padding: 0 1rem; border: 1px solid hsl(var(--input)); border-radius: 0.5rem; background: hsl(var(--card)); color: hsl(var(--foreground)); font: 500 0.875rem/1 Inter, sans-serif; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }",
+      "refersTo": "button-outline"
     },
     {
       "name": "Advance Blocker Button",
       "kind": "button",
-      "refersTo": "button-advance-blocker",
-      "description": "Outlined primary action that opens details to unblock the next step (pencil, no arrow).",
+      "description": "Outlined blocker action with pencil, link-colored text, no arrow.",
       "html": "<button class=\"ds-btn-blocker\">Add delivery fee</button>",
-      "css": ".ds-btn-blocker { background: transparent; color: hsl(var(--primary)); border: 1px solid hsl(var(--border)); border-radius: 0.5rem; padding: 0 0.875rem; height: 2.25rem; font: 600 0.8125rem Inter, sans-serif; cursor: pointer; } .ds-btn-blocker:hover { background: hsl(var(--primary) / 0.1); } .ds-btn-blocker:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "css": ".ds-btn-blocker { height: 2.25rem; padding: 0 0.875rem; border: 1px solid hsl(var(--border)); border-radius: 0.5rem; background: transparent; color: hsl(var(--link)); font: 600 0.875rem/1 Inter, sans-serif; } .ds-btn-blocker:hover { background: color-mix(in oklab, hsl(var(--link)) 10%, transparent); }",
+      "refersTo": "button-advance-blocker"
     },
     {
       "name": "Destructive Soft Button",
       "kind": "button",
-      "refersTo": "button-destructive-soft",
-      "description": "Tinted destructive action with destructive border for cancel/delete confirmations.",
-      "html": "<button class=\"ds-btn-destructive-soft\">Cancel order</button>",
-      "css": ".ds-btn-destructive-soft { background: hsl(var(--destructive) / 0.05); color: hsl(var(--destructive)); border: 1px solid hsl(var(--destructive) / 0.3); border-radius: 0.5rem; padding: 0 1rem; height: 2.25rem; font: 500 0.875rem Inter, sans-serif; cursor: pointer; } .ds-btn-destructive-soft:hover { background: hsl(var(--destructive) / 0.1); } .ds-btn-destructive-soft:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }"
+      "description": "Tinted error action for cancel/delete.",
+      "html": "<button class=\"ds-btn-danger\">Cancel order</button>",
+      "css": ".ds-btn-danger { height: 2.25rem; padding: 0 1rem; border: 1px solid color-mix(in oklab, hsl(var(--destructive)) 30%, transparent); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--destructive)) 5%, transparent); color: hsl(var(--destructive)); font: 500 0.875rem/1 Inter, sans-serif; }",
+      "refersTo": "button-destructive-soft"
     },
     {
-      "name": "Status Chip (Primary)",
+      "name": "Status Chip (Pending)",
       "kind": "chip",
-      "refersTo": "badge-default",
-      "description": "Tinted receipt-like status stamp using mono 2xs.",
-      "html": "<span class=\"ds-chip-primary\">Ready</span>",
-      "css": ".ds-chip-primary { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.5rem; border: 1px solid hsl(var(--primary) / 0.4); background: hsl(var(--primary) / 0.1); color: hsl(var(--primary)); font: 500 0.625rem \"JetBrains Mono\", monospace; white-space: nowrap; }"
+      "description": "Filled stone chip with leading stone dot and primary ink text.",
+      "html": "<span class=\"ds-chip ds-chip-pending\"><span class=\"ds-dot\"></span>Pending</span>",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--stone) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--stone)) 15%, transparent); color: hsl(var(--foreground)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--stone)); }",
+      "refersTo": "badge-status-pending"
     },
     {
-      "name": "Status Chip (Success)",
+      "name": "Status Chip (Ready)",
       "kind": "chip",
-      "refersTo": "badge-success",
-      "description": "Completed/paid tinted stamp on boards and history.",
-      "html": "<span class=\"ds-chip-success\">Completed</span>",
-      "css": ".ds-chip-success { display: inline-flex; align-items: center; height: 1.5rem; padding: 0 0.5rem; border-radius: 0.5rem; border: 1px solid hsl(var(--success) / 0.4); background: hsl(var(--success) / 0.1); color: hsl(var(--success)); font: 500 0.625rem \"JetBrains Mono\", monospace; white-space: nowrap; }"
+      "description": "Green-tinted semibold chip with leading green dot and primary ink text.",
+      "html": "<span class=\"ds-chip ds-chip-ready\"><span class=\"ds-dot\"></span>Ready</span>",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--success) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--success)) 10%, transparent); color: hsl(var(--foreground)); font: 600 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--success)); }",
+      "refersTo": "badge-status-success"
+    },
+    {
+      "name": "Status Chip (Completed)",
+      "kind": "chip",
+      "description": "Outline chip with hollow stone ring dot and muted stone text.",
+      "html": "<span class=\"ds-chip ds-chip-completed\"><span class=\"ds-dot\"></span>Completed</span>",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--stone) / 0.4); border-radius: 0.5rem; background: transparent; color: hsl(var(--stone)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; border: 1px solid hsl(var(--stone)); background: transparent; }"
+    },
+    {
+      "name": "Custom Select",
+      "kind": "input",
+      "description": "Token combobox trigger opening a paper listbox; selected option sits on rail with an ember check.",
+      "html": "<button class=\"ds-select\">Staff <span class=\"ds-caret\">▾</span></button><div class=\"ds-listbox\"><div class=\"ds-option ds-selected\">Staff <span class=\"ds-check\">✓</span></div><div class=\"ds-option\">Admin</div></div>",
+      "css": ".ds-select { display: inline-flex; height: 2.25rem; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.75rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: transparent; color: hsl(var(--foreground)); font: 400 0.875rem/1 Inter, sans-serif; } .ds-listbox { margin-top: 0.25rem; min-width: 8rem; padding: 0.25rem; border: 1px solid hsl(var(--border)); border-radius: 0.625rem; background: hsl(var(--popover)); box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); } .ds-option { display: flex; min-height: 2rem; align-items: center; justify-content: space-between; padding: 0.375rem 0.5rem; border-radius: 0.5rem; font: 400 0.875rem/1 Inter, sans-serif; color: hsl(var(--foreground)); } .ds-selected { background: hsl(var(--muted)); font-weight: 500; } .ds-check { color: hsl(var(--primary)); }",
+      "refersTo": "select"
     },
     {
       "name": "Text Input",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Standard shared input; order details applies the documented compact override (h-8, rounded-sm, bg-card in both modes, text-xs, mono for money).",
-      "html": "<input class=\"ds-input\" value=\"3.50\" aria-label=\"Delivery fee\" />",
-      "css": ".ds-input { height: 2.25rem; border-radius: 0.625rem; border: 1px solid hsl(var(--input)); background: transparent; color: hsl(var(--foreground)); padding: 0.25rem 0.75rem; font: 400 0.875rem Inter, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,0.04); } .ds-input:focus-visible { border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); }"
+      "description": "Transparent paper control with input hairline and 3px focus halo.",
+      "html": "<input class=\"ds-input\" placeholder=\"Customer name\" />",
+      "css": ".ds-input { height: 2.25rem; width: 100%; padding: 0.25rem 0.75rem; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: transparent; color: hsl(var(--foreground)); font: 400 0.875rem/1.5 Inter, sans-serif; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); } .ds-input::placeholder { color: hsl(var(--muted-foreground)); } .ds-input:focus-visible { outline: none; border-color: hsl(var(--ring)); box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5); } .ds-input:disabled { background: hsl(var(--disabled)); color: hsl(var(--disabled-foreground)); }",
+      "refersTo": "input"
     },
     {
       "name": "Card",
       "kind": "card",
-      "refersTo": "card",
-      "description": "Border-first operational surface with normalized 10px radius; hierarchy from hairlines, never shadows.",
-      "html": "<div class=\"ds-card\"><strong>Customer</strong><span>Details</span></div>",
-      "css": ".ds-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.625rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; font: 400 0.875rem Inter, sans-serif; }"
+      "description": "Paper panel with hairline border and 10px radius.",
+      "html": "<div class=\"ds-card\">Overview</div>",
+      "css": ".ds-card { padding: 1.5rem; border: 1px solid hsl(var(--border)); border-radius: 0.625rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); font: 400 0.875rem/1.5 Inter, sans-serif; }",
+      "refersTo": "card"
     },
     {
-      "name": "Order Card (legacy)",
+      "name": "Order Card",
       "kind": "card",
-      "refersTo": "order-card",
-      "description": "Legacy ticket-stub order card pending migration to the open-ticket direction.",
-      "html": "<div class=\"ds-order-card\"><strong>Jane Smith</strong><span>2x Classic Burger</span></div>",
-      "css": ".ds-order-card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border: 1px solid hsl(var(--border)); border-radius: 0.75rem; padding: 1rem 1rem 0.875rem; font: 400 0.875rem Inter, sans-serif; }"
+      "description": "Ticket-stub card keeping its anatomy; paper surface, rail kitchen note with warm-gray rule and pencil.",
+      "html": "<article class=\"ds-order-card\"><strong>Jane Smith</strong><p class=\"ds-note\">No onions</p></article>",
+      "css": ".ds-order-card { padding: 1rem 1rem 0.875rem; border: 1px solid hsl(var(--border)); border-radius: 0.75rem; background: hsl(var(--card)); color: hsl(var(--card-foreground)); font: 400 0.875rem/1.5 Inter, sans-serif; } .ds-note { margin-top: 0.65rem; padding: 0.375rem 0.5rem; border-left: 3px solid hsl(var(--warm-gray)); border-radius: 0 0.5rem 0.5rem 0; background: hsl(var(--muted)); color: hsl(var(--foreground)); font: 400 0.75rem/1.45 Inter, sans-serif; }",
+      "refersTo": "order-card"
     },
     {
-      "name": "Kitchen Stepper",
+      "name": "Kitchen Note",
       "kind": "custom",
-      "description": "Inline order-details progress: 16px nodes, ring-2 current wash, done connectors foreground/40, 2xs labels; cancelled stops the track.",
-      "html": "<ol class=\"ds-stepper\"><li><span class=\"ds-step-dot ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span>Pending</span></li><li class=\"ds-link ds-link-done\"></li><li aria-current=\"step\"><span class=\"ds-step-dot ds-current\"></span><span><strong>Preparing</strong></span></li><li class=\"ds-link\"></li><li><span class=\"ds-step-dot ds-upcoming\"></span><span>Ready</span></li></ol>",
-      "css": ".ds-stepper { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font: 400 0.625rem Inter, sans-serif; color: hsl(var(--muted-foreground)); } .ds-stepper li { display: flex; align-items: center; gap: 0.375rem; flex: 1 1 auto; } .ds-stepper li:last-child { flex: none; } .ds-step-dot { width: 1rem; height: 1rem; border-radius: 9999px; display: inline-grid; place-items: center; } .ds-done { background: hsl(var(--foreground) / 0.7); color: hsl(var(--card)); } .ds-current { background: hsl(var(--info)); box-shadow: 0 0 0 2px hsl(var(--info) / 0.15); } .ds-upcoming { border: 2px solid hsl(var(--border)); background: hsl(var(--card)); } .ds-link { flex: 1; min-width: 10px; height: 1px; background: hsl(var(--border)); margin: 0 8px; } .ds-link-done { background: hsl(var(--foreground) / 0.4); }"
-    },
-    {
-      "name": "Kitchen Note Wash",
-      "kind": "custom",
-      "description": "Amber-wash kitchen note under ledger items with rounded-sm surface and 2xs label.",
-      "html": "<div class=\"ds-note\"><span class=\"ds-note-label\">Kitchen notes</span><span>Sin cebolla en una hamburguesa.</span></div>",
-      "css": ".ds-note { border: 1px solid hsl(var(--warning) / 0.3); background: hsl(var(--warning) / 0.1); border-radius: 0.5rem; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font: 400 0.75rem/1.375 Inter, sans-serif; color: hsl(var(--foreground)); } .ds-note-label { font-size: 0.625rem; font-weight: 600; color: hsl(var(--warning)); }"
+      "description": "Rail surface with 3px warm-gray left rule, pencil icon, and ink copy.",
+      "html": "<div class=\"ds-kitchen-note\"><span>Kitchen notes</span><p>No onions</p></div>",
+      "css": ".ds-kitchen-note { padding: 0.5rem 0.75rem; border-left: 3px solid hsl(var(--warm-gray)); border-radius: 0.5rem; background: hsl(var(--muted)); color: hsl(var(--foreground)); } .ds-kitchen-note span { font: 600 0.75rem/1.33 Inter, sans-serif; } .ds-kitchen-note p { margin: 0.125rem 0 0; font: 400 0.75rem/1.4 Inter, sans-serif; }"
     }
   ],
   "narrative": {
     "northStar": "The Open Counter Ticket",
-    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational \u2014 never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and tonal layers separate the warm paper canvas, the white app panel, the ledger, and the muted handoff rail; ember orange-red appears only where it means action or attention. The only persistent flavor lives in the materials \u2014 warm neutrals, one functional ember accent, and receipt-like precision in monospace for numbers and identifiers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) `bg-card` ticket with an inline kitchen status stepper, an open ledger (uppercase `ITEMS` heading with mono unit count, clean item rows, amber kitchen-note wash, dashed tear, Food/Delivery/Total math, dot payment line) beside a muted handoff rail (destination/contact, phone link, assignees, stacked delivery setup), a full-width activity band below the two-column body, and a pinned action footer. Its compact type scale uses the `2xs` token (`0.625rem`) alongside `text-xs`, with normalized Tailwind radii and spacing. Order board cards and intake still use the previous ticket-stub styling pending migration to this language; treat their existing anatomy as legacy, not as a constraint on new work.\n\n- Warm paper and charcoal neutrals with one functional ember orange-red accent.\n- Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.\n- Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips.\n- Tinted receipt-like status chips paired with solid action buttons; payment state inside order details is a quiet dot line under the total, never a chip.\n- Compact normalized scale: `2xs` (10px) for receipt metadata, labels, stepper, badges, and secondary text; `text-xs` (12px) for ledger rows and detail copy; `text-lg` title; `text-xl` bold ledger total.\n- Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; ticket-style dialogs opt out of entrance motion.\n- Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.\n- Semantic tokens only across both light and dark themes.",
+    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational — never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and two tonal surfaces — warm paper for panels, cards, dialogs, and ledgers, and a tinted warm rail for the frame, handoff rail, hovers, and kitchen notes — separate every region. Ember appears only where it means action or attention, and warm ink carries the text hierarchy. The only persistent flavor lives in the materials — warm neutrals, one functional ember accent, and receipt-like precision in monospace strictly for identifiers, money, quantities, times, and phone numbers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) `bg-card` paper dialog with an inline kitchen status stepper, an open ledger (uppercase `ITEMS` heading with mono unit count, clean item rows, a neutral rail kitchen note with a 3px warm-gray left rule and pencil icon, dashed tear, Food/Delivery/Total math, dot payment line) beside a tinted handoff rail (destination/contact, phone link, assignees, stacked delivery setup), a full-width activity band below the two-column body, and a pinned action footer. Typography stays on normalized Tailwind classes: `text-xl` bold title, `text-2xl` extrabold price, `text-sm` body, `text-xs` labels and 12px minimum for controls and warnings. Order board cards keep their ticket-stub anatomy; order details is the reference for the new palette, status chips, custom select, and kitchen-note treatment.",
     "keyCharacteristics": [
-      "Warm paper and charcoal neutrals with one functional ember orange-red accent.",
+      "Warm paper and tinted rail surfaces with a warm ink ramp and one functional ember accent.",
       "Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.",
-      "Inter for all UI copy; JetBrains Mono reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips.",
-      "Tinted receipt-like status chips paired with solid action buttons; payment state inside order details is a quiet dot line under the total, never a chip.",
-      "Compact normalized scale: `2xs` (10px) for receipt metadata, labels, stepper, badges, and secondary text; `text-xs` (12px) for ledger rows and detail copy; `text-lg` title; `text-xl` bold ledger total.",
+      "Inter for all UI copy; JetBrains Mono strictly for IDs, money, quantities, times, and phone numbers — never prose, labels, or status chips.",
+      "Dot-led status chips: tone lives in border, tint, and dot; text stays primary ink except Cancelled (red) and Completed (muted stone).",
+      "Neutral rail kitchen notes with a 3px warm-gray left rule, pencil icon, and ink text — never a blue or amber wash.",
+      "Custom token Select with a rail selected option and ember check; no native blue highlight anywhere in primitives.",
+      "Normalized typography only — no `text-2xs` and no arbitrary text sizes; controls, warnings, and errors keep a 12px minimum and coarse pointers get 44px targets.",
+      "Explicit disabled fill/text tokens for primary buttons instead of opacity.",
       "Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; ticket-style dialogs opt out of entrance motion.",
       "Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.",
       "Semantic tokens only across both light and dark themes."
@@ -696,85 +657,79 @@
     "rules": [
       {
         "name": "The Restraint Rule",
-        "body": "The Restraint Rule. `primary` is reserved for CTAs, active states, focus rings, dirty-field borders, and key highlights. It never becomes a large surface fill or body text color.",
-        "section": "colors"
+        "section": "colors",
+        "body": "`primary` (ember) is reserved for filled CTAs, active states, focus rings, dirty-field borders, and key highlights. Text links and link-like accents use `link` (ember in light, coral in dark) so dark-mode text stays at AA. It never becomes a large surface fill or body text color."
       },
       {
-        "name": "The Tinted Chip Rule",
-        "body": "The Tinted Chip Rule. Status chips (`default`, `success`, `warning`, `info`, `destructive`) are tinted stamps: `border-<token>/40 bg-<token>/10 text-<token>` (dark: `/30` border and `/8%` fill), rendered through the built-in badge variants; `secondary` and unfilled `outline` are supporting chip variants. Chips are tinted; buttons are solid except the outlined `advance-blocker` action; never inline raw palette colors.",
-        "section": "colors"
+        "name": "The Two-Surface Rule",
+        "section": "colors",
+        "body": "Use only two surfaces: warm paper (`card`/`popover`) for panels, cards, dialogs, and ledgers, and warm tinted `rail` (`background`/`muted`/`secondary`/`accent`) for the frame, handoff rail, hovers, and notes. Derive hierarchy from hairlines, not extra surfaces."
       },
       {
-        "name": "The Note Wash Rule",
-        "body": "The Note Wash Rule. Kitchen notes on ledger surfaces use a soft full-border amber wash in both modes: `border-warning/30 bg-warning/10` on a `rounded-sm` surface with `px-3 py-2` compact padding, a `text-2xs` semibold `Kitchen notes` label in warning ink, and `text-xs leading-snug` Inter copy. Notes stay legible in both modes and never render as a bare left-bar strip without a label.",
-        "section": "colors"
+        "name": "The Dot Chip Rule",
+        "section": "colors",
+        "body": "Every order and payment status chip has a leading dot, and tone lives in border, tint, and dot; text is primary ink except Cancelled (red) and Completed (muted stone). Pending is a filled stone chip, Preparing an ember-tinted chip, Ready a green-tinted semibold chip, Completed an outline chip with a hollow stone ring dot, and Cancelled a red-tinted chip; paid uses a green dot and unpaid an amber dot. Never use amber for order statuses."
+      },
+      {
+        "name": "The Semantic Roles Rule",
+        "section": "colors",
+        "body": "Amber is reserved for money and unpaid states; red marks overdue, blockers, and destructive actions; green marks success, ready, and paid; stone marks pending and terminal neutral states; ember fills the primary CTA; warm gray draws the kitchen-note rule. Do not introduce a cool blue or extra accent hue."
+      },
+      {
+        "name": "The Note Rule",
+        "section": "colors",
+        "body": "Kitchen notes use the rail surface, a 3px warm-gray left rule, a pencil icon, and ink text on all surfaces. They are instructions, not alarms — never blue, never amber."
       },
       {
         "name": "The Dot Payment Rule",
-        "body": "The Dot Payment Rule. Inside order details, payment state is a quiet line under the total \u2014 never a chip: unpaid is warning ink with a leading dot and no background; paid is success ink with a leading dot and the method (`Paid \u00b7 Cash` / `Paid \u00b7 Transfer`). `PaymentStatusBadge` remains only on order history and the delivery board.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Inside order details, payment state is a quiet line under the total — never a chip: unpaid is amber ink with a leading amber dot and no background; paid is success ink with a leading green dot and the method (`Paid · Cash` / `Paid · Transfer`). `PaymentStatusBadge` (green dot paid, amber dot unpaid) remains on order history, delivery cards, and the components fixture."
       },
       {
         "name": "The Paired Modes Rule",
-        "body": "The Paired Modes Rule. Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens (`background`, `foreground`, `card`, `primary`, `muted`, `border`, etc.). No raw palette utilities or hex values in components.",
-        "section": "colors"
+        "section": "colors",
+        "body": "Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens. Light focuses on paper `hsl(36 45.5% 97.8%)`, rail `hsl(32.3 37.1% 93.1%)`, ink `hsl(26.7 15.3% 11.6%)`, and ember `hsl(12.1 81.9% 39%)`; dark uses paper `hsl(30 13.3% 11.8%)`, rail `hsl(30 13.2% 14.9%)`, ink `hsl(35 37.5% 93.7%)`, lifted ember `hsl(13.1 72.5% 45.7%)` with white text, and link `hsl(14.4 85.9% 66.7%)`. No raw hex values in components."
       },
       {
         "name": "The Receipt Mono Rule",
-        "body": "The Receipt Mono Rule. JetBrains Mono is reserved for prices, order IDs, phones, timestamps, elapsed ages, quantities, numeric counters, and status chips. Never set body copy, descriptions, names, notes, CTA labels, payment labels, or navigation labels in mono.",
-        "section": "typography"
-      },
-      {
-        "name": "The Noise Rule",
-        "body": "The Noise Rule. Hierarchy comes from size, weight, and color (`foreground`, `muted-foreground`, semantic status tokens), not from adding a third typeface or decorative lettering.",
-        "section": "typography"
-      },
-      {
-        "name": "The One Scroller Rule",
-        "body": "The One Scroller Rule. The shell stays fixed to the viewport; the sidebar, account menu, header, and demo banner never scroll away. Only the content region scrolls. Dialogs keep the same discipline: header and action footer stay pinned while only the dialog body scrolls.",
-        "section": "layout"
+        "section": "typography",
+        "body": "JetBrains Mono is reserved strictly for order IDs, prices and totals, quantities, timestamps, elapsed ages, numeric counters, and phone numbers. Never set body copy, descriptions, names, notes, CTA labels, status chip labels, or navigation labels in mono."
       },
       {
         "name": "The Touch Target Rule",
-        "body": "The Touch Target Rule. On coarse pointers, buttons, popover triggers, icon controls, close controls, inputs, selects, textareas, wrapping and associated radio/checkbox/switch labels, nav/menu items, tel/mailto/inline/auth links, link-rendered badges, inline-link buttons (`data-slot=\"inline-link\"`), and toast close controls get a 44px minimum target (`min-height`/`min-width: 2.75rem`) without changing desktop density, and toast close stays visible. Below `lg`, the orders board and admin order history keep search visible and collapse their filters into bottom `Filters` sheets; small-screen order details expand to a full-height, full-screen dialog with its action footer pinned.",
-        "section": "layout"
+        "section": "layout",
+        "body": "On coarse pointers, buttons, triggers, inputs, custom select triggers and options, menus, nav items, links, labels, and toast close controls get a 44px minimum target without changing desktop density. Warnings and interactive text never drop below 12px (`text-xs`)."
       },
       {
-        "name": "The Hairline Rule",
-        "body": "The Hairline Rule. Borders and tonal layers create hierarchy; if a card has a shadow, it is either the outer shell, the login card, or a floating overlay. Never add shadows to ordinary cards, table containers, or order cards.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Radius Ladder Rule",
-        "body": "The Radius Ladder Rule. Keep radii in four normalized steps: 16px for outer panels/auth (`rounded-2xl`), 12px for dialogs, dashboard panels, and order cards (`rounded-lg`/`rounded-xl`), 10px for cards/menus/standard inputs (`rounded-md`), and 8px for buttons, badges, chips, compact order-details fields, notes, and menu items (`rounded-sm`).",
-        "section": "shapes"
+        "name": "The Disabled Token Rule",
+        "section": "components",
+        "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled."
       }
     ],
     "dos": [
-      "Do use semantic tokens (`primary`, `card`, `muted`, `border`, `success`, `warning`, `info`, `destructive`) for every color, in both light and dark mode.",
-      "Do keep orange-red `primary` for CTAs, active navigation, focus rings, dirty-field borders, and key highlights; keep one filled-primary CTA per view.",
-      "Do render status through the dedicated tinted chip variants (`border-<token>/40 bg-<token>/10 text-<token>`, `rounded-sm`); use solid fills for action buttons, with the outlined `advance-blocker` card action as the exception.",
-      "Do use normalized Tailwind classes from the token scale \u2014 including the `--text-2xs` theme token (`text-2xs`) for compact receipt text \u2014 rather than arbitrary `px`/`rem` sizes (documented primitive tokens such as `card-action` `text-[13px]` and `icon-compact` sizes are the exception).",
-      "Do reserve JetBrains Mono for prices, order IDs, phones, timestamps, elapsed ages, quantities, counters, and chips.",
-      "Do keep customer names, type/source meta, note copy, CTA labels, and payment labels in Inter; use explicit `font-mono` only for totals, times, ages, quantities, and status chips.",
-      "Do design detail surfaces as an open ledger beside a muted handoff rail: notes with the food, destination fields explicitly labeled and never merged, one dirty-aware delivery save with partial-failure retry, dot payment line under the total, full chronological activity, and blocker reasons that focus their missing field.",
-      "Do keep order-details motion quiet: no dialog/overlay/kebab entrance animation, no menu-item color transition, and immediate dirty-border feedback.",
-      "Do carry structure with hairline borders and tonal layers (`bg-card` over `bg-muted/30`); reserve shadows for overlays, inputs, and the outer shell/auth card.",
-      "Do use the radius ladder: 16px outer panels, 12px dialogs/panels/order cards, 10px cards/menus/standard inputs, 8px buttons/badges/compact details controls.",
-      "Do keep the shell viewport-bounded with a fixed sidebar, fixed header, and one scrolling content region; verify layouts below `md` as well as desktop.",
-      "Do use lucide-react icons only, typically at `size-4` (chips and meta labels use `size-3`, spinners `size-3`, `size-3.5`, or `size-4`, arrow/undo glyphs `size-3.5`, and full-page auth spinners `h-8 w-8`), and route every visible string through next-intl.",
-      "Do regenerate this document and `.impeccable/design.json` with Impeccable `document` overwrite after an approved visual change lands in code; never hand-maintain either file in a feature PR."
+      "Do use semantic token roles (`card`, `background`, `muted`, `primary`, `link`, `stone`, `warning` for money/unpaid only, `destructive`, `success`, `border`, `input`) for every color in both light and dark mode.",
+      "Do render order status through `OrderStatusBadge` and payment through `PaymentStatusBadge`; every chip has a leading dot and tone lives in border, tint, and dot.",
+      "Do use paper and rail only; keep the kitchen note on the rail surface with the 3px warm-gray left rule, pencil icon, and ink text.",
+      "Do use the shared custom `Select` (rail selected option, ember check, no native blue) instead of a native `<select>`.",
+      "Do keep normalized Tailwind text classes only (`text-xl`, `text-2xl`, `text-sm`, `text-xs`) and a 12px minimum for controls, warnings, and errors.",
+      "Do use explicit disabled fill/text tokens on primary buttons instead of opacity.",
+      "Do reserve JetBrains Mono strictly for IDs, money, quantities, times, and phone numbers.",
+      "Do carry structure with hairline borders and tonal layers; reserve shadows for overlays, inputs, and the outer shell/auth card.",
+      "Do use the radius ladder: 16px outer panels, 12px dialogs/panels/order cards, 10px cards/menus/standard inputs, 8px buttons/badges/controls.",
+      "Do regenerate this document and `.impeccable/design.json` with Impeccable `document` overwrite after an approved visual change lands in code; never hand-maintain either file."
     ],
     "donts": [
       "Don't use raw palette utilities, hex values, or inline color classes instead of semantic token roles.",
+      "Don't use amber for order statuses, warnings, or kitchen notes; amber is money and unpaid only.",
+      "Don't set body copy, descriptions, labels, status chips, or navigation labels in monospace.",
+      "Don't add `text-2xs`, arbitrary `text-[...]` sizes, or a third typeface.",
+      "Don't use opacity for disabled primary buttons; use the disabled fill and text tokens.",
+      "Don't use a native `<select>` or allow the OS blue focus/selection highlight in primitives.",
       "Don't add drop shadows to ordinary cards, order cards, tables, or stat tiles.",
-      "Don't use emoji in interface chrome or set body copy, descriptions, or navigation labels in monospace.",
-      "Don't introduce a third typeface, extra accent hue, or large primary surface fills.",
-      "Don't place inline geometry or typography overrides on buttons via `className`; pick a `variant` and `size` (the documented order-details overrides \u2014 payment/blocker `text-2xs`, `px-2.5`/`px-3.5`, primary `size=\"sm\"`, `[&_svg]:size-3.5` \u2014 are the exception).",
+      "Don't make chips look like buttons or buttons look like chips; only the `advance-blocker` variant uses a transparent outline with the link color (pencil, no arrow).",
+      "Don't put payment status into a tinted chip inside order details, give Unpaid a chip background, or merge address directions, delivery instructions, and kitchen notes into one line.",
       "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
       "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
-      "Don't make chips look like buttons or buttons look like chips; tinted status chips stay distinct from action buttons, and only the `advance-blocker` variant uses a transparent primary outline (pencil, no arrow); transitions stay solid with an arrow.",
-      "Don't put payment status into a tinted chip inside order details, give Unpaid a chip background, or merge address directions, delivery instructions, and kitchen notes into one line; details uses the dot payment line and keeps directions/instructions/notes distinct as single lines.",
       "Don't hand-edit `DESIGN.md` or `.impeccable/design.json` to chase code; change the code to the approved design, then regenerate both with Impeccable `document`."
     ]
   }

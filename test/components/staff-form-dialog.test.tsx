@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,13 +51,16 @@ describe('StaffFormDialog', () => {
     );
 
     const roleSelect = await screen.findByLabelText('form.role');
-    expect(roleSelect.tagName).toBe('SELECT');
+    expect(roleSelect.tagName).toBe('BUTTON');
+    expect(roleSelect).toHaveAttribute('data-slot', 'select');
     expect(roleSelect).toHaveClass('w-full');
-    expect(roleSelect).toHaveValue('staff');
-    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(roleSelect).toHaveTextContent('form.roleStaff');
 
-    await user.selectOptions(roleSelect, 'admin');
-    expect(roleSelect).toHaveValue('admin');
+    await user.click(roleSelect);
+    const listbox = await screen.findByRole('listbox');
+    expect(within(listbox).getAllByRole('option')).toHaveLength(3);
+    await user.click(within(listbox).getByRole('option', { name: 'form.roleAdmin' }));
+    expect(roleSelect).toHaveTextContent('form.roleAdmin');
 
     await user.type(screen.getByLabelText('form.name'), 'Ana');
     await user.type(screen.getByLabelText('form.email'), 'ana@example.com');

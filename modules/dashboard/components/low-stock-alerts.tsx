@@ -65,7 +65,7 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
               className={
                 alert.currentStock === 0
                   ? 'flex flex-col gap-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4'
-                  : 'flex flex-col gap-2 rounded-lg border border-warning/30 bg-warning/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4'
+                  : 'flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4'
               }
             >
               <div className="min-w-0 space-y-1">
@@ -82,7 +82,7 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
                 </p>
               </div>
               <Badge
-                variant={alert.currentStock === 0 ? 'destructive' : 'warning'}
+                variant="destructive"
                 className="w-fit"
               >
                 {alert.currentStock === 0 ? t('alerts.outOfStock') : t('alerts.lowStock')}

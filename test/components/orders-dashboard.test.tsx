@@ -32,6 +32,7 @@ vi.mock('@/modules/dashboard/components/orders-day-nav', () => ({
 import { toast } from '@/modules/core/hooks/use-toast';
 import { updateStatus } from '@/modules/orders/actions/actions';
 import OrdersDashboard from '@/modules/dashboard/components/orders-dashboard';
+import { chooseOption } from '@/test/utils/select';
 
 function makeView(id: string, status: OrderStatus = 'pending'): DashboardOrderView {
   const createdAt = new Date('2026-12-20T10:00:00Z');
@@ -228,8 +229,9 @@ describe('OrdersDashboard', () => {
     const user = userEvent.setup();
     const { unmount } = renderDashboard([makeView('o1')]);
     const desktopStatus = screen.getByLabelText('Features.dashboard.orders.statusFilter');
-    expect(desktopStatus.tagName).toBe('SELECT');
+    expect(desktopStatus.tagName).toBe('BUTTON');
     expect(desktopStatus).toHaveAttribute('data-slot', 'select');
+    expect(desktopStatus).toHaveAttribute('aria-haspopup', 'listbox');
     expect(desktopStatus).not.toHaveClass('w-full');
     unmount();
 
@@ -534,15 +536,17 @@ describe('OrdersDashboard', () => {
     expect(screen.getByText('Pickup Order')).toBeInTheDocument();
     expect(screen.getByText('Missing Fee Order')).toBeInTheDocument();
 
-    await user.selectOptions(
+    await chooseOption(
+      user,
       screen.getByLabelText('Features.dashboard.orders.statusFilter'),
-      'preparing'
+      'Features.dashboard.table.row.status.preparing'
     );
     expect(replaceStateSpy).not.toHaveBeenCalled();
 
-    await user.selectOptions(
+    await chooseOption(
+      user,
       screen.getByLabelText('Features.dashboard.orders.attentionFilter'),
-      'missing_fee'
+      'Features.dashboard.orders.attention.missing_fee'
     );
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.apply' }));
     expect(replaceStateSpy).toHaveBeenCalledWith(
@@ -571,9 +575,10 @@ describe('OrdersDashboard', () => {
       .mockImplementation(() => undefined);
     renderDashboard([makeView('order-1')]);
 
-    await user.selectOptions(
+    await chooseOption(
+      user,
       screen.getByLabelText('Features.dashboard.orders.statusFilter'),
-      'preparing'
+      'Features.dashboard.table.row.status.preparing'
     );
     await user.click(screen.getByRole('button', { name: 'Features.dashboard.orders.apply' }));
 

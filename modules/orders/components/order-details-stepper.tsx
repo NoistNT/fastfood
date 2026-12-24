@@ -64,7 +64,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               )}
               <span
                 className={cn(
-                  'truncate text-2xs whitespace-nowrap',
+                  'truncate text-xs whitespace-nowrap',
                   slot.state === 'done' && 'text-foreground/80',
                   slot.state === 'upcoming' && 'text-muted-foreground',
                   slot.state === 'current' && 'font-semibold text-foreground',

@@ -265,14 +265,14 @@ export function OrderDetailsDialog({
               <DialogTitle
                 id="order-details-title"
                 tabIndex={-1}
-                className="text-lg leading-tight font-semibold tracking-tight focus-visible:outline-hidden"
+                className="text-xl leading-tight font-bold tracking-tight focus-visible:outline-hidden"
               >
                 {order.contactName || tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
             </div>
-            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs">
-              <span className="font-mono text-2xs text-foreground/80">
+            <DialogDescription className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="font-mono text-xs text-foreground/80">
                 #{order.id.slice(0, 8).toUpperCase()}
               </span>
               <span
@@ -288,7 +288,7 @@ export function OrderDetailsDialog({
                 />
                 <time
                   dateTime={new Date(order.createdAt).toISOString()}
-                  className="font-mono text-2xs"
+                  className="font-mono text-xs"
                 >
                   {formatDateTime(order.createdAt, { locale, month: 'short' })}
                 </time>
@@ -303,7 +303,7 @@ export function OrderDetailsDialog({
                   </span>
                   <span
                     aria-label={tOrders('elapsedAge', { age: ageLabel })}
-                    className="font-mono text-2xs text-foreground/80"
+                    className="font-mono text-xs text-foreground/80"
                   >
                     {ageLabel}
                   </span>
@@ -337,7 +337,7 @@ export function OrderDetailsDialog({
               </span>
               <OrderSourceMeta
                 source={order.source}
-                className="text-2xs"
+                className="text-xs"
               />
             </DialogDescription>
             <OrderDetailsStepper slots={stepperSlots} />
@@ -454,7 +454,7 @@ export function OrderDetailsDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="bg-card px-2.5 text-2xs"
+                    className="bg-card px-2.5 text-xs"
                     onClick={() => void changePayment(PAYMENT_STATUS.UNPAID, null)}
                     disabled={busy}
                   >
@@ -462,14 +462,14 @@ export function OrderDetailsDialog({
                   </Button>
                 ) : (
                   <>
-                    <span className="mr-0.5 text-2xs text-muted-foreground">{t('markPaid')}</span>
+                    <span className="mr-0.5 text-xs text-muted-foreground">{t('markPaid')}</span>
                     {[PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER].map((method) => (
                       <Button
                         key={method}
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="bg-card px-2.5 text-2xs"
+                        className="bg-card px-2.5 text-xs"
                         disabled={busy}
                         aria-label={t('markPaidWithMethod', {
                           method: tRow(`paymentMethod.${method}`),
@@ -487,13 +487,13 @@ export function OrderDetailsDialog({
                   <p
                     id="order-next-blocked-reason"
                     role="status"
-                    className="max-w-56 text-2xs leading-tight font-medium text-warning"
+                    className="max-w-56 text-xs leading-tight font-medium text-destructive"
                   >
                     <button
                       type="button"
                       data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-warning/10"
+                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-destructive/10"
                     >
                       <AlertTriangle
                         className="size-3.5 shrink-0"
@@ -513,7 +513,7 @@ export function OrderDetailsDialog({
                     aria-describedby={
                       nextStatusBlockedReason ? 'order-next-blocked-reason' : undefined
                     }
-                    className="gap-1.5 px-3.5 text-2xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
+                    className="gap-1.5 px-3.5 text-xs font-semibold max-sm:flex-1 [&_svg]:size-3.5"
                   >
                     {isUpdating && (
                       <Loader2

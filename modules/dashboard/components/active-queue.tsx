@@ -86,7 +86,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
               <Link
                 href="/dashboard/orders"
                 data-slot="inline-link"
-                className="ml-auto inline-flex items-center gap-1 rounded-sm font-medium text-primary hover:underline"
+                className="ml-auto inline-flex items-center gap-1 rounded-sm font-medium text-link hover:underline"
               >
                 {t('openBoard')}
                 <ArrowRight

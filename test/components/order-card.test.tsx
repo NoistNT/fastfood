@@ -513,12 +513,9 @@ describe('OrderCard', () => {
     expect(ledger?.querySelector('li')).toHaveClass('bg-muted/50', 'rounded-md', 'px-[0.45rem]');
     expect(ledger).not.toHaveClass('h-[10.625rem]');
     const note = screen.getByText('No onions').closest('div');
-    expect(note).toHaveClass(
-      'bg-warning/[14%]',
-      'border-warning/90',
-      'dark:bg-warning/[7%]',
-      'dark:border-warning/70'
-    );
+    expect(note).toHaveClass('bg-muted', 'border-warm-gray', 'border-l-[3px]');
+    expect(note?.querySelector('.lucide-pencil')).not.toBeNull();
+    expect(note).not.toHaveClass('bg-warning/[14%]');
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.orders.showFullNote' })
     ).not.toBeInTheDocument();
@@ -531,7 +528,7 @@ describe('OrderCard', () => {
       'text-primary-foreground',
       'h-9',
       'rounded-sm',
-      'text-[13px]'
+      'text-sm'
     );
     expect(cta.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('button', { name: /orderActionsFor/ })).toHaveClass(
@@ -695,7 +692,7 @@ describe('OrderCard', () => {
       />
     );
     const staleAge = screen.getByLabelText('Features.dashboard.orders.elapsedAge:{"age":"3 h"}');
-    expect(staleAge).toHaveClass('text-warning');
+    expect(staleAge).toHaveClass('text-destructive');
     expect(staleAge).toHaveTextContent('Features.dashboard.orders.overdueAge:{"age":"3 h"}');
     unmount();
 
@@ -898,7 +895,7 @@ describe('OrderCard v2 behaviours', () => {
     const blocker = screen.getByRole('button', {
       name: 'Features.dashboard.table.row.actions.addDeliveryFee',
     });
-    expect(blocker).toHaveClass('border', 'border-border', 'bg-transparent', 'text-primary');
+    expect(blocker).toHaveClass('border', 'border-border', 'bg-transparent', 'text-link');
     expect(blocker.querySelector('.lucide-pencil')).not.toBeNull();
     expect(blocker.querySelector('.lucide-arrow-right')).toBeNull();
   });
@@ -964,13 +961,7 @@ describe('OrderCard list overflow alignment', () => {
     const overflow = screen.getAllByRole('button', {
       name: 'Features.dashboard.orders.moreItems:{"count":2}',
     })[1];
-    expect(overflow).toHaveClass(
-      'inline-flex',
-      'px-2',
-      'py-[0.14rem]',
-      'text-[13px]',
-      'leading-[1.5]'
-    );
+    expect(overflow).toHaveClass('inline-flex', 'px-2', 'py-[0.14rem]', 'text-sm', 'leading-[1.5]');
     expect(overflow).not.toHaveClass('bg-muted/50');
     expect(overflow.parentElement).toHaveClass('flex-wrap', 'items-baseline');
   });

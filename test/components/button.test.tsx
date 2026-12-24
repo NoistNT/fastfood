@@ -25,7 +25,7 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveClass('hover:bg-accent');
 
     rerender(<Button variant="link">Link</Button>);
-    expect(screen.getByRole('button')).toHaveClass('text-primary', 'underline-offset-4');
+    expect(screen.getByRole('button')).toHaveClass('text-link', 'underline-offset-4');
   });
 
   it('renders with different sizes', () => {
@@ -48,7 +48,12 @@ describe('Button', () => {
     render(<Button disabled>Disabled</Button>);
     const button = screen.getByRole('button');
     expect(button).toBeDisabled();
-    expect(button).toHaveClass('disabled:pointer-events-none', 'disabled:opacity-50');
+    expect(button).toHaveClass(
+      'disabled:pointer-events-none',
+      'disabled:bg-disabled',
+      'disabled:text-disabled-foreground'
+    );
+    expect(button).not.toHaveClass('disabled:opacity-50');
   });
 
   it('renders as child component when asChild is true', () => {
