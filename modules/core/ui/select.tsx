@@ -196,7 +196,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             aria-controls={open ? listboxId : undefined}
             disabled={disabled}
             className={cn(
-              'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none',
+              'inline-flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] duration-200',
               'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
               'disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground',
               'aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/35',

@@ -79,6 +79,14 @@ test.describe('Component Visual Regression', () => {
     );
   });
 
+  test('component fixture matches desktop baseline', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await gotoVisualRoute(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'desktop')
+    );
+  });
+
   test('responsive design - tablet and mobile', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await gotoVisualRoute(page, visualRoutes.componentsTest);
@@ -92,5 +100,26 @@ test.describe('Component Visual Regression', () => {
     await expect(appFrame(page)).toHaveScreenshot(
       baselineFor(visualRoutes.componentsTest, 'mobile')
     );
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await waitForRouteReady(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot('components-390.png');
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.reload();
+    await waitForRouteReady(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot('components-320.png');
+  });
+
+  test.describe('dark theme', () => {
+    test.use({ colorScheme: 'dark' });
+
+    test('component fixture matches dark baseline', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await gotoVisualRoute(page, visualRoutes.componentsTest);
+      await expect(page.locator('html')).toHaveClass(/dark/);
+      await expect(appFrame(page)).toHaveScreenshot('components-dark.png');
+    });
   });
 });

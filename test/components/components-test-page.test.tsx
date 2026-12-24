@@ -1,6 +1,6 @@
 import type { TestLocale } from '@/test/utils/message-resolver';
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +11,7 @@ vi.mock('next-intl/server', async () => {
   return {
     getTranslations: async (namespace: string) =>
       createTestTranslatorForLocale(localeState.current)(namespace),
+    getLocale: async () => localeState.current,
   };
 });
 
@@ -55,6 +56,45 @@ describe('ComponentsTestPage localization', () => {
     expect(screen.getByLabelText('Checkbox option')).toBeInTheDocument();
     expect(screen.getByLabelText('Switch setting')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
+
+    expect(screen.getByRole('heading', { name: 'Table and calendar' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Overlays and menus' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Destructive soft' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Blocker disabled' })).toBeDisabled();
+    expect(screen.getByLabelText('Disabled email')).toBeDisabled();
+    expect(screen.getByLabelText('Invalid email')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter a valid email address.')).toBeVisible();
+    expect(screen.getByLabelText('Notes disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Select disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Checkbox checked')).toBeChecked();
+    expect(screen.getByLabelText('Checkbox disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Switch checked')).toBeChecked();
+    expect(screen.getByLabelText('Switch small')).toBeChecked();
+    expect(screen.getByLabelText('Switch disabled')).toBeDisabled();
+  });
+
+  it('opens the primitives fixture overlay contract', async () => {
+    const user = userEvent.setup();
+    await renderFixture();
+
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+    const dialog = screen.getByRole('dialog', { name: 'Dialog title' });
+    expect(dialog).toBeVisible();
+    expect(within(dialog).getByText('Dialog description supporting text.')).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Dialog title' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const menuItem = await screen.findByRole('menuitem', { name: 'View details' });
+    expect(menuItem).toBeVisible();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Show column' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    expect(screen.getByRole('menuitem', { name: 'Disabled action' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
   });
 
   it('renders the English skeleton fixture with the existing section headings', async () => {

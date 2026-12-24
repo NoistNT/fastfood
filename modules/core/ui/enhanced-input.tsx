@@ -25,7 +25,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
           <Label
             htmlFor={inputId}
             className={cn(
-              'text-sm font-medium',
+              'text-xs font-medium',
               error && 'text-destructive',
               success && 'text-success',
               loading && 'text-muted-foreground'
@@ -44,7 +44,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
               endAdornment && 'pr-12',
               error && 'border-destructive focus:border-destructive focus:ring-destructive/20',
               success && 'border-success focus:border-success focus:ring-success/20',
-              loading && 'opacity-70 cursor-not-allowed',
+              loading && 'cursor-not-allowed bg-disabled text-disabled-foreground',
               className
             )}
             aria-invalid={error ? 'true' : 'false'}
@@ -84,7 +84,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
         {error && (
           <p
             id={`${inputId}-error`}
-            className="text-sm text-destructive animate-in slide-in-from-top-1 duration-200"
+            className="text-xs font-medium text-destructive"
             role="alert"
           >
             {error.message}
@@ -94,7 +94,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
         {helperText && !error && (
           <p
             id={`${inputId}-helper`}
-            className="text-sm text-muted-foreground"
+            className="text-xs text-muted-foreground"
           >
             {helperText}
           </p>

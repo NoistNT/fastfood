@@ -160,6 +160,7 @@ export const visualRoutes = {
     path: '/components-test',
     ready: [{ kind: 'domcontentloaded' }],
     baselines: {
+      desktop: { en: 'components-desktop.png' },
       tablet: { en: 'components-tablet.png' },
       mobile: { en: 'components-mobile.png' },
     },

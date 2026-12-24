@@ -164,7 +164,7 @@ export const DialogContent = React.forwardRef<
             data-slot="dialog-close"
             disabled={busy}
             className={cn(
-              'ring-offset-background data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50',
+              'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-muted-foreground disabled:pointer-events-none disabled:text-disabled-foreground',
               focusRingClass
             )}
           >

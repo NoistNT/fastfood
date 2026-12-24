@@ -49,7 +49,7 @@ merging a PR.
 
 - Async routes get `loading.tsx` skeletons (`role="status"`, `aria-busy="true"`); empty states need a message + CTA button when the role permits an action. Pending report/summary states expose `aria-busy`/`role="status"` and preserve layout height; report period menus expose `aria-checked` with a checkmark and a chevron trigger. Client dashboard polling pauses while hidden.
 - Destructive or irreversible actions (cancel order, staff role/status change, mark delivered) require explicit confirmation; confirmation dialogs guard every dismissal path while a mutation is in flight, disable confirm/cancel with `aria-busy`/spinner feedback, close only after success, and stay open on failure (`false` or thrown error). State-driven dialogs/sheets capture the opener only when open content mounts and restore focus on close (nested surfaces return to the nested trigger/parent dialog, never `<body>`); every open dialog keeps focus contained when a focused control is disabled/removed but ignores focus moving into a nested menu, listbox, popover, or dialog, confirmation dialogs pass `DialogContent busy` to lock Escape/outside/close with a disabled X and `aria-busy`, and Escape/Cancel/X work again after a failed action; form dialogs pass `busy={isSaving}` when their feature surface adopts the shared dialog lifecycle.
-- Toasts are live regions (`role="status"`, assertive for destructive/polite otherwise) with localized provider/viewport/close labels, `aria-hidden` close icons, and a visible 44px close affordance on coarse pointers.
+- Shared form labels, helper text, warnings, and errors stay at the 12px label scale (`text-xs`); inputs keep the 16px→14px md ergonomics, while select triggers stay `text-sm`, checkboxes are 16px with a 4px radius, and switches use a pill track with default/sm sizes. Disabled inputs, textareas, selects, checkboxes, switches, options, menu items, and primary buttons use explicit disabled fill/text tokens instead of opacity; dialogs and sheets share the bold `text-xl` title scale. Toasts are live regions (`role="status"`, assertive for destructive/polite otherwise) with localized provider/viewport/close labels, `aria-hidden` close icons, and a visible 44px close affordance on coarse pointers.
 - Errors: `ErrorBoundary` around client islands; `toast({ variant: 'destructive' })` for action failures.
 
 ## Lenses
@@ -197,7 +197,7 @@ merging a PR.
 
 ## Coverage map (living list — extend as routes land)
 
-- Primitives fixture: buttons, badges, cards, forms, misc (`components.spec`)
+- _Primitives fixture_ (`/components-test`): every shared button variant/size and explicit disabled state, generic and link-rendered badges, the locked order/payment/source/type chip mapping, cards, form controls (labels at 12px with required/optional markers, inputs/textarea/select/checkbox/switch including invalid and disabled states), enhanced input and password reveal, table, calendar, skeleton blocks, and dialog/confirmation/sheet/popover/dropdown-menu/tooltip/toast triggers; desktop/tablet/375/390/320 light baselines plus a dark baseline (`components.spec`) — the fixture is the component contract.
 - Auth pages: login + responsive components fixture (`components.spec`)
 - Dashboard shell + orders board desktop/tablet/mobile (status lanes in grid
   and list, list toggle, mobile Filters sheet, empty-day baselines) and
