@@ -32,7 +32,7 @@ export default function ErrorPage({
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
 
@@ -40,22 +40,24 @@ export default function ErrorPage({
           <div className="text-left">
             <details className="rounded-md bg-muted p-4">
               <summary className="cursor-pointer text-sm font-medium">{t('errorDetails')}</summary>
-              <div className="mt-2 space-y-2 font-mono text-xs">
+              <div className="mt-2 space-y-2 text-xs">
                 <div>
-                  <strong>{t('errorName')}:</strong> {details.name}
+                  <strong>{t('errorName')}:</strong>{' '}
+                  <span className="font-mono">{details.name}</span>
                 </div>
                 <div>
                   <strong>{t('errorMessage')}:</strong> {details.message}
                 </div>
                 {details.digest && (
                   <div>
-                    <strong>{t('errorDigest')}:</strong> {details.digest}
+                    <strong>{t('errorDigest')}:</strong>{' '}
+                    <span className="font-mono">{details.digest}</span>
                   </div>
                 )}
                 {details.stack && (
                   <div>
                     <strong>{t('errorStack')}:</strong>
-                    <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs">
+                    <pre className="mt-1 max-h-32 overflow-auto font-mono whitespace-pre-wrap text-xs">
                       {details.stack}
                     </pre>
                   </div>

@@ -139,7 +139,9 @@ async function addItemWithProduct(
 ) {
   const search = await screen.findByRole('combobox', { name: 'productSearchLabel' });
   await user.type(search, productName);
-  await user.click(await screen.findByRole('option', { name: new RegExp(productName) }));
+  const option = await screen.findByRole('option', { name: new RegExp(productName) });
+  expect(option.parentElement).toHaveClass('rounded-md', 'bg-popover');
+  await user.click(option);
 }
 
 beforeEach(() => {

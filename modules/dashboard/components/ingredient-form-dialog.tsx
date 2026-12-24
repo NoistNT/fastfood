@@ -174,6 +174,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
                         inputMode="decimal"
                         placeholder={t('pricePlaceholder')}
                         autoComplete="off"
+                        className="font-mono"
                         {...field}
                       />
                     </FormControl>
@@ -198,6 +199,7 @@ export function IngredientFormDialog({ open, onOpenChange, item }: IngredientFor
                       id="ingredient-threshold"
                       type="number"
                       min={0}
+                      className="font-mono"
                       {...field}
                     />
                   </FormControl>

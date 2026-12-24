@@ -168,7 +168,7 @@ export function OrderIntakeItemsEditor({
               id="intake-product-results"
               role="listbox"
               aria-label={t('items')}
-              className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border bg-popover shadow-md"
+              className="mt-1.5 divide-y divide-border overflow-hidden rounded-md border bg-popover shadow-md"
             >
               {filteredProducts.map((product, index) => (
                 <li

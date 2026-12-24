@@ -128,7 +128,7 @@ export function OrdersStatusChart({ statusData, isPending, error }: OrdersStatus
             {item.known ? (
               <OrderStatusBadge status={item.status} />
             ) : (
-              <span className="font-mono text-xs">{item.status}</span>
+              <span className="text-xs">{item.status}</span>
             )}
             <span className="ml-auto font-mono text-xs tabular-nums">
               {item.count.toLocaleString(locale)}

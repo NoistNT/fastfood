@@ -167,7 +167,7 @@ export function OrderIntakeCustomerPicker({
               id="customer-search-results"
               role="listbox"
               aria-label={t('customer')}
-              className="divide-y divide-border overflow-hidden rounded-lg border bg-background"
+              className="divide-y divide-border overflow-hidden rounded-md border bg-popover shadow-md"
             >
               {visibleResults.map((result, index) => {
                 const usual = getUsualAddress(result.addresses);
@@ -300,7 +300,13 @@ export function OrderIntakeCustomerPicker({
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-lg bg-muted/40 p-3 text-sm">
           <div className="min-w-0 space-y-1">
             <p className="font-medium">{selectedCustomer.name}</p>
-            <p className="font-mono text-xs text-muted-foreground">
+            <p
+              className={
+                selectedCustomer.phoneNumber
+                  ? 'font-mono text-xs text-muted-foreground'
+                  : 'text-xs text-muted-foreground'
+              }
+            >
               {selectedCustomer.phoneNumber
                 ? formatPhoneNumber(selectedCustomer.phoneNumber)
                 : t('noPhone')}

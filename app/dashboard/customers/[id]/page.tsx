@@ -48,7 +48,13 @@ export default async function CustomerDetailPage({ params }: Props) {
           <dl className="space-y-3">
             <div>
               <dt className="text-sm font-medium text-muted-foreground">{t('phone')}</dt>
-              <dd className="font-mono text-sm font-medium">
+              <dd
+                className={
+                  customer.phoneNumber
+                    ? 'font-mono text-sm font-medium'
+                    : 'text-sm font-medium text-muted-foreground'
+                }
+              >
                 {customer.phoneNumber ?? t('notProvided')}
               </dd>
             </div>

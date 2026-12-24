@@ -44,7 +44,7 @@ function GlobalErrorContent({
           />
         </div>
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold">{t('title')}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
           {process.env.NODE_ENV === 'development' && (
             <pre className="mt-4 overflow-auto rounded-md bg-muted p-4 text-left text-xs">

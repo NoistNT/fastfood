@@ -261,6 +261,15 @@ describe('DeliveryDashboard', () => {
     );
     expect(screen.getByText('“No onions”')).toBeInTheDocument();
     expect(screen.queryByText('Extra cheese')).not.toBeInTheDocument();
+
+    const kitchenNote = screen.getByText('Features.dashboard.delivery.notes').closest('div');
+    expect(kitchenNote).toHaveClass('border-warm-gray', 'bg-muted');
+    expect(screen.getByText('Features.dashboard.delivery.earnedPerOrder')).not.toHaveClass(
+      'font-mono'
+    );
+    expect(
+      screen.getByText(/Features\.dashboard\.delivery\.deliveredAt/).closest('p')
+    ).not.toHaveClass('font-mono');
   });
 
   it('labels completion time from status history and separates customer payment from earnings', () => {

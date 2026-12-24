@@ -271,16 +271,16 @@ export function InventoryTable({ initialItems }: InventoryTableProps) {
                 <dt className="text-muted-foreground">
                   {t('inventoryTable.columns.currentStock')}
                 </dt>
-                <dd className="font-mono font-medium">
-                  {item.quantity} {item.unit}
+                <dd className="font-medium">
+                  <span className="font-mono">{item.quantity}</span> {item.unit}
                 </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">
                   {t('inventoryTable.columns.minThreshold')}
                 </dt>
-                <dd className="font-mono font-medium">
-                  {item.minThreshold} {item.unit}
+                <dd className="font-medium">
+                  <span className="font-mono">{item.minThreshold}</span> {item.unit}
                 </dd>
               </div>
               <div>

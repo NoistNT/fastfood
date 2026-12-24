@@ -451,7 +451,7 @@ export function OrderIntakeOrderOptions({
                       id="intake-delivery-fee"
                       inputMode="decimal"
                       placeholder={t('deliveryFeePlaceholder')}
-                      className="scroll-mb-24 sm:max-w-xs"
+                      className="scroll-mb-24 font-mono sm:max-w-xs"
                       {...field}
                     />
                   </FormControl>

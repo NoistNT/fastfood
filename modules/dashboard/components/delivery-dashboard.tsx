@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Clock, Loader2, MapPin, Phone, RefreshCw, Truck } from 'lucide-react';
+import { Clock, Loader2, MapPin, Pencil, Phone, RefreshCw, Truck } from 'lucide-react';
 
 import { toast } from '@/modules/core/hooks/use-toast';
 import { formatDateTime, formatDayKey, formatTime, toBusinessDateKey } from '@/lib/dates';
@@ -146,15 +146,15 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('activeCount')}</p>
-          <p className="mt-1 font-mono text-xl font-semibold">{active.length}</p>
+          <p className="mt-1 font-mono text-2xl font-semibold">{active.length}</p>
         </div>
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('completedCount')}</p>
-          <p className="mt-1 font-mono text-xl font-semibold">{completedEntries.length}</p>
+          <p className="mt-1 font-mono text-2xl font-semibold">{completedEntries.length}</p>
         </div>
         <div className="rounded-xl border bg-card p-3">
           <p className="text-xs text-muted-foreground">{t('totalEarned')}</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-success">
+          <p className="mt-1 font-mono text-2xl font-semibold text-success">
             {formatMoney(totalEarned, { locale })}
           </p>
         </div>
@@ -269,9 +269,15 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       </dd>
                     </div>
                     {order.notes && (
-                      <div className="flex items-start gap-2">
-                        <dt className="text-xs text-muted-foreground">{t('notes')}</dt>
-                        <dd className="flex-1 text-xs text-muted-foreground">“{order.notes}”</dd>
+                      <div className="flex items-start gap-2 rounded-r-sm border-l-[3px] border-warm-gray bg-muted px-2.5 py-1.5">
+                        <Pencil
+                          className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <dt className="text-xs font-semibold text-foreground">{t('notes')}</dt>
+                        <dd className="flex-1 break-words text-xs text-foreground">
+                          “{order.notes}”
+                        </dd>
                       </div>
                     )}
                   </dl>
@@ -294,7 +300,13 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">
                         {t('driverFee')}
                       </p>
-                      <p className="font-mono text-base font-semibold">
+                      <p
+                        className={
+                          hasFee
+                            ? 'font-mono text-base font-semibold'
+                            : 'text-base font-semibold text-muted-foreground'
+                        }
+                      >
                         {hasFee
                           ? formatMoney(order.deliveryFee ?? '0.00', { locale })
                           : t('feeNotSet')}
@@ -382,8 +394,8 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                               {order.contactName || '—'}
                             </span>
                           </p>
-                          <p className="flex flex-wrap items-center gap-x-1.5 font-mono text-xs text-muted-foreground">
-                            <span className="whitespace-nowrap">
+                          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                            <span className="font-mono whitespace-nowrap">
                               #{order.id.slice(0, 8).toUpperCase()}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -414,9 +426,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <p className="font-mono text-xs text-muted-foreground">
-                            {t('earnedPerOrder')}
-                          </p>
+                          <p className="text-xs text-muted-foreground">{t('earnedPerOrder')}</p>
                           <p className="font-mono text-sm font-semibold">
                             {formatMoney(order.deliveryFee ?? '0.00', { locale })}
                           </p>

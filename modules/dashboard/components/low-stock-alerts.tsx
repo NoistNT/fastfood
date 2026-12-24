@@ -72,12 +72,12 @@ export function LowStockAlerts({ alerts = [] }: LowStockAlertsProps) {
                 <p className="font-medium">{alert.ingredientName}</p>
                 <p className="text-sm text-muted-foreground">
                   {t('alerts.currentStock')}:{' '}
-                  <span className="font-mono">
-                    {alert.currentStock} {alert.unit}
+                  <span>
+                    <span className="font-mono">{alert.currentStock}</span> {alert.unit}
                   </span>{' '}
                   • {t('alerts.minThreshold')}:{' '}
-                  <span className="font-mono">
-                    {alert.minThreshold} {alert.unit}
+                  <span>
+                    <span className="font-mono">{alert.minThreshold}</span> {alert.unit}
                   </span>
                 </p>
               </div>

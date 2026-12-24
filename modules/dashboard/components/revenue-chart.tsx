@@ -85,7 +85,7 @@ export function RevenueChart({ revenueData, isPending, error }: RevenueChartProp
           </p>
           <p className="text-sm text-muted-foreground">{formatDay(revenueData[0].date)}</p>
           <p className="text-xs text-muted-foreground">{t('singleDayHint')}</p>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t('singleDayDetail', { orders: revenueData[0].orders })}
           </p>
         </div>

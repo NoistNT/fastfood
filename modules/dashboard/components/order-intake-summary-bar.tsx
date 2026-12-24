@@ -73,7 +73,8 @@ export function OrderIntakeSummaryBar({
                 </span>
               </span>
               <span className={feePending ? 'text-warning' : undefined}>
-                {t('deliveryFeeShort')} <span className="font-mono">{feeValue}</span>
+                {t('deliveryFeeShort')}{' '}
+                <span className={feePending ? undefined : 'font-mono'}>{feeValue}</span>
               </span>
             </div>
           )}

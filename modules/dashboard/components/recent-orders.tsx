@@ -53,8 +53,9 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
             <p className="truncate text-sm font-medium">
               {order.contactName || tRow('unnamedCustomer')}
             </p>
-            <p className="font-mono text-xs text-muted-foreground">
-              #{order.id.slice(0, 8).toUpperCase()} · {tRow(`type.${order.orderType}`)}
+            <p className="text-xs text-muted-foreground">
+              <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span> ·{' '}
+              {tRow(`type.${order.orderType}`)}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
