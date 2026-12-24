@@ -485,7 +485,7 @@ describe('OrderCard', () => {
     expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
   });
 
-  it('uses the content-sized ledger, amber note, and solid CTA geometry', () => {
+  it('uses the content-sized ledger, rail kitchen note, and solid CTA geometry', () => {
     render(
       <StatefulOrderCard
         view={makeView('pending', { notes: 'No onions' })}
@@ -511,6 +511,10 @@ describe('OrderCard', () => {
     expect(ledger).toHaveClass('border-t', 'pt-[0.7rem]');
     expect(ledger).not.toHaveClass('flex-1');
     expect(ledger?.querySelector('li')).toHaveClass('bg-muted/50', 'rounded-md', 'px-[0.45rem]');
+    const quantitySymbol = ledger?.querySelector('li > span > span');
+    expect(quantitySymbol).toHaveTextContent('×');
+    expect(quantitySymbol).toHaveClass('text-muted-foreground');
+    expect(quantitySymbol?.className).not.toContain('/55');
     expect(ledger).not.toHaveClass('h-[10.625rem]');
     const note = screen.getByText('No onions').closest('div');
     expect(note).toHaveClass('bg-muted', 'border-warm-gray', 'border-l-[3px]');

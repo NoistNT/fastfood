@@ -124,6 +124,18 @@ test.describe('Admin operations flows', () => {
       expect(statusBox.height).toBeGreaterThanOrEqual(44);
       await closeLayerWithEscape(page, sheet);
 
+      const dayTrigger = page.getByRole('button', {
+        name: msgRegex('Features.dashboard.orders.selectDay'),
+      });
+      await dayTrigger.click();
+      const dayPopover = page.locator('[data-slot="popover-content"]');
+      const historyLink = dayPopover.getByRole('link', {
+        name: msg('Features.dashboard.orders.historyLink'),
+      });
+      const historyBox = await requireBoundingBox(historyLink);
+      expect(historyBox.height).toBeGreaterThanOrEqual(44);
+      await closeLayerWithEscape(page, dayPopover);
+
       await page.goto('/dashboard/customers');
       await expect(
         page.getByRole('heading', { name: msg('Features.dashboard.customers.title') })

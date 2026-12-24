@@ -294,8 +294,11 @@ export default function OrdersDashboard({
                 <span className="font-mono text-xs text-muted-foreground">{laneOrders.length}</span>
               </h2>
               {oldestAge !== null && (
-                <span className="font-mono text-xs text-muted-foreground">
-                  {t('oldestWaiting', { age: oldestAge })}
+                <span className="text-xs text-muted-foreground">
+                  {t.rich('oldestWaiting', {
+                    age: oldestAge,
+                    mono: (chunks) => <span className="font-mono">{chunks}</span>,
+                  })}
                 </span>
               )}
             </div>
@@ -340,8 +343,11 @@ export default function OrdersDashboard({
           })}
         </span>
         {oldestFinishedAge !== null && (
-          <span className="font-mono text-xs font-normal">
-            {t('oldestFinished', { age: oldestFinishedAge })}
+          <span className="text-xs font-normal">
+            {t.rich('oldestFinished', {
+              age: oldestFinishedAge,
+              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            })}
           </span>
         )}
       </summary>

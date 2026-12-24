@@ -111,10 +111,9 @@ describe('OrdersDayNav', () => {
         isAdmin
       />
     );
-    expect(await screen.findByRole('link', { name: 'historyLink' })).toHaveAttribute(
-      'href',
-      '/dashboard/orders/history'
-    );
+    const historyLink = await screen.findByRole('link', { name: 'historyLink' });
+    expect(historyLink).toHaveAttribute('href', '/dashboard/orders/history');
+    expect(historyLink).toHaveAttribute('data-slot', 'inline-link');
   });
 
   it('selects a calendar day and disables future dates', async () => {

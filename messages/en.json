@@ -737,7 +737,7 @@
           "unassigned_driver": "Unassigned driver"
         },
         "noActiveOrders": "No active orders right now.",
-        "oldestWaiting": "Oldest waiting {age}",
+        "oldestWaiting": "Oldest waiting <mono>{age}</mono>",
         "laneEmpty": "No orders",
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
@@ -756,7 +756,7 @@
         "removeFilter": "Remove {filter}",
         "boardBreakdown": "{active} active · {finished} finished",
         "finishedCounts": "Finished ({total}) — {completed} completed · {cancelled} cancelled",
-        "oldestFinished": "Oldest finished {age}",
+        "oldestFinished": "Oldest finished <mono>{age}</mono>",
         "elapsedAge": "Elapsed {age}",
         "statusUpdated": "Order for {name} updated to {status}.",
         "paymentUpdated": "Payment for {name} marked {status}.",

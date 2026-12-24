@@ -10,9 +10,23 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
-    const full = namespace ? `${namespace}.${key}` : key;
-    return values ? `${full}:${JSON.stringify(values)}` : full;
+  useTranslations: (namespace?: string) => {
+    const translate = (key: string, values?: Record<string, unknown>) => {
+      const full = namespace ? `${namespace}.${key}` : key;
+      return values ? `${full}:${JSON.stringify(values)}` : full;
+    };
+    translate.rich = (key: string, values?: Record<string, unknown>) => {
+      const full = namespace ? `${namespace}.${key}` : key;
+      const age = values?.age;
+      const mono = values?.mono as ((chunks: unknown) => unknown) | undefined;
+      return (
+        <>
+          {`${full}:`}
+          {mono ? mono(age) : age}
+        </>
+      );
+    };
+    return translate;
   },
   useLocale: () => 'en',
 }));

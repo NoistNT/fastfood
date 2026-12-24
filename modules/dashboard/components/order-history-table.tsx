@@ -45,11 +45,13 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
       <>
         {' · '}
         {tRow('deliveryFee')}{' '}
-        {order.deliveryFee !== null
-          ? formatMoney(order.deliveryFee, { locale })
-          : feeBreakdown.deliveryFeePending
-            ? tRow('deliveryFeePending')
-            : '—'}
+        {order.deliveryFee !== null ? (
+          <span className="font-mono">{formatMoney(order.deliveryFee, { locale })}</span>
+        ) : feeBreakdown.deliveryFeePending ? (
+          tRow('deliveryFeePending')
+        ) : (
+          '—'
+        )}
       </>
     );
   };
@@ -103,7 +105,12 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                     #{order.id.slice(0, 8).toUpperCase()}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {formatDateTime(order.createdAt, { locale, month: 'short' })}
+                    <time
+                      dateTime={new Date(order.createdAt).toISOString()}
+                      className="font-mono"
+                    >
+                      {formatDateTime(order.createdAt, { locale, month: 'short' })}
+                    </time>
                   </p>
                 </TableCell>
                 <TableCell>
@@ -148,8 +155,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                     {formatMoney(order.total, { locale })}
                   </p>
                   {order.orderType === 'delivery' && (
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {tRow('foodTotal')} {formatMoney(order.subtotal, { locale })}
+                    <p className="text-xs text-muted-foreground">
+                      {tRow('foodTotal')}{' '}
+                      <span className="font-mono">{formatMoney(order.subtotal, { locale })}</span>
                       {deliveryFeeDetail(order)}
                     </p>
                   )}
@@ -158,7 +166,7 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => setSelectedId(order.id)}
                     aria-label={`${tRow('viewDetails')} #${order.id.slice(0, 8).toUpperCase()}`}
                   >
@@ -190,7 +198,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
                   #{order.id.slice(0, 8).toUpperCase()} ·{' '}
-                  {formatDateTime(order.createdAt, { locale, month: 'short' })}
+                  <time dateTime={new Date(order.createdAt).toISOString()}>
+                    {formatDateTime(order.createdAt, { locale, month: 'short' })}
+                  </time>
                 </p>
               </div>
               <OrderStatusBadge status={order.status} />
@@ -211,8 +221,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                   </p>
                 )}
                 {order.orderType === 'delivery' && (
-                  <p className="font-mono">
-                    {tRow('foodTotal')} {formatMoney(order.subtotal, { locale })}
+                  <p>
+                    {tRow('foodTotal')}{' '}
+                    <span className="font-mono">{formatMoney(order.subtotal, { locale })}</span>
                     {deliveryFeeDetail(order)}
                   </p>
                 )}
