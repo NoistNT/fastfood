@@ -268,19 +268,20 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                         {items.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}
                       </dd>
                     </div>
-                    {order.notes && (
-                      <div className="flex items-start gap-2 rounded-r-sm border-l-[3px] border-warm-gray bg-muted px-2.5 py-1.5">
-                        <Pencil
-                          className="mt-0.5 size-3 shrink-0 text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <dt className="text-xs font-semibold text-foreground">{t('notes')}</dt>
-                        <dd className="flex-1 break-words text-xs text-foreground">
-                          “{order.notes}”
-                        </dd>
-                      </div>
-                    )}
                   </dl>
+
+                  {order.notes && (
+                    <div className="mt-[0.65rem] flex items-start gap-1.5 rounded-r-sm border-l-[3px] border-warm-gray bg-muted px-2 py-1.5">
+                      <Pencil
+                        className="mt-0.5 size-3 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                      <p className="min-w-0 text-xs leading-[1.45] text-foreground">
+                        <span className="font-semibold">{t('notes')}</span>{' '}
+                        <span className="break-words">“{order.notes}”</span>
+                      </p>
+                    </div>
+                  )}
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 px-3 py-2 text-xs">
                     <span>

@@ -13,7 +13,7 @@ export default async function NotFound() {
       className="flex h-full min-h-[70vh] flex-col items-center justify-center gap-6 bg-background p-8 text-center"
     >
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('title')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
         <p className="text-muted-foreground">{t('description')}</p>
       </div>
       <Button

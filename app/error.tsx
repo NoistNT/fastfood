@@ -42,22 +42,20 @@ export default function ErrorPage({
               <summary className="cursor-pointer text-sm font-medium">{t('errorDetails')}</summary>
               <div className="mt-2 space-y-2 text-xs">
                 <div>
-                  <strong>{t('errorName')}:</strong>{' '}
-                  <span className="font-mono">{details.name}</span>
+                  <strong>{t('errorName')}:</strong> {details.name}
                 </div>
                 <div>
                   <strong>{t('errorMessage')}:</strong> {details.message}
                 </div>
                 {details.digest && (
                   <div>
-                    <strong>{t('errorDigest')}:</strong>{' '}
-                    <span className="font-mono">{details.digest}</span>
+                    <strong>{t('errorDigest')}:</strong> {details.digest}
                   </div>
                 )}
                 {details.stack && (
                   <div>
                     <strong>{t('errorStack')}:</strong>
-                    <pre className="mt-1 max-h-32 overflow-auto font-mono whitespace-pre-wrap text-xs">
+                    <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs">
                       {details.stack}
                     </pre>
                   </div>
