@@ -52,6 +52,11 @@ describe('design contract docs', () => {
     expect(designJson).toContain('the order-details dialog opts out of entrance motion');
   });
 
+  it('names the order-details progress-track stepper consistently', () => {
+    expect(design).toContain('**Progress-track stepper**');
+    expect(design).not.toContain('Kitchen status stepper');
+  });
+
   it('does not reintroduce retired text-2xs typography', () => {
     expect(read('app/globals.css')).not.toContain('--text-2xs');
     for (const file of [...sourceFiles('app'), ...sourceFiles('modules')]) {
