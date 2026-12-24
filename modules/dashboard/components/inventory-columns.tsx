@@ -12,7 +12,7 @@ import { DataTableColumnHeader } from '@/modules/core/components/data-table-colu
 export type InventoryTableItem = InventoryItem & { status: StockStatus };
 
 export function inventoryStatusVariant(status: StockStatus) {
-  return status === 'in' ? 'success' : 'destructive';
+  return status === 'normal' ? 'success' : 'destructive';
 }
 
 export function inventoryStatusLabel(t: (key: string) => string, status: StockStatus) {
