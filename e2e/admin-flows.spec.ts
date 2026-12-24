@@ -129,6 +129,7 @@ test.describe('Admin operations flows', () => {
       });
       await dayTrigger.click();
       const dayPopover = page.locator('[data-slot="popover-content"]');
+      await expect(dayPopover).toBeVisible();
       const historyLink = dayPopover.getByRole('link', {
         name: msg('Features.dashboard.orders.historyLink'),
       });

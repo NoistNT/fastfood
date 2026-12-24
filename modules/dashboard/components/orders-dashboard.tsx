@@ -2,6 +2,7 @@
 
 import type { DeliveryDriverOption } from '@/modules/orders/queries';
 import type { DashboardOrderView, OrderDetailsPatch } from '@/modules/orders/types';
+import type { ReactNode } from 'react';
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -35,6 +36,8 @@ import {
   type OrdersBoardStatusFilter,
 } from '@/modules/dashboard/orders-board-state';
 import { ORDER_SOURCE, ORDER_STATUS } from '@/modules/orders/types';
+
+const monoTag = (chunks: ReactNode) => <span className="font-mono">{chunks}</span>;
 
 interface Props {
   orders: DashboardOrderView[];
@@ -295,10 +298,7 @@ export default function OrdersDashboard({
               </h2>
               {oldestAge !== null && (
                 <span className="text-xs text-muted-foreground">
-                  {t.rich('oldestWaiting', {
-                    age: oldestAge,
-                    mono: (chunks) => <span className="font-mono">{chunks}</span>,
-                  })}
+                  {t.rich('oldestWaiting', { age: oldestAge, mono: monoTag })}
                 </span>
               )}
             </div>
@@ -344,10 +344,7 @@ export default function OrdersDashboard({
         </span>
         {oldestFinishedAge !== null && (
           <span className="text-xs font-normal">
-            {t.rich('oldestFinished', {
-              age: oldestFinishedAge,
-              mono: (chunks) => <span className="font-mono">{chunks}</span>,
-            })}
+            {t.rich('oldestFinished', { age: oldestFinishedAge, mono: monoTag })}
           </span>
         )}
       </summary>
