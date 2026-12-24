@@ -1231,7 +1231,10 @@
       "card": "Card",
       "forms": "Form controls",
       "dataDisplay": "Table and calendar",
-      "misc": "Misc"
+      "misc": "Misc",
+      "formSelection": "Selection controls",
+      "formToggles": "Toggles",
+      "formValidation": "Validation and reveal"
     },
     "buttons": {
       "default": "Default",
@@ -1259,7 +1262,11 @@
       "disabledOutline": "Outline disabled",
       "disabledBlocker": "Blocker disabled",
       "disabledGhost": "Ghost disabled",
-      "disabledLink": "Link disabled"
+      "disabledLink": "Link disabled",
+      "disabledDestructiveSoft": "Destructive soft disabled",
+      "disabledSecondary": "Secondary disabled",
+      "disabledSheetItem": "Sheet item disabled",
+      "disabledAvatar": "Avatar disabled"
     },
     "badges": {
       "default": "Default",
@@ -1304,7 +1311,27 @@
       "password": "Password",
       "showPassword": "Show password",
       "hidePassword": "Hide password",
-      "requiredExample": "Required field"
+      "requiredExample": "Required field",
+      "invalidEmailValue": "not-an-email",
+      "enhancedSuccess": "Enhanced success",
+      "enhancedSuccessValue": "Valid value",
+      "enhancedSuccessHelper": "This value looks good.",
+      "enhancedLoading": "Enhanced loading",
+      "notesInvalid": "Invalid notes",
+      "notesInvalidMessage": "Notes are too long.",
+      "optionDisabled": "Option disabled",
+      "selectInvalid": "Invalid select",
+      "selectInvalidMessage": "Choose an option.",
+      "checkboxIndeterminate": "Checkbox indeterminate",
+      "checkboxInvalid": "Checkbox invalid",
+      "checkboxInvalidMessage": "Accept to continue.",
+      "switchCheckedDisabled": "Switch checked and disabled",
+      "optionalExample": "Optional field",
+      "optionalPlaceholder": "Optional value",
+      "errorExample": "Error field",
+      "errorMessage": "This field is required.",
+      "formDescription": "Shown beneath the field.",
+      "passwordValue": "counter-ticket"
     },
     "misc": {
       "notifications": "Notifications",

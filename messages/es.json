@@ -1227,11 +1227,14 @@
     "sections": {
       "buttons": "Botones",
       "badges": "Insignias de estado",
-      "orderBadges": "Insignias de pedido",
+      "orderBadges": "Insignias de pedidos",
       "card": "Tarjeta",
       "forms": "Controles de formulario",
       "dataDisplay": "Tabla y calendario",
-      "misc": "Varios"
+      "misc": "Varios",
+      "formSelection": "Controles de selección",
+      "formToggles": "Interruptores",
+      "formValidation": "Validación y visibilidad"
     },
     "buttons": {
       "default": "Predeterminado",
@@ -1240,7 +1243,7 @@
       "outline": "Contorno",
       "secondary": "Secundario",
       "advance": "Avanzar",
-      "advanceBlocker": "Acción bloqueada",
+      "advanceBlocker": "Acción bloqueante",
       "small": "Pequeño",
       "large": "Grande",
       "icon": "Botón de icono",
@@ -1259,7 +1262,11 @@
       "disabledOutline": "Contorno deshabilitado",
       "disabledBlocker": "Bloqueado deshabilitado",
       "disabledGhost": "Fantasma deshabilitado",
-      "disabledLink": "Enlace deshabilitado"
+      "disabledLink": "Enlace deshabilitado",
+      "disabledDestructiveSoft": "Destructivo suave deshabilitado",
+      "disabledSecondary": "Secundario deshabilitado",
+      "disabledSheetItem": "Elemento de panel deshabilitado",
+      "disabledAvatar": "Avatar deshabilitado"
     },
     "badges": {
       "default": "Predeterminado",
@@ -1272,7 +1279,7 @@
     },
     "card": {
       "title": "Título de tarjeta",
-      "description": "Texto de apoyo de la tarjeta.",
+      "description": "Descripción de tarjeta con texto de apoyo.",
       "cancel": "Cancelar",
       "confirm": "Confirmar"
     },
@@ -1304,7 +1311,27 @@
       "password": "Contraseña",
       "showPassword": "Mostrar contraseña",
       "hidePassword": "Ocultar contraseña",
-      "requiredExample": "Campo obligatorio"
+      "requiredExample": "Campo obligatorio",
+      "invalidEmailValue": "no-es-correo",
+      "enhancedSuccess": "Éxito mejorado",
+      "enhancedSuccessValue": "Valor válido",
+      "enhancedSuccessHelper": "Este valor se ve bien.",
+      "enhancedLoading": "Carga mejorada",
+      "notesInvalid": "Notas inválidas",
+      "notesInvalidMessage": "Las notas son demasiado largas.",
+      "optionDisabled": "Opción deshabilitada",
+      "selectInvalid": "Selección inválida",
+      "selectInvalidMessage": "Elige una opción.",
+      "checkboxIndeterminate": "Casilla indeterminada",
+      "checkboxInvalid": "Casilla inválida",
+      "checkboxInvalidMessage": "Acepta para continuar.",
+      "switchCheckedDisabled": "Interruptor activado y deshabilitado",
+      "optionalExample": "Campo opcional",
+      "optionalPlaceholder": "Valor opcional",
+      "errorExample": "Campo con error",
+      "errorMessage": "Este campo es obligatorio.",
+      "formDescription": "Se muestra debajo del campo.",
+      "passwordValue": "ticket-mostrador"
     },
     "misc": {
       "notifications": "Notificaciones",

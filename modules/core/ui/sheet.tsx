@@ -62,7 +62,7 @@ export const SheetContent = React.forwardRef<
         <SheetPrimitive.Close
           data-slot="sheet-close"
           className={cn(
-            'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-muted-foreground disabled:pointer-events-none disabled:text-disabled-foreground',
+            'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:text-disabled-foreground',
             focusRingClass
           )}
         >

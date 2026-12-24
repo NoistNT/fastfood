@@ -27,39 +27,12 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/modules/core/ui/dropdown-menu';
-import { Input } from '@/modules/core/ui/input';
-import { Label } from '@/modules/core/ui/label';
-import { PasswordRevealButton, usePasswordReveal } from '@/modules/core/ui/password-reveal';
+import { toast } from '@/modules/core/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/modules/core/ui/popover';
 import { ToastAction } from '@/modules/core/ui/toast';
-import { toast } from '@/modules/core/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/modules/core/ui/tooltip';
 import { Sheet, SheetTrigger } from '@/modules/core/ui/utils-sheet';
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
-
-export function PasswordFieldPreview() {
-  const t = useTranslations('ComponentsTest.forms');
-  const reveal = usePasswordReveal();
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="ct-password">{t('password')}</Label>
-      <div className="flex items-center gap-2">
-        <Input
-          id="ct-password"
-          type={reveal.inputType}
-          defaultValue="counter-ticket"
-        />
-        <PasswordRevealButton
-          visible={reveal.visible}
-          onToggle={reveal.toggle}
-          showLabel={t('showPassword')}
-          hideLabel={t('hidePassword')}
-        />
-      </div>
-    </div>
-  );
-}
 
 export function PrimitiveOverlaysFixture() {
   const t = useTranslations('ComponentsTest.overlays');

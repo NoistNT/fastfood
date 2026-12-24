@@ -53,6 +53,10 @@ describe('ComponentsTestPage localization', () => {
     expect(select).toHaveTextContent('Option one');
     await user.click(select);
     expect(screen.getByRole('option', { name: 'Option one' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Option disabled' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
     expect(screen.getByLabelText('Checkbox option')).toBeInTheDocument();
     expect(screen.getByLabelText('Switch setting')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeVisible();
@@ -68,9 +72,31 @@ describe('ComponentsTestPage localization', () => {
     expect(screen.getByLabelText('Select disabled')).toBeDisabled();
     expect(screen.getByLabelText('Checkbox checked')).toBeChecked();
     expect(screen.getByLabelText('Checkbox disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Checkbox indeterminate')).toHaveAttribute(
+      'aria-checked',
+      'mixed'
+    );
+    expect(screen.getByLabelText('Checkbox invalid')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Accept to continue.')).toBeVisible();
     expect(screen.getByLabelText('Switch checked')).toBeChecked();
     expect(screen.getByLabelText('Switch small')).toBeChecked();
     expect(screen.getByLabelText('Switch disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Switch checked and disabled')).toBeDisabled();
+    expect(screen.getByLabelText('Switch checked and disabled')).toBeChecked();
+    expect(screen.getByLabelText('Invalid notes')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Notes are too long.')).toBeVisible();
+    expect(screen.getByLabelText('Invalid select')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Choose an option.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Destructive soft disabled' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Secondary disabled' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sheet item disabled' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Avatar disabled' })).toBeDisabled();
+    expect(screen.getByLabelText('Enhanced success')).toHaveValue('Valid value');
+    expect(screen.getByLabelText('Enhanced loading')).toHaveClass('bg-disabled');
+    expect(screen.getByText('Shown beneath the field.')).toBeVisible();
+    expect(screen.getByText('This field is required.')).toBeVisible();
+    expect(screen.getByText('(Optional)')).toBeVisible();
+    expect(screen.getByLabelText('Password')).toHaveValue('counter-ticket');
   });
 
   it('opens the primitives fixture overlay contract', async () => {
@@ -135,6 +161,10 @@ describe('ComponentsTestPage localization', () => {
     expect(screen.getByLabelText('Notas')).toHaveAttribute('placeholder', 'Notas del pedido');
     await user.click(screen.getByLabelText('Seleccionar'));
     expect(screen.getByRole('option', { name: 'Opción uno' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Opción deshabilitada' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Component Visual Test Page' })).toBeNull();
   });

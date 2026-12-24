@@ -1,6 +1,7 @@
 import type { FieldError } from 'react-hook-form';
 
 import { forwardRef } from 'react';
+import { Check, Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Input } from '@/modules/core/ui/input';
@@ -44,7 +45,7 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
               endAdornment && 'pr-12',
               error && 'border-destructive focus:border-destructive focus:ring-destructive/20',
               success && 'border-success focus:border-success focus:ring-success/20',
-              loading && 'cursor-not-allowed bg-disabled text-disabled-foreground',
+              loading && 'cursor-not-allowed border-disabled bg-disabled text-disabled-foreground',
               className
             )}
             aria-invalid={error ? 'true' : 'false'}
@@ -56,23 +57,19 @@ export const EnhancedInput = forwardRef<HTMLInputElement, EnhancedInputProps>(
 
           {loading && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-primary" />
+              <Loader2
+                className="size-4 animate-spin text-muted-foreground"
+                aria-hidden="true"
+              />
             </div>
           )}
 
           {success && !loading && (
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-success">
-              <svg
-                className="h-4 w-4"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
+              <Check
+                className="size-4"
+                aria-hidden="true"
+              />
             </div>
           )}
 

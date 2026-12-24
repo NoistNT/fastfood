@@ -3,7 +3,7 @@ import type { MessageKey, MessageLocale } from '@/e2e/helpers/i18n';
 
 import { msg } from '@/e2e/helpers/i18n';
 
-type VisualViewport = 'desktop' | 'tablet' | 'mobile';
+type VisualViewport = 'desktop' | 'tablet' | 'mobile' | 'mobileNarrow' | 'mobileSmall';
 
 type ReadinessCheck =
   | { kind: 'main' }
@@ -160,9 +160,11 @@ export const visualRoutes = {
     path: '/components-test',
     ready: [{ kind: 'domcontentloaded' }],
     baselines: {
-      desktop: { en: 'components-desktop.png' },
+      desktop: { en: 'components-desktop.png', es: 'dark-es-components.png' },
       tablet: { en: 'components-tablet.png' },
       mobile: { en: 'components-mobile.png' },
+      mobileNarrow: { en: 'components-390.png' },
+      mobileSmall: { en: 'components-320.png' },
     },
   },
   componentsSkeletons: {
@@ -185,6 +187,7 @@ export const darkThemeVisualRoutes = [
   visualRoutes.orderIntake,
   visualRoutes.reports,
   visualRoutes.inventory,
+  visualRoutes.componentsTest,
 ] as const satisfies readonly VisualRouteDescriptor[];
 
 /**
