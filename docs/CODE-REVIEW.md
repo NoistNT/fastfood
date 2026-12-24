@@ -9,12 +9,15 @@ Every PR follows the gate in `AGENTS.md`:
 
 1. Self-check the diff against the relevant sections below (plus
    `docs/UI-REVIEW.md` for user-facing changes) during implementation. Record
-   skipped findings with one-line reasons.
+   skipped findings with one-line reasons. For visual changes, approved
+   comps/handoffs win over stale prose in `DESIGN.md`, `docs/UI-REVIEW.md`, or
+   this checklist's visual bullets; update the stale docs in the same PR.
 2. At PR-ready, run the `code-review` skill for one full two-axis review
    (Standards + Spec) against `dev` and the issue/spec. For visual work with
    an approved draft/comp, pass the comp screenshots as the Spec axis input:
-   code matching the comp but differing from stale `DESIGN.md`/`UI-REVIEW`
-   prose is a docs-update item, never a reason to alter the UI.
+   code matching the comp but differing from stale `DESIGN.md`/`UI-REVIEW`/
+   `CODE-REVIEW` visual prose is a docs-update item, never a reason to alter
+   the UI.
 3. Fix valid findings. After fixes, run one fresh single-subagent delta review
    (or equivalent if the skill is unavailable):
    - **Inputs:** fix delta since the reviewed commit (`git diff <rev>..HEAD`
@@ -31,6 +34,10 @@ Every PR follows the gate in `AGENTS.md`:
    fixes change scope/design or touch security, auth, data integrity, money, or
    order-write invariants.
 5. No PR merges until the review has run and valid findings are fixed.
+6. Visual-change PRs audit and update `DESIGN.md` (regenerated via Impeccable
+   `document`), `.impeccable/design.json`, `docs/UI-REVIEW.md`, and the visual
+   rules below in the same PR; stale visual text in any of those docs is a valid
+   finding, never a reason to revert approved UI.
 
 ## Security
 
@@ -293,9 +300,31 @@ Every PR follows the gate in `AGENTS.md`:
 
 - Every future finding that slips through gets distilled into one line here,
   with its issue/PR reference. A checklist that doesn't grow is decoration.
-- Order cards are LEGACY pending migration to the `DESIGN.md` open-ticket direction: until migrated, keep Inter for names, type/time meta, notes, CTA labels, and payment lines, and JetBrains Mono only for total (and the fee figure in its caption), time, age, quantities, and chips; don't "fix" cards back to phone links, order IDs, sources, Food/Delivery breakdowns, payment chips, or Unpaid backgrounds (all of that lives in details). Transitions are solid filled primary with an arrow; blockers are the outlined `advance-blocker` with a pencil — never mix the affordances, and keep the 14px equal stub insets, borderline-centred notch bites, content-sized heights with tight tinted rows (no row-spread slack, no equalisation), and 44px coarse-pointer growth. Do not treat legacy card anatomy as a constraint on new surfaces. When revising around an approved component,
-  copy its exact markup/classes from the approved source instead of retyping
-  approximations — retyped values drift silently and reviewers cannot diff intent.
+- Order cards keep their ticket-stub anatomy by design: order details is the
+  reference for surfaces that dropped ticket styling, while grid/list cards
+  keep the perforated stub, equal 14px insets, borderline-centred notch bites,
+  content-sized heights with tight tinted rows (no row-spread slack, no
+  equalisation), and 44px coarse-pointer growth. Keep Inter for names,
+  type/time meta, notes, CTA labels, and payment lines; JetBrains Mono only for
+  total (and the fee figure in its caption), time, age, quantities, and chips.
+  Don't move phone links, order IDs, sources, Food/Delivery breakdowns, payment
+  chips, or Unpaid backgrounds onto cards — all of that lives in details.
+  Card transitions are solid filled primary with an arrow; blockers are the
+  outlined `advance-blocker` with a pencil — never mix the affordances. Treat
+  the ticket-stub card as intentional, never as legacy or pending migration,
+  and never as a constraint on non-card surfaces. When revising around an
+  approved component, copy its exact markup/classes from the approved source
+  instead of retyping approximations — retyped values drift silently and
+  reviewers cannot diff intent.
+- Visual-system rules live in `DESIGN.md` (generated via Impeccable `document`,
+  never hand-edited) and `docs/UI-REVIEW.md`; this checklist's visual bullets
+  must agree with them and the approved comp. Keep the dot-led status chips
+  (primary-ink labels except Cancelled/Completed; Pending stone, Preparing
+  ember, Ready green, Completed outline with hollow stone ring, Cancelled red),
+  custom `Select` with no native/OS blue, rail kitchen notes (3px warm-gray
+  rule + pencil, never blue or amber), normalized text classes (no `text-2xs`,
+  12px minimum, 44px coarse targets), explicit disabled fill/text tokens
+  instead of opacity, ticket-free order details, and ticket-stub order cards.
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that

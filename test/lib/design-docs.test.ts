@@ -1,0 +1,66 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+function read(path: string): string {
+  return readFileSync(path, 'utf8');
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx|css)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const codeReview = read('docs/CODE-REVIEW.md');
+const uiReview = read('docs/UI-REVIEW.md');
+const design = read('DESIGN.md');
+const designJson = read('.impeccable/design.json');
+const agents = read('AGENTS.md');
+
+describe('design contract docs', () => {
+  it('keeps ticket-stub order cards intentional and order details ticket-free', () => {
+    for (const doc of [codeReview, uiReview, design, designJson]) {
+      expect(doc).not.toMatch(/LEGACY pending migration|open-ticket direction/);
+    }
+    expect(codeReview).toContain('Order cards keep their ticket-stub anatomy by design');
+    expect(codeReview).toMatch(
+      /order\s+details is the\s+reference for surfaces that dropped ticket styling/
+    );
+    expect(uiReview).toMatch(
+      /order details is the reference for surfaces that dropped ticket styling/
+    );
+    expect(design).toContain('Order card — ticket stub');
+  });
+
+  it('treats conflicting visual checklist rules as stale docs and updates all docs together', () => {
+    expect(codeReview).toMatch(/CODE-REVIEW`\s+visual prose is a docs-update item/);
+    expect(codeReview).toMatch(/Visual-change PRs audit and update `DESIGN\.md`/);
+    expect(codeReview).toMatch(/docs\/UI-REVIEW\.md/);
+    expect(agents).toMatch(/`CODE-REVIEW\.md` visual rules/);
+    expect(agents).toMatch(/Visual changes update/);
+    expect(agents).toMatch(/UI-REVIEW.*CODE-REVIEW/);
+  });
+
+  it('keeps generated design docs aligned with the approved order-details motion rule', () => {
+    expect(design).not.toContain('ticket-style dialogs');
+    expect(designJson).not.toContain('ticket-style dialogs');
+    expect(design).toContain('the order-details dialog opts out of entrance motion');
+    expect(designJson).toContain('the order-details dialog opts out of entrance motion');
+  });
+
+  it('names the order-details progress-track stepper consistently', () => {
+    expect(design).toContain('**Progress-track stepper**');
+    expect(design).not.toContain('Kitchen status stepper');
+  });
+
+  it('does not reintroduce retired text-2xs typography', () => {
+    expect(read('app/globals.css')).not.toContain('--text-2xs');
+    for (const file of [...sourceFiles('app'), ...sourceFiles('modules')]) {
+      expect(read(file)).not.toMatch(/\btext-2xs\b/);
+    }
+  });
+});

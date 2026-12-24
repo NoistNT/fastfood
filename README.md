@@ -195,19 +195,20 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   similar addresses prompt `Use saved address` / `Save as separate`. Orders
   snapshot address, directions, and delivery instructions
   separately.
-  Order details opens full-screen on small screens as a wide `bg-card` counter
-  ticket with a kitchen status stepper (cancelled orders stop at a `Cancelled`
-  node), a receipt ledger with items, kitchen notes, and Food/Delivery/Total
-  math beside a handoff rail (destination, address directions, delivery
-  instructions, phone, assignees), and one dirty-aware delivery save with
-  inline fee validation, removal confirmation, and driver-only retry after a
-  partial failure. Payment is recorded with direct `Cash` / `Transfer`
-  buttons (or `Mark unpaid`), the full chronological activity list is always
-  shown, and the kebab menu holds `Move back` (preparing/ready) and
-  `Cancel order` (destructive tint on hover/focus). The footer blocker shows
-  a short blocker reason with an alert icon and focuses the missing field.
-  Entrance/menu motion is disabled on this dialog; initial focus goes to the
-  title (or the blocked fee/driver field from a card action).
+  Order details opens as a wide `bg-card` dialog (full-screen on small
+  screens) with a stale-age badge, copyable ID, a four-step progress track
+  (compact mobile summary), an open ledger with item unit prices, rail kitchen
+  note, Food/Delivery/Total math and a dot payment line beside a handoff rail
+  (destination with content-width `Copy address`, separate address directions
+  and delivery instructions, phone, assignees, assigned driver, and one
+  dirty-aware delivery save with `Revert` plus a Save & close / Discard guard).
+  Activity is newest-first with day headings, next-step blockers show a
+  full-width alert bar above the footer, payment recording asks for
+  confirmation with Undo, the footer keeps payment methods and status actions
+  with a transient paid chip, and read-only history shows an archived banner
+  plus `Back to history`. Entrance/menu motion is disabled on this dialog;
+  initial focus goes to the title (or the blocked fee/driver field from a card
+  action).
 
 ### Delivery orders and driver board
 
