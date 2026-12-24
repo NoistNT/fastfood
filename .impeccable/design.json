@@ -650,7 +650,7 @@
       "Custom token Select with a rail selected option and ember check; no native blue highlight anywhere in primitives.",
       "Normalized typography only — no `text-2xs` and no arbitrary text sizes; controls, warnings, and errors keep a 12px minimum and coarse pointers get 44px targets.",
       "Explicit disabled fill/text tokens for primary buttons instead of opacity.",
-      "Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; ticket-style dialogs opt out of entrance motion.",
+      "Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; the order-details dialog opts out of entrance motion.",
       "Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.",
       "Semantic tokens only across both light and dark themes."
     ],
