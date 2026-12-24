@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         'destructive':
           'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/85 disabled:bg-disabled disabled:text-disabled-foreground',
         'destructive-soft':
-          'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 active:bg-destructive/15 disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground dark:border-destructive/40 dark:bg-destructive/10',
+          'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 active:bg-destructive/15 disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground dark:border-destructive/40 dark:bg-destructive/10 dark:disabled:border-disabled dark:disabled:bg-transparent',
         'advance-blocker':
           'border border-border bg-transparent font-semibold text-link hover:bg-link/10 active:bg-link/15 disabled:border-disabled disabled:text-disabled-foreground [&_svg]:size-3.5',
         'outline':

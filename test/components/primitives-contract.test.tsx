@@ -77,7 +77,9 @@ describe('shared primitive contract', () => {
     );
     const dialogClose = screen.getByRole('button', { name: 'close' });
     expect(dialogClose).toHaveClass('text-muted-foreground', 'disabled:text-disabled-foreground');
-    expect(dialogClose).not.toHaveClass('opacity-70', 'data-[state=open]:bg-accent');
+    expect(dialogClose).not.toHaveClass('opacity-70');
+    expect(dialogClose).not.toHaveClass('data-[state=open]:bg-accent');
+    expect(dialogClose).not.toHaveClass('data-[state=open]:text-muted-foreground');
     dialogView.unmount();
 
     render(
@@ -89,7 +91,8 @@ describe('shared primitive contract', () => {
     );
     const sheetClose = screen.getByRole('button', { name: 'close' });
     expect(sheetClose).toHaveClass('text-muted-foreground', 'disabled:text-disabled-foreground');
-    expect(sheetClose).not.toHaveClass('opacity-70', 'data-[state=open]:bg-secondary');
+    expect(sheetClose).not.toHaveClass('opacity-70');
+    expect(sheetClose).not.toHaveClass('data-[state=open]:bg-secondary');
   });
 
   it('keeps dropdown indicators ember and disabled items on explicit text tokens', () => {
