@@ -153,22 +153,45 @@ describe('status chart model', () => {
       'mystery',
     ]);
     expect(model.map((item) => item.color)).toEqual([
-      'hsl(var(--warning))',
-      'hsl(var(--info))',
-      'hsl(var(--success))',
+      'hsl(var(--stone))',
+      'hsl(var(--primary))',
+      'hsl(var(--ink3))',
       'hsl(var(--destructive))',
       'hsl(var(--muted-foreground))',
     ]);
-    expect(STATUS_CHART_COLORS[ORDER_STATUS.READY]).toBe('hsl(var(--primary))');
+    expect(STATUS_CHART_COLORS[ORDER_STATUS.READY]).toBe('hsl(var(--success))');
   });
 
-  it('shares workflow order, labels, badge variants, and chart colors from one presentation map', () => {
-    const expectedByStatus: Record<OrderStatus, { tone: string; badgeVariant: string }> = {
-      pending: { tone: 'warning', badgeVariant: 'warning' },
-      preparing: { tone: 'info', badgeVariant: 'info' },
-      ready: { tone: 'primary', badgeVariant: 'default' },
-      completed: { tone: 'success', badgeVariant: 'success' },
-      cancelled: { tone: 'destructive', badgeVariant: 'destructive' },
+  it('shares workflow order, labels, chip treatments, and chart colors from one presentation map', () => {
+    const expectedByStatus: Record<
+      OrderStatus,
+      { tone: string; badgeVariant: string; chartColor: string }
+    > = {
+      pending: {
+        tone: 'stone',
+        badgeVariant: 'stone',
+        chartColor: 'hsl(var(--stone))',
+      },
+      preparing: {
+        tone: 'primary',
+        badgeVariant: 'default',
+        chartColor: 'hsl(var(--primary))',
+      },
+      ready: {
+        tone: 'success',
+        badgeVariant: 'success',
+        chartColor: 'hsl(var(--success))',
+      },
+      completed: {
+        tone: 'stone',
+        badgeVariant: 'outline',
+        chartColor: 'hsl(var(--ink3))',
+      },
+      cancelled: {
+        tone: 'destructive',
+        badgeVariant: 'destructive',
+        chartColor: 'hsl(var(--destructive))',
+      },
     };
     const expectedWorkflow: OrderStatus[] = [
       ORDER_STATUS.PENDING,
@@ -182,22 +205,24 @@ describe('status chart model', () => {
     expect(Object.values(ORDER_STATUS)).toEqual(expectedWorkflow);
 
     for (const status of expectedWorkflow) {
-      const { tone, badgeVariant } = expectedByStatus[status];
+      const { tone, badgeVariant, chartColor } = expectedByStatus[status];
       const presentation = ORDER_STATUS_PRESENTATION[status];
-      expect(presentation).toEqual({
+      expect(presentation).toMatchObject({
         status,
         labelKey: `status.${status}`,
         tone,
         badgeVariant,
         toneClass: `text-${tone}`,
-        chartColor: `hsl(var(--${tone}))`,
+        chartColor,
       });
-      expect(STATUS_CHART_COLORS[status]).toBe(`hsl(var(--${tone}))`);
+      expect(STATUS_CHART_COLORS[status]).toBe(chartColor);
 
       const { container, unmount } = render(<OrderStatusBadge status={status} />);
       const badge = container.querySelector('[data-slot="badge"]');
-      expect(badge).toHaveClass(`text-${tone}`);
+      expect(badge).toHaveClass('text-xs', ...presentation.chipClass.split(/\s+/));
       expect(badge).toHaveTextContent(`Features.dashboard.table.row.status.${status}`);
+      const dot = badge?.querySelector('span[aria-hidden="true"]');
+      expect(dot).toHaveClass(...presentation.dotClass.split(/\s+/));
       unmount();
     }
   });
@@ -247,7 +272,7 @@ describe('status chart model', () => {
         status: 'ready',
         count: 5,
         share: 100,
-        color: 'hsl(var(--primary))',
+        color: 'hsl(var(--success))',
         known: true,
       },
     ]);

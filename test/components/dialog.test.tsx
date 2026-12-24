@@ -87,7 +87,12 @@ describe('Dialog', () => {
       </Dialog>
     );
 
-    expect(screen.getByText('Test Title')).toHaveClass('text-lg', 'leading-none', 'font-semibold');
+    expect(screen.getByText('Test Title')).toHaveClass(
+      'text-xl',
+      'leading-tight',
+      'font-bold',
+      'tracking-tight'
+    );
     expect(screen.getByText('Test Description')).toHaveClass('text-muted-foreground', 'text-sm');
     expect(screen.getByText('Test Title').closest('[data-slot="dialog-header"]')).toHaveClass(
       'flex',

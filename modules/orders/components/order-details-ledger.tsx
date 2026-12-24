@@ -3,6 +3,7 @@
 import type { OrderDetailsData } from '@/modules/orders/types';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { Pencil } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -65,7 +66,7 @@ export function OrderDetailsLedger({
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('items')}</h3>
-        <span className="font-mono text-2xs font-semibold tracking-normal text-muted-foreground">
+        <span className="font-mono text-xs font-semibold tracking-normal text-muted-foreground">
           {t('unitsCount', { count: unitCount })}
         </span>
       </div>
@@ -87,9 +88,15 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-2 rounded-sm border border-warning/30 bg-warning/10 px-3 py-2">
-          <p className="mb-0.5 text-2xs font-semibold text-warning">{t('notes')}</p>
-          <p className="text-xs leading-snug break-words">{order.notes}</p>
+        <div className="mt-2 rounded-sm border-l-[3px] border-warm-gray bg-muted px-3 py-2">
+          <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Pencil
+              className="size-3 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {t('notes')}
+          </p>
+          <p className="text-xs leading-snug break-words text-foreground">{order.notes}</p>
         </div>
       )}
 
@@ -115,7 +122,7 @@ export function OrderDetailsLedger({
           </span>
           <span
             className={cn(
-              'font-mono text-xl leading-none font-bold tracking-tight',
+              'font-mono text-2xl leading-none font-extrabold tracking-tight',
               feePending ? 'text-warning' : 'text-foreground'
             )}
           >

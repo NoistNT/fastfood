@@ -27,6 +27,18 @@ function parseVariables(block: string): Record<string, string> {
   return vars;
 }
 
+function resolveVariable(vars: Record<string, string>, value: string): string {
+  let current = value;
+  for (let depth = 0; depth < 8; depth += 1) {
+    const match = current.match(/^var\(--([a-z0-9-]+)\)$/i);
+    if (!match) return current;
+    const next = vars[match[1]];
+    if (!next) throw new Error(`Missing token --${match[1]}`);
+    current = next;
+  }
+  throw new Error(`Unresolved token reference ${value}`);
+}
+
 function hslToRgb(hsl: string): Rgb {
   const [h, sPercent, lPercent] = hsl.split(/\s+/).map((part) => parseFloat(part));
   const s = sPercent / 100;
@@ -37,7 +49,7 @@ function hslToRgb(hsl: string): Rgb {
   return [f(0) * 255, f(8) * 255, f(4) * 255];
 }
 
-function lightenRgb(rgb: Rgb): number {
+function relativeLuminance(rgb: Rgb): number {
   const [r, g, b] = rgb.map((channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
@@ -46,8 +58,8 @@ function lightenRgb(rgb: Rgb): number {
 }
 
 function contrast(a: Rgb, b: Rgb): number {
-  const l1 = lightenRgb(a);
-  const l2 = lightenRgb(b);
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
@@ -64,12 +76,12 @@ const darkVars = parseVariables(extractBlock(css, '.dark'));
 function rgb(vars: Record<string, string>, name: string): Rgb {
   const value = vars[name];
   if (!value) throw new Error(`Missing token --${name}`);
-  return hslToRgb(value);
+  return hslToRgb(resolveVariable(vars, value));
 }
 
 describe('semantic color contrast', () => {
-  it.each(['primary', 'destructive', 'success', 'warning', 'info'])(
-    'keeps light %s chips, soft fills, and text at AA on the warm background',
+  it.each(['link', 'destructive', 'success', 'warning'])(
+    'keeps light %s chips, soft fills, and text at AA on the warm surfaces',
     (token) => {
       const text = rgb(lightVars, token);
       const background = rgb(lightVars, 'background');
@@ -81,6 +93,14 @@ describe('semantic color contrast', () => {
       expect(contrast(text, blend(text, card, 0.1))).toBeGreaterThanOrEqual(4.5);
     }
   );
+
+  it('keeps light ink, muted ink, and stone text at AA on paper and rail', () => {
+    for (const token of ['foreground', 'muted-foreground', 'stone']) {
+      const text = rgb(lightVars, token);
+      expect(contrast(text, rgb(lightVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(text, rgb(lightVars, 'background'))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it('keeps the light demo banner warning text at AA on its tinted strip', () => {
     const warning = rgb(lightVars, 'warning');
@@ -103,12 +123,31 @@ describe('semantic color contrast', () => {
     }
   });
 
-  it('keeps dark semantic chips at AA on cards and background', () => {
-    for (const token of ['primary', 'destructive', 'success', 'warning', 'info']) {
+  it.each(['link', 'destructive', 'success', 'warning'])(
+    'keeps dark %s chips at AA on cards and background',
+    (token) => {
       const text = rgb(darkVars, token);
       expect(contrast(text, rgb(darkVars, 'background'))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, blend(text, rgb(darkVars, 'card'), 0.08))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(text, rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(text, blend(text, rgb(darkVars, 'card'), 0.15))).toBeGreaterThanOrEqual(4.5);
     }
+  );
+
+  it('keeps dark ink ramp and stone text at AA on paper and rail', () => {
+    for (const token of ['foreground', 'muted-foreground', 'ink3', 'stone']) {
+      const text = rgb(darkVars, token);
+      expect(contrast(text, rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(text, rgb(darkVars, 'background'))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the dark ember CTA legible with white text and the dark link readable on rail', () => {
+    const white: Rgb = [255, 255, 255];
+    expect(contrast(rgb(darkVars, 'primary'), white)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(rgb(darkVars, 'link'), rgb(darkVars, 'background'))).toBeGreaterThanOrEqual(
+      4.5
+    );
+    expect(contrast(rgb(darkVars, 'link'), rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('syncs canonical palette values across globals.css, DESIGN.md, and design.json', () => {
@@ -116,22 +155,40 @@ describe('semantic color contrast', () => {
       extensions: { colorMeta: Record<string, { canonical: string }> };
     };
     const designMd = readFileSync('DESIGN.md', 'utf8');
-    const mapping: [key: string, token: string, mode: 'light' | 'dark'][] = [
-      ['ember-orange-red', 'primary', 'light'],
-      ['ember-orange-red-lifted', 'primary', 'dark'],
-      ['signal-red', 'destructive', 'light'],
-      ['kitchen-green', 'success', 'light'],
-      ['ticket-amber', 'warning', 'light'],
-      ['courier-blue', 'info', 'light'],
-      ['dark-signal-red', 'destructive', 'dark'],
-      ['dark-kitchen-green', 'success', 'dark'],
-      ['dark-ticket-amber', 'warning', 'dark'],
-      ['dark-courier-blue', 'info', 'dark'],
+    const palette: [key: string, token: string, mode: 'light' | 'dark'][] = [
+      ['paper', 'paper', 'light'],
+      ['rail', 'rail', 'light'],
+      ['ink', 'ink', 'light'],
+      ['ink2', 'ink2', 'light'],
+      ['ink3', 'ink3', 'light'],
+      ['line', 'line', 'light'],
+      ['line2', 'line2', 'light'],
+      ['ember', 'ember', 'light'],
+      ['link', 'link', 'light'],
+      ['amber', 'amber', 'light'],
+      ['danger', 'red', 'light'],
+      ['success', 'green', 'light'],
+      ['stone', 'stone', 'light'],
+      ['warm-gray', 'warm-gray', 'light'],
+      ['dark-paper', 'paper', 'dark'],
+      ['dark-rail', 'rail', 'dark'],
+      ['dark-ink', 'ink', 'dark'],
+      ['dark-ink2', 'ink2', 'dark'],
+      ['dark-ink3', 'ink3', 'dark'],
+      ['dark-line', 'line', 'dark'],
+      ['dark-line2', 'line2', 'dark'],
+      ['dark-ember', 'ember', 'dark'],
+      ['dark-link', 'link', 'dark'],
+      ['dark-amber', 'amber', 'dark'],
+      ['dark-danger', 'red', 'dark'],
+      ['dark-success', 'green', 'dark'],
+      ['dark-stone', 'stone', 'dark'],
+      ['dark-warm-gray', 'warm-gray', 'dark'],
     ];
 
-    for (const [paletteKey, token, mode] of mapping) {
+    for (const [paletteKey, token, mode] of palette) {
       const vars = mode === 'light' ? lightVars : darkVars;
-      const canonical = `hsl(${vars[token]})`;
+      const canonical = `hsl(${resolveVariable(vars, vars[token] ?? '')})`;
       expect(design.extensions.colorMeta[paletteKey]?.canonical).toBe(canonical);
       expect(designMd).toContain(canonical);
     }

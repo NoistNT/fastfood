@@ -75,7 +75,8 @@ describe('Input', () => {
     expect(input).toHaveClass(
       'disabled:pointer-events-none',
       'disabled:cursor-not-allowed',
-      'disabled:opacity-50'
+      'disabled:bg-disabled',
+      'disabled:text-disabled-foreground'
     );
   });
 

@@ -103,7 +103,7 @@ export default function ResetPasswordPage() {
           className="flex flex-col items-center space-y-4"
         >
           <Loader2
-            className="h-8 w-8 animate-spin text-primary"
+            className="h-8 w-8 animate-spin text-link"
             aria-hidden="true"
           />
           <p className="text-muted-foreground">{t('redirecting')}</p>
@@ -126,7 +126,7 @@ export default function ResetPasswordPage() {
           <div className="flex justify-center mb-4">
             <div className="rounded-full bg-primary/10 p-3">
               <Lock
-                className="h-8 w-8 text-primary"
+                className="h-8 w-8 text-link"
                 aria-hidden="true"
               />
             </div>
@@ -256,8 +256,8 @@ export default function ResetPasswordPage() {
             data-slot="auth-link"
             className={
               isSubmitting
-                ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'
-                : 'text-sm font-medium text-primary transition-colors hover:text-primary/80'
+                ? 'pointer-events-none text-sm font-medium text-link opacity-50 transition-colors'
+                : 'text-sm font-medium text-link transition-colors hover:text-link/80'
             }
             tabIndex={isSubmitting ? -1 : undefined}
             aria-disabled={isSubmitting || undefined}

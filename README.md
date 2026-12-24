@@ -159,12 +159,12 @@ with the first real deployment that has data that cannot be nuked.
   completed/cancelled counts.
 - Cards are ticket stubs: header with the customer name (opens details),
   type/time meta, a permanent status chip, and top-right elapsed age
-  (`Overdue · …` in warning ink after 120 minutes); a content-sized ledger
+  (`Overdue · …` in destructive red after 120 minutes); a content-sized ledger
   (no equalisation anywhere)
   with tight rows (three + left-aligned `+N more items`) and a clamped
-  two-line amber note with an expander below the clamped text; and a perforated stub footer
+  two-line rail kitchen note (3px warm-gray left rule + pencil) with an expander below the clamped text; and a perforated stub footer
   (equal 14px insets, bites centred on the borderline) showing `Total` (or
-  `Total excl. delivery` with the figure in warning ink / `Total incl. {fee}
+  `Total excl. delivery` with the figure in amber ink / `Total incl. {fee}
 delivery`), a concise paid/unpaid line, a solid arrow transition or an
   outlined pencil blocker action, and a ghost overflow menu (View details /
   Move back / Cancel). Order ID, phone, source, full items, Food/Delivery
@@ -205,7 +205,7 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   buttons (or `Mark unpaid`), the full chronological activity list is always
   shown, and the kebab menu holds `Move back` (preparing/ready) and
   `Cancel order` (destructive tint on hover/focus). The footer blocker shows
-  a short warning reason with an alert icon and focuses the missing field.
+  a short blocker reason with an alert icon and focuses the missing field.
   Entrance/menu motion is disabled on this dialog; initial focus goes to the
   title (or the blocked fee/driver field from a card action).
 
@@ -349,17 +349,18 @@ is documented in [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md).
 
 The visual system lives in [`DESIGN.md`](DESIGN.md) (normative tokens in
 frontmatter, applied in `app/globals.css`, with a machine-readable sidecar at
-`.impeccable/design.json`): the "Counter Ticket Rail" — warm paper and charcoal
-surfaces, an ember orange-red functional primary, border-first elevation, Inter
-for UI copy, JetBrains Mono for prices/order IDs/timestamps, and tinted status
-chips.
+`.impeccable/design.json`): the "Open Counter Ticket" — warm paper and tinted rail
+surfaces, warm ink, one ember functional primary, border-first elevation, Inter
+for UI copy, JetBrains Mono strictly for IDs/money/quantities/times/phones, and
+dot-led status chips.
 
 - Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary lives in
   [`GLOSSARY.md`](GLOSSARY.md).
 - `app/components-test` renders every primitive and doubles as the Playwright
   visual-regression fixture.
-- Primitives deep-import from `modules/core/ui`; native selects use the shared
-  `Select` primitive so focus, disabled, and touch-target styling stays uniform.
+- Primitives deep-import from `modules/core/ui`; selects use the shared custom
+  `Select` (Popover combobox/listbox, rail selected option, ember check) so
+  focus, disabled, and touch-target styling stays uniform without native blue.
 - Keyboard focus uses a 2px general / 3px control outline; semantic tokens keep
   WCAG AA contrast on tinted chips and soft controls.
 - The skip link targets the content `main` landmark; dialogs and sheets restore

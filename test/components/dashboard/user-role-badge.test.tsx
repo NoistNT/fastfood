@@ -18,9 +18,9 @@ describe('UserRoleBadge', () => {
     expect(badge).toHaveClass(
       'border-primary/40',
       'bg-primary/10',
-      'text-primary',
-      'dark:border-primary/30',
-      'dark:bg-primary/[8%]'
+      'text-link',
+      'dark:border-primary/35',
+      'dark:bg-primary/15'
     );
   });
 
@@ -29,20 +29,14 @@ describe('UserRoleBadge', () => {
 
     const badge = screen.getByText('Features.dashboard.customers.roleBadges.delivery');
     expect(badge).toBeInTheDocument();
-    expect(badge).toHaveClass('border-border/60', 'bg-muted/20', 'text-muted-foreground');
+    expect(badge).toHaveClass('border-border/60', 'bg-muted/40', 'text-muted-foreground');
   });
 
-  it('renders staff badge with correct styling', () => {
+  it('renders staff badge with the neutral secondary chip treatment', () => {
     render(<UserRoleBadge role={USER_ROLES.STAFF} />);
 
     const badge = screen.getByText('Features.dashboard.customers.roleBadges.staff');
     expect(badge).toBeInTheDocument();
-    expect(badge).toHaveClass(
-      'border-info/40',
-      'bg-info/10',
-      'text-info',
-      'dark:border-info/30',
-      'dark:bg-info/[8%]'
-    );
+    expect(badge).toHaveClass('border-border/60', 'bg-muted/40', 'text-muted-foreground');
   });
 });

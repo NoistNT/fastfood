@@ -153,7 +153,7 @@ export default async function ComponentsTestPage({ searchParams }: ComponentsTes
             <Badge variant="outline">{t('badges.outline')}</Badge>
             <Badge variant="success">{t('badges.success')}</Badge>
             <Badge variant="warning">{t('badges.warning')}</Badge>
-            <Badge variant="info">{t('badges.info')}</Badge>
+            <Badge variant="stone">{t('badges.stone')}</Badge>
           </div>
         </section>
 

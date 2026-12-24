@@ -45,7 +45,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       value: summary.pending,
       href: '/dashboard/orders?status=pending',
       icon: Clock,
-      iconClass: 'text-warning',
+      iconClass: 'text-stone',
     },
     {
       key: 'preparing',
@@ -53,7 +53,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       value: summary.preparing,
       href: '/dashboard/orders?status=preparing',
       icon: UtensilsCrossed,
-      iconClass: 'text-info',
+      iconClass: 'text-link',
     },
     {
       key: 'ready',

@@ -86,7 +86,7 @@ describe('dashboard overview components', () => {
     expect(completed).toHaveTextContent('Features.dashboard.overview.cards.completed');
     expect(within(completed).getByText('6')).toHaveClass('font-mono');
     expect(completed).toHaveAccessibleName(expect.stringContaining('6'));
-    expect(completed).toHaveClass('text-success');
+    expect(completed).toHaveClass('text-foreground');
     expect(cancelled).toHaveAttribute('href', '/dashboard/orders?status=cancelled');
     expect(cancelled).toHaveTextContent('Features.dashboard.overview.cards.cancelled');
     expect(within(cancelled).getByText('1')).toHaveClass('font-mono');

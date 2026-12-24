@@ -1,6 +1,7 @@
 import type { TestLocale } from '@/test/utils/message-resolver';
 
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const localeState = vi.hoisted<{ current: TestLocale }>(() => ({ current: 'en' }));
@@ -34,6 +35,7 @@ describe('ComponentsTestPage localization', () => {
   });
 
   it('renders the English component fixture with the existing visible copy', async () => {
+    const user = userEvent.setup();
     await renderFixture();
 
     expect(screen.getByRole('heading', { name: 'Component Visual Test Page' })).toBeVisible();
@@ -46,7 +48,9 @@ describe('ComponentsTestPage localization', () => {
     expect(screen.getByText('Card description supporting text.')).toBeVisible();
     expect(screen.getByLabelText('Email')).toHaveAttribute('placeholder', 'name@example.com');
     expect(screen.getByLabelText('Notes')).toHaveAttribute('placeholder', 'Order notes');
-    expect(screen.getByLabelText('Select')).toHaveValue('option-one');
+    const select = screen.getByLabelText('Select');
+    expect(select).toHaveTextContent('Option one');
+    await user.click(select);
     expect(screen.getByRole('option', { name: 'Option one' })).toBeInTheDocument();
     expect(screen.getByLabelText('Checkbox option')).toBeInTheDocument();
     expect(screen.getByLabelText('Switch setting')).toBeInTheDocument();
@@ -75,6 +79,7 @@ describe('ComponentsTestPage localization', () => {
   });
 
   it('renders the component fixture in Spanish', async () => {
+    const user = userEvent.setup();
     localeState.current = 'es';
     await renderFixture();
 
@@ -88,6 +93,7 @@ describe('ComponentsTestPage localization', () => {
       'nombre@ejemplo.com'
     );
     expect(screen.getByLabelText('Notas')).toHaveAttribute('placeholder', 'Notas del pedido');
+    await user.click(screen.getByLabelText('Seleccionar'));
     expect(screen.getByRole('option', { name: 'Opción uno' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Component Visual Test Page' })).toBeNull();

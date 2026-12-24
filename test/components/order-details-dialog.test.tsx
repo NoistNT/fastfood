@@ -39,6 +39,7 @@ import {
 } from '@/modules/orders/actions/actions';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
 import { deferred } from '@/test/utils/deferred';
+import { chooseOption } from '@/test/utils/select';
 
 const updateStatusMock = vi.mocked(updateStatus);
 const updatePaymentMock = vi.mocked(updatePaymentStatus);
@@ -408,9 +409,10 @@ describe('OrderDetailsDialog', () => {
     });
     expect(saveDelivery).toBeDisabled();
     await user.type(feeInput, '3.5');
-    await user.selectOptions(
+    await chooseOption(
+      user,
       screen.getByLabelText('Features.dashboard.details.deliveryDriver'),
-      'driver-1'
+      'Dana Driver'
     );
     expect(updateDeliveryFeeMock).not.toHaveBeenCalled();
     expect(assignDriverMock).not.toHaveBeenCalled();
@@ -500,7 +502,7 @@ describe('OrderDetailsDialog', () => {
       name: 'Features.dashboard.details.saveDeliveryDetails',
     });
     await user.type(feeInput, '3.5');
-    await user.selectOptions(driverSelect, 'driver-1');
+    await chooseOption(user, driverSelect, 'Dana Driver');
     await user.click(saveDelivery);
 
     await waitFor(() =>
@@ -515,7 +517,7 @@ describe('OrderDetailsDialog', () => {
       total: '23.50',
     });
     await waitFor(() => expect(feeInput).toHaveValue('3.50'));
-    expect(driverSelect).toHaveValue('driver-1');
+    expect(driverSelect).toHaveTextContent('Dana Driver');
     expect(saveDelivery).toBeEnabled();
     expect(screen.queryByText('Features.dashboard.details.saved')).not.toBeInTheDocument();
 
@@ -546,13 +548,13 @@ describe('OrderDetailsDialog', () => {
       name: 'Features.dashboard.details.saveDeliveryDetails',
     });
     await user.type(feeInput, '3.5');
-    await user.selectOptions(driverSelect, 'driver-1');
+    await chooseOption(user, driverSelect, 'Dana Driver');
     await user.click(saveDelivery);
 
     await waitFor(() => expect(updateDeliveryFeeMock).toHaveBeenCalledTimes(1));
     expect(assignDriverMock).not.toHaveBeenCalled();
     expect(feeInput).toHaveValue('3.5');
-    expect(driverSelect).toHaveValue('driver-1');
+    expect(driverSelect).toHaveTextContent('Dana Driver');
     expect(saveDelivery).toBeEnabled();
   });
 
@@ -576,7 +578,7 @@ describe('OrderDetailsDialog', () => {
     const feeInput = screen.getByLabelText('Features.dashboard.details.deliveryFee');
     const driverSelect = screen.getByLabelText('Features.dashboard.details.deliveryDriver');
     await user.clear(feeInput);
-    await user.selectOptions(driverSelect, 'driver-1');
+    await chooseOption(user, driverSelect, 'Dana Driver');
     await user.click(
       screen.getByRole('button', { name: 'Features.dashboard.details.saveDeliveryDetails' })
     );

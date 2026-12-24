@@ -4,9 +4,9 @@ import {
   type OrderStatusHistoryView,
 } from '@/modules/orders/types';
 
-export type OrderStatusTone = 'warning' | 'info' | 'primary' | 'success' | 'destructive';
+export type OrderStatusTone = 'stone' | 'primary' | 'success' | 'destructive';
 
-export type OrderStatusBadgeVariant = 'warning' | 'info' | 'default' | 'success' | 'destructive';
+export type OrderStatusBadgeVariant = 'stone' | 'default' | 'outline' | 'destructive' | 'success';
 
 export interface OrderStatusPresentation {
   readonly status: OrderStatus;
@@ -14,33 +14,39 @@ export interface OrderStatusPresentation {
   readonly labelKey: `status.${OrderStatus}`;
   /** Semantic color token shared by badges and chart fills. */
   readonly tone: OrderStatusTone;
-  /** Badge variant matching the tone (`primary` maps to the default badge). */
+  /** Badge variant backing the chip surface. */
   readonly badgeVariant: OrderStatusBadgeVariant;
-  /** Foreground utility class rendered by the badge tone. */
+  /** Foreground utility class for the status dot/ring. */
   readonly toneClass: `text-${OrderStatusTone}`;
   /** Serialized CSS color used by chart series and legend dots. */
-  readonly chartColor: `hsl(var(--${OrderStatusTone}))`;
+  readonly chartColor: string;
+  /** Locked chip treatment (tint/border) applied by `OrderStatusBadge`. */
+  readonly chipClass: string;
+  /** Leading status dot (hollow stone ring for completed). */
+  readonly dotClass: string;
 }
-
-const BADGE_VARIANT_BY_TONE: Record<OrderStatusTone, OrderStatusBadgeVariant> = {
-  warning: 'warning',
-  info: 'info',
-  primary: 'default',
-  success: 'success',
-  destructive: 'destructive',
-};
 
 function defineOrderStatusPresentation(
   status: OrderStatus,
-  tone: OrderStatusTone
+  tone: OrderStatusTone,
+  {
+    badgeVariant,
+    chartColor = `hsl(var(--${tone}))`,
+    chipClass,
+    dotClass,
+  }: Pick<OrderStatusPresentation, 'badgeVariant' | 'chipClass' | 'dotClass'> & {
+    chartColor?: string;
+  }
 ): OrderStatusPresentation {
   return {
     status,
     labelKey: `status.${status}`,
     tone,
-    badgeVariant: BADGE_VARIANT_BY_TONE[tone],
+    badgeVariant,
     toneClass: `text-${tone}`,
-    chartColor: `hsl(var(--${tone}))`,
+    chartColor,
+    chipClass,
+    dotClass,
   };
 }
 
@@ -55,8 +61,7 @@ export const ORDER_STATUS_WORKFLOW = [
 
 /** Literal dot+ring utilities per status tone, shared by the details stepper and activity rows. */
 export const ORDER_STATUS_TONE_DOT_CLASS: Record<OrderStatusTone, string> = {
-  warning: 'bg-warning ring-warning/15',
-  info: 'bg-info ring-info/15',
+  stone: 'bg-stone ring-stone/15',
   primary: 'bg-primary ring-primary/15',
   success: 'bg-success ring-success/15',
   destructive: 'bg-destructive ring-destructive/15',
@@ -133,9 +138,34 @@ export function buildOrderStepperSlots(
 
 /** Single source of truth for order status labels, tones, badges, and chart fills. */
 export const ORDER_STATUS_PRESENTATION = {
-  [ORDER_STATUS.PENDING]: defineOrderStatusPresentation(ORDER_STATUS.PENDING, 'warning'),
-  [ORDER_STATUS.PREPARING]: defineOrderStatusPresentation(ORDER_STATUS.PREPARING, 'info'),
-  [ORDER_STATUS.READY]: defineOrderStatusPresentation(ORDER_STATUS.READY, 'primary'),
-  [ORDER_STATUS.COMPLETED]: defineOrderStatusPresentation(ORDER_STATUS.COMPLETED, 'success'),
-  [ORDER_STATUS.CANCELLED]: defineOrderStatusPresentation(ORDER_STATUS.CANCELLED, 'destructive'),
+  [ORDER_STATUS.PENDING]: defineOrderStatusPresentation(ORDER_STATUS.PENDING, 'stone', {
+    badgeVariant: 'stone',
+    chipClass: 'border-stone/40 bg-stone/15 text-foreground',
+    dotClass: 'bg-stone',
+  }),
+  [ORDER_STATUS.PREPARING]: defineOrderStatusPresentation(ORDER_STATUS.PREPARING, 'primary', {
+    badgeVariant: 'default',
+    chartColor: 'hsl(var(--primary))',
+    chipClass:
+      'border-primary/40 bg-primary/10 text-foreground dark:border-primary/35 dark:bg-primary/15',
+    dotClass: 'bg-primary',
+  }),
+  [ORDER_STATUS.READY]: defineOrderStatusPresentation(ORDER_STATUS.READY, 'success', {
+    badgeVariant: 'success',
+    chipClass:
+      'border-success/40 bg-success/10 font-semibold text-foreground dark:border-success/35 dark:bg-success/15',
+    dotClass: 'bg-success',
+  }),
+  [ORDER_STATUS.COMPLETED]: defineOrderStatusPresentation(ORDER_STATUS.COMPLETED, 'stone', {
+    badgeVariant: 'outline',
+    chartColor: 'hsl(var(--ink3))',
+    chipClass: 'border-stone/40 bg-transparent text-stone',
+    dotClass: 'border border-stone bg-transparent',
+  }),
+  [ORDER_STATUS.CANCELLED]: defineOrderStatusPresentation(ORDER_STATUS.CANCELLED, 'destructive', {
+    badgeVariant: 'destructive',
+    chipClass:
+      'border-destructive/40 bg-destructive/10 text-destructive dark:border-destructive/35 dark:bg-destructive/15',
+    dotClass: 'bg-destructive',
+  }),
 } satisfies Record<OrderStatus, OrderStatusPresentation>;

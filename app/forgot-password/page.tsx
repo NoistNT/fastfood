@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
                 type="button"
                 data-slot="inline-link"
                 onClick={() => setIsEmailSent(false)}
-                className="font-medium text-primary transition-colors hover:text-primary/80"
+                className="font-medium text-link transition-colors hover:text-link/80"
               >
                 {t('emailSent.tryAgain')}
               </button>
@@ -192,8 +192,8 @@ export default function ForgotPasswordPage() {
             data-slot="auth-link"
             className={
               isSubmitting
-                ? 'pointer-events-none text-sm font-medium text-primary opacity-50 transition-colors'
-                : 'text-sm font-medium text-primary transition-colors hover:text-primary/80'
+                ? 'pointer-events-none text-sm font-medium text-link opacity-50 transition-colors'
+                : 'text-sm font-medium text-link transition-colors hover:text-link/80'
             }
             tabIndex={isSubmitting ? -1 : undefined}
             aria-disabled={isSubmitting || undefined}

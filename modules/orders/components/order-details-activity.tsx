@@ -37,7 +37,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
               ? ORDER_STATUS_TONE_DOT_CLASS[ORDER_STATUS_PRESENTATION[event.status].tone]
               : isPaid
                 ? 'bg-success'
-                : 'bg-muted-foreground/50';
+                : 'bg-warning';
           const label =
             event.kind === 'status'
               ? tRow(ORDER_STATUS_PRESENTATION[event.status].labelKey)
@@ -46,7 +46,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
           return (
             <li
               key={`${event.kind}-${event.id}`}
-              className="flex min-w-0 items-baseline gap-x-2 text-2xs"
+              className="flex min-w-0 items-baseline gap-x-2 text-xs"
             >
               <span
                 aria-hidden="true"
@@ -60,7 +60,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
               </span>
               <time
                 dateTime={new Date(event.createdAt).toISOString()}
-                className="shrink-0 font-mono text-2xs whitespace-nowrap text-muted-foreground"
+                className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground"
               >
                 {formatTime(event.createdAt, { locale })}
               </time>
