@@ -737,7 +737,7 @@
           "unassigned_driver": "Sin repartidor"
         },
         "noActiveOrders": "No hay pedidos activos ahora.",
-        "oldestWaiting": "Más antiguo esperando {age}",
+        "oldestWaiting": "Más antiguo esperando <mono>{age}</mono>",
         "laneEmpty": "Sin pedidos",
         "ageMinutes": "{minutes} min",
         "ageHours": "{hours} h",
@@ -756,7 +756,7 @@
         "removeFilter": "Quitar {filter}",
         "boardBreakdown": "{active} activos · {finished} finalizados",
         "finishedCounts": "Finalizados ({total}) — {completed} completados · {cancelled} cancelados",
-        "oldestFinished": "Más antiguo finalizado {age}",
+        "oldestFinished": "Más antiguo finalizado <mono>{age}</mono>",
         "elapsedAge": "Transcurrido {age}",
         "statusUpdated": "Pedido de {name} actualizado a {status}.",
         "paymentUpdated": "Pago de {name} marcado como {status}.",

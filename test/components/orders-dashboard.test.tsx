@@ -1,4 +1,5 @@
 import type { DashboardOrderView, OrderStatus } from '@/modules/orders/types';
+import type { ReactNode } from 'react';
 
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,9 +11,31 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('next-intl', () => ({
-  useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
-    const full = namespace ? `${namespace}.${key}` : key;
-    return values ? `${full}:${JSON.stringify(values)}` : full;
+  useTranslations: (namespace?: string) => {
+    const fullKey = (key: string) => (namespace ? `${namespace}.${key}` : key);
+    const translate = (key: string, values?: Record<string, unknown>) => {
+      const full = fullKey(key);
+      return values ? `${full}:${JSON.stringify(values)}` : full;
+    };
+    translate.rich = (key: string, values: Record<string, unknown>) => {
+      const mono = values.mono as ((chunks: unknown) => ReactNode) | undefined;
+      const amount = values.amount as ((chunks: unknown) => ReactNode) | undefined;
+      const plain = Object.fromEntries(
+        Object.entries(values).filter(([, value]) => typeof value !== 'function')
+      );
+      const rendered: ReactNode[] = [];
+      if (mono && plain.age !== undefined) rendered.push(mono(plain.age));
+      if (amount && plain.fee !== undefined) rendered.push(amount(plain.fee));
+      return (
+        <>
+          {`${fullKey(key)}:${JSON.stringify(plain)}`}
+          {rendered.map((part, index) => (
+            <span key={index}>{part}</span>
+          ))}
+        </>
+      );
+    };
+    return translate;
   },
   useLocale: () => 'en',
 }));

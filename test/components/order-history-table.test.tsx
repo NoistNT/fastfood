@@ -104,6 +104,22 @@ describe('OrderHistoryTable', () => {
     );
   });
 
+  it('uses mono semantic timestamps and an icon-sm desktop details button', () => {
+    render(<OrderHistoryTable orders={[view]} />);
+    const desktop = document.querySelector<HTMLElement>('.hidden.xl\\:block');
+    expect(desktop).not.toBeNull();
+    const times = document.querySelectorAll('time');
+    expect(times).toHaveLength(2);
+    for (const time of times) {
+      expect(time).toHaveAttribute('dateTime', createdAt.toISOString());
+    }
+    expect(desktop?.querySelector('time')).toHaveClass('font-mono');
+    const desktopDetails = within(desktop as HTMLElement).getByRole('button', {
+      name: /Features\.dashboard\.table\.row\.viewDetails/,
+    });
+    expect(desktopDetails).toHaveAttribute('data-size', 'icon-sm');
+  });
+
   it('shows driver, fee breakdown, and opens a read-only details dialog with timelines', async () => {
     const user = userEvent.setup();
     render(

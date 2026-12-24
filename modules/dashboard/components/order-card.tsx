@@ -365,7 +365,7 @@ export const OrderCard = memo(function OrderCard({
         >
           <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground/70">
             {item.quantity}
-            <span className="text-muted-foreground/55">×</span>
+            <span className="text-muted-foreground">×</span>
           </span>
           <span
             className="min-w-0 truncate"
@@ -540,7 +540,7 @@ export const OrderCard = memo(function OrderCard({
           >
             <span className="font-mono text-xs font-medium text-foreground/70">
               {item.quantity}
-              <span className="text-muted-foreground/55">×</span>
+              <span className="text-muted-foreground">×</span>
             </span>{' '}
             {item.name}
           </span>

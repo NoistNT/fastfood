@@ -78,6 +78,7 @@ export function OrdersDayPopoverContent({
         <div className="border-t p-2">
           <Link
             href="/dashboard/orders/history"
+            data-slot="inline-link"
             onClick={onClose}
             className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
