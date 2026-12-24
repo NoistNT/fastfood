@@ -53,7 +53,9 @@ describe('mapOrder', () => {
 
     expect(view.order.status).toBe('completed');
     expect(view.order.takenBy).toEqual({ id: 'u1', name: 'Bob Brown' });
-    expect(view.items).toEqual([{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '17.98' }]);
+    expect(view.items).toEqual([
+      { id: 1, name: 'Classic Burger', quantity: 2, unitPrice: '8.99', subtotal: '17.98' },
+    ]);
   });
 
   it('keeps history chronological for the timeline', () => {
@@ -137,7 +139,9 @@ describe('mapOrder', () => {
 
     const view = mapOrder(order as never);
 
-    expect(view.items).toEqual([{ id: 2, name: 'Fries', quantity: 3, subtotal: '26.97' }]);
+    expect(view.items).toEqual([
+      { id: 2, name: 'Fries', quantity: 3, unitPrice: '8.99', subtotal: '26.97' },
+    ]);
     expect(view.order).not.toHaveProperty('orderItems');
   });
 

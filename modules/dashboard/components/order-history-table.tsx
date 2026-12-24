@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/modules/core/ui/table';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
-import { formatOrderAge, getDeliveryFeeBreakdown } from '@/modules/orders/helpers';
+import { formatOrderAge, getDeliveryFeeBreakdown, isOrderAgeStale } from '@/modules/orders/helpers';
 import { PaymentStatusBadge } from '@/modules/orders/components/payment-status-badge';
 import { OrderSourceBadge, OrderTypeBadge } from '@/modules/orders/components/order-meta-badges';
 import { OrderDetailsDialog } from '@/modules/orders/components/order-details-dialog';
@@ -54,10 +54,13 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
     );
   };
 
+  const ageNow = now ? new Date(now).getTime() : undefined;
   const ageLabel =
-    selected && now
-      ? formatOrderAge(selected.order.createdAt, new Date(now).getTime(), tOrders)
+    selected && ageNow !== undefined
+      ? formatOrderAge(selected.order.createdAt, ageNow, tOrders)
       : undefined;
+  const ageStale =
+    selected && ageNow !== undefined ? isOrderAgeStale(selected.order.createdAt, ageNow) : false;
 
   const detailsDialog = selected && (
     <OrderDetailsDialog
@@ -66,6 +69,7 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
       mode="readOnly"
       view={selected}
       ageLabel={ageLabel}
+      ageStale={ageStale}
       onOpenChange={(open) => {
         if (!open) setSelectedId(null);
       }}

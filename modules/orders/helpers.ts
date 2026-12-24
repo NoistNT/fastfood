@@ -103,7 +103,7 @@ export function getDeliveryFeeBreakdown(order: {
 export type OrderAgeKey = 'ageMinutes' | 'ageHours' | 'ageHoursMinutes';
 
 /** Board cards flag orders waiting longer than this since they were placed. */
-const STALE_ORDER_AGE_MINUTES = 120;
+export const STALE_ORDER_AGE_MINUTES = 120;
 
 /** True when an order has been waiting past the stale-age threshold. */
 export function isOrderAgeStale(createdAt: Date | string, nowMs: number): boolean {

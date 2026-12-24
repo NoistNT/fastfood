@@ -272,7 +272,7 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   server-side search/date/status/source/payment/driver filters, draft + Apply
   chips, URL-persisted non-PII filters/page, card rows below `xl`, pagination,
   per-driver completed-delivery fee totals, and read-only details with a
-  combined chronological status/payment timeline.
+  newest-first day-grouped status/payment activity band and a Back to history footer.
 
 ---
 

@@ -91,7 +91,7 @@ const view = {
       },
     ],
   },
-  items: [{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '17.98' }],
+  items: [{ id: 1, name: 'Classic Burger', quantity: 2, unitPrice: '8.99', subtotal: '17.98' }],
 } as unknown as DashboardOrderView;
 
 describe('OrderHistoryTable', () => {
@@ -132,22 +132,22 @@ describe('OrderHistoryTable', () => {
     });
     const activityEvents = within(activityList).getAllByRole('listitem');
     expect(activityEvents).toHaveLength(4);
-    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.pending');
+    expect(activityEvents[0]).toHaveTextContent('Features.dashboard.table.row.status.completed');
+    expect(activityEvents[0]).toHaveTextContent('Dana Driver');
     expect(activityEvents[activityEvents.length - 1]).toHaveTextContent(
-      'Features.dashboard.table.row.status.completed'
+      'Features.dashboard.table.row.paymentStatus.unpaid'
     );
-    expect(activityEvents[activityEvents.length - 1]).toHaveTextContent('Dana Driver');
     expect(
       within(dialog).getByRole('region', { name: 'Features.dashboard.details.deliveryTo' })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Features.dashboard.details.markPaid' })
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole('button', {
-        name: /Features\.dashboard\.details\.markPaidWithMethod/,
+        name: /Features\.dashboard\.details\.recordPaymentWithMethod/,
       })
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Features.dashboard.details.backToHistory' })
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.table.row.actions.cancelled' })
     ).not.toBeInTheDocument();

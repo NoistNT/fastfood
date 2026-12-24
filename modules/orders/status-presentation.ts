@@ -72,6 +72,14 @@ export const ORDER_STATUS_TONE_DOT_CLASS: Record<OrderStatusTone, string> = {
   destructive: 'bg-destructive ring-destructive/15',
 };
 
+/** Filled tone utilities for progress-track segments and other non-dot status marks. */
+export const ORDER_STATUS_TONE_FILL_CLASS: Record<OrderStatusTone, string> = {
+  stone: 'bg-stone',
+  primary: 'bg-primary',
+  success: 'bg-success',
+  destructive: 'bg-destructive',
+};
+
 /** Four kitchen workflow steps shown on the order-details stepper; `cancelled` replaces the stopping slot. */
 export const KITCHEN_WORKFLOW_STEPS = [
   ORDER_STATUS.PENDING,

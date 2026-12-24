@@ -359,7 +359,9 @@ describe('createIntakeOrder', () => {
     } as never);
 
     expect(view.order.subtotal).toBe('20.00');
-    expect(view.items).toEqual([{ id: 1, name: 'Classic Burger', quantity: 2, subtotal: '20.00' }]);
+    expect(view.items).toEqual([
+      { id: 1, name: 'Classic Burger', quantity: 2, unitPrice: '10.00', subtotal: '20.00' },
+    ]);
     expect(sumMoney(view.items.map((item) => item.subtotal))).toBe(view.order.subtotal);
   });
 

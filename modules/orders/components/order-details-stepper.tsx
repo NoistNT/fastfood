@@ -1,19 +1,19 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import {
+  KITCHEN_WORKFLOW_STEPS,
   ORDER_STATUS_PRESENTATION,
-  ORDER_STATUS_TONE_DOT_CLASS,
+  ORDER_STATUS_TONE_FILL_CLASS,
   type OrderStepperSlot,
 } from '@/modules/orders/status-presentation';
 
 /**
- * Kitchen progress orientation for order details: the same status labels and
- * semantic tones as `OrderStatusBadge`, with `cancelled` replacing the slot
- * where the order stopped. Non-interactive; `current`/`cancelled` use `aria-current`.
+ * Kitchen progress orientation for order details. Desktop shows a four-step
+ * progress track with labels beneath each segment; mobile condenses to a
+ * compact step summary above the same segments.
  */
 export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
   const tDetails = useTranslations('Features.dashboard.details');
@@ -22,49 +22,52 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
   if (slots.length === 0) return null;
 
   const ordered = [...slots].sort((a, b) => a.column - b.column);
+  const activeSlot =
+    ordered.find((slot) => slot.state === 'current' || slot.state === 'cancelled') ??
+    ordered[ordered.length - 1];
+  const activeStatus = activeSlot?.status ?? ordered[0].status;
 
   return (
-    <ol
-      aria-label={tDetails('progressLabel')}
-      className="mt-3 flex items-center border-t border-border/70 pt-3"
-    >
-      {ordered.map((slot, index) => {
-        const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
-        const isCurrent = slot.state === 'current' || slot.state === 'cancelled';
-        const isLast = index === ordered.length - 1;
+    <div className="mt-3.5">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:hidden">
+        <p className="text-sm font-bold text-foreground">
+          {tDetails('stepOf', {
+            step: activeSlot?.column ?? 1,
+            total: KITCHEN_WORKFLOW_STEPS.length,
+            status: tRow(ORDER_STATUS_PRESENTATION[activeStatus].labelKey),
+          })}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {tDetails(`statusDescription.${activeStatus}`)}
+        </p>
+      </div>
+      <ol
+        aria-label={tDetails('progressLabel')}
+        className="mt-2 flex items-start gap-1.5 sm:mt-0 sm:gap-2"
+      >
+        {ordered.map((slot) => {
+          const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
+          const isCurrent = slot.state === 'current' || slot.state === 'cancelled';
 
-        return (
-          <li
-            key={slot.column}
-            className="flex min-w-0 flex-auto items-center last:flex-none"
-            aria-current={isCurrent ? 'step' : undefined}
-          >
-            <span className="flex items-center gap-1 sm:gap-1.5">
-              {slot.state === 'done' ? (
-                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-foreground/70 text-card">
-                  <Check
-                    className="size-2.5"
-                    strokeWidth={2.4}
-                    aria-hidden="true"
-                  />
-                </span>
-              ) : slot.state === 'upcoming' ? (
-                <span
-                  aria-hidden="true"
-                  className="size-4 shrink-0 rounded-full border-2 border-border bg-card"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'size-4 shrink-0 rounded-full ring-2',
-                    ORDER_STATUS_TONE_DOT_CLASS[tone]
-                  )}
-                />
-              )}
+          return (
+            <li
+              key={slot.column}
+              className="flex min-w-0 flex-1 flex-col gap-1.5"
+              aria-current={isCurrent ? 'step' : undefined}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-full rounded-full',
+                  slot.state === 'done' && 'bg-foreground/65',
+                  slot.state === 'current' && ORDER_STATUS_TONE_FILL_CLASS[tone],
+                  slot.state === 'cancelled' && 'bg-destructive',
+                  slot.state === 'upcoming' && 'bg-border'
+                )}
+              />
               <span
                 className={cn(
-                  'truncate text-xs whitespace-nowrap',
+                  'hidden truncate text-xs whitespace-nowrap sm:block',
                   slot.state === 'done' && 'text-foreground/80',
                   slot.state === 'upcoming' && 'text-muted-foreground',
                   slot.state === 'current' && 'font-semibold text-foreground',
@@ -73,19 +76,10 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               >
                 {tRow(slot.labelKey)}
               </span>
-            </span>
-            {!isLast && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'mx-1 h-px min-w-2.5 flex-1 sm:mx-2',
-                  slot.state === 'done' ? 'bg-foreground/40' : 'bg-border'
-                )}
-              />
-            )}
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
