@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T18:52:03Z",
+  "generatedAt": "2026-12-24T19:25:12Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -703,11 +703,11 @@
       {
         "name": "The Disabled Token Rule",
         "section": "components",
-        "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade interactive controls with `opacity` to signal disabled."
+        "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled."
       }
     ],
     "dos": [
-      "Do use semantic token roles (`card`, `background`, `muted`, `primary`, `link`, `stone`, `warning`, `destructive`, `success`, `border`, `input`) for every color in both light and dark mode.",
+      "Do use semantic token roles (`card`, `background`, `muted`, `primary`, `link`, `stone`, `warning` for money/unpaid only, `destructive`, `success`, `border`, `input`) for every color in both light and dark mode.",
       "Do render order status through `OrderStatusBadge` and payment through `PaymentStatusBadge`; every chip has a leading dot and tone lives in border, tint, and dot.",
       "Do use paper and rail only; keep the kitchen note on the rail surface with the 3px warm-gray left rule, pencil icon, and ink text.",
       "Do use the shared custom `Select` (rail selected option, ember check, no native blue) instead of a native `<select>`.",

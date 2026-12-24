@@ -6,7 +6,10 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/modules/core/ui/badge';
-import { ORDER_STATUS_PRESENTATION } from '@/modules/orders/status-presentation';
+import {
+  ORDER_STATUS_PRESENTATION,
+  STATUS_CHIP_DOT_CLASS,
+} from '@/modules/orders/status-presentation';
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const t = useTranslations('Features.dashboard.table.row');
@@ -19,7 +22,7 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
     >
       <span
         aria-hidden="true"
-        className={cn('size-1.5 shrink-0 rounded-full', presentation.dotClass)}
+        className={cn(STATUS_CHIP_DOT_CLASS, presentation.dotClass)}
       />
       {t(presentation.labelKey)}
     </Badge>

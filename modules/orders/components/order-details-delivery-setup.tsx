@@ -33,7 +33,7 @@ function SetupFieldLabel({
       >
         {label}
       </label>
-      {required && <span className="text-xs font-semibold text-warning">{t(required)}</span>}
+      {required && <span className="text-xs font-semibold text-destructive">{t(required)}</span>}
     </div>
   );
 }
@@ -176,15 +176,13 @@ export function OrderDetailsDeliverySetup({
           )}
           {saving ? t('savingDeliveryDetails') : t('saveDeliveryDetails')}
         </Button>
-        {anyDirty && (
-          <span className="text-xs font-medium text-warning">{t('unsavedChanges')}</span>
-        )}
+        {anyDirty && <span className="text-xs font-medium text-link">{t('unsavedChanges')}</span>}
       </div>
 
       {showAttentionHints && attention.missingFee && (
         <p
           role="status"
-          className="mt-2 text-xs text-warning"
+          className="mt-2 text-xs text-muted-foreground"
         >
           {t('deliveryFeeHint')}
         </p>
@@ -192,7 +190,7 @@ export function OrderDetailsDeliverySetup({
       {showAttentionHints && !attention.missingFee && attention.missingDriver && (
         <p
           role="status"
-          className="mt-2 text-xs text-warning"
+          className="mt-2 text-xs text-muted-foreground"
         >
           {t('deliveryDriverHint')}
         </p>

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/modules/core/ui/badge';
+import { STATUS_CHIP_DOT_CLASS } from '@/modules/orders/status-presentation';
 import { PAYMENT_STATUS, type PaymentMethod, type PaymentStatus } from '@/modules/orders/types';
 
 interface PaymentStatusBadgeProps {
@@ -28,7 +29,7 @@ export function PaymentStatusBadge({ status, method }: PaymentStatusBadgeProps) 
     >
       <span
         aria-hidden="true"
-        className={cn('size-1.5 shrink-0 rounded-full', isPaid ? 'bg-success' : 'bg-warning')}
+        className={cn(STATUS_CHIP_DOT_CLASS, isPaid ? 'bg-success' : 'bg-warning')}
       />
       {isPaid && method ? `${tStatus(status)} · ${tMethod(method)}` : tStatus(status)}
     </Badge>

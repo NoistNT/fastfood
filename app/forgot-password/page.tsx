@@ -192,7 +192,7 @@ export default function ForgotPasswordPage() {
             data-slot="auth-link"
             className={
               isSubmitting
-                ? 'pointer-events-none text-sm font-medium text-link opacity-50 transition-colors'
+                ? 'pointer-events-none text-sm font-medium text-disabled-foreground transition-colors'
                 : 'text-sm font-medium text-link transition-colors hover:text-link/80'
             }
             tabIndex={isSubmitting ? -1 : undefined}

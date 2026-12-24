@@ -311,7 +311,6 @@
   [role='button']:focus-visible,
   a:focus-visible,
   input:focus-visible,
-  select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
     outline: 3px solid hsl(var(--ring));
@@ -326,7 +325,6 @@
 
   /* Focus for form elements */
   input:focus-visible,
-  select:focus-visible,
   textarea:focus-visible {
     outline: 3px solid hsl(var(--ring));
     outline-offset: 2px;
@@ -367,8 +365,7 @@
   [data-slot='popover-trigger'],
   [data-slot='select'],
   input[data-slot='input'],
-  input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
-  select {
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']) {
     min-height: 2.75rem;
   }
 

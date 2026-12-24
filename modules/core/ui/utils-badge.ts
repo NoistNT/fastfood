@@ -14,8 +14,6 @@ export const badgeVariants = cva(
           'border-destructive/40 bg-destructive/10 text-destructive [a&]:hover:bg-destructive/20 dark:border-destructive/35 dark:bg-destructive/15',
         success:
           'border-success/40 bg-success/10 text-success [a&]:hover:bg-success/20 dark:border-success/35 dark:bg-success/15',
-        warning:
-          'border-warning/40 bg-warning/10 text-warning [a&]:hover:bg-warning/20 dark:border-warning/35 dark:bg-warning/15',
       },
     },
     defaultVariants: {

@@ -39,14 +39,14 @@ export async function InventoryStats({ stats }: InventoryStatsProps) {
       value: finalStats.lowStockItems.toString(),
       icon: AlertTriangle,
       description: t('stats.lowStockDesc'),
-      variant: 'warning' as const,
+      kind: 'low' as const,
     },
     {
       title: t('stats.outOfStock'),
       value: finalStats.outOfStockItems.toString(),
       icon: PackageX,
       description: t('stats.outOfStockDesc'),
-      variant: 'destructive' as const,
+      kind: 'out' as const,
     },
     {
       title: t('stats.totalValue'),
@@ -70,10 +70,10 @@ export async function InventoryStats({ stats }: InventoryStatsProps) {
           <CardContent>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-2xl font-bold">{stat.value}</span>
-              {stat.variant === 'warning' && finalStats.lowStockItems > 0 && (
-                <Badge variant="warning">{t('stats.lowStockBadge')}</Badge>
+              {stat.kind === 'low' && finalStats.lowStockItems > 0 && (
+                <Badge variant="destructive">{t('stats.lowStockBadge')}</Badge>
               )}
-              {stat.variant === 'destructive' && finalStats.outOfStockItems > 0 && (
+              {stat.kind === 'out' && finalStats.outOfStockItems > 0 && (
                 <Badge variant="destructive">{t('stats.outOfStockBadge')}</Badge>
               )}
             </div>

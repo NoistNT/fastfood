@@ -7,8 +7,7 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/modules/core/ui/popover';
 
 export interface SelectChangeEvent {
-  target: { value: string; name?: string };
-  currentTarget: { value: string; name?: string };
+  target: { value: string };
 }
 
 export interface SelectOption {
@@ -19,12 +18,11 @@ export interface SelectOption {
 
 export interface SelectProps extends Omit<
   React.ComponentPropsWithoutRef<'button'>,
-  'value' | 'defaultValue' | 'onChange' | 'children'
+  'value' | 'defaultValue' | 'onChange' | 'children' | 'type'
 > {
   value?: string;
   defaultValue?: string;
   onChange?: (event: SelectChangeEvent) => void;
-  name?: string;
   children?: React.ReactNode;
 }
 
@@ -48,7 +46,7 @@ function collectOptions(children: React.ReactNode): SelectOption[] {
       });
       return;
     }
-    if (child.type === React.Fragment || 'children' in child.props) {
+    if (child.type === React.Fragment) {
       options.push(...collectOptions(child.props.children));
     }
   });
@@ -64,7 +62,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       value,
       defaultValue,
       onChange,
-      name,
       disabled,
       id,
       'aria-label': ariaLabel,
@@ -84,6 +81,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
 
     const [open, setOpen] = React.useState(false);
     const [activeIndex, setActiveIndex] = React.useState(() => Math.max(selectedIndex, 0));
+    const [labelText, setLabelText] = React.useState<string | undefined>(undefined);
     const buttonRef = React.useRef<HTMLButtonElement>(null);
     const listboxRef = React.useRef<HTMLDivElement>(null);
     const generatedId = React.useId();
@@ -94,9 +92,40 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     React.useImperativeHandle(forwardedRef, () => buttonRef.current as HTMLButtonElement);
 
     React.useEffect(() => {
+      if (ariaLabel || ariaLabelledBy) {
+        setLabelText(undefined);
+        return;
+      }
+      const label = Array.from(document.querySelectorAll('label[for]')).find(
+        (element) => element.getAttribute('for') === triggerId
+      );
+      const text = label?.textContent?.replace(/\s+/g, ' ').trim();
+      setLabelText(text === '' ? undefined : text);
+    }, [ariaLabel, ariaLabelledBy, triggerId]);
+
+    const firstEnabledIndex = () => options.findIndex((option) => !option.disabled);
+    const lastEnabledIndex = () => {
+      for (let index = options.length - 1; index >= 0; index -= 1) {
+        if (!options[index]?.disabled) return index;
+      }
+      return -1;
+    };
+    const nextEnabledIndex = (from: number, direction: 1 | -1) => {
+      for (let index = from + direction; index >= 0 && index < options.length; index += direction) {
+        if (!options[index]?.disabled) return index;
+      }
+      return from;
+    };
+
+    React.useEffect(() => {
       if (!open) return;
-      setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0);
-    }, [open, selectedIndex]);
+      const firstEnabled = options.findIndex((option) => !option.disabled);
+      const preferred =
+        selectedIndex >= 0 && !options[selectedIndex]?.disabled
+          ? selectedIndex
+          : Math.max(firstEnabled, 0);
+      setActiveIndex(preferred);
+    }, [open, selectedIndex, options]);
 
     React.useEffect(() => {
       if (!open) return;
@@ -111,8 +140,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       setOpen(false);
       if (nextValue !== currentValue) {
         const event: SelectChangeEvent = {
-          target: { value: nextValue, name },
-          currentTarget: { value: nextValue, name },
+          target: { value: nextValue },
         };
         onChange?.(event);
       }
@@ -123,16 +151,16 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
       if (options.length === 0) return;
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        setActiveIndex((index) => Math.min(index + 1, options.length - 1));
+        setActiveIndex((index) => nextEnabledIndex(index, 1));
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        setActiveIndex((index) => Math.max(index - 1, 0));
+        setActiveIndex((index) => nextEnabledIndex(index, -1));
       } else if (event.key === 'Home') {
         event.preventDefault();
-        setActiveIndex(0);
+        setActiveIndex(Math.max(firstEnabledIndex(), 0));
       } else if (event.key === 'End') {
         event.preventDefault();
-        setActiveIndex(options.length - 1);
+        setActiveIndex(Math.max(lastEnabledIndex(), 0));
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         const option = options[activeIndex];
@@ -199,10 +227,6 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             event.preventDefault();
             listboxRef.current?.focus();
           }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            buttonRef.current?.focus();
-          }}
         >
           <div
             ref={listboxRef}
@@ -211,8 +235,8 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             role="listbox"
             tabIndex={-1}
             aria-labelledby={ariaLabelledBy}
-            aria-label={ariaLabel}
-            aria-activedescendant={open ? optionId(activeIndex) : undefined}
+            aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labelText)}
+            aria-activedescendant={open && options[activeIndex] ? optionId(activeIndex) : undefined}
             className="max-h-72 overflow-y-auto outline-none"
             onKeyDown={handleListboxKeyDown}
           >
@@ -231,7 +255,7 @@ const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                     'relative flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none select-none',
                     isSelected ? 'bg-muted font-medium text-foreground' : 'text-foreground',
                     isActive && !isSelected && 'bg-accent text-accent-foreground',
-                    option.disabled && 'pointer-events-none opacity-50'
+                    option.disabled && 'pointer-events-none text-disabled-foreground'
                   )}
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setActiveIndex(index)}

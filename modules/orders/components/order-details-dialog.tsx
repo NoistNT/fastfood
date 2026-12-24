@@ -487,13 +487,13 @@ export function OrderDetailsDialog({
                   <p
                     id="order-next-blocked-reason"
                     role="status"
-                    className="max-w-56 text-xs leading-tight font-medium text-warning"
+                    className="max-w-56 text-xs leading-tight font-medium text-destructive"
                   >
                     <button
                       type="button"
                       data-slot="inline-link"
                       onClick={() => focusDeliveryField(blockerFieldId)}
-                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-warning/10"
+                      className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-left hover:bg-destructive/10"
                     >
                       <AlertTriangle
                         className="size-3.5 shrink-0"

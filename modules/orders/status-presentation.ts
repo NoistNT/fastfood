@@ -6,7 +6,12 @@ import {
 
 export type OrderStatusTone = 'stone' | 'primary' | 'success' | 'destructive';
 
+export type OrderStatusChartToken = OrderStatusTone | 'ink3';
+
 export type OrderStatusBadgeVariant = 'stone' | 'default' | 'outline' | 'destructive' | 'success';
+
+/** Shared leading-dot base for order and payment status chips. */
+export const STATUS_CHIP_DOT_CLASS = 'size-1.5 shrink-0 rounded-full';
 
 export interface OrderStatusPresentation {
   readonly status: OrderStatus;
@@ -19,7 +24,7 @@ export interface OrderStatusPresentation {
   /** Foreground utility class for the status dot/ring. */
   readonly toneClass: `text-${OrderStatusTone}`;
   /** Serialized CSS color used by chart series and legend dots. */
-  readonly chartColor: string;
+  readonly chartColor: `hsl(var(--${OrderStatusChartToken}))`;
   /** Locked chip treatment (tint/border) applied by `OrderStatusBadge`. */
   readonly chipClass: string;
   /** Leading status dot (hollow stone ring for completed). */
@@ -35,7 +40,7 @@ function defineOrderStatusPresentation(
     chipClass,
     dotClass,
   }: Pick<OrderStatusPresentation, 'badgeVariant' | 'chipClass' | 'dotClass'> & {
-    chartColor?: string;
+    chartColor?: `hsl(var(--${OrderStatusChartToken}))`;
   }
 ): OrderStatusPresentation {
   return {

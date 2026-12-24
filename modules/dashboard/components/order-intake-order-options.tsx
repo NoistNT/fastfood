@@ -398,7 +398,7 @@ export function OrderIntakeOrderOptions({
             {similarAddressPrompt && (
               <div
                 role="alert"
-                className="min-w-0 space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm sm:col-span-2"
+                className="min-w-0 space-y-2 rounded-md border bg-muted p-3 text-sm sm:col-span-2"
               >
                 <p>
                   {t('similarAddressPrompt', {

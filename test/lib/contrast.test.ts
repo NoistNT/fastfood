@@ -95,14 +95,14 @@ describe('semantic color contrast', () => {
   );
 
   it('keeps light ink, muted ink, and stone text at AA on paper and rail', () => {
-    for (const token of ['foreground', 'muted-foreground', 'stone']) {
+    for (const token of ['foreground', 'muted-foreground', 'ink3', 'stone']) {
       const text = rgb(lightVars, token);
       expect(contrast(text, rgb(lightVars, 'card'))).toBeGreaterThanOrEqual(4.5);
       expect(contrast(text, rgb(lightVars, 'background'))).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('keeps the light demo banner warning text at AA on its tinted strip', () => {
+  it('keeps amber money/unpaid text at AA on its tinted rail strip', () => {
     const warning = rgb(lightVars, 'warning');
     const background = rgb(lightVars, 'background');
     expect(contrast(warning, blend(warning, background, 0.1))).toBeGreaterThanOrEqual(4.5);

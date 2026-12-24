@@ -103,6 +103,21 @@ describe('Select', () => {
     expect(select).toHaveFocus();
   });
 
+  it('names the listbox from an associated label', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <label htmlFor="role-select">Role</label>
+        <Select id="role-select">
+          <option value="staff">Staff</option>
+        </Select>
+      </>
+    );
+
+    await user.click(screen.getByLabelText('Role'));
+    expect(await screen.findByRole('listbox', { name: 'Role' })).toBeInTheDocument();
+  });
+
   it('supports keyboard navigation and selection', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
