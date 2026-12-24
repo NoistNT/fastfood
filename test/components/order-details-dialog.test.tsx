@@ -1184,6 +1184,12 @@ describe('OrderDetailsDialog', () => {
     expect(
       screen.queryByText(/Features\.dashboard\.details\.paidByJustNow/)
     ).not.toBeInTheDocument();
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.details.paymentUndoneAnnouncement'
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title: 'Features.dashboard.details.paymentUndoneAnnouncement',
+    });
   });
 
   it('marks a paid order unpaid from the More menu', async () => {
@@ -1214,6 +1220,50 @@ describe('OrderDetailsDialog', () => {
     await waitFor(() =>
       expect(updatePaymentMock).toHaveBeenCalledWith('order-12345678', 'unpaid', null)
     );
+    expect(toastMock).toHaveBeenCalledWith({
+      title: 'Features.dashboard.details.paymentUndoneAnnouncement',
+    });
+  });
+
+  it('announces status success with an Undo toast that confirms the reversal', async () => {
+    const user = userEvent.setup();
+    render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('pending')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Features.dashboard.table.row.actions.preparing' })
+    );
+    await waitFor(() =>
+      expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'preparing')
+    );
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.preparing"}'
+    );
+    const successCall = toastMock.mock.calls.find(
+      ([arg]) => typeof arg.title === 'string' && arg.title.includes('statusUpdated')
+    )?.[0];
+    const undoClick = (successCall?.action?.props as { onClick?: () => void } | undefined)?.onClick;
+    expect(undoClick).toBeTypeOf('function');
+
+    await act(async () => {
+      undoClick?.();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(updateStatusMock).toHaveBeenCalledWith('order-12345678', 'pending'));
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.pending"}'
+    );
+    expect(toastMock).toHaveBeenCalledWith({
+      title:
+        'Features.dashboard.orders.statusUpdated:{"name":"Jane Smith","status":"Features.dashboard.table.row.status.pending"}',
+    });
   });
 
   it('shows unit price, newest-first activity with day groups, and an empty activity state', () => {

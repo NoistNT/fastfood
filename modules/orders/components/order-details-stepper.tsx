@@ -76,6 +76,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
               >
                 {tRow(slot.labelKey)}
               </span>
+              <span className="sr-only sm:hidden">{tRow(slot.labelKey)}</span>
             </li>
           );
         })}

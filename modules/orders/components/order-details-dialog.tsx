@@ -18,7 +18,6 @@ import {
   Loader2,
   MoreHorizontal,
   ShoppingBag,
-  TriangleAlert,
   Truck,
   Undo,
 } from 'lucide-react';
@@ -46,6 +45,7 @@ import { ToastAction } from '@/modules/core/ui/toast';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { OrderDetailsActivity } from '@/modules/orders/components/order-details-activity';
 import { OrderDetailsCopyButton } from '@/modules/orders/components/order-details-copy-button';
+import { OrderDetailsDirtyDismissDialog } from '@/modules/orders/components/order-details-dirty-dismiss-dialog';
 import {
   DETAIL_DRIVER_ID,
   DETAIL_FEE_ID,
@@ -81,6 +81,7 @@ interface Props {
 }
 
 const PAYMENT_METHODS = [PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER] as const;
+const PAYMENT_CHIP_TIMEOUT_MS = 6000;
 
 export function OrderDetailsDialog({
   view,
@@ -129,6 +130,12 @@ export function OrderDetailsDialog({
   useEffect(() => {
     closeAfterSaveRef.current = false;
   }, [order.id]);
+
+  useEffect(() => {
+    if (!recentPaymentMethod) return;
+    const timeout = setTimeout(() => setRecentPaymentMethod(null), PAYMENT_CHIP_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [recentPaymentMethod]);
 
   if (stateOrderId !== order.id) {
     setStateOrderId(order.id);
@@ -231,7 +238,7 @@ export function OrderDetailsDialog({
     return guardOpenChange(nextOpen);
   };
 
-  const changeStatus = async (newStatus: OrderStatus): Promise<boolean> => {
+  async function applyStatusChange(newStatus: OrderStatus, withUndo = true): Promise<boolean> {
     const ok = await runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
     if (!ok) return false;
     const message = tOrders('statusUpdated', {
@@ -239,7 +246,7 @@ export function OrderDetailsDialog({
       status: tRow(`status.${newStatus}`),
     });
     setAnnouncement(message);
-    const undoStatus = PREVIOUS_STATUS[newStatus];
+    const undoStatus = withUndo ? PREVIOUS_STATUS[newStatus] : undefined;
     if (undoStatus) {
       toast({
         title: message,
@@ -247,7 +254,7 @@ export function OrderDetailsDialog({
           <ToastAction
             altText={t('undo')}
             onClick={() => {
-              void runChangeStatus(order.id, undoStatus, t('errors.updateStatus'));
+              void applyStatusChange(undoStatus, false);
             }}
           >
             {t('undo')}
@@ -258,7 +265,9 @@ export function OrderDetailsDialog({
       toast({ title: message });
     }
     return true;
-  };
+  }
+
+  const changeStatus = (newStatus: OrderStatus): Promise<boolean> => applyStatusChange(newStatus);
 
   const changePayment = async (
     nextPaymentStatus: PaymentStatus,
@@ -278,12 +287,15 @@ export function OrderDetailsDialog({
     return true;
   };
 
-  const undoPayment = async () => {
+  async function markPaymentUnpaid(): Promise<boolean> {
     const ok = await changePayment(PAYMENT_STATUS.UNPAID, null);
-    if (!ok) return;
+    if (!ok) return false;
+    const message = t('paymentUndoneAnnouncement');
     setRecentPaymentMethod(null);
-    setAnnouncement(t('paymentUndoneAnnouncement'));
-  };
+    setAnnouncement(message);
+    toast({ title: message });
+    return true;
+  }
 
   const handleConfirmPayment = async (): Promise<boolean> => {
     if (!paymentConfirmMethod) return false;
@@ -304,7 +316,7 @@ export function OrderDetailsDialog({
         <ToastAction
           altText={t('undo')}
           onClick={() => {
-            void undoPayment();
+            void markPaymentUnpaid();
           }}
         >
           {t('undo')}
@@ -312,13 +324,6 @@ export function OrderDetailsDialog({
       ),
     });
     return true;
-  };
-
-  const handleMarkUnpaid = async () => {
-    const ok = await changePayment(PAYMENT_STATUS.UNPAID, null);
-    if (!ok) return;
-    setRecentPaymentMethod(null);
-    setAnnouncement(t('paymentUndoneAnnouncement'));
   };
 
   const saveDeliveryFeeValue = async (value: string): Promise<boolean> => {
@@ -384,11 +389,16 @@ export function OrderDetailsDialog({
     guardOpenChange(false);
   };
 
-  const saveDirtyAndClose = async () => {
+  const saveDirtyAndClose = async (): Promise<boolean> => {
+    if (feeRemovalPending) {
+      closeAfterSaveRef.current = true;
+      setRemoveFeeOpen(true);
+      return true;
+    }
     closeAfterSaveRef.current = true;
-    setDirtyDismissOpen(false);
     const saved = await handleSaveDeliveryDetails(false);
-    if (!saved && !feeRemovalPending) closeAfterSaveRef.current = false;
+    if (!saved) closeAfterSaveRef.current = false;
+    return saved;
   };
 
   const focusDeliveryField = (fieldId: string | undefined) => {
@@ -434,7 +444,7 @@ export function OrderDetailsDialog({
                   variant="destructive"
                   className="gap-1"
                 >
-                  <TriangleAlert aria-hidden="true" />
+                  <AlertTriangle aria-hidden="true" />
                   {tOrders('waitingOverdue', { age: ageLabel })}
                 </Badge>
               )}
@@ -641,7 +651,7 @@ export function OrderDetailsDialog({
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-2.5 sm:pr-4 sm:pl-5">
-                <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
                   {(canCancel(status) || effectivePaymentStatus === PAYMENT_STATUS.PAID) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -668,7 +678,7 @@ export function OrderDetailsDialog({
                           <DropdownMenuItem
                             className="text-xs transition-none [&>svg]:size-3.5"
                             disabled={busy}
-                            onSelect={() => void handleMarkUnpaid()}
+                            onSelect={() => void markPaymentUnpaid()}
                           >
                             {t('markUnpaid')}
                           </DropdownMenuItem>
@@ -768,7 +778,6 @@ export function OrderDetailsDialog({
         onConfirm={() => changeStatus(ORDER_STATUS.CANCELLED)}
         cancelText={tOrders('cancelKeep')}
         confirmText={tRow('actions.cancelled')}
-        confirmVariant="destructive"
       />
       <ConfirmationDialog
         open={removeFeeOpen}
@@ -801,38 +810,14 @@ export function OrderDetailsDialog({
         confirmText={t('paymentConfirmAction')}
         confirmVariant="default"
       />
-      <Dialog
+      <OrderDetailsDirtyDismissDialog
         open={dirtyDismissOpen}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDirtyDismissOpen(false);
-        }}
-      >
-        <DialogContent busy={deliverySaving}>
-          <DialogHeader>
-            <DialogTitle>{t('dirtyDismissTitle')}</DialogTitle>
-            <DialogDescription>{t('dirtyDismissDescription')}</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={discardDirtyAndClose}
-              disabled={deliverySaving}
-            >
-              {t('discard')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void saveDirtyAndClose()}
-              disabled={deliverySaving || Boolean(feeError)}
-            >
-              {t('saveAndClose')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+        busy={busy}
+        canSave={!feeError}
+        onCancel={() => setDirtyDismissOpen(false)}
+        onDiscard={discardDirtyAndClose}
+        onSaveAndClose={saveDirtyAndClose}
+      />
     </>
   );
 }
