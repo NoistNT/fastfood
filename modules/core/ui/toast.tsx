@@ -70,7 +70,7 @@ export const ToastAction = React.forwardRef<
     ref={ref}
     data-slot="button"
     className={cn(
-      `inline-flex h-8 shrink-0 items-center justify-center rounded-sm border bg-transparent px-3 text-sm font-medium transition-colors hover:bg-secondary ${focusRingClass} disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 hover:group-[.destructive]:border-destructive/30 hover:group-[.destructive]:bg-destructive hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
+      `inline-flex h-8 shrink-0 items-center justify-center rounded-sm border bg-transparent px-3 text-sm font-medium transition-colors hover:bg-secondary ${focusRingClass} disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:border-muted/40 hover:group-[.destructive]:border-destructive/30 hover:group-[.destructive]:bg-destructive hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
       className
     )}
     {...props}
@@ -90,7 +90,7 @@ export const ToastClose = React.forwardRef<
       toast-close=""
       aria-label={t('close')}
       className={cn(
-        `absolute right-1 top-1 rounded-sm p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 ${focusRingClass} group-hover:opacity-100 group-[.destructive]:text-destructive-foreground/90 hover:group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
+        `absolute right-1 top-1 rounded-sm p-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 ${focusRingClass} group-hover:opacity-100 group-[.destructive]:text-destructive-foreground focus-visible:group-[.destructive]:outline-ring`,
         className
       )}
       {...props}
@@ -122,7 +122,10 @@ export const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn('text-sm opacity-90', className)}
+    className={cn(
+      'text-muted-foreground text-sm group-[.destructive]:text-destructive-foreground',
+      className
+    )}
     {...props}
   />
 ));

@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { test, expect } from '@playwright/test';
 
 import { isE2EDatabaseEnabled, VISUAL_FIXED_NOW } from '@/e2e/environment';
@@ -9,6 +11,33 @@ import {
   visualRoutes,
   waitForRouteReady,
 } from '@/e2e/helpers/visual';
+
+const SECTION_BASELINES = [
+  ['cards', 'cards'],
+  ['forms', 'forms'],
+  ['forms-selection', 'forms-selection'],
+  ['forms-toggles', 'forms-toggles'],
+  ['forms-validation', 'forms-validation'],
+  ['data-display', 'data'],
+  ['overlays', 'overlays'],
+  ['misc', 'misc'],
+] as const;
+
+async function expectSectionBaseline(page: Page, testId: string, name: string) {
+  const section = page.getByTestId(testId);
+  const viewport = page.viewportSize();
+  const box = await section.boundingBox();
+  const expandedHeight =
+    viewport && box ? Math.max(viewport.height, Math.ceil(box.height) + 120) : null;
+  if (viewport && expandedHeight && expandedHeight > viewport.height) {
+    await page.setViewportSize({ width: viewport.width, height: expandedHeight });
+  }
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toHaveScreenshot(name);
+  if (viewport && expandedHeight && expandedHeight > viewport.height) {
+    await page.setViewportSize(viewport);
+  }
+}
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(VISUAL_FIXED_NOW);
@@ -79,12 +108,25 @@ test.describe('Component Visual Regression', () => {
     );
   });
 
+  test('component fixture matches desktop baseline and section states', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await gotoVisualRoute(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'desktop')
+    );
+
+    for (const [testId, name] of SECTION_BASELINES) {
+      await expectSectionBaseline(page, testId, `components-section-${name}.png`);
+    }
+  });
+
   test('responsive design - tablet and mobile', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await gotoVisualRoute(page, visualRoutes.componentsTest);
     await expect(appFrame(page)).toHaveScreenshot(
       baselineFor(visualRoutes.componentsTest, 'tablet')
     );
+    await expectSectionBaseline(page, 'forms', 'components-section-forms-tablet.png');
 
     await page.setViewportSize({ width: 375, height: 667 });
     await page.reload();
@@ -92,5 +134,37 @@ test.describe('Component Visual Regression', () => {
     await expect(appFrame(page)).toHaveScreenshot(
       baselineFor(visualRoutes.componentsTest, 'mobile')
     );
+    await expectSectionBaseline(page, 'forms', 'components-section-forms-mobile.png');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await waitForRouteReady(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'mobileNarrow')
+    );
+    await expectSectionBaseline(page, 'forms', 'components-section-forms-390.png');
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.reload();
+    await waitForRouteReady(page, visualRoutes.componentsTest);
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.componentsTest, 'mobileSmall')
+    );
+    await expectSectionBaseline(page, 'forms', 'components-section-forms-320.png');
+    await expectSectionBaseline(page, 'data-display', 'components-section-data-320.png');
+  });
+
+  test.describe('dark theme', () => {
+    test.use({ colorScheme: 'dark' });
+
+    test('component sections match dark baselines', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await gotoVisualRoute(page, visualRoutes.componentsTest);
+      await expect(page.locator('html')).toHaveClass(/dark/);
+
+      for (const [testId, name] of SECTION_BASELINES) {
+        await expectSectionBaseline(page, testId, `components-section-${name}-dark.png`);
+      }
+    });
   });
 });

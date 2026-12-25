@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:12:05Z",
+  "generatedAt": "2026-12-24T22:54:18.670Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -540,7 +540,7 @@
       "kind": "button",
       "description": "Filled ember CTA; explicit disabled fill/text tokens instead of opacity.",
       "html": "<button class=\"ds-btn-primary\">Save changes</button>",
-      "css": ".ds-btn-primary { height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.5rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font: 500 0.875rem/1 Inter, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, hsl(var(--primary)) 90%, transparent); } .ds-btn-primary:disabled { background: hsl(var(--disabled)); color: hsl(var(--disabled-foreground)); cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }",
+      "css": ".ds-btn-primary { height: 2.25rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 0.5rem; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font: 500 0.875rem/1 Inter, sans-serif; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, hsl(var(--primary)) 90%, transparent); } .ds-btn-primary:active { background: color-mix(in oklab, hsl(var(--primary)) 85%, transparent); } .ds-btn-primary:disabled { background: hsl(var(--disabled)); color: hsl(var(--disabled-foreground)); cursor: not-allowed; } .ds-btn-primary:focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }",
       "refersTo": "button-primary"
     },
     {

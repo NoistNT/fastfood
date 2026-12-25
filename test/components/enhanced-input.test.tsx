@@ -41,7 +41,7 @@ describe('EnhancedInput', () => {
     render(<EnhancedInput loading />);
 
     const input = screen.getByRole('textbox');
-    expect(input).toHaveClass('opacity-70', 'cursor-not-allowed');
+    expect(input).toHaveClass('bg-disabled', 'text-disabled-foreground', 'cursor-not-allowed');
 
     // Check for loading spinner
     const spinner = document.querySelector('.animate-spin');

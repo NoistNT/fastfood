@@ -20,7 +20,7 @@ export const SheetOverlay = React.forwardRef<
     ref={ref}
     data-slot="sheet-overlay"
     className={cn(
-      'fixed inset-0 z-50 bg-black/80 ' +
+      'fixed inset-0 z-50 bg-black/50 ' +
         'data-[state=open]:animate-in data-[state=closed]:animate-out ' +
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
       className
@@ -62,7 +62,7 @@ export const SheetContent = React.forwardRef<
         <SheetPrimitive.Close
           data-slot="sheet-close"
           className={cn(
-            'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-secondary',
+            'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:text-disabled-foreground',
             focusRingClass
           )}
         >
@@ -89,7 +89,7 @@ SheetHeader.displayName = 'SheetHeader';
 
 export const SheetFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)}
+    className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
     {...props}
   />
 );
@@ -101,7 +101,7 @@ export const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-semibold text-foreground', className)}
+    className={cn('text-xl leading-tight font-bold tracking-tight text-foreground', className)}
     {...props}
   />
 ));

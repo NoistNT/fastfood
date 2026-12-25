@@ -10,23 +10,25 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         'default':
-          'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-disabled disabled:text-disabled-foreground',
+          'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85 disabled:bg-disabled disabled:text-disabled-foreground',
         'destructive':
-          'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:bg-disabled disabled:text-disabled-foreground',
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/85 disabled:bg-disabled disabled:text-disabled-foreground',
         'destructive-soft':
-          'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground dark:border-destructive/40 dark:bg-destructive/10',
+          'border border-destructive/30 bg-destructive/5 text-destructive hover:bg-destructive/10 active:bg-destructive/15 disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground dark:border-destructive/40 dark:bg-destructive/10 dark:disabled:border-disabled dark:disabled:bg-transparent',
         'advance-blocker':
-          'border border-border bg-transparent text-link hover:bg-link/10 disabled:border-disabled disabled:text-disabled-foreground',
+          'border border-border bg-transparent font-semibold text-link hover:bg-link/10 active:bg-link/15 disabled:border-disabled disabled:text-disabled-foreground [&_svg]:size-3.5',
         'outline':
-          'border border-input bg-card shadow-xs hover:bg-accent hover:text-accent-foreground disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground',
+          'border border-input bg-card shadow-xs hover:bg-accent hover:text-accent-foreground active:bg-accent disabled:border-disabled disabled:bg-transparent disabled:text-disabled-foreground',
         'secondary':
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80 disabled:bg-disabled disabled:text-disabled-foreground',
-        'ghost': 'hover:bg-accent hover:text-accent-foreground disabled:text-disabled-foreground',
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/70 disabled:bg-disabled disabled:text-disabled-foreground',
+        'ghost':
+          'hover:bg-accent hover:text-accent-foreground active:bg-accent disabled:text-disabled-foreground',
         'sheet-item':
-          'w-full justify-start hover:bg-accent hover:text-accent-foreground disabled:text-disabled-foreground',
+          'w-full justify-start hover:bg-accent hover:text-accent-foreground active:bg-accent disabled:text-disabled-foreground',
         'avatar':
-          'rounded-full hover:bg-accent hover:text-accent-foreground disabled:text-disabled-foreground',
-        'link': 'text-link underline-offset-4 hover:underline disabled:text-disabled-foreground',
+          'rounded-full hover:bg-accent hover:text-accent-foreground active:bg-accent disabled:text-disabled-foreground',
+        'link':
+          'text-link underline-offset-4 hover:underline active:text-link/80 disabled:text-disabled-foreground disabled:no-underline',
       },
       size: {
         'default': 'h-9 px-4 py-2',
