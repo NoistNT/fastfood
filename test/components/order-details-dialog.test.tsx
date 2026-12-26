@@ -1313,7 +1313,11 @@ describe('OrderDetailsDialog', () => {
     expect(
       screen.getAllByRole('list', { name: 'Features.dashboard.details.activity' })
     ).toHaveLength(2);
-    expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(2);
+    const dayHeadings = screen.getAllByRole('heading', { level: 4 });
+    expect(dayHeadings).toHaveLength(2);
+    for (const heading of dayHeadings) {
+      expect(heading).toHaveClass('uppercase');
+    }
 
     rerender(
       <OrderDetailsDialog
@@ -1422,5 +1426,61 @@ describe('OrderDetailsDialog', () => {
       name: 'Features.dashboard.details.deliveryTo',
     });
     expect(within(handoff).getByText('Dana Driver')).toBeInTheDocument();
+  });
+
+  it('shows the assigned driver fact only when set, independent of status or mode', () => {
+    const expectDriverFact = (name?: string) => {
+      const handoff = screen.getByRole('region', {
+        name: 'Features.dashboard.details.deliveryTo',
+      });
+      if (name) {
+        expect(
+          within(handoff).getByText(/Features\.dashboard\.details\.deliveryDriver/)
+        ).toBeInTheDocument();
+        expect(within(handoff).getByText(name)).toBeInTheDocument();
+      } else {
+        expect(
+          within(handoff).queryByText('Features.dashboard.details.unassignedDriver')
+        ).not.toBeInTheDocument();
+        expect(
+          within(handoff).queryByText(/Features\.dashboard\.details\.deliveryDriver/)
+        ).not.toBeInTheDocument();
+      }
+    };
+    const { rerender } = render(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('preparing')}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+    expectDriverFact();
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', { deliveryFee: '3.50', total: '23.50' })}
+        onOpenChange={vi.fn()}
+      />
+    );
+    expectDriverFact();
+
+    rerender(
+      <OrderDetailsDialog
+        open
+        mode="manage"
+        view={makeView('completed', {
+          deliveryFee: '3.50',
+          total: '23.50',
+          deliveredBy: { id: 'driver-1', name: 'Dana Driver' },
+        })}
+        drivers={[]}
+        onUpdated={vi.fn()}
+      />
+    );
+    expectDriverFact('Dana Driver');
   });
 });

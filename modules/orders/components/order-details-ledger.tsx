@@ -26,7 +26,7 @@ interface OrderDetailsLedgerProps {
   items: OrderItemLine[];
 }
 
-/** Receipt surface: item rows, kitchen notes, dashed tear, Food/Delivery/Total math, and the dot payment line. */
+/** Receipt surface: item rows, kitchen notes, dashed divider, Food/Delivery/Total math, and the dot payment line. */
 export function OrderDetailsLedger({
   order,
   feePendingActionable,
