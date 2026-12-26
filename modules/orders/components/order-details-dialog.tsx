@@ -209,7 +209,6 @@ export function OrderDetailsDialog({
   const feeRemovalPending = feeDirty && feeTrimmed === '' && savedFee !== '';
   const driverDirty = driverInput !== savedDriverId;
   const deliverySaving = isFeeSaving || isDriverSaving;
-  const showDeliveryDriver = isDelivery && (order.deliveredBy !== null || readOnly || isTerminal);
   const showDeliverySetup = isDelivery && !isTerminal && !readOnly;
   const deliveryDirty = showDeliverySetup && (feeDirty || driverDirty);
 
@@ -558,7 +557,6 @@ export function OrderDetailsDialog({
                   <OrderDetailsHandoff
                     order={order}
                     isDelivery={isDelivery}
-                    showDeliveryDriver={showDeliveryDriver}
                   />
                 </div>
                 {showDeliverySetup && (

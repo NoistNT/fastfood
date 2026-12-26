@@ -10,22 +10,19 @@ import { OrderDetailsCopyButton } from '@/modules/orders/components/order-detail
 interface OrderDetailsHandoffProps {
   order: OrderDetailsData;
   isDelivery: boolean;
-  showDeliveryDriver: boolean;
 }
 
-/** Draft section eyebrow shared by ledger, rail, and activity headings. */
-export const DETAIL_SECTION_HEADING_CLASS =
-  'flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground';
+/** Shared section eyebrow typography for ledger, rail, and activity headings. */
+export const DETAIL_SECTION_HEADING_TEXT_CLASS =
+  'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
+export const DETAIL_SECTION_HEADING_CLASS = `flex items-center gap-1.5 ${DETAIL_SECTION_HEADING_TEXT_CLASS}`;
 
 /** Compact handoff block: destination/contact with copy actions, labeled snapshot rows, and assignees. */
-export function OrderDetailsHandoff({
-  order,
-  isDelivery,
-  showDeliveryDriver,
-}: OrderDetailsHandoffProps) {
+export function OrderDetailsHandoff({ order, isDelivery }: OrderDetailsHandoffProps) {
   const t = useTranslations('Features.dashboard.details');
   const phoneHref = order.contactPhone.replace(/[^\d+]/g, '');
   const HeadingIcon = isDelivery ? Truck : ShoppingBag;
+  const deliveryDriver = isDelivery ? order.deliveredBy : null;
 
   return (
     <section
@@ -108,12 +105,10 @@ export function OrderDetailsHandoff({
           <dt className="inline text-muted-foreground">{t('takenBy')} </dt>
           <dd className="inline font-medium text-foreground/85">{order.takenBy?.name ?? '—'}</dd>
         </div>
-        {isDelivery && showDeliveryDriver && (
+        {deliveryDriver && (
           <div className="mt-1.5 text-xs">
             <dt className="inline text-muted-foreground">{t('deliveryDriver')} </dt>
-            <dd className="inline font-medium text-foreground/85">
-              {order.deliveredBy?.name ?? t('unassignedDriver')}
-            </dd>
+            <dd className="inline font-medium text-foreground/85">{deliveryDriver.name}</dd>
           </div>
         )}
       </dl>

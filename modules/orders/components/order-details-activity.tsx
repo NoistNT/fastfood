@@ -6,7 +6,10 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { formatDate, formatTime, toBusinessDateKey } from '@/lib/dates';
 import { cn } from '@/lib/utils';
-import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
+import {
+  DETAIL_SECTION_HEADING_CLASS,
+  DETAIL_SECTION_HEADING_TEXT_CLASS,
+} from '@/modules/orders/components/order-details-handoff';
 import {
   ORDER_STATUS_PRESENTATION,
   ORDER_STATUS_TONE_FILL_CLASS,
@@ -43,7 +46,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
       ) : (
         [...groups.entries()].map(([dayKey, group]) => (
           <div key={dayKey}>
-            <h4 className="mt-2.5 text-xs font-semibold text-muted-foreground">
+            <h4 className={cn('mt-2.5', DETAIL_SECTION_HEADING_TEXT_CLASS)}>
               <time dateTime={dayKey}>
                 {formatDate(group.date, {
                   locale,
