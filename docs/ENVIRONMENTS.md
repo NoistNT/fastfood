@@ -82,8 +82,10 @@ vars from Vercel.
 
 Jobs without an `environment:` read repo-level secrets only. Jobs with
 `environment: production` (`vercel-production.yml` `deploy-production` and
-`monitoring.yml` `health-check`) read the production environment secrets
-listed below; `vercel-preview.yml` uses the repo-level Vercel secrets.
+`monitoring.yml` `health-check`) can read both repo-level and production
+environment secrets (environment secrets are additive); `vercel-preview.yml`
+uses the repo-level Vercel secrets. The `production` environment currently has
+no required reviewers, wait timer, or branch restrictions.
 
 | Secret                          | Scope                    | Used by                                       | Purpose                                               |
 | ------------------------------- | ------------------------ | --------------------------------------------- | ----------------------------------------------------- |
@@ -162,9 +164,9 @@ its own hostname) and are managed in the **Neon dashboard**.
 | Secret                     | Regenerate with                    | Must update in                                                                             |
 | -------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ |
 | `SESSION_SECRET`           | `openssl rand -base64 32`          | `.env.development`, `.env.production`, Vercel preview+prod, GitHub `CI_E2E_SESSION_SECRET` |
-| `RESEND_API_KEY`           | Resend dashboard                   | `.env.*`, Vercel dashboard, GitHub secret                                                  |
+| `RESEND_API_KEY`           | Resend dashboard                   | `.env.*`, Vercel dashboard, GitHub `production` environment secret                         |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash console (recreate token)   | `.env.*`, Vercel dashboard                                                                 |
-| `VERCEL_TOKEN`             | Vercel → Account Settings → Tokens | GitHub secret `VERCEL_TOKEN`                                                               |
+| `VERCEL_TOKEN`             | Vercel → Account Settings → Tokens | GitHub `VERCEL_TOKEN` (repo + `production` environment)                                    |
 | Neon connection strings    | Reuse branch or create new branch  | Anywhere `DB_URL`/`CI_E2E_DB_URL`/`SHOWCASE_DB_URL` is set                                 |
 
 ---
@@ -296,6 +298,11 @@ Local fixed-clock path (requires `.env.development` with a `development`
   falls back to in-process memory rate limiting in that case (works, but is
   per-instance, not shared). Fix: recreate the Upstash token with full
   read/write/script permissions.
+- **`production` environment has no protection rules.** `monitoring.yml` uses
+  `environment: production` to read `RESEND_API_KEY` and
+  `DEPLOYMENT_NOTIFICATION_EMAIL` on a schedule from `dev`; adding required
+  reviewers, wait timers, or branch restrictions there would block or fail the
+  monitor.
 - **Vercel GitHub App is disconnected.** Preview comments on PRs come from the
   repo's own `vercel-preview.yml` (posted as `github-actions[bot]`), not from
   `vercel[bot]`. Deploys still happen through the `amondnet/vercel-action` +

@@ -38,7 +38,8 @@ jobs:
           set -euo pipefail
           url="${HEALTH_URL%/}/api/health"
           body_file="$(mktemp)"
-          http_code="$(curl -sS -L --max-time 15 -o "$body_file" -w '%{http_code}' "$url" || echo '000')"
+          http_code="$(curl -sS -L --max-time 15 -o "$body_file" -w '%{http_code}' "$url" || true)"
+          http_code="${http_code:-000}"
           status="$(jq -r '.status // empty' "$body_file" 2>/dev/null || true)"
           db_connected="$(jq -r '.database.connected // false' "$body_file" 2>/dev/null || true)"
           echo "GET $url -> HTTP $http_code (status=${status:-unknown}, database.connected=${db_connected:-unknown})"
