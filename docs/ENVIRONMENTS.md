@@ -80,22 +80,27 @@ vars from Vercel.
 
 ### 2.3 GitHub Actions secrets (repo → Settings → Secrets and variables → Actions)
 
-All are **repo-level** (no environment scope) — that is the correct setup: jobs
-running on `push`/`pull_request` with no `environment:` read repo-level secrets.
-Only `vercel-production.yml`'s `deploy-production` job uses
-`environment: production`, and it falls back to repo-level secrets too.
+Jobs without an `environment:` read repo-level secrets only. Jobs with
+`environment: production` (`vercel-production.yml` `deploy-production` and
+`monitoring.yml` `health-check`) can read both repo-level and production
+environment secrets (environment secrets are additive); `vercel-preview.yml`
+uses the repo-level Vercel secrets. The `production` environment currently has
+no required reviewers, wait timer, or branch restrictions.
 
-| Secret                          | Used by                                       | Purpose                                               |
-| ------------------------------- | --------------------------------------------- | ----------------------------------------------------- |
-| `CI_E2E_DB_URL`                 | `ci.yml` e2e-journey, `visual-regression.yml` | Neon `ci-e2e` branch connection string                |
-| `CI_E2E_SESSION_SECRET`         | `ci.yml` e2e-journey, `visual-regression.yml` | Session secret for the CI-started server              |
-| `SHOWCASE_DB_URL`               | `demo-reseed.yml`                             | Showcase Neon branch connection string (never dev/CI) |
-| `VERCEL_TOKEN`                  | vercel-preview / production                   | Vercel deploy token                                   |
-| `VERCEL_ORG_ID`                 | vercel-preview / production                   | `team_PCKSsbuyWNTd9jhVYbPBfMly`                       |
-| `VERCEL_PROJECT_ID`             | vercel-preview / production                   | `prj_cwSVtzXVCbCULvrM4t7Dq7WyQW2Q`                    |
-| `VERCEL_URL`                    | `monitoring.yml`                              | Production base URL for health checks                 |
-| `RESEND_API_KEY`                | `monitoring.yml`, vercel-prod                 | Alert/deploy emails                                   |
-| `DEPLOYMENT_NOTIFICATION_EMAIL` | `monitoring.yml`, vercel-prod                 | Recipient for alert/deploy emails                     |
+| Secret                          | Scope                    | Used by                                       | Purpose                                               |
+| ------------------------------- | ------------------------ | --------------------------------------------- | ----------------------------------------------------- |
+| `CI_E2E_DB_URL`                 | repo                     | `ci.yml` e2e-journey, `visual-regression.yml` | Neon `ci-e2e` branch connection string                |
+| `CI_E2E_SESSION_SECRET`         | repo                     | `ci.yml` e2e-journey, `visual-regression.yml` | Session secret for the CI-started server              |
+| `SHOWCASE_DB_URL`               | repo                     | `demo-reseed.yml`                             | Showcase Neon branch connection string (never dev/CI) |
+| `VERCEL_TOKEN`                  | repo + `production` env  | `vercel-preview.yml`, `vercel-production.yml` | Vercel deploy token                                   |
+| `VERCEL_ORG_ID`                 | repo + `production` env  | `vercel-preview.yml`, `vercel-production.yml` | `team_PCKSsbuyWNTd9jhVYbPBfMly`                       |
+| `VERCEL_PROJECT_ID`             | repo + `production` env  | `vercel-preview.yml`, `vercel-production.yml` | `prj_cwSVtzXVCbCULvrM4t7Dq7WyQW2Q`                    |
+| `RESEND_API_KEY`                | `production` environment | `monitoring.yml`, `vercel-production.yml`     | Alert/deploy emails                                   |
+| `DEPLOYMENT_NOTIFICATION_EMAIL` | `production` environment | `monitoring.yml`, `vercel-production.yml`     | Recipient for alert/deploy emails                     |
+
+Health monitoring also reads one repo **variable** (Settings → Secrets and
+variables → Actions → Variables): `PRODUCTION_URL` = production base URL
+(`https://fastfood-nt.vercel.app`) checked at `/api/health`.
 
 ### 2.4 Neon (PostgreSQL, 3 branches)
 
@@ -159,23 +164,23 @@ its own hostname) and are managed in the **Neon dashboard**.
 | Secret                     | Regenerate with                    | Must update in                                                                             |
 | -------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ |
 | `SESSION_SECRET`           | `openssl rand -base64 32`          | `.env.development`, `.env.production`, Vercel preview+prod, GitHub `CI_E2E_SESSION_SECRET` |
-| `RESEND_API_KEY`           | Resend dashboard                   | `.env.*`, Vercel dashboard, GitHub secret                                                  |
+| `RESEND_API_KEY`           | Resend dashboard                   | `.env.*`, Vercel dashboard, GitHub `production` environment secret                         |
 | `UPSTASH_REDIS_REST_TOKEN` | Upstash console (recreate token)   | `.env.*`, Vercel dashboard                                                                 |
-| `VERCEL_TOKEN`             | Vercel → Account Settings → Tokens | GitHub secret `VERCEL_TOKEN`                                                               |
+| `VERCEL_TOKEN`             | Vercel → Account Settings → Tokens | GitHub `VERCEL_TOKEN` (repo + `production` environment)                                    |
 | Neon connection strings    | Reuse branch or create new branch  | Anywhere `DB_URL`/`CI_E2E_DB_URL`/`SHOWCASE_DB_URL` is set                                 |
 
 ---
 
 ## 5. Workflows reference
 
-| Workflow file           | Triggers                                                   | Needs secrets                                                                                           |
+| Workflow file           | Triggers                                                   | Needs secrets / variables                                                                               |
 | ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `ci.yml`                | push `main`/`dev`, PR to `main`/`dev`                      | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (for e2e-journey only)                                         |
 | `vercel-preview.yml`    | push `dev`, PR to `main`/`dev`                             | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                    |
 | `vercel-production.yml` | push `main`, `workflow_dispatch`                           | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL` |
 | `demo-reseed.yml`       | cron every 6h, `workflow_dispatch`                         | `SHOWCASE_DB_URL` (showcase Neon branch only)                                                           |
 | `labeler.yml`           | `pull_request_target` (opened/edited/reopened/synchronize) | none (area + type labels; Dependabot → `dependencies`)                                                  |
-| `monitoring.yml`        | cron `*/30`, `workflow_dispatch`                           | `VERCEL_URL`, `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL`                                         |
+| `monitoring.yml`        | cron `*/30`, `workflow_dispatch`                           | `production` env: `RESEND_API_KEY`, `DEPLOYMENT_NOTIFICATION_EMAIL`; var: `PRODUCTION_URL`              |
 | `security.yml`          | push/PR `main`/`dev`, weekly cron                          | none (runs `pnpm audit`)                                                                                |
 | `visual-regression.yml` | `workflow_dispatch` (manual)                               | `CI_E2E_DB_URL`, `CI_E2E_SESSION_SECRET` (gated; seeds `ci-e2e` with `scripts/visual-reset.ts`)         |
 
@@ -293,6 +298,11 @@ Local fixed-clock path (requires `.env.development` with a `development`
   falls back to in-process memory rate limiting in that case (works, but is
   per-instance, not shared). Fix: recreate the Upstash token with full
   read/write/script permissions.
+- **`production` environment has no protection rules.** `monitoring.yml` uses
+  `environment: production` to read `RESEND_API_KEY` and
+  `DEPLOYMENT_NOTIFICATION_EMAIL` on a schedule from `dev`; adding required
+  reviewers, wait timers, or branch restrictions there would block or fail the
+  monitor.
 - **Vercel GitHub App is disconnected.** Preview comments on PRs come from the
   repo's own `vercel-preview.yml` (posted as `github-actions[bot]`), not from
   `vercel[bot]`. Deploys still happen through the `amondnet/vercel-action` +
