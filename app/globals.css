@@ -45,8 +45,9 @@
   --color-success: hsl(var(--success));
   --color-success-foreground: hsl(var(--success-foreground));
 
-  --color-warning: hsl(var(--warning));
-  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-pending: hsl(var(--pending));
+  --color-info: hsl(var(--info));
+  --color-completed: hsl(var(--completed));
 
   --color-link: hsl(var(--link));
   --color-stone: hsl(var(--stone));
@@ -147,9 +148,12 @@
     --line2: 28 14% 74%;
     --ember: 12.1 81.9% 39%;
     --link: 12.1 81.9% 39%;
-    --amber: 32.5 94.8% 30%;
+    /* Light status hues: pending amber, info/preparing blue, success green, completed plum, destructive red. */
+    --amber: 36 88% 32%;
+    --blue: 214 72% 40%;
     --red: 4.2 76.5% 40%;
     --green: 150 55.1% 27.1%;
+    --plum: 270 42% 45%;
     --stone: 30 6% 42%;
     --warm-gray: 28 10% 62%;
     --disabled: var(--line);
@@ -171,10 +175,11 @@
     --accent-foreground: var(--ink);
     --destructive: var(--red);
     --destructive-foreground: 0 0% 100%;
+    --pending: var(--amber);
+    --info: var(--blue);
     --success: var(--green);
     --success-foreground: 0 0% 100%;
-    --warning: var(--amber);
-    --warning-foreground: 0 0% 100%;
+    --completed: var(--plum);
     --border: var(--line);
     --input: var(--line2);
     --ring: var(--ember);
@@ -205,9 +210,11 @@
     --line2: 30 13.6% 25.9%;
     --ember: 13.1 72.5% 45.7%;
     --link: 14.4 85.9% 66.7%;
-    --amber: 35.7 83.1% 65.1%;
+    --amber: 38 85% 65%;
     --red: 6.4 100% 72.4%;
     --green: 150.6 52.9% 60%;
+    --blue: 211 78% 72%;
+    --plum: 270 68% 76%;
     --stone: 30 6% 62%;
     --warm-gray: 30 10.9% 56.9%;
     --disabled: var(--line);
@@ -229,10 +236,11 @@
     --accent-foreground: var(--ink);
     --destructive: var(--red);
     --destructive-foreground: 30 13.3% 11.8%;
+    --pending: var(--amber);
+    --info: var(--blue);
     --success: var(--green);
     --success-foreground: 150 40% 6%;
-    --warning: var(--amber);
-    --warning-foreground: 26 83% 10%;
+    --completed: var(--plum);
     --border: var(--line);
     --input: var(--line2);
     --ring: var(--link);

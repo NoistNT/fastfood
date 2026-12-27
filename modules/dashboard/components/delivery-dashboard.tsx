@@ -316,7 +316,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                     </div>
                     {isReady ? (
                       feeBlocksNextStep ? (
-                        <p className="text-xs text-warning">{t('waitingFee')}</p>
+                        <p className="text-xs text-link">{t('waitingFee')}</p>
                       ) : (
                         <Button
                           type="button"

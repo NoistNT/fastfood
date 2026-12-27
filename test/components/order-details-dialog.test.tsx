@@ -702,6 +702,24 @@ describe('OrderDetailsDialog', () => {
     expect(steps).toHaveLength(4);
     expect(steps[1]).toHaveAttribute('aria-current', 'step');
     expect(steps[1]).toHaveTextContent('Features.dashboard.table.row.status.preparing');
+    expect(steps[0].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'bg-foreground/60'
+    );
+    expect(steps[1].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'bg-info',
+      'ring-card'
+    );
+    expect(steps[1].querySelector('span[aria-hidden="true"]')).toHaveClass('bg-info/20');
+    expect(steps[2].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'border-stone/60',
+      'bg-card'
+    );
+    expect(steps[3].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'border-stone/60',
+      'bg-card'
+    );
+    const progress = document.querySelector<HTMLElement>('[data-slot="order-stepper-progress"]');
+    expect(parseFloat(progress?.style.width ?? '0')).toBeCloseTo(33.33, 1);
   });
 
   it('stops the stepper at the cancelled slot instead of implying later steps', () => {
@@ -753,6 +771,13 @@ describe('OrderDetailsDialog', () => {
     expect(steps).toHaveLength(2);
     expect(steps[1]).toHaveAttribute('aria-current', 'step');
     expect(steps[1]).toHaveTextContent('Features.dashboard.table.row.status.cancelled');
+    expect(steps[1].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'bg-destructive'
+    );
+    expect(steps[1].querySelector('span[aria-hidden="true"]')).toHaveClass('bg-destructive/20');
+    const progress = document.querySelector<HTMLElement>('[data-slot="order-stepper-progress"]');
+    expect(progress).toHaveClass('bg-destructive/55');
+    expect(progress?.style.width).toBe('100%');
     expect(
       within(stepper).queryByText('Features.dashboard.table.row.status.ready')
     ).not.toBeInTheDocument();

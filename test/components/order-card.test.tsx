@@ -441,10 +441,10 @@ describe('OrderCard', () => {
     expect(footers[3].querySelector('p')?.textContent).toBe(
       'Features.dashboard.table.row.totalExclDelivery'
     );
-    expect(footers[3].querySelector('p')).toHaveClass('font-semibold', 'text-warning');
+    expect(footers[3].querySelector('p')).toHaveClass('font-semibold', 'text-link');
   });
 
-  it('uses the concise payment line with a success dot for paid orders and warning ink for unpaid', () => {
+  it('uses the concise payment line with a success dot for paid orders and link ink for unpaid', () => {
     const { unmount } = render(
       <StatefulOrderCard
         view={makeView('pending', {
@@ -462,7 +462,7 @@ describe('OrderCard', () => {
     expect(paidFooter?.querySelector('.text-success')).not.toBeNull();
     expect(paidFooter?.querySelector('.bg-success')).not.toBeNull();
     expect(paidFooter?.querySelector('.lucide-check')).toBeNull();
-    expect(paidFooter?.querySelector('.bg-warning')).toBeNull();
+    expect(paidFooter?.querySelector('.bg-link')).toBeNull();
     unmount();
 
     render(
@@ -479,10 +479,10 @@ describe('OrderCard', () => {
       'Features.dashboard.table.row.paymentStatus.unpaid'
     );
     expect(unpaidFooter?.textContent).not.toContain('paymentMethod');
-    const unpaidLine = unpaidFooter?.querySelector('.text-warning');
-    expect(unpaidLine).toHaveClass('font-semibold', 'text-warning');
+    const unpaidLine = unpaidFooter?.querySelector('.text-link');
+    expect(unpaidLine).toHaveClass('font-semibold', 'text-link');
     expect(unpaidLine?.className).not.toMatch(/(?:^|\s)bg-/);
-    expect(unpaidLine?.querySelector('.bg-warning')).not.toBeNull();
+    expect(unpaidLine?.querySelector('.bg-link')).not.toBeNull();
   });
 
   it('uses the content-sized ledger, rail kitchen note, and solid CTA geometry', () => {
@@ -519,7 +519,7 @@ describe('OrderCard', () => {
     const note = screen.getByText('No onions').closest('div');
     expect(note).toHaveClass('bg-muted', 'border-warm-gray', 'border-l-[3px]');
     expect(note?.querySelector('.lucide-pencil')).not.toBeNull();
-    expect(note).not.toHaveClass('bg-warning/[14%]');
+    expect(note).not.toHaveClass('bg-info/10');
     expect(
       screen.queryByRole('button', { name: 'Features.dashboard.orders.showFullNote' })
     ).not.toBeInTheDocument();

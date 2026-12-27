@@ -14,10 +14,17 @@ export async function DemoBanner() {
     <div
       role="note"
       aria-label={t('demoBanner.title')}
-      className="border-b bg-muted px-4 py-1.5 text-center"
+      className="border-b border-info/20 bg-info/10 px-4 py-1.5 text-center dark:border-info/25 dark:bg-info/15"
     >
-      <p className="text-xs font-medium text-muted-foreground">
-        {t('demoBanner.title')} · {t('demoBanner.description')}
+      <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <span className="inline-flex h-5 shrink-0 items-center gap-1.5 rounded-sm border border-info/30 bg-card px-1.5 font-semibold text-info dark:border-info/35">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-info"
+          />
+          {t('demoBanner.title')}
+        </span>
+        <span>{t('demoBanner.description')}</span>
       </p>
     </div>
   );

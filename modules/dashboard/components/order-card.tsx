@@ -110,7 +110,7 @@ function OrderCardMoney({
         className={cn(
           'text-xs leading-[1.3]',
           !wrapCaption && 'whitespace-nowrap',
-          isPending ? 'font-semibold text-warning' : 'text-muted-foreground'
+          isPending ? 'font-semibold text-link' : 'text-muted-foreground'
         )}
       >
         {totalCaption}
@@ -118,7 +118,7 @@ function OrderCardMoney({
       <p
         className={cn(
           'mt-px whitespace-nowrap font-mono text-lg font-semibold leading-[1.15] tracking-[-0.02em] tabular-nums',
-          isPending && 'text-warning'
+          isPending && 'text-link'
         )}
       >
         {formatMoney(order.total, { locale })}
@@ -132,10 +132,10 @@ function OrderCardMoney({
           {paymentLabel}
         </p>
       ) : (
-        <p className="mt-1 flex w-fit items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.3] text-warning">
+        <p className="mt-1 flex w-fit items-center gap-1 whitespace-nowrap text-xs font-semibold leading-[1.3] text-link">
           <span
             aria-hidden="true"
-            className="size-1.5 shrink-0 rounded-full bg-warning"
+            className="size-1.5 shrink-0 rounded-full bg-link"
           />
           {paymentLabel}
         </p>

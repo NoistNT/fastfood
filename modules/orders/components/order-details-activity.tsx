@@ -69,7 +69,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
                     ? ORDER_STATUS_TONE_FILL_CLASS[ORDER_STATUS_PRESENTATION[event.status].tone]
                     : isPaid
                       ? 'bg-success'
-                      : 'bg-warning';
+                      : 'bg-link';
                 const label =
                   event.kind === 'status'
                     ? tRow(ORDER_STATUS_PRESENTATION[event.status].labelKey)

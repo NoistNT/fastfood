@@ -31,7 +31,7 @@ export function NeedsAttention({ attention }: NeedsAttentionProps) {
       title: t('missingFee'),
       hint: t('missingFeeHint'),
       icon: AlertTriangle,
-      iconClass: 'text-warning',
+      iconClass: 'text-link',
     },
     {
       key: 'unassignedDriver',

@@ -10,6 +10,10 @@ export const badgeVariants = cva(
         secondary: 'border-border/60 bg-muted/40 text-muted-foreground [a&]:hover:bg-muted/60',
         outline: 'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         stone: 'border-stone/40 bg-stone/15 text-foreground [a&]:hover:bg-stone/20',
+        pending:
+          'border-pending/40 bg-pending/15 text-foreground [a&]:hover:bg-pending/20 dark:border-pending/35 dark:bg-pending/15',
+        info: 'border-info/40 bg-info/10 text-foreground [a&]:hover:bg-info/20 dark:border-info/35 dark:bg-info/15',
+        completed: 'border-completed/40 bg-transparent text-completed [a&]:hover:bg-completed/10',
         destructive:
           'border-destructive/40 bg-destructive/10 text-destructive [a&]:hover:bg-destructive/20 dark:border-destructive/35 dark:bg-destructive/15',
         success:

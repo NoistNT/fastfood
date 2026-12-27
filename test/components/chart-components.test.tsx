@@ -153,9 +153,9 @@ describe('status chart model', () => {
       'mystery',
     ]);
     expect(model.map((item) => item.color)).toEqual([
-      'hsl(var(--stone))',
-      'hsl(var(--primary))',
-      'hsl(var(--ink3))',
+      'hsl(var(--pending))',
+      'hsl(var(--info))',
+      'hsl(var(--completed))',
       'hsl(var(--destructive))',
       'hsl(var(--muted-foreground))',
     ]);
@@ -168,14 +168,14 @@ describe('status chart model', () => {
       { tone: string; badgeVariant: string; chartColor: string }
     > = {
       pending: {
-        tone: 'stone',
-        badgeVariant: 'stone',
-        chartColor: 'hsl(var(--stone))',
+        tone: 'pending',
+        badgeVariant: 'pending',
+        chartColor: 'hsl(var(--pending))',
       },
       preparing: {
-        tone: 'primary',
-        badgeVariant: 'default',
-        chartColor: 'hsl(var(--primary))',
+        tone: 'info',
+        badgeVariant: 'info',
+        chartColor: 'hsl(var(--info))',
       },
       ready: {
         tone: 'success',
@@ -183,9 +183,9 @@ describe('status chart model', () => {
         chartColor: 'hsl(var(--success))',
       },
       completed: {
-        tone: 'stone',
-        badgeVariant: 'outline',
-        chartColor: 'hsl(var(--ink3))',
+        tone: 'completed',
+        badgeVariant: 'completed',
+        chartColor: 'hsl(var(--completed))',
       },
       cancelled: {
         tone: 'destructive',
@@ -204,6 +204,14 @@ describe('status chart model', () => {
     expect([...ORDER_STATUS_WORKFLOW]).toEqual(expectedWorkflow);
     expect(Object.values(ORDER_STATUS)).toEqual(expectedWorkflow);
 
+    const expectedChipClasses: Record<OrderStatus, string[]> = {
+      pending: ['border-pending/40', 'bg-pending/15', 'text-foreground'],
+      preparing: ['border-info/40', 'bg-info/10', 'text-foreground'],
+      ready: ['border-success/40', 'bg-success/10', 'font-semibold', 'text-foreground'],
+      completed: ['border-completed/40', 'bg-transparent', 'text-completed'],
+      cancelled: ['border-destructive/40', 'bg-destructive/10', 'text-destructive'],
+    };
+
     for (const status of expectedWorkflow) {
       const { tone, badgeVariant, chartColor } = expectedByStatus[status];
       const presentation = ORDER_STATUS_PRESENTATION[status];
@@ -219,7 +227,11 @@ describe('status chart model', () => {
 
       const { container, unmount } = render(<OrderStatusBadge status={status} />);
       const badge = container.querySelector('[data-slot="badge"]');
-      expect(badge).toHaveClass('text-xs', ...presentation.chipClass.split(/\s+/));
+      expect(badge).toHaveClass(
+        'text-xs',
+        ...presentation.chipClass.split(/\s+/),
+        ...expectedChipClasses[status]
+      );
       expect(badge).toHaveTextContent(`Features.dashboard.table.row.status.${status}`);
       const dot = badge?.querySelector('span[aria-hidden="true"]');
       expect(dot).toHaveClass(...presentation.dotClass.split(/\s+/));
