@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { formatDate, toBusinessDateKey } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 import { Badge } from '@/modules/core/ui/badge';
+import { formatCustomerName } from '@/modules/customers/name';
 import { OrderStatusBadge } from '@/modules/orders/components/order-status-badge';
 import { isValidStatus } from '@/modules/orders/helpers';
 import { CustomerEditButton } from '@/modules/dashboard/components/customer-edit-button';
@@ -35,7 +36,9 @@ export default async function CustomerDetailPage({ params }: Props) {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{customer.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {formatCustomerName(customer.name)}
+        </h1>
         <p className="text-sm text-muted-foreground">{t('description')}</p>
       </header>
 

@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 import { DataTableColumnHeader } from '@/modules/core/components/data-table-column-header';
 import { getUsualAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { CustomerActionsCell } from '@/modules/dashboard/components/customer-actions-cell';
 
 export type { CustomerRow };
@@ -35,7 +36,7 @@ export const createColumns = (
       accessorKey: 'name',
       meta: {
         label: labels.name,
-        exportValue: (customer) => customer.name,
+        exportValue: (customer) => formatCustomerName(customer.name),
       },
       header: ({ column }) => (
         <DataTableColumnHeader
@@ -51,7 +52,7 @@ export const createColumns = (
             href={`/dashboard/customers/${customerId}`}
             className="font-medium text-foreground underline-offset-4 hover:underline"
           >
-            {name}
+            {formatCustomerName(name)}
           </Link>
         );
       },

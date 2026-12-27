@@ -243,7 +243,12 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   their address text with a `Usual` marker (no Home/Work labels); merges
   combine and dedupe saved addresses while keeping one usual address, and the
   detail page shows saved addresses, contact details, recent orders, and an
-  order-history link. Soft delete keeps order history intact.
+  order-history link. Soft delete keeps order history intact. Customer names are
+  stored lowercase (`normalizeCustomerName`) on create/edit and intake and
+  rendered Title Case (`formatCustomerName`) across lists, cards, details,
+  order snapshots, and CSV exports; name inputs display the Title Case value on
+  blur, and `pnpm db:normalize-customers` backfills existing customer rows and
+  order contact snapshots to lowercase.
 - **Staff** covers add, role changes, deactivate/reactivate, and setup/reset
   links with a copyable fallback. Self-demotion, self-deactivation, last-admin
   removal, and hard deletes are blocked.

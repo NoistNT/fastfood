@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { formatMoney } from '@/lib/money';
+import { formatCustomerName } from '@/modules/customers/name';
 import { Button } from '@/modules/core/ui/button';
 import {
   OverviewEmptyState,
@@ -51,7 +52,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
         >
           <div className="min-w-0 space-y-1">
             <p className="truncate text-sm font-medium">
-              {order.contactName || tRow('unnamedCustomer')}
+              {order.contactName ? formatCustomerName(order.contactName) : tRow('unnamedCustomer')}
             </p>
             <p className="text-xs text-muted-foreground">
               <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span> ·{' '}

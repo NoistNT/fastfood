@@ -21,6 +21,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { sortAddressesUsualFirst } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
 import {
   applyDeliveryDestinationPrefill,
@@ -89,7 +90,7 @@ export function OrderIntakeOrderOptions({
   const hasSavedAddresses = savedAddresses.length > 0;
   const selectedSavedAddress =
     savedAddresses.find((address) => address.id === savedAddressId) ?? null;
-  const saveName = selectedCustomer?.name ?? personName.trim();
+  const saveName = formatCustomerName(selectedCustomer?.name ?? personName.trim());
   const saveAddressLabel = saveName
     ? t('saveAddressToCustomer', { name: saveName })
     : t('saveAddressToCustomerFallback');

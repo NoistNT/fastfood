@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
+import { formatCustomerName } from '@/modules/customers/name';
 import { usePersistedValue } from '@/modules/core/hooks/use-persisted-value';
 import { formatOrderAge, isOrderAgeStale, isTerminalStatus } from '@/modules/orders/helpers';
 import { ACTIVE_ORDER_STATUSES, getOrderAttention } from '@/modules/orders/requirements';
@@ -241,7 +242,8 @@ export function useOrdersBoardState({
       });
       const view = orders.find((candidate) => candidate.order.id === id);
       const contactName = view?.order.contactName ?? '';
-      const name = contactName.trim().length > 0 ? contactName : t('unnamedCustomer');
+      const name =
+        contactName.trim().length > 0 ? formatCustomerName(contactName) : t('unnamedCustomer');
       if (patch.status) {
         notify({
           description: t('statusUpdated', {

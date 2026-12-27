@@ -24,6 +24,7 @@ import {
 
 import { formatDateTime } from '@/lib/dates';
 import { formatMoney, isValidDeliveryFee } from '@/lib/money';
+import { formatCustomerName } from '@/modules/customers/name';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/modules/core/ui/badge';
 import { Button } from '@/modules/core/ui/button';
@@ -241,7 +242,7 @@ export function OrderDetailsDialog({
     const ok = await runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
     if (!ok) return false;
     const message = tOrders('statusUpdated', {
-      name: order.contactName || tOrders('unnamedCustomer'),
+      name: order.contactName ? formatCustomerName(order.contactName) : tOrders('unnamedCustomer'),
       status: tRow(`status.${newStatus}`),
     });
     setAnnouncement(message);
@@ -435,7 +436,9 @@ export function OrderDetailsDialog({
                 tabIndex={-1}
                 className="text-xl leading-tight font-bold tracking-tight focus-visible:outline-hidden"
               >
-                {order.contactName || tOrders('unnamedCustomer')}
+                {order.contactName
+                  ? formatCustomerName(order.contactName)
+                  : tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
               {showStale && ageLabel && (
@@ -771,7 +774,9 @@ export function OrderDetailsDialog({
         onOpenChange={setCancelOpen}
         title={tOrders('cancelConfirmTitle')}
         description={tOrders('cancelConfirmDescription', {
-          name: order.contactName || tOrders('unnamedCustomer'),
+          name: order.contactName
+            ? formatCustomerName(order.contactName)
+            : tOrders('unnamedCustomer'),
         })}
         onConfirm={() => changeStatus(ORDER_STATUS.CANCELLED)}
         cancelText={tOrders('cancelKeep')}

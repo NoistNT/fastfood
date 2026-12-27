@@ -32,6 +32,7 @@ import {
 } from '@/modules/core/ui/form';
 import { ApiError, mutateJson } from '@/modules/core/lib/api-client';
 import { findSimilarSavedAddresses, normalizeAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { parseDuplicateCustomer } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
@@ -123,7 +124,7 @@ export function CustomerFormDialog({
   useEffect(() => {
     if (open) {
       form.reset({
-        name: customer?.name ?? '',
+        name: formatCustomerName(customer?.name ?? ''),
         phoneNumber: customer?.phoneNumber ?? '',
         addresses: (customer?.addresses ?? []).map((address) => ({
           id: address.id,
@@ -371,6 +372,11 @@ export function CustomerFormDialog({
                       placeholder={t('fullNamePlaceholder')}
                       autoComplete="name"
                       {...field}
+                      onBlur={(event) => {
+                        field.onBlur();
+                        const formatted = formatCustomerName(event.target.value);
+                        if (formatted !== event.target.value) field.onChange(formatted);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -547,7 +553,7 @@ export function CustomerFormDialog({
                 className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
               >
                 <p className="text-destructive">
-                  {t('duplicatePhone', { name: duplicate.customer.name })}
+                  {t('duplicatePhone', { name: formatCustomerName(duplicate.customer.name) })}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {onOpenExisting ? (

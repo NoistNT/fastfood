@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { GitMerge, Pencil, Trash2 } from 'lucide-react';
 
 import { ConfirmationDialog } from '@/modules/core/ui/confirmation-dialog';
+import { formatCustomerName } from '@/modules/customers/name';
 import { DirectoryRowActions } from '@/modules/core/components/data-table-row-actions';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -92,7 +93,7 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
   return (
     <>
       <DirectoryRowActions
-        label={t('actionsMenu', { name: customer.name })}
+        label={t('actionsMenu', { name: formatCustomerName(customer.name) })}
         actions={actions}
       />
 
@@ -100,7 +101,7 @@ export function CustomerActionsCell({ customer, onEdit, onMerge }: CustomerActio
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={t('delete.title')}
-        description={t('delete.description', { name: customer.name })}
+        description={t('delete.description', { name: formatCustomerName(customer.name) })}
         confirmText={t('delete.confirm')}
         cancelText={t('delete.cancel')}
         onConfirm={handleDelete}

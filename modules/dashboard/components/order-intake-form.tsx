@@ -15,6 +15,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { formatTime } from '@/lib/dates';
 import { isValidDeliveryFee, normalizeMoney, sumMoney } from '@/lib/money';
 import { findSimilarSavedAddresses, normalizeAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { isRecord } from '@/lib/type-guards';
 import { useAuth } from '@/modules/auth/context/auth-context';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -742,7 +743,7 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
                 tabIndex={-1}
                 className="flex flex-col gap-2 rounded-lg bg-destructive/5 px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
               >
-                <p>{t('duplicatePhone', { name: duplicateCustomer.name })}</p>
+                <p>{t('duplicatePhone', { name: formatCustomerName(duplicateCustomer.name) })}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"

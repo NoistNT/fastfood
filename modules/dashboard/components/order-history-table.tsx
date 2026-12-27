@@ -8,6 +8,7 @@ import { Eye } from 'lucide-react';
 
 import { formatDateTime } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import { formatCustomerName } from '@/modules/customers/name';
 import { Button } from '@/modules/core/ui/button';
 import {
   Table,
@@ -116,9 +117,11 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                 <TableCell>
                   <p
                     className="font-medium"
-                    title={order.contactName || undefined}
+                    title={order.contactName ? formatCustomerName(order.contactName) : undefined}
                   >
-                    {order.contactName || t('unnamedCustomer')}
+                    {order.contactName
+                      ? formatCustomerName(order.contactName)
+                      : t('unnamedCustomer')}
                   </p>
                   {order.contactPhone && (
                     <p className="font-mono text-xs text-muted-foreground">{order.contactPhone}</p>
@@ -192,9 +195,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
               <div className="min-w-0">
                 <p
                   className="truncate font-medium"
-                  title={order.contactName || undefined}
+                  title={order.contactName ? formatCustomerName(order.contactName) : undefined}
                 >
-                  {order.contactName || t('unnamedCustomer')}
+                  {order.contactName ? formatCustomerName(order.contactName) : t('unnamedCustomer')}
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
                   #{order.id.slice(0, 8).toUpperCase()} ·{' '}
