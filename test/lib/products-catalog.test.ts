@@ -34,6 +34,10 @@ function mockIngredientSelect(rows: { id: number }[]) {
   } as never);
 }
 
+function compiledExecuteSql(callIndex: number) {
+  return new PgDialect().sqlToQuery(mockDb.execute.mock.calls[callIndex][0] as never);
+}
+
 function row(overrides: Record<string, unknown> = {}) {
   return {
     id: 1,
@@ -292,7 +296,7 @@ describe('createProduct', () => {
     expect(statement.text).toContain('new_links');
     expect(statement.text).toContain('product_ingredients');
     expect(statement.values.filter((value) => typeof value === 'number')).toEqual([1, 2]);
-    const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[0][0] as never);
+    const compiled = compiledExecuteSql(0);
     expect(compiled.sql).toMatch(/VALUES\s*\(\$\d+::integer\),\s*\(\$\d+::integer\)/);
   });
 
@@ -396,7 +400,7 @@ describe('updateProduct', () => {
     expect(statement.text).toContain('deleted_links');
     expect(statement.text).toContain('inserted_links');
     expect(statement.text).toMatch(/name =/);
-    const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[1][0] as never);
+    const compiled = compiledExecuteSql(1);
     expect(compiled.sql).toMatch(/SET\s+"?name"?\s*=/);
     expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
     expect(compiled.sql).toMatch(/VALUES\s*\(\$\d+::integer\)/);
