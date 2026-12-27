@@ -10,7 +10,7 @@ Turbopack: clear `.next` if stale.
 
 ## Commands
 
-`pnpm`: `dev`, `build`, `lint` (ESLint + `tsc --noEmit` + `design:check`), `test:run` (`test` = watcher), `test:coverage`, `test:e2e`, `test:visual`, `visual:diff`, `db:push`, `db:studio`, `db:reset` (`:showcase`, `:minimal`, `:visual`), `i18n:check`, `design:check`, `format`. Use `pnpm exec <tool>` / `pnpm dlx <pkg>`, never `npm`/`npx`.
+`pnpm`: `dev`, `build`, `lint` (ESLint + typecheck + `design:check`), `test:run` (`test`=watch), `test:coverage`, `test:e2e`, `test:visual`, `visual:diff`, `db:push`, `db:studio`, `db:reset` (`:showcase`,`:minimal`,`:visual`), `db:normalize-customers`, `i18n:check`, `design:check`, `format`. Use `pnpm exec`/`pnpm dlx`, never `npm`/`npx`.
 
 ## Non-negotiables
 
