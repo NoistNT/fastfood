@@ -84,14 +84,15 @@ through every role.
   `Metadata` messages consumed by `app/layout.tsx` and `app/manifest.ts`, and
   `lib/app-metadata.ts` theme colors.
 - No durable product-wide visual brand constraint beyond the workflow above;
-  the visual system recorded in `DESIGN.md` / `.impeccable/design.json` /
-  `app/globals.css` is the template baseline that forks inherit.
+  the visual system recorded in `DESIGN.md` (map), `.impeccable/design-full.md`
+  (full rules), `.impeccable/design.json`, and `app/globals.css` is the template
+  baseline that forks inherit.
 
 ## Evidence on Hand
 
 - Canonical domain vocabulary: `GLOSSARY.md`.
 - Product and workflow rules: `AGENTS.md`, `README.md`.
-- Visual system: `DESIGN.md`, `.impeccable/design.json`, and `app/globals.css`.
+- Visual system: `DESIGN.md` (map), `.impeccable/design-full.md` (full rules), `.impeccable/design.json`, and `app/globals.css`.
 - Fork/showcase guide and demo accounts: `docs/FORK.md`.
 - Deployment and environment reference: `docs/ENVIRONMENTS.md`.
 - Review checklists: `docs/CODE-REVIEW.md`, `docs/UI-REVIEW.md`.
