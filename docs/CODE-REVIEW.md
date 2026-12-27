@@ -319,12 +319,16 @@ Every PR follows the gate in `AGENTS.md`:
 - Visual-system rules live in `DESIGN.md` (generated via Impeccable `document`,
   never hand-edited) and `docs/UI-REVIEW.md`; this checklist's visual bullets
   must agree with them and the approved comp. Keep the dot-led status chips
-  (primary-ink labels except Cancelled/Completed; Pending stone, Preparing
-  ember, Ready green, Completed outline with hollow stone ring, Cancelled red),
-  custom `Select` with no native/OS blue, rail kitchen notes (3px warm-gray
-  rule + pencil, never blue or amber), normalized text classes (no `text-2xs`,
-  12px minimum, 44px coarse targets), explicit disabled fill/text tokens
-  instead of opacity, ticket-free order details, and ticket-stub order cards.
+  (primary-ink labels except Cancelled red and Completed plum; Pending amber,
+  Preparing info blue, Ready green, Completed outline with a hollow plum ring,
+  Cancelled red), the node-rail progress stepper (neutral done nodes,
+  status-tone current node with halo, hollow upcoming rings, no steps after
+  cancellation), custom `Select` with no native/OS blue, rail kitchen notes
+  (3px warm-gray rule + pencil, never a status tint), the soft info-blue demo
+  strip with its tinted `Demo environment` tag, normalized text classes (no
+  `text-2xs`, 12px minimum, 44px coarse targets), explicit disabled fill/text
+  tokens instead of opacity, ticket-free order details, and ticket-stub order
+  cards.
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that

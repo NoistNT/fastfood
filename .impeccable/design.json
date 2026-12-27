@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T22:54:18.670Z",
+  "generatedAt": "2026-12-27T19:25:48.016Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -140,18 +140,33 @@
         ]
       },
       "amber": {
-        "role": "accent-money",
+        "role": "pending",
         "displayName": "Amber",
-        "canonical": "hsl(32.5 94.8% 30%)",
+        "canonical": "hsl(36 88% 32%)",
         "tonalRamp": [
-          "hsl(32.5 36% 15%)",
-          "hsl(32.5 52% 25%)",
-          "hsl(32.5 76% 35%)",
-          "hsl(32.5 95% 45%)",
-          "hsl(32.5 85% 56%)",
-          "hsl(32.5 66% 68%)",
-          "hsl(32.5 38% 81%)",
-          "hsl(32.5 11% 93%)"
+          "hsl(36 33.4% 15%)",
+          "hsl(36 48% 25%)",
+          "hsl(36 69.5% 35%)",
+          "hsl(36 88% 45%)",
+          "hsl(36 80.1% 56%)",
+          "hsl(36 62.5% 68%)",
+          "hsl(36 35.2% 81%)",
+          "hsl(36 11.4% 93%)"
+        ]
+      },
+      "info": {
+        "role": "info",
+        "displayName": "Info",
+        "canonical": "hsl(214 72% 40%)",
+        "tonalRamp": [
+          "hsl(214 27.4% 15%)",
+          "hsl(214 39.2% 25%)",
+          "hsl(214 56.9% 35%)",
+          "hsl(214 72% 45%)",
+          "hsl(214 65.5% 56%)",
+          "hsl(214 51.1% 68%)",
+          "hsl(214 28.8% 81%)",
+          "hsl(214 9.4% 93%)"
         ]
       },
       "danger": {
@@ -182,6 +197,21 @@
           "hsl(150 39% 68%)",
           "hsl(150 22% 81%)",
           "hsl(150 7% 93%)"
+        ]
+      },
+      "completed": {
+        "role": "completed",
+        "displayName": "Completed",
+        "canonical": "hsl(270 42% 45%)",
+        "tonalRamp": [
+          "hsl(270 16% 15%)",
+          "hsl(270 22.9% 25%)",
+          "hsl(270 33.2% 35%)",
+          "hsl(270 42% 45%)",
+          "hsl(270 38.2% 56%)",
+          "hsl(270 29.8% 68%)",
+          "hsl(270 16.8% 81%)",
+          "hsl(270 5.5% 93%)"
         ]
       },
       "stone": {
@@ -350,18 +380,33 @@
         ]
       },
       "dark-amber": {
-        "role": "accent-money",
+        "role": "pending",
         "displayName": "Dark Amber",
-        "canonical": "hsl(35.7 83.1% 65.1%)",
+        "canonical": "hsl(38 85% 65%)",
         "tonalRamp": [
-          "hsl(35.7 32% 15%)",
-          "hsl(35.7 46% 25%)",
-          "hsl(35.7 66% 35%)",
-          "hsl(35.7 83% 45%)",
-          "hsl(35.7 75% 56%)",
-          "hsl(35.7 58% 68%)",
-          "hsl(35.7 33% 81%)",
-          "hsl(35.7 10% 93%)"
+          "hsl(38 32.3% 15%)",
+          "hsl(38 46.3% 25%)",
+          "hsl(38 67.2% 35%)",
+          "hsl(38 85% 45%)",
+          "hsl(38 77.4% 56%)",
+          "hsl(38 60.4% 68%)",
+          "hsl(38 34% 81%)",
+          "hsl(38 11.1% 93%)"
+        ]
+      },
+      "dark-info": {
+        "role": "info",
+        "displayName": "Dark Info",
+        "canonical": "hsl(211 78% 72%)",
+        "tonalRamp": [
+          "hsl(211 29.6% 15%)",
+          "hsl(211 42.5% 25%)",
+          "hsl(211 61.6% 35%)",
+          "hsl(211 78% 45%)",
+          "hsl(211 71% 56%)",
+          "hsl(211 55.4% 68%)",
+          "hsl(211 31.2% 81%)",
+          "hsl(211 10.1% 93%)"
         ]
       },
       "dark-danger": {
@@ -392,6 +437,21 @@
           "hsl(150.6 37% 68%)",
           "hsl(150.6 21% 81%)",
           "hsl(150.6 6% 93%)"
+        ]
+      },
+      "dark-completed": {
+        "role": "completed",
+        "displayName": "Dark Completed",
+        "canonical": "hsl(270 68% 76%)",
+        "tonalRamp": [
+          "hsl(270 25.8% 15%)",
+          "hsl(270 37.1% 25%)",
+          "hsl(270 53.7% 35%)",
+          "hsl(270 68% 45%)",
+          "hsl(270 61.9% 56%)",
+          "hsl(270 48.3% 68%)",
+          "hsl(270 27.2% 81%)",
+          "hsl(270 8.8% 93%)"
         ]
       },
       "dark-stone": {
@@ -578,9 +638,9 @@
     {
       "name": "Status Chip (Pending)",
       "kind": "chip",
-      "description": "Filled stone chip with leading stone dot and primary ink text.",
+      "description": "Amber-tinted chip with leading amber dot and primary ink text.",
       "html": "<span class=\"ds-chip ds-chip-pending\"><span class=\"ds-dot\"></span>Pending</span>",
-      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--stone) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--stone)) 15%, transparent); color: hsl(var(--foreground)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--stone)); }",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--pending) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--pending)) 15%, transparent); color: hsl(var(--foreground)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--pending)); }",
       "refersTo": "badge-status-pending"
     },
     {
@@ -592,11 +652,25 @@
       "refersTo": "badge-status-success"
     },
     {
+      "name": "Status Chip (Preparing)",
+      "kind": "chip",
+      "description": "Info-blue-tinted chip with leading blue dot and primary ink text.",
+      "html": "<span class=\"ds-chip ds-chip-preparing\"><span class=\"ds-dot\"></span>Preparing</span>",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--info) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--info)) 10%, transparent); color: hsl(var(--foreground)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--info)); }"
+    },
+    {
       "name": "Status Chip (Completed)",
       "kind": "chip",
-      "description": "Outline chip with hollow stone ring dot and muted stone text.",
+      "description": "Outline chip with hollow plum ring dot and plum text.",
       "html": "<span class=\"ds-chip ds-chip-completed\"><span class=\"ds-dot\"></span>Completed</span>",
-      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--stone) / 0.4); border-radius: 0.5rem; background: transparent; color: hsl(var(--stone)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; border: 1px solid hsl(var(--stone)); background: transparent; }"
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--completed) / 0.4); border-radius: 0.5rem; background: transparent; color: hsl(var(--completed)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; border: 1px solid hsl(var(--completed)); background: transparent; }"
+    },
+    {
+      "name": "Status Chip (Cancelled)",
+      "kind": "chip",
+      "description": "Red-tinted chip with leading red dot and red text.",
+      "html": "<span class=\"ds-chip ds-chip-cancelled\"><span class=\"ds-dot\"></span>Cancelled</span>",
+      "css": ".ds-chip { display: inline-flex; height: 1.5rem; align-items: center; gap: 0.375rem; padding: 0 0.5rem; border: 1px solid hsl(var(--destructive) / 0.4); border-radius: 0.5rem; background: color-mix(in oklab, hsl(var(--destructive)) 10%, transparent); color: hsl(var(--destructive)); font: 500 0.75rem/1.33 Inter, sans-serif; white-space: nowrap; } .ds-dot { width: 0.375rem; height: 0.375rem; border-radius: 9999px; background: hsl(var(--destructive)); }"
     },
     {
       "name": "Custom Select",
@@ -640,13 +714,13 @@
   ],
   "narrative": {
     "northStar": "The Open Counter Ticket",
-    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational — never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and two tonal surfaces — warm paper for panels, cards, dialogs, and ledgers, and a tinted warm rail for the frame, handoff rail, hovers, and kitchen notes — separate every region. Ember appears only where it means action or attention, and warm ink carries the text hierarchy. The only persistent flavor lives in the materials — warm neutrals, one functional ember accent, and receipt-like precision in monospace strictly for identifiers, money, quantities, times, and phone numbers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) `bg-card` paper dialog with a stale-age badge, copyable ID, a desktop four-step progress track or compact mobile step summary, an open ledger (uppercase `ITEMS` heading with mono unit count, item rows with quantity, unit price and line subtotal, a neutral rail kitchen note with a 3px warm-gray left rule and pencil icon, dashed divider, Food/Delivery/Total math, dot payment line) beside a tinted handoff rail (destination with content-width `Copy address`, labeled address directions and delivery instructions, copyable phone link, `Taken by`, assigned driver fact whenever set, stacked delivery setup with `Revert` and a dirty-dismissal guard), a newest-first day-grouped activity band, and pinned footer bands for blockers, payment recording with confirmation/Undo, status actions, and a read-only history banner plus `Back to history` footer. Typography stays on normalized Tailwind classes: `text-xl` bold title, `text-2xl` extrabold price, `text-sm` body, `text-xs` labels and 12px minimum for controls and warnings. Order board cards keep their ticket-stub anatomy; order details is the reference for the new palette, status chips, custom select, and kitchen-note treatment.",
+    "overview": "**Creative North Star: \"The Open Counter Ticket\"**\n\nFastFood Operations is an internal tool for a small food shop, so the design behaves like an open counter ticket pinned beside its handoff notes: a receipt-style ledger on the left (what was ordered, what it costs, what the kitchen must know) and a quiet handoff rail on the right (where it goes, who takes it, what is still missing, how it moved). Staff read the order, its status, and the next action in one pass. The chrome is calm, warm, and operational — never a hospitality marketing site and never generic blue-gray enterprise SaaS.\n\nStructure carries hierarchy, not ornament: hairline borders and two tonal surfaces — warm paper for panels, cards, dialogs, and ledgers, and a tinted warm rail for the frame, handoff rail, hovers, and kitchen notes — separate every region. Ember is the action accent and money-attention ink, and functional status hues (pending amber, preparing blue, ready green, completed plum, cancelled red) appear only in status chips, progress rails, and chart fills. Warm ink carries the text hierarchy. The only persistent flavor lives in the materials — warm neutrals, one functional ember action accent, and receipt-like precision in monospace strictly for identifiers, money, quantities, times, and phone numbers. Both light and dark modes stay in sync through the same semantic token roles.\n\nOrder details is the pilot surface for this direction: a wide (`sm:max-w-2xl`) `bg-card` paper dialog with a stale-age badge, copyable ID, a desktop four-step node rail or compact mobile step summary, an open ledger (uppercase `ITEMS` heading with mono unit count, item rows with quantity, unit price and line subtotal, a neutral rail kitchen note with a 3px warm-gray left rule and pencil icon, dashed divider, Food/Delivery/Total math, dot payment line) beside a tinted handoff rail (destination with content-width `Copy address`, labeled address directions and delivery instructions, copyable phone link, `Taken by`, assigned driver fact whenever set, stacked delivery setup with `Revert` and a dirty-dismissal guard), a newest-first day-grouped activity band, and pinned footer bands for blockers, payment recording with confirmation/Undo, status actions, and a read-only history banner plus `Back to history` footer. Typography stays on normalized Tailwind classes: `text-xl` bold title, `text-2xl` extrabold price, `text-sm` body, `text-xs` labels and 12px minimum for controls and warnings. Order board cards keep their ticket-stub anatomy; order details is the reference for the new palette, status chips, custom select, and kitchen-note treatment.",
     "keyCharacteristics": [
-      "Warm paper and tinted rail surfaces with a warm ink ramp and one functional ember accent.",
+      "Warm paper and tinted rail surfaces with a warm ink ramp, ember action, and five functional status hues (pending amber, preparing blue, ready green, completed plum, cancelled red).",
       "Border-first elevation: hairline borders and tonal surfaces carry hierarchy; shadows are limited to floating overlays, the outer shell/auth card, and control lips.",
       "Inter for all UI copy; JetBrains Mono strictly for IDs, money, quantities, times, and phone numbers — never prose, labels, or status chips.",
-      "Dot-led status chips: tone lives in border, tint, and dot; text stays primary ink except Cancelled (red) and Completed (muted stone).",
-      "Neutral rail kitchen notes with a 3px warm-gray left rule, pencil icon, and ink text — never a blue or amber wash.",
+      "Dot-led status chips: tone lives in border, tint, and dot; text stays primary ink except Cancelled (red) and Completed (plum).",
+      "Neutral rail kitchen notes with a 3px warm-gray left rule, pencil icon, and ink text — never a status tint.",
       "Custom token Select with a rail selected option and ember check; no native blue highlight anywhere in primitives.",
       "Normalized typography only — no `text-2xs` and no arbitrary text sizes; controls, warnings, and errors keep a 12px minimum and coarse pointers get 44px targets.",
       "Explicit disabled fill/text tokens for primary buttons instead of opacity.",
@@ -657,58 +731,75 @@
     "rules": [
       {
         "name": "The Restraint Rule",
-        "section": "colors",
-        "body": "`primary` (ember) is reserved for filled CTAs, active states, focus rings, dirty-field borders, and key highlights. Text links and link-like accents use `link` (ember in light, coral in dark) so dark-mode text stays at AA. It never becomes a large surface fill or body text color."
+        "body": "`primary` (ember) is reserved for filled CTAs, active states, focus rings, dirty-field borders, and key highlights. Text links, outlined blocker actions, and money-attention ink (unpaid, fee-pending, provisional totals) use `link` (ember in light, coral in dark) so dark-mode text stays at AA. Status hues never fill a CTA, and ember never marks an order status; it never becomes a large surface fill or body text color.",
+        "section": "colors"
       },
       {
         "name": "The Two-Surface Rule",
-        "section": "colors",
-        "body": "Use only two surfaces: warm paper (`card`/`popover`) for panels, cards, dialogs, and ledgers, and warm tinted `rail` (`background`/`muted`/`secondary`/`accent`) for the frame, handoff rail, hovers, and notes. Derive hierarchy from hairlines, not extra surfaces."
+        "body": "Use only two surfaces: warm paper (`card`/`popover`) for panels, cards, dialogs, and ledgers, and warm tinted `rail` (`background`/`muted`/`secondary`/`accent`) for the frame, handoff rail, hovers, and notes. Derive hierarchy from hairlines, not extra surfaces.",
+        "section": "colors"
       },
       {
         "name": "The Dot Chip Rule",
-        "section": "colors",
-        "body": "Every order and payment status chip has a leading dot, and tone lives in border, tint, and dot; text is primary ink except Cancelled (red) and Completed (muted stone). Pending is a filled stone chip, Preparing an ember-tinted chip, Ready a green-tinted semibold chip, Completed an outline chip with a hollow stone ring dot, and Cancelled a red-tinted chip; paid uses a green dot and unpaid an amber dot. Never use amber for order statuses."
+        "body": "Every order and payment status chip has a leading dot, and tone lives in border, tint, and dot; text is primary ink except Cancelled (red) and Completed (plum). Pending is an amber-tinted chip with a solid amber dot, Preparing an info-blue-tinted chip with a solid blue dot, Ready a green-tinted semibold chip with a solid green dot, Completed an outline chip with a hollow plum ring dot and plum text, and Cancelled a red-tinted chip with red text and dot. Paid uses a green-tinted chip and green dot; Unpaid uses an ember-bordered, ember-tinted chip with an ember/link dot and ink label.",
+        "section": "colors"
       },
       {
         "name": "The Semantic Roles Rule",
-        "section": "colors",
-        "body": "Amber is reserved for money and unpaid states; red marks overdue, blockers, and destructive actions; green marks success, ready, and paid; stone marks pending and terminal neutral states; ember fills the primary CTA; warm gray draws the kitchen-note rule. Do not introduce a cool blue or extra accent hue."
+        "body": "Amber marks Pending only; info blue marks Preparing and the demo info strip; green marks Ready, paid states, and success; plum marks Completed; red marks overdue, blockers, cancelled orders, and destructive actions; ember fills the primary CTA; link marks link-like text and money-attention ink (unpaid, fee-pending, provisional totals); stone and warm gray stay neutral. Never reuse a status hue for a different status or for money.",
+        "section": "colors"
       },
       {
         "name": "The Note Rule",
-        "section": "colors",
-        "body": "Kitchen notes use the rail surface, a 3px warm-gray left rule, a pencil icon, and ink text on all surfaces. They are instructions, not alarms — never blue, never amber."
+        "body": "Kitchen notes use the rail surface, a 3px warm-gray left rule, a pencil icon, and ink text on all surfaces. They are instructions, not alarms — never blue, never amber.",
+        "section": "colors"
       },
       {
         "name": "The Dot Payment Rule",
-        "section": "colors",
-        "body": "Inside the order-details ledger, payment state is a quiet line directly under the total — never a chip: unpaid is amber ink with a leading amber dot and no background; paid is success ink with a leading green dot and the method (`Paid by Cash` / `Paid by Transfer`). The footer may show a transient `Paid by Cash · just now` success chip beside Move back after a payment mutation. `PaymentStatusBadge` (green dot paid, amber dot unpaid) remains on order history, delivery cards, and the components fixture."
+        "body": "Inside the order-details ledger, payment state is a quiet line directly under the total — never a chip: unpaid is link ink with a leading link dot and no background; paid is success ink with a leading green dot and the method (`Paid by Cash` / `Paid by Transfer`). The footer may show a transient `Paid by Cash · just now` success chip beside Move back after a payment mutation. `PaymentStatusBadge` (green-tinted paid with green dot; ember-bordered, ember-tinted unpaid with link dot and ink label) remains on order history, delivery cards, and the components fixture.",
+        "section": "colors"
       },
       {
         "name": "The Paired Modes Rule",
-        "section": "colors",
-        "body": "Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens. Light focuses on paper `hsl(36 45.5% 97.8%)`, rail `hsl(32.3 37.1% 93.1%)`, ink `hsl(26.7 15.3% 11.6%)`, and ember `hsl(12.1 81.9% 39%)`; dark uses paper `hsl(30 13.3% 11.8%)`, rail `hsl(30 13.2% 14.9%)`, ink `hsl(35 37.5% 93.7%)`, lifted ember `hsl(13.1 72.5% 45.7%)` with white text, and link `hsl(14.4 85.9% 66.7%)`. No raw hex values in components."
+        "body": "Every color role is defined in both `:root` and `.dark` and consumed through semantic tokens. Light focuses on paper `hsl(36 45.5% 97.8%)`, rail `hsl(32.3 37.1% 93.1%)`, ink `hsl(26.7 15.3% 11.6%)`, ember `hsl(12.1 81.9% 39%)`, pending amber `hsl(36 88% 32%)`, info blue `hsl(214 72% 40%)`, and completed plum `hsl(270 42% 45%)`; dark uses paper `hsl(30 13.3% 11.8%)`, rail `hsl(30 13.2% 14.9%)`, ink `hsl(35 37.5% 93.7%)`, lifted ember `hsl(13.1 72.5% 45.7%)` with white text, link `hsl(14.4 85.9% 66.7%)`, pending amber `hsl(38 85% 65%)`, info blue `hsl(211 78% 72%)`, and completed plum `hsl(270 68% 76%)`. No raw hex values in components.",
+        "section": "colors"
       },
       {
         "name": "The Receipt Mono Rule",
-        "section": "typography",
-        "body": "JetBrains Mono is reserved strictly for order IDs, prices and totals, quantities, timestamps, elapsed ages, numeric counters, and phone numbers. Never set body copy, descriptions, names, notes, CTA labels, status chip labels, or navigation labels in mono."
+        "body": "JetBrains Mono is reserved strictly for order IDs, prices and totals, quantities, timestamps, elapsed ages, numeric counters, and phone numbers. Never set body copy, descriptions, names, notes, CTA labels, status chip labels, or navigation labels in mono.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Scroller Rule",
+        "body": "The shell stays fixed to the viewport; the sidebar, account menu, header, and demo banner never scroll away. Only the content region scrolls. Dialogs keep the same discipline: header and action footer stay pinned while only the dialog body scrolls.",
+        "section": "layout"
       },
       {
         "name": "The Touch Target Rule",
-        "section": "layout",
-        "body": "On coarse pointers, buttons, triggers, inputs, custom select triggers and options, menus, nav items, links, labels, and toast close controls get a 44px minimum target without changing desktop density. Warnings and interactive text never drop below 12px (`text-xs`)."
+        "body": "On coarse pointers, buttons, triggers, inputs, custom select triggers and options, menus, nav items, links, labels, and toast close controls get a 44px minimum target without changing desktop density. Warnings and interactive text never drop below 12px (`text-xs`).",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Borders and tonal layers create hierarchy; if a card has a shadow, it is either the outer shell, the login card, or a floating overlay. Never add shadows to ordinary cards, table containers, or order cards.",
+        "section": "elevation & depth"
+      },
+      {
+        "name": "The Radius Ladder Rule",
+        "body": "Keep radii in four normalized steps: 16px for outer panels/auth (`rounded-2xl`), 12px for dialogs, dashboard panels, and order cards (`rounded-lg`/`rounded-xl`), 10px for cards/menus/standard inputs/select triggers (`rounded-md`), and 8px for buttons, badges, chips, compact order-details fields, notes, and menu items (`rounded-sm`).",
+        "section": "shapes"
       },
       {
         "name": "The Disabled Token Rule",
-        "section": "components",
-        "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled."
+        "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do use semantic token roles (`card`, `background`, `muted`, `primary`, `link`, `stone`, `warning` for money/unpaid only, `destructive`, `success`, `border`, `input`) for every color in both light and dark mode.",
+      "Do use semantic token roles (`card`, `background`, `muted`, `primary`, `link`, `pending`, `info`, `success`, `completed`, `destructive`, `stone`, `border`, `input`) for every color in both light and dark mode.",
       "Do render order status through `OrderStatusBadge` and payment through `PaymentStatusBadge`; every chip has a leading dot and tone lives in border, tint, and dot.",
+      "Do keep the demo banner as a slim info-blue wash with a tinted info tag and ink/muted copy.",
+      "Do use the node-rail progress stepper: neutral done nodes, status-tone current node with halo, hollow upcoming rings, and no later slots after cancellation.",
       "Do use paper and rail only; keep the kitchen note on the rail surface with the 3px warm-gray left rule, pencil icon, and ink text.",
       "Do use the shared custom `Select` (rail selected option, ember check, no native blue) instead of a native `<select>`.",
       "Do keep normalized Tailwind text classes only (`text-xl`, `text-2xl`, `text-sm`, `text-xs`) and a 12px minimum for controls, warnings, and errors.",
@@ -720,7 +811,8 @@
     ],
     "donts": [
       "Don't use raw palette utilities, hex values, or inline color classes instead of semantic token roles.",
-      "Don't use amber for order statuses, warnings, or kitchen notes; amber is money and unpaid only.",
+      "Don't use amber for money/unpaid or kitchen notes; amber is Pending-only, ember/link is the money-attention ink, and status hues never fill the primary CTA.",
+      "Don't render the demo banner as a solid saturated bar or warning/error-style alert.",
       "Don't set body copy, descriptions, labels, status chips, or navigation labels in monospace.",
       "Don't add `text-2xs`, arbitrary `text-[...]` sizes, or a third typeface.",
       "Don't use opacity for disabled primary buttons; use the disabled fill and text tokens.",

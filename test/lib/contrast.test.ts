@@ -80,19 +80,91 @@ function rgb(vars: Record<string, string>, name: string): Rgb {
 }
 
 describe('semantic color contrast', () => {
-  it.each(['link', 'destructive', 'success', 'warning'])(
-    'keeps light %s chips, soft fills, and text at AA on the warm surfaces',
+  it.each(['pending', 'info', 'success', 'completed', 'destructive'])(
+    'keeps light %s status tones legible on paper and rail',
     (token) => {
-      const text = rgb(lightVars, token);
-      const background = rgb(lightVars, 'background');
-      const card = rgb(lightVars, 'card');
-
-      expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, blend(text, background, 0.1))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, blend(text, background, 0.05))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, blend(text, card, 0.1))).toBeGreaterThanOrEqual(4.5);
+      const color = rgb(lightVars, token);
+      expect(contrast(color, rgb(lightVars, 'background'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color, rgb(lightVars, 'card'))).toBeGreaterThanOrEqual(4.5);
     }
   );
+
+  it.each(['pending', 'info', 'success', 'completed', 'destructive'])(
+    'keeps dark %s status tones legible on paper and rail',
+    (token) => {
+      const color = rgb(darkVars, token);
+      expect(contrast(color, rgb(darkVars, 'background'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color, rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+    }
+  );
+
+  it('keeps ink status labels legible on tinted status chips in both modes', () => {
+    for (const vars of [lightVars, darkVars]) {
+      const ink = rgb(vars, 'foreground');
+      for (const token of ['pending', 'info', 'primary', 'success', 'completed', 'destructive']) {
+        const color = rgb(vars, token);
+        for (const surface of [rgb(vars, 'card'), rgb(vars, 'background')]) {
+          expect(contrast(ink, blend(color, surface, 0.1))).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(ink, blend(color, surface, 0.15))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it('keeps completed and cancelled chip labels legible on plain and tinted surfaces', () => {
+    for (const [mode, vars] of [
+      ['light', lightVars],
+      ['dark', darkVars],
+    ] as const) {
+      const card = rgb(vars, 'card');
+      const background = rgb(vars, 'background');
+
+      const completed = rgb(vars, 'completed');
+      for (const surface of [card, background]) {
+        expect(contrast(completed, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(completed, blend(completed, surface, 0.1))).toBeGreaterThanOrEqual(4.5);
+      }
+
+      const destructive = rgb(vars, 'destructive');
+      const destructiveAlphas = mode === 'dark' ? [0.05, 0.1, 0.15] : [0.05, 0.1];
+      for (const surface of [card, background]) {
+        expect(contrast(destructive, surface)).toBeGreaterThanOrEqual(4.5);
+        for (const alpha of destructiveAlphas) {
+          expect(contrast(destructive, blend(destructive, surface, alpha))).toBeGreaterThanOrEqual(
+            4.5
+          );
+        }
+      }
+    }
+  });
+
+  it('keeps ember/link money ink legible on paper and rail in both modes', () => {
+    for (const vars of [lightVars, darkVars]) {
+      const link = rgb(vars, 'link');
+      expect(contrast(link, rgb(vars, 'card'))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(link, rgb(vars, 'background'))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the demo banner tag and description legible on the info wash in both modes', () => {
+    const lightInfo = rgb(lightVars, 'info');
+    expect(contrast(lightInfo, rgb(lightVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        rgb(lightVars, 'muted-foreground'),
+        blend(lightInfo, rgb(lightVars, 'background'), 0.1)
+      )
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const darkInfo = rgb(darkVars, 'info');
+    expect(contrast(darkInfo, rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrast(
+        rgb(darkVars, 'muted-foreground'),
+        blend(darkInfo, rgb(darkVars, 'background'), 0.15)
+      )
+    ).toBeGreaterThanOrEqual(4.5);
+  });
 
   it('keeps light ink, muted ink, and stone text at AA on paper and rail', () => {
     for (const token of ['foreground', 'muted-foreground', 'ink3', 'stone']) {
@@ -100,12 +172,6 @@ describe('semantic color contrast', () => {
       expect(contrast(text, rgb(lightVars, 'card'))).toBeGreaterThanOrEqual(4.5);
       expect(contrast(text, rgb(lightVars, 'background'))).toBeGreaterThanOrEqual(4.5);
     }
-  });
-
-  it('keeps amber money/unpaid text at AA on its tinted rail strip', () => {
-    const warning = rgb(lightVars, 'warning');
-    const background = rgb(lightVars, 'background');
-    expect(contrast(warning, blend(warning, background, 0.1))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps dark destructive readable on cards, popovers, muted rows, and soft fills', () => {
@@ -122,16 +188,6 @@ describe('semantic color contrast', () => {
       expect(contrast(destructive, blend(destructive, surface, 0.1))).toBeGreaterThanOrEqual(4.5);
     }
   });
-
-  it.each(['link', 'destructive', 'success', 'warning'])(
-    'keeps dark %s chips at AA on cards and background',
-    (token) => {
-      const text = rgb(darkVars, token);
-      expect(contrast(text, rgb(darkVars, 'background'))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, rgb(darkVars, 'card'))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(text, blend(text, rgb(darkVars, 'card'), 0.15))).toBeGreaterThanOrEqual(4.5);
-    }
-  );
 
   it('keeps dark ink ramp and stone text at AA on paper and rail', () => {
     for (const token of ['foreground', 'muted-foreground', 'ink3', 'stone']) {
@@ -166,8 +222,10 @@ describe('semantic color contrast', () => {
       ['ember', 'ember', 'light'],
       ['link', 'link', 'light'],
       ['amber', 'amber', 'light'],
+      ['info', 'info', 'light'],
       ['danger', 'red', 'light'],
       ['success', 'green', 'light'],
+      ['completed', 'completed', 'light'],
       ['stone', 'stone', 'light'],
       ['warm-gray', 'warm-gray', 'light'],
       ['dark-paper', 'paper', 'dark'],
@@ -180,8 +238,10 @@ describe('semantic color contrast', () => {
       ['dark-ember', 'ember', 'dark'],
       ['dark-link', 'link', 'dark'],
       ['dark-amber', 'amber', 'dark'],
+      ['dark-info', 'info', 'dark'],
       ['dark-danger', 'red', 'dark'],
       ['dark-success', 'green', 'dark'],
+      ['dark-completed', 'completed', 'dark'],
       ['dark-stone', 'stone', 'dark'],
       ['dark-warm-gray', 'warm-gray', 'dark'],
     ];

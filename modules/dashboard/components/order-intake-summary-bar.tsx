@@ -72,7 +72,7 @@ export function OrderIntakeSummaryBar({
                   {formatMoney(estimatedSubtotal, { locale })}
                 </span>
               </span>
-              <span className={feePending ? 'text-warning' : undefined}>
+              <span className={feePending ? 'text-link' : undefined}>
                 {t('deliveryFeeShort')}{' '}
                 <span className={feePending ? undefined : 'font-mono'}>{feeValue}</span>
               </span>

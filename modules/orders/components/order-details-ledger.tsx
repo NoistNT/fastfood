@@ -50,12 +50,12 @@ export function OrderDetailsLedger({
         type="button"
         data-slot="inline-link"
         onClick={onFeePendingFocus}
-        className="text-xs font-medium text-warning underline decoration-dotted underline-offset-2"
+        className="text-xs font-medium text-link underline decoration-dotted underline-offset-2"
       >
         {tRow('deliveryFeePending')}
       </button>
     ) : feePending ? (
-      <span className="text-warning">{tRow('deliveryFeePending')}</span>
+      <span className="text-link">{tRow('deliveryFeePending')}</span>
     ) : (
       '—'
     );
@@ -129,7 +129,7 @@ export function OrderDetailsLedger({
           <span
             className={cn(
               'font-mono text-2xl leading-none font-extrabold tracking-tight',
-              feePending ? 'text-warning' : 'text-foreground'
+              feePending ? 'text-link' : 'text-foreground'
             )}
           >
             {formatMoney(order.total, { locale })}
@@ -147,10 +147,10 @@ export function OrderDetailsLedger({
                 : tRow('paymentStatus.paid')}
             </p>
           ) : (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-warning">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-link">
               <span
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-warning"
+                className="size-1.5 rounded-full bg-link"
               />
               {tRow('paymentStatus.unpaid')}
             </p>

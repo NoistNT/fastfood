@@ -164,7 +164,7 @@ with the first real deployment that has data that cannot be nuked.
   with tight rows (three + left-aligned `+N more items`) and a clamped
   two-line rail kitchen note (3px warm-gray left rule + pencil) with an expander below the clamped text; and a perforated stub footer
   (equal 14px insets, bites centred on the borderline) showing `Total` (or
-  `Total excl. delivery` with the figure in amber ink / `Total incl. {fee}
+  `Total excl. delivery` with the figure in link ink / `Total incl. {fee}
 delivery`), a concise paid/unpaid line, a solid arrow transition or an
   outlined pencil blocker action, and a ghost overflow menu (View details /
   Move back / Cancel). Order ID, phone, source, full items, Food/Delivery
@@ -196,7 +196,7 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   snapshot address, directions, and delivery instructions
   separately.
   Order details opens as a wide `bg-card` dialog (full-screen on small
-  screens) with a stale-age badge, copyable ID, a four-step progress track
+  screens) with a stale-age badge, copyable ID, a four-step node rail
   (compact mobile summary), an open ledger with item unit prices, rail kitchen
   note, Food/Delivery/Total math and a dot payment line beside a handoff rail
   (destination with content-width `Copy address`, separate address directions
@@ -356,9 +356,10 @@ is documented in [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md).
 The visual system lives in [`DESIGN.md`](DESIGN.md) (normative tokens in
 frontmatter, applied in `app/globals.css`, with a machine-readable sidecar at
 `.impeccable/design.json`): the "Open Counter Ticket" — warm paper and tinted rail
-surfaces, warm ink, one ember functional primary, border-first elevation, Inter
-for UI copy, JetBrains Mono strictly for IDs/money/quantities/times/phones, and
-dot-led status chips.
+surfaces, warm ink, an ember action accent, functional status hues (pending
+amber, preparing blue, ready green, completed plum, cancelled red), border-first
+elevation, Inter for UI copy, JetBrains Mono strictly for
+IDs/money/quantities/times/phones, and dot-led status chips.
 
 - Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary lives in
   [`GLOSSARY.md`](GLOSSARY.md).

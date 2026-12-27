@@ -24,12 +24,12 @@ export function PaymentStatusBadge({ status, method }: PaymentStatusBadgeProps) 
         'gap-1.5 text-foreground',
         isPaid
           ? 'border-success/40 bg-success/10 dark:border-success/35 dark:bg-success/15'
-          : 'border-warning/40 bg-warning/10 dark:border-warning/35 dark:bg-warning/15'
+          : 'border-primary/40 bg-primary/10 dark:border-primary/35 dark:bg-primary/15'
       )}
     >
       <span
         aria-hidden="true"
-        className={cn(STATUS_CHIP_DOT_CLASS, isPaid ? 'bg-success' : 'bg-warning')}
+        className={cn(STATUS_CHIP_DOT_CLASS, isPaid ? 'bg-success' : 'bg-link')}
       />
       {isPaid && method ? `${tStatus(status)} · ${tMethod(method)}` : tStatus(status)}
     </Badge>

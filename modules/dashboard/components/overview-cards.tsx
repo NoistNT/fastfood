@@ -45,7 +45,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       value: summary.pending,
       href: '/dashboard/orders?status=pending',
       icon: Clock,
-      iconClass: 'text-stone',
+      iconClass: ORDER_STATUS_PRESENTATION[ORDER_STATUS.PENDING].toneClass,
     },
     {
       key: 'preparing',
@@ -53,7 +53,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       value: summary.preparing,
       href: '/dashboard/orders?status=preparing',
       icon: UtensilsCrossed,
-      iconClass: 'text-link',
+      iconClass: ORDER_STATUS_PRESENTATION[ORDER_STATUS.PREPARING].toneClass,
     },
     {
       key: 'ready',
@@ -61,7 +61,7 @@ export function OverviewCards({ summary }: OverviewCardsProps) {
       value: summary.ready,
       href: '/dashboard/orders?status=ready',
       icon: PackageCheck,
-      iconClass: 'text-success',
+      iconClass: ORDER_STATUS_PRESENTATION[ORDER_STATUS.READY].toneClass,
     },
   ];
 
