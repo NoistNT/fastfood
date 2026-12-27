@@ -292,6 +292,8 @@ describe('createProduct', () => {
     expect(statement.text).toContain('new_links');
     expect(statement.text).toContain('product_ingredients');
     expect(statement.values.filter((value) => typeof value === 'number')).toEqual([1, 2]);
+    const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[0][0] as never);
+    expect(compiled.sql).toMatch(/VALUES\s*\(\$\d+::integer\),\s*\(\$\d+::integer\)/);
   });
 
   it('skips ingredient lookup and link CTE when no ingredients are selected', async () => {
@@ -397,6 +399,7 @@ describe('updateProduct', () => {
     const compiled = new PgDialect().sqlToQuery(mockDb.execute.mock.calls[1][0] as never);
     expect(compiled.sql).toMatch(/SET\s+"?name"?\s*=/);
     expect(compiled.sql).not.toMatch(/"products"\."name"\s*=/);
+    expect(compiled.sql).toMatch(/VALUES\s*\(\$\d+::integer\)/);
     expect(statement.values).toEqual(expect.arrayContaining(['Updated', 1, 3]));
   });
 
