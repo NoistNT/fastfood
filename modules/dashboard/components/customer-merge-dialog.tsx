@@ -17,6 +17,7 @@ import {
 import { Button } from '@/modules/core/ui/button';
 import { Input } from '@/modules/core/ui/input';
 import { getUsualAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { isAbortError, mutateJson, requestJson } from '@/modules/core/lib/api-client';
 import { parseCustomerMergePreview } from '@/modules/dashboard/client-contracts';
@@ -150,7 +151,9 @@ export function CustomerMergeDialog({
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            {loser ? t('description', { name: loser.name }) : t('descriptionNoLoser')}
+            {loser
+              ? t('description', { name: formatCustomerName(loser.name) })
+              : t('descriptionNoLoser')}
           </DialogDescription>
         </DialogHeader>
 
@@ -187,7 +190,7 @@ export function CustomerMergeDialog({
                       className="flex items-center justify-between gap-3 rounded-lg border p-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-medium">{candidate.name}</p>
+                        <p className="text-sm font-medium">{formatCustomerName(candidate.name)}</p>
                         <p className="text-xs text-muted-foreground">
                           {[candidate.phoneNumber, usual?.address].filter(Boolean).join(' · ') ||
                             t('noContact')}
@@ -218,11 +221,11 @@ export function CustomerMergeDialog({
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('winner')}</dt>
-                  <dd className="font-medium">{preview.winner.name}</dd>
+                  <dd className="font-medium">{formatCustomerName(preview.winner.name)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('loser')}</dt>
-                  <dd className="font-medium">{preview.loser.name}</dd>
+                  <dd className="font-medium">{formatCustomerName(preview.loser.name)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">{t('ordersMoving')}</dt>

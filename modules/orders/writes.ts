@@ -21,6 +21,7 @@ import { errorMeta, logError } from '@/lib/log-error';
 import { InvalidMoneyError, isValidDeliveryFee, normalizeMoney, orderTotal } from '@/lib/money';
 import { USER_ROLES } from '@/types/auth';
 import { findExactSavedAddress } from '@/modules/customers/addresses';
+import { normalizeCustomerName } from '@/modules/customers/name';
 import {
   duplicatePhoneErrorFromWrite,
   findCustomerForWrite,
@@ -351,7 +352,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         source: input.source,
         paymentMethod,
         paymentStatus: input.paymentStatus,
-        contactName: customer.name,
+        contactName: normalizeCustomerName(customer.name),
         contactPhone: customer.phoneNumber ?? '',
         deliveryAddress,
         deliveryDirections,

@@ -20,6 +20,7 @@ import {
 } from '@/modules/core/ui/form';
 import { Input } from '@/modules/core/ui/input';
 import { getUsualAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { IntakeCountedTextareaField } from '@/modules/dashboard/components/order-intake-counted-textarea-field';
 import { INTAKE_LIMITS, isNewCustomerSelection } from '@/modules/orders/intake-contract';
 
@@ -185,7 +186,7 @@ export function OrderIntakeCustomerPicker({
                     }`}
                   >
                     <span className="flex w-full items-center justify-between gap-2">
-                      <span className="font-medium">{result.name}</span>
+                      <span className="font-medium">{formatCustomerName(result.name)}</span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {result.phoneNumber ? formatPhoneNumber(result.phoneNumber) : '—'}
                       </span>
@@ -228,6 +229,11 @@ export function OrderIntakeCustomerPicker({
                       aria-required="true"
                       className="scroll-mb-24"
                       {...field}
+                      onBlur={(event) => {
+                        field.onBlur();
+                        const formatted = formatCustomerName(event.target.value);
+                        if (formatted !== event.target.value) field.onChange(formatted);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -299,7 +305,7 @@ export function OrderIntakeCustomerPicker({
       {selectedCustomer && (
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-lg bg-muted/40 p-3 text-sm">
           <div className="min-w-0 space-y-1">
-            <p className="font-medium">{selectedCustomer.name}</p>
+            <p className="font-medium">{formatCustomerName(selectedCustomer.name)}</p>
             <p
               className={
                 selectedCustomer.phoneNumber

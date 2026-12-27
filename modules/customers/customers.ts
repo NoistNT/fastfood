@@ -28,6 +28,7 @@ import { customerAddresses, customers, orders } from '@/db/schema';
 import { isUniqueViolation, isWriteConflictAbort } from '@/lib/db-errors';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { normalizeAddress, reconcileCustomerAddresses } from '@/modules/customers/addresses';
+import { normalizeCustomerName } from '@/modules/customers/name';
 import {
   addressWriteGuard,
   CUSTOMER_WRITE_MAX_ATTEMPTS,
@@ -261,7 +262,7 @@ export async function prepareNewCustomer(
   input: CustomerInput,
   id: string = crypto.randomUUID()
 ): Promise<NewCustomerPrepared> {
-  const name = input.name?.trim() ?? '';
+  const name = normalizeCustomerName(input.name ?? '');
   if (!name) throw new Error('A name is required to create a customer');
 
   const phoneNumber = normalizeCustomerPhone(input.phoneNumber);
@@ -356,6 +357,8 @@ export async function updateCustomer(
   const existing = await findCustomerForWrite(id);
   if (!existing) return null;
 
+  const normalizedName = input.name !== undefined ? normalizeCustomerName(input.name) : undefined;
+
   let normalizedPhone: string | null | undefined;
   if (input.phoneNumber !== undefined) {
     normalizedPhone = normalizeCustomerPhone(input.phoneNumber);
@@ -371,7 +374,7 @@ export async function updateCustomer(
     pendingDirections?: string | null;
     updatedAt?: Date;
   } = {
-    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+    ...(normalizedName !== undefined ? { name: normalizedName } : {}),
     ...(normalizedPhone !== undefined ? { phoneNumber: normalizedPhone } : {}),
   };
   const hasScalars = input.name !== undefined || input.phoneNumber !== undefined;
@@ -432,8 +435,8 @@ export async function updateCustomer(
     const setFragments = revisionBumpSetFragments({
       clearPendingDirections: plan.consumePendingDirections,
     });
-    if (input.name !== undefined) {
-      setFragments.push(sql`name = ${input.name.trim()}`);
+    if (normalizedName !== undefined) {
+      setFragments.push(sql`name = ${normalizedName}`);
     }
     if (normalizedPhone !== undefined) {
       setFragments.push(sql`phone_number = ${normalizedPhone}`);
@@ -525,7 +528,7 @@ export async function updateCustomer(
       await db.batch(statements as never);
       return {
         id,
-        name: input.name !== undefined ? input.name.trim() : snapshot.customer.name,
+        name: normalizedName ?? snapshot.customer.name,
         phoneNumber:
           normalizedPhone !== undefined ? normalizedPhone : snapshot.customer.phoneNumber,
         addresses: plan.final,

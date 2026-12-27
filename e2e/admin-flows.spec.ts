@@ -154,7 +154,7 @@ test.describe('Admin operations flows', () => {
 
   test('admin manages customer contacts and staff accounts', async ({ page }) => {
     const suffix = Date.now().toString();
-    const customerName = `E2E Customer ${suffix.slice(-6)}`;
+    const customerName = `E2e Customer ${suffix.slice(-6)}`;
     const customerAddress = 'Av. Test 123, Buenos Aires';
     const customerDirections = 'Ring twice, gate is green';
     const customerDigits = `54911${suffix.slice(-8)}`;

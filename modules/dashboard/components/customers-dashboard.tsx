@@ -23,6 +23,7 @@ import { CustomerMergeDialog } from '@/modules/dashboard/components/customer-mer
 import { createColumns } from '@/modules/dashboard/components/customers-columns';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { getUsualAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 
 interface CustomersDashboardProps {
   initialCustomers: CustomerRow[];
@@ -197,7 +198,7 @@ export function CustomersDashboard({ initialCustomers }: CustomersDashboardProps
                     href={`/dashboard/customers/${customer.id}`}
                     className="block truncate font-medium text-foreground underline-offset-4 hover:underline"
                   >
-                    {customer.name}
+                    {formatCustomerName(customer.name)}
                   </Link>
                   <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                     {customer.phoneNumber ?? '—'}

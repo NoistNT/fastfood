@@ -16,6 +16,7 @@
     "type-check": "tsc --noEmit",
     "format": "eslint '**/*.{ts,tsx}' --fix && prettier --write .",
     "db:studio": "drizzle-kit studio",
+    "db:normalize-customers": "dotenv -e .env.development -- tsx scripts/normalize-customer-names.ts",
     "db:push": "drizzle-kit push",
     "db:reset": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
     "db:reset:showcase": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",

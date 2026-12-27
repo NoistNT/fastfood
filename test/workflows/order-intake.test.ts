@@ -267,7 +267,7 @@ describe('createIntakeOrder', () => {
       },
     ]);
     expect(ordersValues[0].customerId).toBe('c1');
-    expect(ordersValues[0].contactName).toBe('Beto');
+    expect(ordersValues[0].contactName).toBe('beto');
     expect(result.customerId).toBe('c1');
   });
 
@@ -375,7 +375,7 @@ describe('createIntakeOrder', () => {
     expect(ordersValues[0]).toMatchObject({
       customerId: 'c1',
       takenById: 'u-staff',
-      contactName: 'Ana',
+      contactName: 'ana',
       contactPhone: '5491123456789',
       deliveryAddress: '',
       deliveryFee: '0.00',

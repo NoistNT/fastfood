@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react';
 
 import { normalizePhoneNumber } from '@/lib/phone';
 import { getUsualAddress } from '@/modules/customers/addresses';
+import { formatCustomerName } from '@/modules/customers/name';
 import { useCustomerSearch } from '@/modules/dashboard/customer-search-request';
 import { hasStoredCustomerPhone, isDeliveryOrder } from '@/modules/orders/intake-contract';
 
@@ -67,7 +68,7 @@ export function findExactPhoneMatch(
 export function createCustomerDraftFromSelected(customer: CustomerRecord): CreateCustomerDraft {
   const usual = getUsualAddress(customer.addresses);
   return {
-    personName: customer.name,
+    personName: formatCustomerName(customer.name),
     ...(usual ? { personAddress: usual.address } : {}),
   };
 }
@@ -77,7 +78,7 @@ export function createCustomerDraft(query: string): CreateCustomerDraft {
   const trimmed = query.trim();
   const draft: CreateCustomerDraft = {};
   if (trimmed && /[^\d\s()+-]/.test(trimmed)) {
-    draft.personName = trimmed;
+    draft.personName = formatCustomerName(trimmed);
   }
   if (normalizePhoneNumber(trimmed).length >= 4) {
     draft.personPhone = trimmed;

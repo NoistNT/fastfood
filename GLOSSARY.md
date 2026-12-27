@@ -13,7 +13,7 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
   - **Admin** — full access, including Customers, Staff, and Reports.
   - **Staff** — operational access: Overview, Orders, Products, Inventory.
   - **Delivery driver** — `delivery` role scoped to its own assigned orders on the `/dashboard` deliveries board; read-only except marking its own assigned `ready` delivery orders delivered (`completed`). Never offered as a driver once deactivated.
-- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`). Not a login account; never lives in `users`. Saved addresses and their directions live in `customer_addresses`.
+- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`). `name` is stored lowercase (trimmed, whitespace collapsed) via `normalizeCustomerName` on every write, and rendered Title Case per word via `formatCustomerName` at display time. Not a login account; never lives in `users`. Saved addresses and their directions live in `customer_addresses`.
   - **Live customer** — `deleted_at IS NULL`; phone is unique among live customers.
   - **Saved address** — one delivery place stored on a customer (`customer_addresses`), holding an address and optional **address directions**. A customer may have several; addresses are identified by their canonical normalized address text (unique per customer), with no assumed labels (no `Home`/`Work`). One saved address may be the **usual address**.
   - **Usual address** — the customer's default saved address (`is_default`), offered first and preselected for delivery intake; at most one per customer.

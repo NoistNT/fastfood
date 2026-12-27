@@ -12,7 +12,7 @@ test.describe('Staff operations journey', () => {
   test.skip(!isE2EDatabaseEnabled(), 'Requires database connectivity - skipped in CI');
 
   test('staff signs in, takes an order, and moves it forward', async ({ page }) => {
-    const customerName = `Walk-in ${Date.now()}`;
+    const customerName = `Walk-In ${Date.now()}`;
     const suffix = Date.now().toString().slice(-8);
     const customerPhone = `+54 9 11 ${suffix.slice(0, 4)}-${suffix.slice(4)}`;
     const createdOrder = (layout?: 'grid' | 'list') =>

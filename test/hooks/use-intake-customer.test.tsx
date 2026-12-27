@@ -33,6 +33,7 @@ describe('intake-customer helpers', () => {
       personPhone: '+54 9 11 5555-0100',
     });
     expect(createCustomerDraft('Carla 12')).toEqual({ personName: 'Carla 12' });
+    expect(createCustomerDraft('mark ruddigger')).toEqual({ personName: 'Mark Ruddigger' });
     expect(createCustomerDraft('   ')).toEqual({});
   });
 

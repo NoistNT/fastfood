@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRight } from 'lucide-react';
 
 import { formatTime } from '@/lib/dates';
+import { formatCustomerName } from '@/modules/customers/name';
 import { Badge } from '@/modules/core/ui/badge';
 import { Button } from '@/modules/core/ui/button';
 import { Card, CardContent } from '@/modules/core/ui/card';
@@ -60,7 +61,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
-                      {order.contactName || tRow('unnamedCustomer')}
+                      {formatCustomerName(order.contactName) || tRow('unnamedCustomer')}
                     </p>
                     <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                       #{order.id.slice(0, 6).toUpperCase()} ·{' '}

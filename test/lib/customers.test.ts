@@ -198,7 +198,7 @@ describe('customers service', () => {
 
     expect(customer).toMatchObject({
       id: expect.any(String),
-      name: 'Beto',
+      name: 'beto',
       phoneNumber: '5491122222222',
     });
     expect(customer.addresses).toHaveLength(2);
@@ -215,7 +215,7 @@ describe('customers service', () => {
     expect(batchCalls[0]).toHaveLength(2);
     expect(insertCalls[0]).toMatchObject({ table: customers });
     expect(insertCalls[0].values).toMatchObject({
-      name: 'Beto',
+      name: 'beto',
       phoneNumber: '5491122222222',
       pendingDirections: null,
     });
@@ -235,6 +235,27 @@ describe('customers service', () => {
         isDefault: false,
       }),
     ]);
+  });
+
+  it('stores created customer names lowercase', async () => {
+    selectQueues.push([]);
+    batchResults = [[{ id: 'c-norm', name: 'mark ruddigger', phoneNumber: null }]];
+
+    const customer = await createCustomer({ name: '  Mark Ruddigger  ' });
+
+    expect(customer.name).toBe('mark ruddigger');
+    expect(insertCalls[0].values).toMatchObject({ name: 'mark ruddigger' });
+  });
+
+  it('stores edited customer names lowercase', async () => {
+    queueCustomer(existing);
+    selectQueues.push([]);
+    updateReturning = [{ ...existing, name: "ana o'connor" }];
+
+    const updated = await updateCustomer('c1', { name: "  Ana O'Connor " });
+
+    expect(updated?.name).toBe("ana o'connor");
+    expect(updateCalls[0].values).toMatchObject({ name: "ana o'connor" });
   });
 
   it('preserves pending directions for a new customer without addresses', async () => {

@@ -15,12 +15,12 @@ BEGIN;
 
 -- Extra customer contacts (showcase-only).
 INSERT INTO public.customers (id, name, phone_number) VALUES
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','Carlos Gómez','5491155550001'),
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','María Fernández','5491155550002'),
-  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Diego López','5491155550003'),
-  ('ffffffff-ffff-4fff-8fff-ffffffffffff','Sofía Martínez','5491155550004'),
-  ('99999999-9999-4999-8999-999999999991','Lucía Romero','5491155550005'),
-  ('99999999-9999-4999-8999-999999999992','Martín Álvarez','5491155550006')
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','carlos gómez','5491155550001'),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','maría fernández','5491155550002'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','diego lópez','5491155550003'),
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff','sofía martínez','5491155550004'),
+  ('99999999-9999-4999-8999-999999999991','lucía romero','5491155550005'),
+  ('99999999-9999-4999-8999-999999999992','martín álvarez','5491155550006')
 ON CONFLICT (id) DO NOTHING;
 
 -- Extra customers' usual saved addresses + directions (showcase-only).
