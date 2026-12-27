@@ -11,36 +11,80 @@ permissions:
 jobs:
   health-check:
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 5
 
     steps:
-      - name: Health Check
+      - name: Validate configuration
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_TO: ${{ secrets.DEPLOYMENT_NOTIFICATION_EMAIL }}
         run: |
-          # Check production health endpoint
-          if curl -f -s "${{ secrets.VERCEL_URL }}/api/health" > /dev/null; then
+          set -euo pipefail
+          missing=0
+          for name in HEALTH_URL RESEND_API_KEY ALERT_TO; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required configuration: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Health Check
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          set -euo pipefail
+          url="${HEALTH_URL%/}/api/health"
+          body_file="$(mktemp)"
+          http_code="$(curl -sS -L --max-time 15 -o "$body_file" -w '%{http_code}' "$url" || echo '000')"
+          status="$(jq -r '.status // empty' "$body_file" 2>/dev/null || true)"
+          db_connected="$(jq -r '.database.connected // false' "$body_file" 2>/dev/null || true)"
+          echo "GET $url -> HTTP $http_code (status=${status:-unknown}, database.connected=${db_connected:-unknown})"
+          if [ "$http_code" = "200" ] && [ "$status" = "healthy" ] && [ "$db_connected" = "true" ]; then
             echo "✅ Service is healthy"
-            echo "HEALTH_STATUS=healthy" >> $GITHUB_ENV
+            echo "HEALTH_STATUS=healthy" >> "$GITHUB_ENV"
           else
             echo "❌ Service is unhealthy"
-            echo "HEALTH_STATUS=unhealthy" >> $GITHUB_ENV
+            head -c 1000 "$body_file" || true
+            echo
+            echo "HEALTH_STATUS=unhealthy" >> "$GITHUB_ENV"
           fi
 
       - name: Send Health Alert (if unhealthy)
         if: env.HEALTH_STATUS == 'unhealthy'
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_TO: ${{ secrets.DEPLOYMENT_NOTIFICATION_EMAIL }}
         run: |
-          # Send email alert using Resend
+          set -euo pipefail
+          payload="$(jq -n \
+            --arg to "$ALERT_TO" \
+            --arg url "${HEALTH_URL%/}" \
+            --arg checked "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              from: "FastFood Monitoring <onboarding@resend.dev>",
+              to: [$to],
+              subject: "🔴 FastFood Health Check - Service Down",
+              html: ("<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;\">"
+                + "<h1 style=\"color: #f44336;\">🔴 Service Health Alert</h1>"
+                + "<p>The FastFood production service appears to be down or unhealthy.</p>"
+                + "<p><strong>URL:</strong> " + ($url | @html) + "</p>"
+                + "<p><strong>Checked at:</strong> " + ($checked | @html) + "</p>"
+                + "<p>Please investigate immediately.</p></div>")
+            }')"
           curl -fsS -X POST https://api.resend.com/emails \
-            -H "Authorization: Bearer ${{ secrets.RESEND_API_KEY }}" \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
             -H "Content-Type: application/json" \
-            -d '{
-              "from": "FastFood Monitoring <onboarding@resend.dev>",
-              "to": ["${{ secrets.DEPLOYMENT_NOTIFICATION_EMAIL }}"],
-              "subject": "🔴 FastFood Health Check - Service Down",
-              "html": "<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;\"><h1 style=\"color: #f44336;\">🔴 Service Health Alert</h1><p>The FastFood production service appears to be down or unhealthy.</p><p><strong>URL:</strong> ${{ secrets.VERCEL_URL }}</p><p><strong>Checked at:</strong> '"$(date)"'</p><p>Please investigate immediately.</p></div>"
-            }'
+            --data-binary "$payload"
+          echo
 
       - name: Log Health Status
+        env:
+          HEALTH_URL: ${{ vars.PRODUCTION_URL }}
         run: |
-          echo "Health check completed at $(date)"
-          echo "Status: ${{ env.HEALTH_STATUS }}"
-          echo "URL: ${{ secrets.VERCEL_URL }}"
+          echo "Health check completed at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "Status: ${HEALTH_STATUS:-unknown}"
+          echo "URL: ${HEALTH_URL%/}/api/health"
