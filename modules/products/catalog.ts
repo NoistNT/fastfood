@@ -84,8 +84,10 @@ function notFoundFailure(): { ok: false; error: { code: 'not_found' } } {
 }
 
 function ingredientLinkValues(ingredientIds: number[]): SQL {
+  // Untyped parameters inside VALUES resolve to text, so cast to the integer
+  // column type before inserting into product_ingredients.ingredient_id.
   return sql.join(
-    ingredientIds.map((ingredientId) => sql`(${ingredientId})`),
+    ingredientIds.map((ingredientId) => sql`(${ingredientId}::integer)`),
     sql`, `
   );
 }
