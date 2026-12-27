@@ -52,7 +52,7 @@ export function RecentOrders({ orders }: RecentOrdersProps) {
         >
           <div className="min-w-0 space-y-1">
             <p className="truncate text-sm font-medium">
-              {order.contactName ? formatCustomerName(order.contactName) : tRow('unnamedCustomer')}
+              {formatCustomerName(order.contactName) || tRow('unnamedCustomer')}
             </p>
             <p className="text-xs text-muted-foreground">
               <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span> ·{' '}

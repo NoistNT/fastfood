@@ -242,7 +242,7 @@ export function OrderDetailsDialog({
     const ok = await runChangeStatus(order.id, newStatus, t('errors.updateStatus'));
     if (!ok) return false;
     const message = tOrders('statusUpdated', {
-      name: order.contactName ? formatCustomerName(order.contactName) : tOrders('unnamedCustomer'),
+      name: formatCustomerName(order.contactName) || tOrders('unnamedCustomer'),
       status: tRow(`status.${newStatus}`),
     });
     setAnnouncement(message);
@@ -436,9 +436,7 @@ export function OrderDetailsDialog({
                 tabIndex={-1}
                 className="text-xl leading-tight font-bold tracking-tight focus-visible:outline-hidden"
               >
-                {order.contactName
-                  ? formatCustomerName(order.contactName)
-                  : tOrders('unnamedCustomer')}
+                {formatCustomerName(order.contactName) || tOrders('unnamedCustomer')}
               </DialogTitle>
               <OrderStatusBadge status={status} />
               {showStale && ageLabel && (
@@ -774,9 +772,7 @@ export function OrderDetailsDialog({
         onOpenChange={setCancelOpen}
         title={tOrders('cancelConfirmTitle')}
         description={tOrders('cancelConfirmDescription', {
-          name: order.contactName
-            ? formatCustomerName(order.contactName)
-            : tOrders('unnamedCustomer'),
+          name: formatCustomerName(order.contactName) || tOrders('unnamedCustomer'),
         })}
         onConfirm={() => changeStatus(ORDER_STATUS.CANCELLED)}
         cancelText={tOrders('cancelKeep')}

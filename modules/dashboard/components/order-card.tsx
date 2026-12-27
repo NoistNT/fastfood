@@ -251,9 +251,7 @@ export const OrderCard = memo(function OrderCard({
   const nextAction = getNextAction();
   const previousStatus = PREVIOUS_STATUS[status];
 
-  const customerName = order.contactName
-    ? formatCustomerName(order.contactName)
-    : t('unnamedCustomer');
+  const customerName = formatCustomerName(order.contactName) || t('unnamedCustomer');
   const visibleItems = items.slice(0, MAX_VISIBLE_ITEMS);
   const hiddenItemsCount = items.length - visibleItems.length;
 
@@ -290,7 +288,7 @@ export const OrderCard = memo(function OrderCard({
         type="button"
         data-slot="button"
         onClick={() => openDetails()}
-        title={order.contactName ? formatCustomerName(order.contactName) : undefined}
+        title={formatCustomerName(order.contactName) || undefined}
         className="flex min-w-0 max-w-full items-center truncate text-left underline-offset-2 hover:underline"
       >
         <span className="truncate">{customerName}</span>

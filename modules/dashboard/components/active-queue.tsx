@@ -61,9 +61,7 @@ export function ActiveQueue({ orders, total }: ActiveQueueProps) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
-                      {order.contactName
-                        ? formatCustomerName(order.contactName)
-                        : tRow('unnamedCustomer')}
+                      {formatCustomerName(order.contactName) || tRow('unnamedCustomer')}
                     </p>
                     <p className="mt-0.5 font-mono text-xs text-muted-foreground">
                       #{order.id.slice(0, 6).toUpperCase()} ·{' '}

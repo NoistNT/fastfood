@@ -117,11 +117,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
                 <TableCell>
                   <p
                     className="font-medium"
-                    title={order.contactName ? formatCustomerName(order.contactName) : undefined}
+                    title={formatCustomerName(order.contactName) || undefined}
                   >
-                    {order.contactName
-                      ? formatCustomerName(order.contactName)
-                      : t('unnamedCustomer')}
+                    {formatCustomerName(order.contactName) || t('unnamedCustomer')}
                   </p>
                   {order.contactPhone && (
                     <p className="font-mono text-xs text-muted-foreground">{order.contactPhone}</p>
@@ -195,9 +193,9 @@ export function OrderHistoryTable({ orders, now }: OrderHistoryTableProps) {
               <div className="min-w-0">
                 <p
                   className="truncate font-medium"
-                  title={order.contactName ? formatCustomerName(order.contactName) : undefined}
+                  title={formatCustomerName(order.contactName) || undefined}
                 >
-                  {order.contactName ? formatCustomerName(order.contactName) : t('unnamedCustomer')}
+                  {formatCustomerName(order.contactName) || t('unnamedCustomer')}
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">
                   #{order.id.slice(0, 8).toUpperCase()} ·{' '}

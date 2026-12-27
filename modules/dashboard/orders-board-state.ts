@@ -242,8 +242,7 @@ export function useOrdersBoardState({
       });
       const view = orders.find((candidate) => candidate.order.id === id);
       const contactName = view?.order.contactName ?? '';
-      const name =
-        contactName.trim().length > 0 ? formatCustomerName(contactName) : t('unnamedCustomer');
+      const name = formatCustomerName(contactName) || t('unnamedCustomer');
       if (patch.status) {
         notify({
           description: t('statusUpdated', {

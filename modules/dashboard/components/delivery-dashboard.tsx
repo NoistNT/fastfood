@@ -99,8 +99,7 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
     ? (active.find(({ order }) => order.id === confirmOrderId) ?? null)
     : null;
   const confirmContact = confirmOrder?.order.contactName ?? '';
-  const confirmName =
-    confirmContact.trim().length > 0 ? formatCustomerName(confirmContact) : t('unnamedCustomer');
+  const confirmName = formatCustomerName(confirmContact) || t('unnamedCustomer');
   const confirmAddressValue = confirmOrder?.order.deliveryAddress ?? '';
   const confirmAddress =
     confirmAddressValue.trim().length > 0 ? confirmAddressValue : t('noAddress');
@@ -193,11 +192,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                     <div className="min-w-0">
                       <h3
                         className="truncate text-base font-semibold"
-                        title={
-                          order.contactName ? formatCustomerName(order.contactName) : undefined
-                        }
+                        title={formatCustomerName(order.contactName) || undefined}
                       >
-                        {order.contactName ? formatCustomerName(order.contactName) : '—'}
+                        {formatCustomerName(order.contactName) || '—'}
                       </h3>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs text-muted-foreground">
                         <Clock
@@ -394,13 +391,9 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                             />
                             <span
                               className="truncate"
-                              title={
-                                order.contactName
-                                  ? formatCustomerName(order.contactName)
-                                  : undefined
-                              }
+                              title={formatCustomerName(order.contactName) || undefined}
                             >
-                              {order.contactName ? formatCustomerName(order.contactName) : '—'}
+                              {formatCustomerName(order.contactName) || '—'}
                             </span>
                           </p>
                           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
