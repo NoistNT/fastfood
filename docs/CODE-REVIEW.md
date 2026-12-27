@@ -317,10 +317,10 @@ Every PR follows the gate in `AGENTS.md`:
   approved component, copy its exact markup/classes from the approved source
   instead of retyping approximations — retyped values drift silently and
   reviewers cannot diff intent.
-- Visual-system rules live in `DESIGN.md` (the compact map) and
-  `.impeccable/design-full.md` (full prose, regenerated via Impeccable `document`,
-  never hand-edited) plus `docs/UI-REVIEW.md`; this checklist's visual bullets
-  must agree with them and the approved comp. Keep the dot-led status chips
+- Visual-system rules live in `DESIGN.md` (the compact map, regenerated via
+  `design-compact --write`) and `.impeccable/design-full.md` (full prose,
+  regenerated via Impeccable `document`; never hand-edited) plus `docs/UI-REVIEW.md`;
+  this checklist's visual bullets must agree with them and the approved comp. Keep the dot-led status chips
   (primary-ink labels except Cancelled red and Completed plum; Pending amber,
   Preparing info blue, Ready green, Completed outline with a hollow plum ring,
   Cancelled red), the node-rail progress stepper (neutral done nodes,

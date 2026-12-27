@@ -342,7 +342,7 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 - **Do** reserve JetBrains Mono strictly for IDs, money, quantities, times, and phone numbers.
 - **Do** carry structure with hairline borders and tonal layers; reserve shadows for overlays, inputs, and the outer shell/auth card.
 - **Do** use the radius ladder: 16px outer panels, 12px dialogs/panels/order cards, 10px cards/menus/standard inputs, 8px buttons/badges/controls.
-- **Do** regenerate this document and `.impeccable/design.json` with Impeccable `document` overwrite after an approved visual change lands in code; never hand-maintain either file.
+- **Do** regenerate `.impeccable/design-full.md` and `.impeccable/design.json` with Impeccable `document`, then refresh the `DESIGN.md` map with `design-compact --write` after an approved visual change lands in code; never hand-maintain these files.
 
 ### Don't:
 
@@ -358,4 +358,4 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 - **Don't** put payment status into a tinted chip inside the order-details header or ledger, give Unpaid a chip background, or merge address directions, delivery instructions, and kitchen notes into one line (only the transient post-payment footer success chip is allowed).
 - **Don't** allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.
 - **Don't** use `history.back()` for nested-route navigation; render an explicit parent link in the header.
-- **Don't** hand-edit `DESIGN.md` or `.impeccable/design.json` to chase code; change the code to the approved design, then regenerate both with Impeccable `document`.
+- **Don't** hand-edit `DESIGN.md`, `.impeccable/design-full.md`, or `.impeccable/design.json` to chase code; change the code to the approved design, then regenerate with `document` + `design-compact --write`.

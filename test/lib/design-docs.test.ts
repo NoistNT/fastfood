@@ -65,6 +65,13 @@ describe('design contract docs', () => {
     expect(designFull).not.toContain('Kitchen status stepper');
   });
 
+  it('points design-doc regeneration at the full doc and map command', () => {
+    expect(designFull).not.toContain('regenerate this document and `.impeccable/design.json`');
+    expect(designFull).toContain('.impeccable/design-full.md');
+    expect(designFull).toContain('design-compact --write');
+    expect(designJson).toContain('design-compact --write');
+  });
+
   it('does not reintroduce retired text-2xs typography', () => {
     expect(read('app/globals.css')).not.toContain('--text-2xs');
     for (const file of [...sourceFiles('app'), ...sourceFiles('modules')]) {
