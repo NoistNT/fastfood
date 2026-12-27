@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 const design = readFileSync(new URL('../DESIGN.md', import.meta.url), 'utf8');
+const designFullPath = '.impeccable/design-full.md';
+const designFull = readFileSync(new URL(`../${designFullPath}`, import.meta.url), 'utf8');
 const sidecar = JSON.parse(
   readFileSync(new URL('../.impeccable/design.json', import.meta.url), 'utf8')
 ) as {
@@ -20,9 +22,10 @@ const sidecar = JSON.parse(
 };
 
 const frontmatter = design.split('---')[1] ?? '';
+const fullFrontmatter = designFull.split('---')[1] ?? '';
 const colorsBlock = frontmatter.split('colors:')[1]?.split('typography:')[0] ?? '';
 const frontColors = [...colorsBlock.matchAll(/^ {2}([a-z0-9-]+):/gm)].map((match) => match[1]);
-const normalizedDesign = design.replace(/\*\*/g, '');
+const normalizedDesignFull = designFull.replace(/\*\*/g, '');
 const frontTypographyBlock = frontmatter.split('typography:')[1]?.split('rounded:')[0] ?? '';
 const frontTypography = [...frontTypographyBlock.matchAll(/^ {2}([a-z0-9-]+):/gm)].map(
   (match) => match[1]
@@ -33,6 +36,12 @@ const frontComponents = [...frontComponentsBlock.matchAll(/^ {2}([a-z0-9-]+):/gm
 );
 
 const errors: string[] = [];
+if (!design.includes(designFullPath)) {
+  errors.push(`map: DESIGN.md does not point to ${designFullPath}`);
+}
+if (frontmatter !== fullFrontmatter) {
+  errors.push(`map: DESIGN.md frontmatter drifted from ${designFullPath}`);
+}
 const checkKeys = (label: string, front: string[], side: Record<string, unknown>) => {
   for (const key of front) {
     if (!(key in side)) errors.push(`${label}: "${key}" missing from design.json metadata`);
@@ -104,26 +113,28 @@ for (const key of frontComponents) {
 
 for (const paragraph of sidecar.narrative.overview.replace(/\*\*/g, '').split('\n\n')) {
   const trimmed = paragraph.trim();
-  if (trimmed && !normalizedDesign.includes(trimmed)) {
-    errors.push(`narrative: overview paragraph "${trimmed.slice(0, 48)}…" not in DESIGN.md`);
+  if (trimmed && !normalizedDesignFull.includes(trimmed)) {
+    errors.push(
+      `narrative: overview paragraph "${trimmed.slice(0, 48)}…" not in ${designFullPath}`
+    );
   }
 }
 for (const item of sidecar.narrative.keyCharacteristics) {
-  if (!normalizedDesign.includes(item)) {
-    errors.push(`narrative: keyCharacteristic "${item.slice(0, 40)}…" not in DESIGN.md`);
+  if (!normalizedDesignFull.includes(item)) {
+    errors.push(`narrative: keyCharacteristic "${item.slice(0, 40)}…" not in ${designFullPath}`);
   }
 }
 
-if (!normalizedDesign.includes(`"${sidecar.narrative.northStar}"`)) {
-  errors.push('narrative: northStar not found in DESIGN.md');
+if (!normalizedDesignFull.includes(`"${sidecar.narrative.northStar}"`)) {
+  errors.push(`narrative: northStar not found in ${designFullPath}`);
 }
 for (const rule of sidecar.narrative.rules) {
-  if (!normalizedDesign.includes(rule.body))
-    errors.push(`narrative: rule "${rule.name}" body not verbatim in DESIGN.md`);
+  if (!normalizedDesignFull.includes(rule.body))
+    errors.push(`narrative: rule "${rule.name}" body not verbatim in ${designFullPath}`);
 }
 for (const item of [...sidecar.narrative.dos, ...sidecar.narrative.donts]) {
-  if (!normalizedDesign.includes(item))
-    errors.push(`narrative: "${item.slice(0, 48)}…" not verbatim in DESIGN.md`);
+  if (!normalizedDesignFull.includes(item))
+    errors.push(`narrative: "${item.slice(0, 48)}…" not verbatim in ${designFullPath}`);
 }
 
 if (errors.length > 0) {

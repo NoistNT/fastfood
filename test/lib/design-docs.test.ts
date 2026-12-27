@@ -18,12 +18,13 @@ function sourceFiles(dir: string): string[] {
 const codeReview = read('docs/CODE-REVIEW.md');
 const uiReview = read('docs/UI-REVIEW.md');
 const design = read('DESIGN.md');
+const designFull = read('.impeccable/design-full.md');
 const designJson = read('.impeccable/design.json');
 const agents = read('AGENTS.md');
 
 describe('design contract docs', () => {
   it('keeps ticket-stub order cards intentional and order details ticket-free', () => {
-    for (const doc of [codeReview, uiReview, design, designJson]) {
+    for (const doc of [codeReview, uiReview, design, designFull, designJson]) {
       expect(doc).not.toMatch(/LEGACY pending migration|open-ticket direction/);
     }
     expect(codeReview).toContain('Order cards keep their ticket-stub anatomy by design');
@@ -33,7 +34,13 @@ describe('design contract docs', () => {
     expect(uiReview).toMatch(
       /order details is the reference for surfaces that dropped ticket styling/
     );
-    expect(design).toContain('Order card — ticket stub');
+    expect(designFull).toContain('Order card — ticket stub');
+  });
+
+  it('keeps DESIGN.md as the compact map that points at the full design doc', () => {
+    expect(design).toContain('<!-- impeccable:design-map -->');
+    expect(design).toContain('Full: .impeccable/design-full.md');
+    expect(design.length).toBeLessThan(designFull.length);
   });
 
   it('treats conflicting visual checklist rules as stale docs and updates all docs together', () => {
@@ -47,14 +54,15 @@ describe('design contract docs', () => {
 
   it('keeps generated design docs aligned with the approved order-details motion rule', () => {
     expect(design).not.toContain('ticket-style dialogs');
+    expect(designFull).not.toContain('ticket-style dialogs');
     expect(designJson).not.toContain('ticket-style dialogs');
-    expect(design).toContain('the order-details dialog opts out of entrance motion');
+    expect(designFull).toContain('the order-details dialog opts out of entrance motion');
     expect(designJson).toContain('the order-details dialog opts out of entrance motion');
   });
 
   it('names the order-details progress-track stepper consistently', () => {
-    expect(design).toContain('**Progress-track stepper**');
-    expect(design).not.toContain('Kitchen status stepper');
+    expect(designFull).toContain('**Progress-track stepper**');
+    expect(designFull).not.toContain('Kitchen status stepper');
   });
 
   it('does not reintroduce retired text-2xs typography', () => {

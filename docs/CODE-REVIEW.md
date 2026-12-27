@@ -10,12 +10,12 @@ Every PR follows the gate in `AGENTS.md`:
 1. Self-check the diff against the relevant sections below (plus
    `docs/UI-REVIEW.md` for user-facing changes) during implementation. Record
    skipped findings with one-line reasons. For visual changes, approved
-   comps/handoffs win over stale prose in `DESIGN.md`, `docs/UI-REVIEW.md`, or
-   this checklist's visual bullets; update the stale docs in the same PR.
+   comps/handoffs win over stale prose in `DESIGN.md`, `.impeccable/design-full.md`,
+   `docs/UI-REVIEW.md`, or this checklist's visual bullets; update the stale docs in the same PR.
 2. At PR-ready, run the `code-review` skill for one full two-axis review
    (Standards + Spec) against `dev` and the issue/spec. For visual work with
    an approved draft/comp, pass the comp screenshots as the Spec axis input:
-   code matching the comp but differing from stale `DESIGN.md`/`UI-REVIEW`/
+   code matching the comp but differing from stale `DESIGN.md`/`.impeccable/design-full.md`/`UI-REVIEW`/
    `CODE-REVIEW` visual prose is a docs-update item, never a reason to alter
    the UI.
 3. Fix valid findings. After fixes, run one fresh single-subagent delta review
@@ -34,8 +34,9 @@ Every PR follows the gate in `AGENTS.md`:
    fixes change scope/design or touch security, auth, data integrity, money, or
    order-write invariants.
 5. No PR merges until the review has run and valid findings are fixed.
-6. Visual-change PRs audit and update `DESIGN.md` (regenerated via Impeccable
-   `document`), `.impeccable/design.json`, `docs/UI-REVIEW.md`, and the visual
+6. Visual-change PRs audit and update `DESIGN.md` (the map), `.impeccable/design-full.md`
+   (full prose regenerated via Impeccable `document`; `DESIGN.md` via
+   `design-compact --write`), `.impeccable/design.json`, `docs/UI-REVIEW.md`, and the visual
    rules below in the same PR; stale visual text in any of those docs is a valid
    finding, never a reason to revert approved UI.
 
@@ -316,8 +317,9 @@ Every PR follows the gate in `AGENTS.md`:
   approved component, copy its exact markup/classes from the approved source
   instead of retyping approximations — retyped values drift silently and
   reviewers cannot diff intent.
-- Visual-system rules live in `DESIGN.md` (generated via Impeccable `document`,
-  never hand-edited) and `docs/UI-REVIEW.md`; this checklist's visual bullets
+- Visual-system rules live in `DESIGN.md` (the compact map) and
+  `.impeccable/design-full.md` (full prose, regenerated via Impeccable `document`,
+  never hand-edited) plus `docs/UI-REVIEW.md`; this checklist's visual bullets
   must agree with them and the approved comp. Keep the dot-led status chips
   (primary-ink labels except Cancelled red and Completed plum; Pending amber,
   Preparing info blue, Ready green, Completed outline with a hollow plum ring,
@@ -333,7 +335,7 @@ Every PR follows the gate in `AGENTS.md`:
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that
   orphans them; docs lists stay current.
-- Shared primitives carry durable accessibility rules: `CardTitle` defaults to `h2` with an `as` override; toasts have localized provider/viewport/close labels, `role="status"` live regions with assertive destructive/polite normal updates, and coarse-pointer close visibility; contrast/token changes update `DESIGN.md` + `.impeccable/design.json` with the math tested; the skip link targets content `main#main-content` (shell chrome outside) (shared a11y foundation; no originating issue).
+- Shared primitives carry durable accessibility rules: `CardTitle` defaults to `h2` with an `as` override; toasts have localized provider/viewport/close labels, `role="status"` live regions with assertive destructive/polite normal updates, and coarse-pointer close visibility; contrast/token changes update `DESIGN.md` + `.impeccable/design-full.md` + `.impeccable/design.json` with the math tested; the skip link targets content `main#main-content` (shell chrome outside) (shared a11y foundation; no originating issue).
 - Move forward, no legacy shims: never keep backward/retro-compatibility
   facades, aliases, fallback formats/paths, or re-export barrels; import from
   the original module and delete the shim. Make breaking changes and migrate

@@ -316,7 +316,7 @@ below reflects the current repository layout.
 ├── docs/                         #   FORK, ENVIRONMENTS, CODE-REVIEW, UI-REVIEW
 ├── .github/                      #   Workflows, composite actions, labeler, dependabot
 ├── .agents/                      #   Local agent skill links
-├── .impeccable/                  #   Design-system sidecar + config
+├── .impeccable/                  #   Full design prose, sidecar + config
 ├── .opencode/                    #   OpenCode config + quality-gate plugin
 ├── AGENTS.md                     #   Agent instructions
 ├── DESIGN.md PRODUCT.md GLOSSARY.md
@@ -353,13 +353,14 @@ is documented in [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md).
 
 ## Design system
 
-The visual system lives in [`DESIGN.md`](DESIGN.md) (normative tokens in
-frontmatter, applied in `app/globals.css`, with a machine-readable sidecar at
-`.impeccable/design.json`): the "Open Counter Ticket" — warm paper and tinted rail
-surfaces, warm ink, an ember action accent, functional status hues (pending
-amber, preparing blue, ready green, completed plum, cancelled red), border-first
-elevation, Inter for UI copy, JetBrains Mono strictly for
-IDs/money/quantities/times/phones, and dot-led status chips.
+The visual system lives in [`DESIGN.md`](DESIGN.md) — the compact map with
+normative tokens in frontmatter, applied in `app/globals.css` — with full prose
+in [`.impeccable/design-full.md`](.impeccable/design-full.md) and a
+machine-readable sidecar at `.impeccable/design.json`: the "Open Counter Ticket"
+— warm paper and tinted rail surfaces, warm ink, an ember action accent,
+functional status hues (pending amber, preparing blue, ready green, completed
+plum, cancelled red), border-first elevation, Inter for UI copy, JetBrains Mono
+strictly for IDs/money/quantities/times/phones, and dot-led status chips.
 
 - Product truth lives in [`PRODUCT.md`](PRODUCT.md); domain vocabulary lives in
   [`GLOSSARY.md`](GLOSSARY.md).
@@ -472,7 +473,7 @@ login helpers in `e2e/helpers/auth.ts`, guarded by
 
 - [`AGENTS.md`](AGENTS.md) — agent instructions and repo conventions
 - [`PRODUCT.md`](PRODUCT.md) — product purpose, users, capabilities, and constraints
-- [`DESIGN.md`](DESIGN.md) — visual system and tokens
+- [`DESIGN.md`](DESIGN.md) — visual-system map and tokens (full prose: [`.impeccable/design-full.md`](.impeccable/design-full.md))
 - [`GLOSSARY.md`](GLOSSARY.md) — canonical domain vocabulary and invariants
 - [`docs/CODE-REVIEW.md`](docs/CODE-REVIEW.md) — code checklist and review workflow
 - [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md) — UI behavior contracts and verification

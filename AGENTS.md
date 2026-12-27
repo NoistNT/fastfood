@@ -16,7 +16,7 @@ Turbopack: clear `.next` if stale.
 
 - Default to current official library practice (`asChild` slots, no nested interactive elements); propose upgrades on anti-patterns.
 - No legacy shims (compatibility facades, aliases, fallback paths, re-export barrels); import from the original module and migrate all callers/tests/seeds/docs.
-- **Draft precedence**: user-approved comps override `DESIGN.md`, `UI-REVIEW.md`, and `CODE-REVIEW.md` visual rules; conflicts = doc fixes. Regenerate `DESIGN.md`/`.impeccable/design.json` via Impeccable `document` (no hand-editing); update review docs in PR.
+- **Draft precedence**: comps override `DESIGN.md`, `.impeccable/design-full.md`, `UI-REVIEW.md`, `CODE-REVIEW.md` visual rules; conflicts = doc fixes. Regenerate `document` + `design-compact --write` (no hand-edit); reviews in PR.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
 - **Review gate** (every PR; steps in `docs/CODE-REVIEW.md` § Review workflow): self-check relevant `CODE-REVIEW`/`UI-REVIEW` sections and record skipped findings; at PR-ready run full two-axis `code-review` against `dev` + spec; fix valid findings then one fresh delta review (skip only lint/test/CI-covered mechanical fixes, recording that self-check in PR Evidence; full review again only on scope/design or high-risk changes); no merge until review ran and findings fixed.
@@ -53,7 +53,7 @@ Session mode sets topology; delegate independent work. Fresh per task; `handoff`
 
 - `docs/CODE-REVIEW.md` — code checklist (security/correctness/data/privacy/maintenance) + review.
 - `docs/UI-REVIEW.md` — surfaces/lenses/visual procedure/coverage; `docs/ENVIRONMENTS.md` — env/secrets, seeds/reset, workflows, visual checks, gotchas.
-- `DESIGN.md` — visual system (frontmatter tokens normative; tokens in `app/globals.css`; `.impeccable/design.json` sidecar).
+- `DESIGN.md` — visual map (tokens normative; full rules: `.impeccable/design-full.md`; `app/globals.css`; `.impeccable/design.json`).
 - `PRODUCT.md` — capabilities/constraints/brand; `GLOSSARY.md` — vocabulary/invariants; `README.md` — features/roles/order rules/showcase.
 
 ## Architecture ownership map
@@ -66,7 +66,7 @@ Contracts in `docs/CODE-REVIEW.md` + `GLOSSARY.md`; read before editing.
 
 ## Design & UX rules
 
-- `DESIGN.md` is visual truth (frontmatter tokens normative; `app/globals.css` owns semantic tokens). Visual changes update `DESIGN.md`/`.impeccable/design.json`, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs.
+- `DESIGN.md` (map) + `.impeccable/design-full.md` are visual truth (tokens normative; `app/globals.css` owns semantic tokens). Visual changes update both, `.impeccable/design.json`, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs.
 - Extend dedicated badges; render new primitives in `app/components-test/page.tsx`; metadata via `app/layout.tsx` `generateMetadata` + `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`; verify per `docs/UI-REVIEW.md`.
 - All visible text via next-intl (`aria-label`, `title`, toast, sr-only; no JSX literals); sync `en.json`/`es.json`, verify `pnpm i18n:check`.
 
