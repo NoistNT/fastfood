@@ -238,7 +238,6 @@ INSERT INTO public.orders (
   contact_phone,
   delivery_address,
   delivery_directions,
-  delivery_notes,
   notes,
   created_at,
   updated_at
@@ -272,7 +271,6 @@ SELECT
      WHERE ca.customer_id = c.id
      ORDER BY ca.is_default DESC, ca.created_at ASC, ca.id ASC
      LIMIT 1), '') ELSE '' END,
-  '',
   '',
   s.created_at,
   s.created_at + interval '40 minutes'
@@ -379,7 +377,6 @@ INSERT INTO public.orders (
   contact_phone,
   delivery_address,
   delivery_directions,
-  delivery_notes,
   notes,
   created_at,
   updated_at
@@ -409,7 +406,6 @@ SELECT
      WHERE ca.customer_id = c.id
      ORDER BY ca.is_default DESC, ca.created_at ASC, ca.id ASC
      LIMIT 1), '') ELSE '' END,
-  '',
   live.notes,
   now() - (live.minutes_ago || ' minutes')::interval,
   now() - (live.minutes_ago || ' minutes')::interval

@@ -21,8 +21,9 @@ describe('normalizePhoneNumber', () => {
     expect(normalizePhoneNumber('5491123456789')).toBe('5491123456789');
   });
 
-  it('formats digits neutrally without assuming a country pattern', () => {
-    expect(formatPhoneNumber('5491123456789')).toBe('5 491 123 456 789');
+  it('formats Argentine mobile numbers and falls back to neutral grouping', () => {
+    expect(formatPhoneNumber('5493834271234')).toBe('+54 9 383 427-1234');
+    expect(formatPhoneNumber('5491123456789')).toBe('+54 9 11 2345-6789');
     expect(formatPhoneNumber('1234')).toBe('1234');
     expect(formatPhoneNumber(null)).toBe('');
   });

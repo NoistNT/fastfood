@@ -310,8 +310,6 @@
         "searchMenuHint": "Buscá en el menú para agregar",
         "noItemsYet": "Aún no hay productos — buscá en el menú para agregar el primero.",
         "deliverySection": "Envío",
-        "deliveryInstructions": "Indicaciones de envío",
-        "deliveryInstructionsPlaceholder": "Para este envío, ej. llamar al llegar…",
         "kitchenNotes": "Notas para cocina",
         "kitchenNotesPlaceholder": "Sin tomate, sin cebolla…",
         "paymentMethod": "Método de pago",
@@ -321,12 +319,12 @@
         "deliveryFeeInvalidShort": "Envío inválido",
         "draftDiscarded": "Borrador descartado",
         "undo": "Deshacer",
-        "customerDirections": "Indicaciones de dirección",
+        "customerDirections": "Cómo encontrarla",
         "customerDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…",
         "deliveryDestination": "Destino de envío",
         "usual": "Habitual",
         "anotherAddress": "Otra dirección",
-        "addressDirections": "Indicaciones de dirección",
+        "addressDirections": "Cómo encontrarla",
         "addressDirectionsPlaceholder": "Código de portón, punto de referencia, acceso…",
         "saveAddressToCustomer": "Guardar esta dirección en las direcciones de {name}",
         "saveAddressToCustomerFallback": "Guardar esta dirección en las direcciones del cliente",
@@ -337,9 +335,10 @@
       },
       "details": {
         "items": "Productos",
-        "contact": "Cliente",
         "activity": "Actividad",
+        "activityCount": "{count, plural, one {# evento} other {# eventos}}",
         "deliveryTo": "Destino",
+        "contactAndHandoff": "Contacto y entrega",
         "deliverySetup": "Datos de envío",
         "saveDeliveryDetails": "Guardar datos de envío",
         "savingDeliveryDetails": "Guardando…",
@@ -355,9 +354,9 @@
           "updating": "Actualizando…",
           "confirm": "Confirmar"
         },
-        "phone": "Teléfono",
+        "phone": "Teléfono del cliente",
         "deliveryAddress": "Dirección de envío",
-        "notes": "Notas para cocina",
+        "notes": "Nota de cocina",
         "unitsCount": "{count, plural, one {# unidad} other {# unidades}}",
         "markUnpaid": "Marcar sin pagar",
         "errors": {
@@ -382,8 +381,7 @@
         "removeFeeDescription": "El pedido va a mostrar el costo de envío como pendiente hasta que agregues uno nuevo.",
         "removeFeeConfirm": "Quitar costo de envío",
         "removeFeeCancel": "Mantener costo de envío",
-        "deliveryInstructions": "Indicaciones de envío",
-        "deliveryDirections": "Indicaciones de dirección",
+        "deliveryDirections": "Cómo encontrarla",
         "each": "c/u",
         "paidBy": "Pagado con {method}",
         "copyOrderId": "Copiar ID del pedido",
@@ -425,7 +423,7 @@
         "newPerson": "Nuevo cliente",
         "pageInfo": "Página {page} de {totalPages}. {total, plural, one {# cliente} other {# clientes}}",
         "search": {
-          "placeholder": "Buscá por nombre, teléfono, dirección o indicaciones…",
+          "placeholder": "Buscá por nombre, teléfono, dirección o cómo encontrarla…",
           "clear": "Limpiar búsqueda"
         },
         "actionsMenu": "Acciones para {name}",
@@ -434,7 +432,7 @@
             "name": "Nombre",
             "phone": "Teléfono",
             "usualAddress": "Dirección habitual",
-            "directions": "Indicaciones de dirección",
+            "directions": "Cómo encontrarla",
             "actions": "Acciones"
           }
         },
@@ -494,10 +492,10 @@
           "phoneTooLong": "El teléfono debe tener 40 caracteres o menos",
           "addressTooLong": "La dirección debe tener 500 caracteres o menos",
           "mergeFromForm": "Unificar duplicado",
-          "directions": "Indicaciones de dirección",
+          "directions": "Cómo encontrarla",
           "directionsPlaceholder": "Código de portón, punto de referencia, acceso…",
           "addressRequired": "La dirección es obligatoria",
-          "directionsTooLong": "Las indicaciones deben tener 500 caracteres o menos",
+          "directionsTooLong": "Cómo encontrarla debe tener 500 caracteres o menos",
           "savedAddresses": "Direcciones guardadas",
           "savedAddressesDescription": "Lugares de envío de este cliente. Marcá una como habitual para preseleccionarla.",
           "noSavedAddresses": "Todavía no hay direcciones guardadas.",
@@ -876,10 +874,8 @@
         "feeNotSet": "Sin definir",
         "unnamedCustomer": "Cliente sin nombre",
         "noAddress": "Sin dirección",
-        "deliveryInstructions": "Indicaciones de envío",
-        "confirmDeliveredInstructions": "Indicaciones de envío: {instructions}",
-        "addressDirections": "Indicaciones de dirección",
-        "confirmDeliveredDirections": "Indicaciones de dirección: {directions}"
+        "addressDirections": "Cómo encontrarla",
+        "confirmDeliveredDirections": "Cómo encontrarla: {directions}"
       },
       "orderHistory": {
         "title": "Historial de pedidos",
@@ -1220,7 +1216,7 @@
     "savedAddresses": "Direcciones guardadas",
     "noSavedAddresses": "Todavía no hay direcciones guardadas.",
     "usual": "Habitual",
-    "directions": "Indicaciones de dirección"
+    "directions": "Cómo encontrarla"
   },
   "ComponentsTest": {
     "title": "Página de prueba visual de componentes",

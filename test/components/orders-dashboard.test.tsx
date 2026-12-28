@@ -77,7 +77,6 @@ function makeView(id: string, status: OrderStatus = 'pending'): DashboardOrderVi
       contactPhone: '5491133333333',
       deliveryAddress: '',
       deliveryDirections: '',
-      deliveryNotes: '',
       notes: '',
       createdAt,
       updatedAt: createdAt,

@@ -48,7 +48,6 @@ const view = {
     contactPhone: '5491133333333',
     deliveryAddress: 'Calle 1',
     deliveryDirections: '',
-    deliveryNotes: '',
     notes: '',
     createdAt,
     updatedAt: createdAt,

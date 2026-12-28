@@ -16,7 +16,6 @@ describe('sanitizeLogMeta', () => {
         address: 'x',
         deliveryAddress: 'x',
         deliveryDirections: '',
-        deliveryNotes: '',
         body: 'payload',
         password: 'x',
         passwordHash: 'x',

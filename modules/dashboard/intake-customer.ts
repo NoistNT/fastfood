@@ -138,7 +138,6 @@ export function clearDeliveryDestinationFields(
   form.setValue('saveAddress', true);
   form.setValue('deliveryAddress', '');
   form.setValue('deliveryDirections', '');
-  form.setValue('deliveryNotes', '');
 }
 
 export function resolveIntakeCustomerMode(

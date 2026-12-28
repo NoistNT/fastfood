@@ -77,7 +77,6 @@ const DEFAULT_VALUES: OrderIntakeFormValues = {
   saveAddress: true,
   deliveryAddress: '',
   deliveryDirections: '',
-  deliveryNotes: '',
   deliveryFee: '',
   notes: '',
 };
@@ -90,7 +89,6 @@ const DRAFT_STRING_KEYS = [
   'savedAddressId',
   'deliveryAddress',
   'deliveryDirections',
-  'deliveryNotes',
   'deliveryFee',
   'notes',
 ] as const;
@@ -521,9 +519,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
     if (errors.deliveryDirections) {
       errorItems.push({ id: 'intake-directions', label: t('addressDirections') });
     }
-    if (errors.deliveryNotes) {
-      errorItems.push({ id: 'intake-delivery-notes', label: t('deliveryInstructions') });
-    }
     if (errors.deliveryFee) {
       errorItems.push({ id: 'intake-delivery-fee', label: t('deliveryFee') });
     }
@@ -604,7 +599,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
             isDelivery && !usingSavedAddress ? optionalText(values.deliveryAddress) : null,
           deliveryDirections:
             isDelivery && !usingSavedAddress ? optionalText(values.deliveryDirections) : null,
-          deliveryNotes: isDelivery ? optionalText(values.deliveryNotes) : null,
           deliveryFee: isDelivery ? optionalText(values.deliveryFee) : null,
           notes: optionalText(values.notes),
         },

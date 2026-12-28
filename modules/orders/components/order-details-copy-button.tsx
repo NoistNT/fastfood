@@ -5,20 +5,16 @@ import { useTranslations } from 'next-intl';
 import { Check, Copy } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
+import { cn } from '@/lib/utils';
 
 interface OrderDetailsCopyButtonProps {
   value: string;
   label: string;
-  /** Render the label beside the icon (content-width outline button). */
-  showLabel?: boolean;
+  className?: string;
 }
 
-/** Clipboard copy control for order details: icon-only or content-width labeled. */
-export function OrderDetailsCopyButton({
-  value,
-  label,
-  showLabel = false,
-}: OrderDetailsCopyButtonProps) {
+/** Clipboard copy icon button for order details. */
+export function OrderDetailsCopyButton({ value, label, className }: OrderDetailsCopyButtonProps) {
   const t = useTranslations('Features.dashboard.details');
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,15 +43,11 @@ export function OrderDetailsCopyButton({
   return (
     <Button
       type="button"
-      variant={showLabel ? 'outline' : 'ghost'}
-      size={showLabel ? 'sm' : 'icon-compact'}
+      variant="ghost"
+      size="icon-compact"
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedText : label}
-      className={
-        showLabel
-          ? 'w-fit shrink-0 bg-card px-2.5 text-xs [&_svg]:size-3.5'
-          : 'text-muted-foreground hover:text-foreground'
-      }
+      className={cn('text-muted-foreground hover:text-foreground', className)}
     >
       {copied ? (
         <Check
@@ -68,7 +60,6 @@ export function OrderDetailsCopyButton({
           aria-hidden="true"
         />
       )}
-      {showLabel && <span>{copied ? copiedText : label}</span>}
     </Button>
   );
 }

@@ -202,7 +202,6 @@ describe('POST /api/dashboard/orders', () => {
           savedAddressId,
           deliveryAddress: null,
           deliveryDirections: null,
-          deliveryNotes: ' Call on arrival ',
           notes: ' No onions ',
         })
       )
@@ -214,7 +213,6 @@ describe('POST /api/dashboard/orders', () => {
         savedAddressId,
         deliveryAddress: null,
         deliveryDirections: null,
-        deliveryNotes: 'Call on arrival',
         notes: 'No onions',
       })
     );
@@ -257,7 +255,6 @@ describe('POST /api/dashboard/orders', () => {
           source: 'walk_in',
           deliveryAddress: 'Calle 9',
           deliveryDirections: 'Portón azul',
-          deliveryNotes: 'Leave at door',
         })
       )
     );
@@ -267,7 +264,6 @@ describe('POST /api/dashboard/orders', () => {
       expect.objectContaining({
         deliveryAddress: 'Calle 9',
         deliveryDirections: 'Portón azul',
-        deliveryNotes: 'Leave at door',
       })
     );
   });

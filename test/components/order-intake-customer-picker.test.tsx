@@ -71,7 +71,6 @@ function PickerHarness({
       saveAddress: true,
       deliveryAddress: '',
       deliveryDirections: '',
-      deliveryNotes: '',
       deliveryFee: '',
       notes: '',
     },
@@ -214,7 +213,6 @@ describe('OrderIntakeCustomerPicker', () => {
           savedAddressId: '',
           deliveryAddress: '',
           deliveryDirections: '',
-          deliveryNotes: '',
           deliveryFee: '',
           notes: '',
         },
@@ -272,7 +270,7 @@ describe('OrderIntakeCustomerPicker', () => {
 
     const selected = pickerModel({ selectedCustomer: ana });
     render(<PickerHarness customer={selected} />);
-    expect(screen.getByText('5 491 123 456 789')).toBeInTheDocument();
+    expect(screen.getByText('+54 9 11 2345-6789')).toBeInTheDocument();
   });
 
   it('shows the usual saved address and directions, not other saved addresses', () => {

@@ -147,11 +147,6 @@ export function createIntakeSchema(
         .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
         .optional(),
       deliveryFee: z.string().trim().optional(),
-      deliveryNotes: z
-        .string()
-        .trim()
-        .max(INTAKE_LIMITS.longText, t('fieldTooLong', { max: INTAKE_LIMITS.longText }))
-        .optional(),
       notes: z
         .string()
         .trim()

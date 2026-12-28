@@ -85,7 +85,6 @@ interface OrderValues {
   contactPhone?: string;
   deliveryAddress?: string;
   deliveryDirections?: string;
-  deliveryNotes?: string;
   notes?: string;
   orderType?: string;
   source?: string;
@@ -461,7 +460,6 @@ describe('createIntakeOrder', () => {
         source: 'walk_in',
         deliveryAddress: 'Otra calle 999',
         deliveryDirections: 'Portón azul, timbre 2',
-        deliveryNotes: 'Call on arrival',
         notes: 'timbre 2',
       })
     );
@@ -469,7 +467,6 @@ describe('createIntakeOrder', () => {
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: 'Otra calle 999',
       deliveryDirections: 'Portón azul, timbre 2',
-      deliveryNotes: 'Call on arrival',
       notes: 'timbre 2',
       orderType: 'delivery',
       source: 'walk_in',
@@ -489,7 +486,6 @@ describe('createIntakeOrder', () => {
         // Client copies must never win over the customer's saved row.
         deliveryAddress: 'Tampered 999',
         deliveryDirections: 'Tampered directions',
-        deliveryNotes: 'Leave at reception',
         notes: 'No onions',
       })
     );
@@ -497,7 +493,6 @@ describe('createIntakeOrder', () => {
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: 'Calle 1',
       deliveryDirections: 'Portón verde',
-      deliveryNotes: 'Leave at reception',
       notes: 'No onions',
       orderType: 'delivery',
     });
@@ -520,7 +515,6 @@ describe('createIntakeOrder', () => {
         source: 'walk_in',
         deliveryAddress: 'Calle 9',
         deliveryDirections: 'Portón azul',
-        deliveryNotes: 'Call on arrival',
         saveAddress: true,
         notes: 'No onions',
       })
@@ -545,7 +539,6 @@ describe('createIntakeOrder', () => {
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: 'Calle 9',
       deliveryDirections: 'Portón azul',
-      deliveryNotes: 'Call on arrival',
       notes: 'No onions',
     });
   });
@@ -754,7 +747,7 @@ describe('createIntakeOrder', () => {
     });
   });
 
-  it('keeps one-off delivery snapshots independent from the usual saved address directions', async () => {
+  it('keeps one-off delivery snapshots independent from the usual address How to find it', async () => {
     const { batches, addressValues, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
 
@@ -860,14 +853,12 @@ describe('createIntakeOrder', () => {
         source: 'walk_in',
         deliveryAddress: 'Should be ignored',
         deliveryDirections: 'Should be ignored',
-        deliveryNotes: 'Should be ignored',
       })
     );
 
     expect(ordersValues[0]).toMatchObject({
       deliveryAddress: '',
       deliveryDirections: '',
-      deliveryNotes: '',
     });
   });
 

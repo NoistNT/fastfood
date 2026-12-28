@@ -427,15 +427,6 @@ export function OrderIntakeOrderOptions({
                 </div>
               </div>
             )}
-            <IntakeCountedTextareaField
-              control={form.control}
-              name="deliveryNotes"
-              id="intake-delivery-notes"
-              label={t('deliveryInstructions')}
-              placeholder={t('deliveryInstructionsPlaceholder')}
-              optional
-              itemClassName="min-w-0 sm:col-span-2"
-            />
             <FormField
               control={form.control}
               name="deliveryFee"
