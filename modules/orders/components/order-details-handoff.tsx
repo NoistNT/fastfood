@@ -15,7 +15,7 @@ interface OrderDetailsHandoffProps {
 }
 
 /** Shared section eyebrow typography for ledger, rail, and activity headings. */
-export const DETAIL_SECTION_HEADING_TEXT_CLASS =
+const DETAIL_SECTION_HEADING_TEXT_CLASS =
   'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
 export const DETAIL_SECTION_HEADING_CLASS = `flex items-center gap-1.5 ${DETAIL_SECTION_HEADING_TEXT_CLASS}`;
 

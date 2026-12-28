@@ -219,7 +219,7 @@ export function OrderDetailsDialog({
     paymentStatus: effectivePaymentStatus,
     paymentMethod: effectivePaymentMethod,
   };
-  const showPaymentBand = effectivePaymentStatus !== PAYMENT_STATUS.PAID;
+  const canRecordPayment = effectivePaymentStatus !== PAYMENT_STATUS.PAID;
   const shortId = order.id.slice(0, 8).toUpperCase();
   const showStale = Boolean(ageStale && ageLabel) && !isTerminal;
 
@@ -551,7 +551,7 @@ export function OrderDetailsDialog({
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
                 onRecordPayment={
-                  !readOnly && showPaymentBand
+                  !readOnly && canRecordPayment
                     ? (method) => setPaymentConfirmMethod(method)
                     : undefined
                 }

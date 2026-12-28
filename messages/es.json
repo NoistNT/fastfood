@@ -335,7 +335,6 @@
       },
       "details": {
         "items": "Productos",
-        "contact": "Cliente",
         "activity": "Actividad",
         "activityCount": "{count, plural, one {# evento} other {# eventos}}",
         "deliveryTo": "Destino",
