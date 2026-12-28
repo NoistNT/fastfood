@@ -13,12 +13,12 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
   - **Admin** — full access, including Customers, Staff, and Reports.
   - **Staff** — operational access: Overview, Orders, Products, Inventory.
   - **Delivery driver** — `delivery` role scoped to its own assigned orders on the `/dashboard` deliveries board; read-only except marking its own assigned `ready` delivery orders delivered (`completed`). Never offered as a driver once deactivated.
-- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`). `name` is stored lowercase (trimmed, whitespace collapsed) via `normalizeCustomerName` on every write, and rendered Title Case per word via `formatCustomerName` at display time. Not a login account; never lives in `users`. Saved addresses and their directions live in `customer_addresses`.
+- **Customer** — contact record in `customers` (`name`, optional normalized digits-only `phone_number`). `name` is stored lowercase (trimmed, whitespace collapsed) via `normalizeCustomerName` on every write, and rendered Title Case per word via `formatCustomerName` at display time. Not a login account; never lives in `users`. Saved addresses and their How to find it notes live in `customer_addresses`.
   - **Live customer** — `deleted_at IS NULL`; phone is unique among live customers.
-  - **Saved address** — one delivery place stored on a customer (`customer_addresses`), holding an address and optional **address directions**. A customer may have several; addresses are identified by their canonical normalized address text (unique per customer), with no assumed labels (no `Home`/`Work`). One saved address may be the **usual address**.
+  - **Saved address** — one delivery place stored on a customer (`customer_addresses`), holding an address and optional **How to find it** (`directions`). A customer may have several; addresses are identified by their canonical normalized address text (unique per customer), with no assumed labels (no `Home`/`Work`). One saved address may be the **usual address**.
   - **Usual address** — the customer's default saved address (`is_default`), offered first and preselected for delivery intake; at most one per customer.
-  - **Address directions** — optional driver-facing instruction attached to a **saved address** (e.g. gate code or landmark), distinct from order-level **delivery instructions** and **kitchen notes**.
-  - **Contact snapshot** — contact name/phone copied onto an order at intake, and the chosen delivery address plus its address directions copied onto delivery orders, so later edits to the customer or a saved address do not rewrite history.
+  - **How to find it** — optional driver-facing access note (e.g. gate code or landmark) stored on a **saved address** (`customer_addresses.directions`) and snapshotted onto delivery orders (`orders.delivery_directions`); UI copy uses "How to find it" for both. Distinct from **kitchen notes**.
+  - **Contact snapshot** — contact name/phone copied onto an order at intake, and the chosen delivery address plus its **How to find it** copied onto delivery orders, so later edits to the customer or a saved address do not rewrite history.
   - **Similar-address prompt** — when saving an address to a customer, a non-blocking compare against that customer's saved addresses; staff choose **use saved address** or **save as separate**. Never auto-merges.
 
 ## Orders
@@ -39,10 +39,10 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Driver earnings** — sum of `delivery_fee` across orders where `delivered_by_id` is the driver and status is `completed` (regardless of payment status; cancelled/unassigned orders never count).
 - **Activity timeline** — chronological merge of status and payment history events, each carrying its actor and timestamp; shown in order details (read-only in history).
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
-- **Delivery destination** — where a delivery order goes: a selected **saved address** or a one-off address (with optional saving as a new saved address, checked by default). The order snapshots the address and its **address directions**.
+- **Delivery destination** — where a delivery order goes: a selected **saved address** or a one-off address (with optional saving as a new saved address, checked by default). The order snapshots the address and its **How to find it**.
 - **Delivery address** — the order-specific destination snapshot; selecting a saved address copies its address, or staff enter a one-off address, without changing the customer's saved addresses.
-- **Delivery instructions** — optional order-specific note for the driver (`orders.delivery_notes`, e.g. call on arrival), separate from **address directions** and **kitchen notes**.
-- **Kitchen notes** — optional order-specific food/preparation note (`orders.notes`), separate from **address directions** and **delivery instructions**.
+- **Legacy delivery notes** — `orders.delivery_notes` remains on stored orders for historical data; the intake, order-details, and delivery UI no longer collect or display order-level delivery instructions. Delivery access details live in **How to find it**.
+- **Kitchen notes** — optional order-specific food/preparation note (`orders.notes`), separate from **How to find it**.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 - **Dashboard today counts** — today's non-cancelled orders (`pending + preparing + ready + completed`); cancelled orders are reported separately so the overview counters reconcile with the orders board.
 

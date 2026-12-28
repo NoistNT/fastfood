@@ -786,6 +786,40 @@ describe('OrderDetailsDialog', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('omits the rail for a single cancelled slot', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('cancelled', {
+          statusHistory: [
+            {
+              id: 'h1',
+              orderId: 'order-12345678',
+              status: 'cancelled',
+              changedById: 'u1',
+              createdAt,
+              updatedAt: createdAt,
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+          ],
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    const stepper = screen.getByRole('list', {
+      name: 'Features.dashboard.details.progressLabel',
+    });
+    const steps = within(stepper).getAllByRole('listitem');
+    expect(steps).toHaveLength(1);
+    expect(steps[0]).toHaveAttribute('aria-current', 'step');
+    expect(steps[0].querySelector('[data-slot="order-stepper-node"]')).toHaveClass(
+      'bg-destructive'
+    );
+    expect(document.querySelector('[data-slot="order-stepper-track"]')).not.toBeInTheDocument();
+  });
+
   it('renders the phone as a tel link and suppresses pickup/cancelled delivery fees', () => {
     const { rerender } = render(
       <OrderDetailsDialog

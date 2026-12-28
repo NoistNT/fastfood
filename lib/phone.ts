@@ -10,9 +10,9 @@ export function normalizePhoneNumber(value: string | null | undefined): string {
 
 /**
  * Display formatter for UI phone labels. Argentine mobile numbers stored as
- * `54 9 <area> <number>` render as `+54 9 383 4123456` (Buenos Aires `11`
- * uses its two-digit area code); other values fall back to neutral groups of
- * three without assuming a country pattern.
+ * `54 9 <area> <number>` render as `+54 9 383 427-1234` (Buenos Aires `11`
+ * uses its two-digit area code, e.g. `+54 9 11 5555-0001`); other values fall
+ * back to neutral groups of three without assuming a country pattern.
  */
 export function formatPhoneNumber(value: string | null | undefined): string {
   if (!value) return '';

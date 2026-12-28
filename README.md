@@ -186,8 +186,9 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   drafts with undo discard, linked error summaries, and duplicate-phone recovery.
   Delivery lists the selected customer's saved addresses usual-first (marked
   `Usual`) plus `Another address`; saved destinations show their snapshotted
-  directions read-only, and one-off destinations accept address + How to find it
-  without inheriting usual-address directions. `Another address` and first-time delivery customers offer a
+  How to find it read-only, and one-off destinations accept address + How to
+  find it without inheriting the usual address's How to find it. `Another address`
+  and first-time delivery customers offer a
   default-checked `Save this address to [Name]'s addresses` checkbox: saving
   writes the address atomically with the order (first saved address becomes
   usual, additional addresses leave the usual one unchanged, exact normalized
@@ -238,9 +239,9 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   action menu. Full behavior contract: [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
 - CSV exports derive localized, user-facing headers and values from the column
   definitions (never raw IDs or timestamps).
-- **Customers** search name/phone/saved addresses/directions and keep a saved
+- **Customers** search name/phone/saved addresses/How to find it and keep a saved
   address book per customer (`customer_addresses`): add, edit, remove, set the
-  usual address, and edit per-address directions, with a non-blocking
+  usual address, and edit per-address How to find it, with a non-blocking
   similar-address prompt (`Use saved address` / `Save as separate`) and exact
   normalized duplicates reusing the saved row. Settings show saved addresses by
   their address text with a `Usual` marker (no Home/Work labels); merges

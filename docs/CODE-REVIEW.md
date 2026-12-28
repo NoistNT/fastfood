@@ -320,17 +320,27 @@ Every PR follows the gate in `AGENTS.md`:
 - Visual-system rules live in `DESIGN.md` (the compact map, regenerated via
   `design-compact --write`) and `.impeccable/design-full.md` (full prose,
   regenerated via Impeccable `document`; never hand-edited) plus `docs/UI-REVIEW.md`;
-  this checklist's visual bullets must agree with them and the approved comp. Keep the dot-led status chips
-  (primary-ink labels except Cancelled red and Completed plum; Pending amber,
-  Preparing info blue, Ready green, Completed outline with a hollow plum ring,
-  Cancelled red), the node-rail progress stepper (neutral done nodes,
-  status-tone current node with halo, hollow upcoming rings, no steps after
-  cancellation), the newest-first Activity day ledger (History icon + mono event count, date-gutter day groups, hairline rail behind paper-ringed dots, latest tone halo, no chips/truncation), the order-details ledger (ShoppingBag Items heading, tinted rounded item rows, split `Kitchen's note` title/body in a full-height warm-gray bar, bottom `Record payment` Cash/Transfer row when unpaid sized like `Save delivery details`), `Delivery to` (semibold address + inline copy icon + `How to find it`), divided `Contact & handoff` (formatted Customer phone + copy icon, Taken by, Delivery driver or `Unassigned`), and the status-only footer, custom `Select` with no native/OS blue, rail kitchen notes
-  (3px warm-gray rule + pencil, never a status tint), the soft info-blue demo
-  strip with its tinted `Demo environment` tag, normalized text classes (no
-  `text-2xs`, 12px minimum, 44px coarse targets), explicit disabled fill/text
-  tokens instead of opacity, ticket-free order details, and ticket-stub order
-  cards.
+  this checklist's visual bullets must agree with them and the approved comp.
+  Keep the dot-led status chips (primary-ink labels except Cancelled red and
+  Completed plum; Pending amber, Preparing info blue, Ready green, Completed
+  outline with a hollow plum ring, Cancelled red), the node-rail progress
+  stepper (weighted label columns with a full-width rail omitted for one slot,
+  neutral done nodes, status-tone current node with halo, hollow upcoming
+  rings, no steps after cancellation), the newest-first Activity day ledger
+  (History icon + mono event count, date-gutter day groups, hairline rail
+  behind paper-ringed dots, latest tone halo, no chips/truncation), the
+  order-details ledger (ShoppingBag Items heading, tinted rounded item rows,
+  split `Kitchen's note` title/body in a full-height warm-gray bar, bottom
+  `Record payment` Cash/Transfer row when unpaid sized like `Save delivery
+details`), `Delivery to` (semibold address + inline copy icon + `How to find
+it`), divided `Contact & handoff` (formatted Customer phone + copy icon,
+  Taken by, Delivery driver or `Unassigned`), the status-only footer, custom
+  `Select` with no native/OS blue, kitchen notes (split title/body in a
+  full-height 3px warm-gray bar + pencil, never a status tint; order cards keep
+  their clamped two-line rail note), the soft info-blue demo strip with its
+  tinted `Demo environment` tag, normalized text classes (no `text-2xs`, 12px
+  minimum, 44px coarse targets), explicit disabled fill/text tokens instead of
+  opacity, ticket-free order details, and ticket-stub order cards.
 - Tests exercise real code — never placeholder suites that assert literals or
   copy constants (fake accessibility/performance suites removed in cleanup).
 - Orphaned modules, dependencies, and routes go with the refactor that

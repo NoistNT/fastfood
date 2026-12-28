@@ -233,7 +233,6 @@ describe('OrderIntakeForm', () => {
     expect(screen.getByText('saveAddressHint')).toBeInTheDocument();
     await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Calle 9');
     await user.type(await screen.findByLabelText(/^addressDirections/), 'Portón azul');
-    expect(screen.queryByLabelText(/^deliveryInstructions/)).not.toBeInTheDocument();
     await user.type(await screen.findByLabelText(/^kitchenNotes/), 'No tomato ');
     await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
@@ -252,7 +251,6 @@ describe('OrderIntakeForm', () => {
     expect(body.saveAddress).toBe(true);
     expect(body.deliveryAddress).toBe('Calle 9');
     expect(body.deliveryDirections).toBe('Portón azul');
-    expect(body.deliveryNotes).toBeNull();
     expect(body.notes).toBe('No tomato');
   });
 
@@ -328,7 +326,6 @@ describe('OrderIntakeForm', () => {
     expect(within(destination).getByRole('radio', { name: /anotherAddress/ })).not.toBeChecked();
     expect(screen.queryByLabelText(/^address(?!Directions)/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^addressDirections/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/^deliveryInstructions/)).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await addItemWithProduct(user);
     const fee = await screen.findByLabelText(/^deliveryFee/);
@@ -346,7 +343,6 @@ describe('OrderIntakeForm', () => {
       saveAddress: false,
       deliveryAddress: null,
       deliveryDirections: null,
-      deliveryNotes: null,
     });
   });
 
@@ -402,7 +398,6 @@ describe('OrderIntakeForm', () => {
     expect(saveCheckbox).toBeChecked();
     await user.type(await screen.findByLabelText(/^address(?!Directions)/), 'Otra calle 9');
     await user.type(screen.getByLabelText(/^addressDirections/), 'Portón azul');
-    expect(screen.queryByLabelText(/^deliveryInstructions/)).not.toBeInTheDocument();
     await addItemWithProduct(user);
     await user.click(screen.getByRole('button', { name: 'submit' }));
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/dashboard/orders'));
@@ -414,7 +409,6 @@ describe('OrderIntakeForm', () => {
       saveAddress: true,
       deliveryAddress: 'Otra calle 9',
       deliveryDirections: 'Portón azul',
-      deliveryNotes: null,
     });
   });
 
@@ -764,7 +758,6 @@ describe('OrderIntakeForm', () => {
         values: {
           orderType: 'delivery',
           savedAddressId: 'a1',
-          deliveryNotes: 'Call from the gate',
           items: [{ productId: 1, quantity: 1 }],
           paymentStatus: 'unpaid',
         },
@@ -780,7 +773,6 @@ describe('OrderIntakeForm', () => {
       name: 'deliveryDestination',
     });
     expect(within(destination).getByRole('radio', { name: /Calle 1/ })).toBeChecked();
-    expect(screen.queryByLabelText(/^deliveryInstructions/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'submit' }));
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
   });
@@ -796,7 +788,6 @@ describe('OrderIntakeForm', () => {
           saveAddress: false,
           deliveryAddress: 'Otra calle 77',
           deliveryDirections: 'Portón azul',
-          deliveryNotes: 'Leave at door',
           items: [{ productId: 1, quantity: 1 }],
           paymentStatus: 'unpaid',
         },
@@ -815,7 +806,6 @@ describe('OrderIntakeForm', () => {
     expect(screen.getByRole('checkbox', { name: /saveAddressToCustomer/ })).not.toBeChecked();
     expect(screen.getByLabelText(/^address(?!Directions)/)).toHaveValue('Otra calle 77');
     expect(screen.getByLabelText(/^addressDirections/)).toHaveValue('Portón azul');
-    expect(screen.queryByLabelText(/^deliveryInstructions/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'submit' }));
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
     const call = (global.fetch as ReturnType<typeof vi.fn>).mock.calls.find(

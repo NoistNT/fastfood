@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T16:22:23.547Z",
+  "generatedAt": "2026-12-28T16:50:04.679Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -751,7 +751,7 @@
       },
       {
         "name": "The Note Rule",
-        "body": "Kitchen notes use the rail surface and a full-height 3px warm-gray left bar with square left corners (`rounded-r-sm`), a pencil icon, a split bold title and body, and ink text on all surfaces. They are instructions, not alarms — never blue, never amber.",
+        "body": "Kitchen notes use the rail surface and a full-height 3px warm-gray left bar with square left corners (`rounded-r-sm`), a pencil icon, a split bold title and body, and ink text; order cards keep their clamped two-line variant. They are instructions, not alarms — never blue, never amber.",
         "section": "colors"
       },
       {

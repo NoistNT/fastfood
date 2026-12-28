@@ -19,6 +19,19 @@ interface OrderDetailsActivityProps {
   events: OrderActivityEvent[];
 }
 
+function activityToneClasses(event: OrderActivityEvent) {
+  if (event.kind === 'status') {
+    const tone = ORDER_STATUS_PRESENTATION[event.status].tone;
+    return {
+      dotClass: ORDER_STATUS_TONE_FILL_CLASS[tone],
+      haloClass: ORDER_STATUS_TONE_HALO_CLASS[tone],
+    };
+  }
+  return event.paymentStatus === PAYMENT_STATUS.PAID
+    ? { dotClass: 'bg-success', haloClass: 'bg-success/20' }
+    : { dotClass: 'bg-link', haloClass: 'bg-link/20' };
+}
+
 /** Full-width activity band: newest-first day ledger with a hairline rail and latest-event halo. */
 export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
   const t = useTranslations('Features.dashboard.details');
@@ -97,22 +110,7 @@ export function OrderDetailsActivity({ events }: OrderDetailsActivityProps) {
                   className="flex min-w-0 flex-col"
                 >
                   {group.events.map((event, eventIndex) => {
-                    const isPaid =
-                      event.kind === 'payment' && event.paymentStatus === PAYMENT_STATUS.PAID;
-                    const tone =
-                      event.kind === 'status' ? ORDER_STATUS_PRESENTATION[event.status].tone : null;
-                    const dotClass =
-                      event.kind === 'status' && tone
-                        ? ORDER_STATUS_TONE_FILL_CLASS[tone]
-                        : isPaid
-                          ? 'bg-success'
-                          : 'bg-link';
-                    const haloClass =
-                      event.kind === 'status' && tone
-                        ? ORDER_STATUS_TONE_HALO_CLASS[tone]
-                        : isPaid
-                          ? 'bg-success/20'
-                          : 'bg-link/20';
+                    const { dotClass, haloClass } = activityToneClasses(event);
                     const label =
                       event.kind === 'status'
                         ? tRow(ORDER_STATUS_PRESENTATION[event.status].labelKey)

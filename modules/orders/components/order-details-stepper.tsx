@@ -33,8 +33,8 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
   const slotCount = ordered.length;
   const progress = slotCount > 1 ? (activeIndex / (slotCount - 1)) * 100 : 0;
   const isCancelledTrack = activeSlot.state === 'cancelled';
-  const labelWeights = slotCount === 1 ? [1] : [0.5, ...Array(slotCount - 2).fill(1), 0.5];
-  const labelColumns = labelWeights.map((weight) => `${weight}fr`).join(' ');
+  const columnWeights = slotCount === 1 ? [1] : [0.5, ...Array(slotCount - 2).fill(1), 0.5];
+  const columnTemplate = columnWeights.map((weight) => `${weight}fr`).join(' ');
 
   return (
     <div className="mt-3.5">
@@ -51,32 +51,34 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         </p>
       </div>
       <div className="relative mt-2 sm:mt-0">
-        <div
-          aria-hidden="true"
-          data-slot="order-stepper-track"
-          className="pointer-events-none absolute top-2.5 right-0 left-0 h-0.5 -translate-y-1/2"
-        >
-          <span className="absolute inset-0 rounded-full bg-stone/35" />
-          <span
-            data-slot="order-stepper-progress"
-            className={cn(
-              'absolute inset-y-0 left-0 rounded-full',
-              isCancelledTrack ? 'bg-destructive/55' : 'bg-foreground/55'
-            )}
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+        {slotCount > 1 && (
+          <div
+            aria-hidden="true"
+            data-slot="order-stepper-track"
+            className="pointer-events-none absolute top-2.5 right-0 left-0 h-0.5 -translate-y-1/2"
+          >
+            <span className="absolute inset-0 rounded-full bg-stone/35" />
+            <span
+              data-slot="order-stepper-progress"
+              className={cn(
+                'absolute inset-y-0 left-0 rounded-full',
+                isCancelledTrack ? 'bg-destructive/55' : 'bg-foreground/55'
+              )}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
         <ol
           aria-label={tDetails('progressLabel')}
           className="relative m-0 grid list-none p-0"
-          style={{ gridTemplateColumns: labelColumns }}
+          style={{ gridTemplateColumns: columnTemplate }}
         >
           {ordered.map((slot, index) => {
             const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
             const isCurrent = slot.state === 'current' || slot.state === 'cancelled';
             const isFirst = index === 0;
             const isLast = index === slotCount - 1;
-            const position = slotCount > 1 ? (index / (slotCount - 1)) * 100 : 0;
+            const position = slotCount > 1 ? (index / (slotCount - 1)) * 100 : 50;
 
             return (
               <li

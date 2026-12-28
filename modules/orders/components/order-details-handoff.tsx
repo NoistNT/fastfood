@@ -19,7 +19,7 @@ export const DETAIL_SECTION_HEADING_TEXT_CLASS =
   'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
 export const DETAIL_SECTION_HEADING_CLASS = `flex items-center gap-1.5 ${DETAIL_SECTION_HEADING_TEXT_CLASS}`;
 
-const COPY_BUTTON_CLASS = '-my-3 -mr-2.5 size-11 shrink-0';
+const COPY_ICON_TOUCH_CLASS = '-my-3 -mr-2.5 size-11 shrink-0';
 
 /** Delivery destination plus customer contact and handoff facts. */
 export function OrderDetailsHandoff({ order, isDelivery }: OrderDetailsHandoffProps) {
@@ -59,7 +59,7 @@ export function OrderDetailsHandoff({ order, isDelivery }: OrderDetailsHandoffPr
                 <OrderDetailsCopyButton
                   value={order.contactPhone}
                   label={t('copyPhone')}
-                  className={COPY_BUTTON_CLASS}
+                  className={COPY_ICON_TOUCH_CLASS}
                 />
               </>
             ) : (
@@ -124,7 +124,7 @@ export function OrderDetailsHandoff({ order, isDelivery }: OrderDetailsHandoffPr
                 <OrderDetailsCopyButton
                   value={order.deliveryAddress}
                   label={t('copyAddress')}
-                  className={COPY_BUTTON_CLASS}
+                  className={COPY_ICON_TOUCH_CLASS}
                 />
               )}
             </dd>

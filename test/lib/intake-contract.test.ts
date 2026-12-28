@@ -55,7 +55,6 @@ function clientValues(overrides: Record<string, unknown> = {}) {
     saveAddress: true,
     deliveryAddress: '',
     deliveryDirections: '',
-    deliveryNotes: '',
     deliveryFee: '',
     notes: '',
     ...overrides,
