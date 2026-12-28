@@ -556,8 +556,43 @@
           "ingredientsNoMatches": "Ningún insumo coincide con tu búsqueda.",
           "saveFailed": "No se pudo guardar el producto.",
           "nameTooLong": "El nombre debe tener 120 caracteres o menos",
-          "ingredientsSelected": "{count, plural, one {# insumo seleccionado} other {# insumos seleccionados}}"
+          "ingredientsSelected": "{count, plural, one {# insumo seleccionado} other {# insumos seleccionados}}",
+          "editIngredients": "Editar insumos",
+          "addIngredients": "Agregar insumos",
+          "noIngredientsSelected": "Todavía no seleccionaste insumos."
         },
+        "picker": {
+          "title": "Editar insumos",
+          "remove": "Quitar {name}",
+          "done": "Listo"
+        },
+        "availability": {
+          "toggleLabel": "Alternar disponibilidad de {name}",
+          "markedAvailable": "{name} ya está disponible",
+          "markedUnavailable": "{name} ya no está disponible",
+          "updateFailed": "No se pudo actualizar la disponibilidad."
+        },
+        "mobile": {
+          "filtersLabel": "Filtrar productos por disponibilidad",
+          "filters": {
+            "all": "Todos",
+            "available": "Disponibles",
+            "unavailable": "No disponibles"
+          },
+          "sections": {
+            "hiddenHint": "Ocultos para pedidos"
+          },
+          "ingredientsCount": "{count, plural, one {# insumo} other {# insumos}}",
+          "noIngredients": "Sin insumos.",
+          "noAvailable": "No hay productos disponibles.",
+          "noUnavailable": "No hay productos no disponibles.",
+          "showAll": "Ver todos los productos"
+        },
+        "actions": {
+          "title": "Acciones del catálogo",
+          "summary": "{count, plural, one {# producto en la vista actual.} other {# productos en la vista actual.}}"
+        },
+        "undo": "Deshacer",
         "archive": {
           "title": "¿Archivar producto?",
           "description": "Archivar un producto lo quita del menú. Podés restaurarlo más tarde volviéndolo a marcar como disponible.",
@@ -577,6 +612,8 @@
         "description": "Gestioná los productos del menú, precios y disponibilidad.",
         "search": {
           "placeholder": "Buscá por nombre, descripción o insumos…",
+          "shortPlaceholder": "Buscar productos",
+          "label": "Buscá productos por nombre, descripción o insumos",
           "clear": "Limpiar búsqueda"
         },
         "noResults": "Ningún producto coincide con tu búsqueda.",

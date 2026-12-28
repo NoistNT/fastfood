@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T16:50:04.679Z",
+  "generatedAt": "2026-12-28T22:52:23.000Z",
   "title": "Design System: FastFood Operations",
   "extensions": {
     "colorMeta": {
@@ -710,6 +710,35 @@
       "description": "Rail surface with 3px warm-gray left rule, pencil icon, and ink copy.",
       "html": "<div class=\"ds-kitchen-note\"><span>Kitchen notes</span><p>No onions</p></div>",
       "css": ".ds-kitchen-note { padding: 0.5rem 0.75rem; border-left: 3px solid hsl(var(--warm-gray)); border-radius: 0.5rem; background: hsl(var(--muted)); color: hsl(var(--foreground)); } .ds-kitchen-note span { font: 600 0.75rem/1.33 Inter, sans-serif; } .ds-kitchen-note p { margin: 0.125rem 0 0; font: 400 0.75rem/1.4 Inter, sans-serif; }"
+    },
+    {
+      "name": "Products Mobile Card",
+      "kind": "card",
+      "description": "Below-xl single-column scan card: hairline paper `rounded-md` surface (destructive border when unavailable), title plus rail-bordered mono price tag, description fixed above the meta row that un-clamps in place, tinted availability switch, ingredient-count toggle, and dotted `line2` tray.",
+      "html": "<article class=\"ds-product-card\"><header><h2>Caesar Salad</h2><span class=\"ds-price-tag\">$6.99</span></header><p class=\"ds-product-desc\">Fresh salad with chicken and caesar dressing</p><footer><span class=\"ds-availability\">Available</span><span class=\"ds-ingredients\">3 ingredients</span></footer><div class=\"ds-product-tray\"><span>Ingredients</span><div><span>Cheese</span><span>Bread</span><span>Meat</span></div></div></article>",
+      "css": ".ds-product-card { border: 1px solid hsl(var(--border)); border-radius: 0.625rem; background: hsl(var(--card)); color: hsl(var(--foreground)); overflow: hidden; } .ds-product-card[data-unavailable] { border-color: hsl(var(--destructive) / 0.5); } .ds-product-card > header { display: flex; justify-content: space-between; gap: 0.75rem; padding: 1rem 1rem 0; } .ds-product-card h2 { margin: 0; font: 600 1.125rem/1.25 Inter, sans-serif; letter-spacing: -0.025em; } .ds-price-tag { flex-shrink: 0; border: 1px solid hsl(var(--border)); border-radius: 0.5rem; background: hsl(var(--muted)); padding: 0.25rem 0.5rem; font: 600 0.75rem/1 'JetBrains Mono', monospace; } .ds-product-desc { margin: 0.5rem 1rem 0; color: hsl(var(--muted-foreground)); font: 400 0.875rem/1.5 Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-product-card[data-expanded] .ds-product-desc { white-space: pre-wrap; overflow: visible; } .ds-product-card > footer { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1rem 1rem; font: 500 0.75rem/1.33 Inter, sans-serif; } .ds-product-tray { border-top: 1px dotted hsl(var(--line2)); padding: 0.75rem 1rem 1rem; background: hsl(var(--muted) / 0.3); }",
+      "notes": "Tray animates grid-template-rows ~300ms ease-out; description stays above the meta row and is never duplicated in the tray."
+    },
+    {
+      "name": "Availability Switch",
+      "kind": "input",
+      "description": "Quick availability toggle on mobile product cards: success-tinted border/background/dot when available, destructive-tinted when unavailable; optimistic PATCH with Undo toast and failure revert; hidden for read-only staff.",
+      "html": "<label class=\"ds-availability-switch\"><input type=\"checkbox\" role=\"switch\" checked><span>Available</span></label>",
+      "css": ".ds-availability-switch { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; min-width: 2.75rem; cursor: pointer; font: 500 0.75rem/1.33 Inter, sans-serif; color: hsl(var(--success)); } .ds-availability-switch input { appearance: none; width: 2.25rem; height: 1.25rem; border-radius: 9999px; border: 1px solid hsl(var(--success) / 0.6); background: hsl(var(--success) / 0.15); position: relative; } .ds-availability-switch input::after { content: ''; position: absolute; top: 0.125rem; left: 0.125rem; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: hsl(var(--success)); transform: translateX(1rem); } .ds-availability-switch input:not(:checked) { border-color: hsl(var(--destructive) / 0.5); background: hsl(var(--destructive) / 0.1); } .ds-availability-switch input:not(:checked)::after { background: hsl(var(--destructive)); transform: none; }"
+    },
+    {
+      "name": "Availability Filter Tabs",
+      "kind": "button",
+      "description": "Sticky paper Products controls bar: short-placeholder search input with descriptive label, `•••` overflow opening catalog actions, and All/Available/Unavailable tabs with live search-filtered mono counts and active ember fill; 44px targets; Columns stays desktop-only.",
+      "html": "<div class=\"ds-product-controls\"><input type=\"search\" placeholder=\"Search products\"><button aria-label=\"Catalog actions\">•••</button><div role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">All <span>5</span></button><button role=\"tab\">Available <span>5</span></button><button role=\"tab\">Unavailable <span>0</span></button></div></div>",
+      "css": ".ds-product-controls { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 0.75rem 1rem; } .ds-product-controls input { min-height: 2.75rem; width: 100%; border: 1px solid hsl(var(--input)); border-radius: 0.625rem; background: transparent; padding: 0 0.75rem; } .ds-product-controls [role=\"tablist\"] { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 0.25rem; margin-top: 0.75rem; border: 1px solid hsl(var(--border)); border-radius: 0.625rem; background: hsl(var(--muted)); padding: 0.25rem; } .ds-product-controls [role=\"tab\"] { min-height: 2.75rem; border: 0; border-radius: 0.5rem; background: transparent; color: hsl(var(--muted-foreground)); font: 500 0.75rem/1.33 Inter, sans-serif; } .ds-product-controls [role=\"tab\"][aria-selected=\"true\"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); } .ds-product-controls [role=\"tab\"] span { font-family: 'JetBrains Mono', monospace; }"
+    },
+    {
+      "name": "Bottom Sheet and Ingredient Picker",
+      "kind": "custom",
+      "description": "Bottom sheets on paper with `bg-black/50` overlay, hairline top border, 12px top corners, ~340ms slide, and `busy` dismissal lock. Product form sheet and its Ingredients picker share the `h-[92dvh]` surface; the form pins header/scroll body/footer, while the picker shows A–Z 48px checkbox rows, pinned removable 44px selected chips (`max-h-24` two rows then scroll), and Cancel/Done footer where Done commits only the form draft.",
+      "html": "<div class=\"ds-sheet-scrim\"><section class=\"ds-sheet\" role=\"dialog\" aria-modal=\"true\"><header><h2>Edit ingredients</h2><p>Select the ingredients that make up this product</p></header><div class=\"ds-picked\"><button>Bread ×</button><button>Cheese ×</button></div><input type=\"search\" placeholder=\"Search ingredients...\"><label><input type=\"checkbox\" checked> Bread <span>loaves</span></label><footer><p>2 ingredients selected</p><button>Cancel</button><button>Done</button></footer></section></div>",
+      "css": ".ds-sheet-scrim { position: fixed; inset: 0; background: hsl(0 0% 0% / 0.5); } .ds-sheet { position: absolute; inset-inline: 0; bottom: 0; height: 92dvh; display: flex; flex-direction: column; border-top: 1px solid hsl(var(--border)); border-radius: 0.75rem 0.75rem 0 0; background: hsl(var(--card)); box-shadow: 0 10px 15px -3px hsl(0 0% 0% / 0.1); } .ds-sheet header { border-bottom: 1px solid hsl(var(--border)); padding: 1rem 3rem 1rem 1rem; } .ds-sheet h2 { margin: 0; font: 700 1.25rem/1.25 Inter, sans-serif; letter-spacing: -0.025em; } .ds-sheet p { margin: 0.25rem 0 0; color: hsl(var(--muted-foreground)); font: 400 0.875rem/1.5 Inter, sans-serif; } .ds-picked { display: flex; max-height: 6rem; flex-wrap: wrap; gap: 0.375rem; overflow-y: auto; border-bottom: 1px solid hsl(var(--border)); padding: 0.75rem 1rem; } .ds-picked button { min-height: 2.75rem; border: 1px solid hsl(var(--border)); border-radius: 9999px; background: hsl(var(--secondary)); padding: 0 0.75rem; font: 500 0.75rem/1.33 Inter, sans-serif; } .ds-sheet label { display: flex; min-height: 3rem; align-items: center; gap: 0.75rem; padding: 0 0.5rem; font: 400 0.875rem/1.5 Inter, sans-serif; } .ds-sheet label span { margin-left: auto; color: hsl(var(--muted-foreground)); font: 500 0.75rem/1.33 'JetBrains Mono', monospace; } .ds-sheet footer { border-top: 1px solid hsl(var(--border)); padding: 0.75rem 1rem; }"
     }
   ],
   "narrative": {
@@ -726,6 +755,7 @@
       "Explicit disabled fill/text tokens for primary buttons instead of opacity.",
       "Normalized radii: dialogs 12px, cards 10px, buttons/badges/details controls 8px; the order-details dialog opts out of entrance motion.",
       "Viewport-bounded app shell with a narrow collapsible sidebar, fixed header, and a single scrolling content region.",
+      "Products below `xl` is a single-column mobile scan-card catalog (sticky paper search/status-tabs bar and add dock, tinted availability switch, expandable ingredient tray, bottom-sheet form and ingredient picker); desktop keeps the `xl` table with 10-row pagination.",
       "Semantic tokens only across both light and dark themes."
     ],
     "rules": [
@@ -793,6 +823,11 @@
         "name": "The Disabled Token Rule",
         "body": "Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled.",
         "section": "components"
+      },
+      {
+        "name": "The Mobile Catalog Rule",
+        "body": "Below `xl`, Products uses a single-column paper scan-card catalog on the content surface with hairline `rounded-md` cards, no shadows, a rail-bordered mono price tag, a description that stays above the meta row and un-clamps in place without duplicating in the tray, a success/destructive tinted availability switch with optimistic Undo, Available/Unavailable sections below a dotted `line2` perforation with ~220ms tab-swap fade, sticky paper search/filter bar and add dock, and bottom sheets (`rounded-t-xl`, ~340ms slide) for product forms and the two-row-scrolling ingredient picker; read-only staff keep the notice and lose mutation controls.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -820,6 +855,7 @@
       "Don't add drop shadows to ordinary cards, order cards, tables, or stat tiles.",
       "Don't make chips look like buttons or buttons look like chips; only the `advance-blocker` variant uses a transparent outline with the link color (pencil, no arrow).",
       "Don't put payment status into a tinted chip inside the order-details header or ledger, give Unpaid a chip background, or merge the delivery address, `How to find it`, and kitchen notes into one line (only the transient post-payment footer success chip is allowed).",
+      "Don't show the product description twice, move it below the meta row on expand, or replace the mobile Products list with a page-local title or the desktop `Columns` control.",
       "Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.",
       "Don't use `history.back()` for nested-route navigation; render an explicit parent link in the header.",
       "Don't hand-edit `DESIGN.md`, `.impeccable/design-full.md`, or `.impeccable/design.json` to chase code; change the code to the approved design, then regenerate with `document` + `design-compact --write`."

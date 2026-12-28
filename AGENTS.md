@@ -66,7 +66,7 @@ Contracts in `docs/CODE-REVIEW.md` + `GLOSSARY.md`; read before editing.
 
 ## Design & UX rules
 
-- `DESIGN.md` (map) + `.impeccable/design-full.md` are visual truth (tokens normative; `app/globals.css` owns CSS tokens). Visual changes update both, sidecar, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs.
+- `DESIGN.md` (map) + `.impeccable/design-full.md` are visual truth (tokens normative; `app/globals.css` owns CSS). Visual changes update both, sidecar, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs; mobile catalog below `xl`.
 - Extend dedicated badges; render new primitives in `app/components-test/page.tsx`; metadata via `app/layout.tsx` `generateMetadata` + `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`; verify per `docs/UI-REVIEW.md`.
 - All visible text via next-intl (`aria-label`, `title`, toast, sr-only; no JSX literals); sync `en.json`/`es.json`, verify `pnpm i18n:check`.
 

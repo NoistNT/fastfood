@@ -61,6 +61,7 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Stock value** — `quantity × ingredient.price` (recorded unit price), summed across inventory rows.
 - **Product** — menu item with name, description, price, availability, and ingredient links.
 - **Orderable product** — product with `available !== false`; shown in order intake.
+- **Unavailable product** — product with `available === false`; hidden from order intake, grouped below available products in the mobile catalog, and restored by setting availability back to `true` (archive sets it unavailable; Undo restores it).
 
 ## Money & time
 

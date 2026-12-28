@@ -99,12 +99,13 @@ export const visualRoutes = {
       {
         kind: 'role',
         role: 'searchbox',
-        messageKey: 'Features.dashboard.products.search.placeholder',
+        messageKey: 'Features.dashboard.products.search.label',
       },
     ],
     baselines: {
       desktop: { en: 'products-page.png' },
-      mobile: { en: 'products-mobile.png' },
+      tablet: { en: 'products-tablet.png' },
+      mobile: { en: 'products-mobile.png', es: 'dark-es-products-mobile.png' },
     },
   },
   customers: {

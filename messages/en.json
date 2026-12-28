@@ -556,8 +556,43 @@
           "ingredientsNoMatches": "No ingredients match your search.",
           "saveFailed": "Could not save the product.",
           "nameTooLong": "Name must be 120 characters or less",
-          "ingredientsSelected": "{count, plural, one {# ingredient selected} other {# ingredients selected}}"
+          "ingredientsSelected": "{count, plural, one {# ingredient selected} other {# ingredients selected}}",
+          "editIngredients": "Edit ingredients",
+          "addIngredients": "Add ingredients",
+          "noIngredientsSelected": "No ingredients selected yet."
         },
+        "picker": {
+          "title": "Edit ingredients",
+          "remove": "Remove {name}",
+          "done": "Done"
+        },
+        "availability": {
+          "toggleLabel": "Toggle availability for {name}",
+          "markedAvailable": "{name} is now available",
+          "markedUnavailable": "{name} is now unavailable",
+          "updateFailed": "Could not update availability."
+        },
+        "mobile": {
+          "filtersLabel": "Filter products by availability",
+          "filters": {
+            "all": "All",
+            "available": "Available",
+            "unavailable": "Unavailable"
+          },
+          "sections": {
+            "hiddenHint": "Hidden from orders"
+          },
+          "ingredientsCount": "{count, plural, one {# ingredient} other {# ingredients}}",
+          "noIngredients": "No ingredients.",
+          "noAvailable": "No available products.",
+          "noUnavailable": "No unavailable products.",
+          "showAll": "Show all products"
+        },
+        "actions": {
+          "title": "Catalog actions",
+          "summary": "{count, plural, one {# product in the current view.} other {# products in the current view.}}"
+        },
+        "undo": "Undo",
         "archive": {
           "title": "Archive product?",
           "description": "Archiving a product removes it from the menu. You can restore it later by making it available again.",
@@ -577,6 +612,8 @@
         "description": "Manage menu items, pricing, and availability.",
         "search": {
           "placeholder": "Search by name, description, or ingredients...",
+          "shortPlaceholder": "Search products",
+          "label": "Search products by name, description, or ingredients",
           "clear": "Clear search"
         },
         "noResults": "No products match your search.",

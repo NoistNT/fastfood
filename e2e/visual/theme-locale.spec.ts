@@ -42,4 +42,14 @@ test.describe('Dark theme + Spanish locale dashboard visual regression', () => {
       await expect(appFrame(page)).toHaveScreenshot(baselineFor(route, 'desktop', 'es'));
     }
   });
+
+  test('products mobile catalog matches its dark Spanish baseline', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await gotoVisualRoute(page, visualRoutes.products, 'es');
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await page.waitForLoadState('networkidle');
+    await expect(appFrame(page)).toHaveScreenshot(
+      baselineFor(visualRoutes.products, 'mobile', 'es')
+    );
+  });
 });

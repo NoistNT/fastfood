@@ -213,6 +213,7 @@ export interface DirectoryTableSearch {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  label?: string;
 }
 
 interface DirectoryTableToolbarProps<TData extends RowData> {
@@ -252,7 +253,7 @@ export function DirectoryTableToolbar<TData extends RowData>({
               value={search.value}
               onChange={(event) => handleSearchChange(event.target.value)}
               placeholder={search.placeholder}
-              aria-label={search.placeholder}
+              aria-label={search.label ?? search.placeholder}
               className="pl-8"
             />
           </div>

@@ -4,23 +4,29 @@ import type { IngredientOption, ProductCatalogItem } from '@/modules/products/ty
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Lock, PackageOpen, Plus, SearchX } from 'lucide-react';
+import { PackageOpen, Plus, SearchX } from 'lucide-react';
 
 import {
   DirectoryPageHeader,
   DirectoryTableEmptyState,
-  DirectoryTableSurface,
+  DirectoryTableGrid,
+  DirectoryTablePagination,
   DirectoryTableToolbar,
   exportDirectoryCSV,
   useDirectoryTable,
 } from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
-import { ProductActionsCell } from '@/modules/dashboard/components/product-actions-cell';
-import { ProductAvailabilityBadge } from '@/modules/dashboard/components/product-availability-badge';
-import { ProductDescription } from '@/modules/dashboard/components/product-description';
+import { ProductArchiveSheet } from '@/modules/dashboard/components/product-archive-sheet';
+import { ProductCatalogActionsSheet } from '@/modules/dashboard/components/product-catalog-actions-sheet';
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
-import { ProductIngredients } from '@/modules/dashboard/components/product-ingredients';
-import { createColumns, formatProductPrice } from '@/modules/dashboard/components/products-columns';
+import { ProductFormSheet } from '@/modules/dashboard/components/product-form-sheet';
+import { ProductReadOnlyNotice } from '@/modules/dashboard/components/product-read-only-notice';
+import {
+  type ProductStatusFilter,
+  ProductsMobileCatalog,
+} from '@/modules/dashboard/components/products-mobile-catalog';
+import { createColumns } from '@/modules/dashboard/components/products-columns';
+import { useProductAvailability } from '@/modules/dashboard/components/use-product-availability';
 import { isAbortError, requestJson } from '@/modules/core/lib/api-client';
 import { parseProductsList } from '@/modules/dashboard/client-contracts';
 import { toast } from '@/modules/core/hooks/use-toast';
@@ -31,6 +37,8 @@ interface ProductsDashboardProps {
   ingredients: IngredientOption[];
   canManage: boolean;
 }
+
+type MobileFormState = { mode: 'create' } | { mode: 'edit'; product: ProductCatalogItem } | null;
 
 export function ProductsDashboard({
   initialProducts,
@@ -43,9 +51,16 @@ export function ProductsDashboard({
   const locale = useLocale();
   const [products, setProducts] = useState<ProductCatalogItem[]>(initialProducts);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ProductStatusFilter>('all');
   const [loading, setLoading] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductCatalogItem | undefined>();
+  const [mobileForm, setMobileForm] = useState<MobileFormState>(null);
+  const [archiveTarget, setArchiveTarget] = useState<ProductCatalogItem | null>(null);
+  const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
+  const { pendingAvailabilityIds, handleAvailabilityChange, handleMobileArchive } =
+    useProductAvailability({ setProducts });
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -106,6 +121,15 @@ export function ProductsDashboard({
     setEditingProduct(product);
   }, []);
 
+  const toggleExpanded = useCallback((productId: number) => {
+    setExpandedIds((current) => {
+      const next = new Set(current);
+      if (next.has(productId)) next.delete(productId);
+      else next.add(productId);
+      return next;
+    });
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return products;
@@ -116,6 +140,22 @@ export function ProductsDashboard({
         .includes(query)
     );
   }, [products, search]);
+
+  const counts = useMemo(() => {
+    const available = filteredProducts.filter((product) => product.available).length;
+    return {
+      all: filteredProducts.length,
+      available,
+      unavailable: filteredProducts.length - available,
+    } satisfies Record<ProductStatusFilter, number>;
+  }, [filteredProducts]);
+
+  const mobileVisibleProducts = useMemo(() => {
+    if (statusFilter === 'all') return filteredProducts;
+    return filteredProducts.filter((product) =>
+      statusFilter === 'available' ? product.available : !product.available
+    );
+  }, [filteredProducts, statusFilter]);
 
   const columns = useMemo(
     () =>
@@ -131,13 +171,16 @@ export function ProductsDashboard({
   );
   const table = useDirectoryTable({ columns, data: filteredProducts });
 
-  const handleExportProductsCSV = () => {
-    exportDirectoryCSV({
-      rows: filteredProducts,
-      filename: 'products.csv',
-      columns,
-    });
-  };
+  const exportProductsCSV = useCallback(
+    (rows: ProductCatalogItem[]) => {
+      exportDirectoryCSV({
+        rows,
+        filename: 'products.csv',
+        columns,
+      });
+    },
+    [columns]
+  );
 
   const clearSearch = () => {
     setSearch('');
@@ -170,108 +213,139 @@ export function ProductsDashboard({
     </Button>
   );
 
-  return (
-    <div className="space-y-6">
-      <DirectoryPageHeader
-        title={t('title')}
-        description={t('description')}
-      />
-
-      {!canManage && (
-        <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <Lock
-            className="size-4 shrink-0"
+  const desktopEmptyState =
+    products.length === 0 ? (
+      <DirectoryTableEmptyState
+        icon={
+          <PackageOpen
+            className="size-8 text-muted-foreground"
             aria-hidden="true"
           />
-          <p role="status">{t('readOnlyNotice')}</p>
-        </div>
-      )}
-
-      <DirectoryTableToolbar
-        table={table}
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t('search.placeholder'),
-        }}
-        onExportCSV={handleExportProductsCSV}
-        actions={canManage ? addProductButton() : undefined}
-      />
-
-      <DirectoryTableSurface
-        table={table}
-        label={t('title')}
-        pageInfo={t('pageInfo', {
-          page: table.page,
-          totalPages: table.totalPages,
-          total: table.totalRows,
-        })}
-        emptyState={
-          products.length === 0 ? (
-            <DirectoryTableEmptyState
-              icon={
-                <PackageOpen
-                  className="size-8 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              }
-              message={canManage ? t('empty') : t('emptyReadOnly')}
-              action={canManage ? addProductButton('outline') : undefined}
-            />
-          ) : (
-            <DirectoryTableEmptyState
-              icon={
-                <SearchX
-                  className="size-8 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              }
-              message={t('noResults')}
-              action={
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={clearSearch}
-                  >
-                    {t('search.clear')}
-                  </Button>
-                  {canManage && addProductButton('outline')}
-                </div>
-              }
-            />
-          )
         }
-        renderMobileRow={(product) => (
+        message={canManage ? t('empty') : t('emptyReadOnly')}
+        action={canManage ? addProductButton('outline') : undefined}
+      />
+    ) : (
+      <DirectoryTableEmptyState
+        icon={
+          <SearchX
+            className="size-8 text-muted-foreground"
+            aria-hidden="true"
+          />
+        }
+        message={t('noResults')}
+        action={
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={clearSearch}
+            >
+              {t('search.clear')}
+            </Button>
+            {canManage && addProductButton('outline')}
+          </div>
+        }
+      />
+    );
+
+  return (
+    <div>
+      <div
+        className="hidden space-y-6 xl:block"
+        data-testid="products-desktop"
+      >
+        <DirectoryPageHeader
+          title={t('title')}
+          description={t('description')}
+        />
+
+        {!canManage && <ProductReadOnlyNotice />}
+
+        <DirectoryTableToolbar
+          table={table}
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: t('search.placeholder'),
+            label: t('search.label'),
+          }}
+          onExportCSV={() => exportProductsCSV(filteredProducts)}
+          actions={canManage ? addProductButton() : undefined}
+        />
+
+        {filteredProducts.length === 0 ? (
+          desktopEmptyState
+        ) : (
           <>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 space-y-1">
-                <h2 className="font-medium">{product.name}</h2>
-                <ProductDescription
-                  description={product.description}
-                  multiline
-                />
-              </div>
-              <ProductAvailabilityBadge available={product.available} />
+            <div className="overflow-hidden rounded-xl border bg-card">
+              <DirectoryTableGrid
+                table={table}
+                label={t('title')}
+              />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-sm font-semibold">
-                {formatProductPrice(product, locale)}
-              </span>
-              <ProductIngredients ingredients={product.ingredients} />
-            </div>
-            {canManage && (
-              <div className="flex justify-end border-t pt-3">
-                <ProductActionsCell
-                  product={product}
-                  onEdit={handleEditProduct}
-                  onArchived={handleArchived}
-                />
-              </div>
-            )}
+            <DirectoryTablePagination
+              table={table}
+              pageInfo={t('pageInfo', {
+                page: table.page,
+                totalPages: table.totalPages,
+                total: table.totalRows,
+              })}
+            />
           </>
         )}
+      </div>
+
+      <div
+        className="-mx-4 -mt-4 -mb-4 sm:-mx-6 sm:-mt-6 sm:-mb-6 xl:hidden"
+        data-testid="products-mobile"
+      >
+        <ProductsMobileCatalog
+          catalogSize={products.length}
+          search={search}
+          onSearchChange={setSearch}
+          searchFilteredProducts={filteredProducts}
+          visibleProducts={mobileVisibleProducts}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          counts={counts}
+          canManage={canManage}
+          locale={locale}
+          expandedIds={expandedIds}
+          pendingAvailabilityIds={pendingAvailabilityIds}
+          onToggleExpanded={toggleExpanded}
+          onAvailabilityChange={handleAvailabilityChange}
+          onEdit={(product) => setMobileForm({ mode: 'edit', product })}
+          onArchive={(product) => setArchiveTarget(product)}
+          onOpenActions={() => setActionsSheetOpen(true)}
+          onClearSearch={clearSearch}
+          onShowAll={() => setStatusFilter('all')}
+        />
+
+        {canManage && (
+          <div className="sticky -bottom-4 z-20 border-t bg-card px-4 py-3 sm:-bottom-6 sm:px-6">
+            {/* Negative inset cancels main padding so the dock stays flush. */}
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => setMobileForm({ mode: 'create' })}
+            >
+              <Plus
+                className="size-4"
+                aria-hidden="true"
+              />
+              {t('addProduct')}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <ProductCatalogActionsSheet
+        open={actionsSheetOpen}
+        onOpenChange={setActionsSheetOpen}
+        count={mobileVisibleProducts.length}
+        onExport={() => exportProductsCSV(mobileVisibleProducts)}
       />
 
       {canManage && (
@@ -294,6 +368,34 @@ export function ProductsDashboard({
             ingredients={ingredients}
             onSuccess={handleEditSuccess}
           />
+
+          {mobileForm && (
+            <ProductFormSheet
+              key={
+                mobileForm.mode === 'edit'
+                  ? `mobile-edit-${mobileForm.product.id}`
+                  : 'mobile-create'
+              }
+              open
+              onOpenChange={(open) => {
+                if (!open) setMobileForm(null);
+              }}
+              product={mobileForm.mode === 'edit' ? mobileForm.product : undefined}
+              ingredients={ingredients}
+              onSuccess={fetchProducts}
+            />
+          )}
+
+          {archiveTarget && (
+            <ProductArchiveSheet
+              open
+              onOpenChange={(open) => {
+                if (!open) setArchiveTarget(null);
+              }}
+              product={archiveTarget}
+              onConfirm={handleMobileArchive}
+            />
+          )}
         </>
       )}
     </div>
