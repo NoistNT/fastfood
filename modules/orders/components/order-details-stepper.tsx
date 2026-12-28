@@ -31,9 +31,10 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
   const activeStatus = activeSlot.status;
   const activeIndex = ordered.indexOf(activeSlot);
   const slotCount = ordered.length;
-  const railInset = 100 / (slotCount * 2);
   const progress = slotCount > 1 ? (activeIndex / (slotCount - 1)) * 100 : 0;
   const isCancelledTrack = activeSlot.state === 'cancelled';
+  const labelWeights = slotCount === 1 ? [1] : [0.5, ...Array(slotCount - 2).fill(1), 0.5];
+  const labelColumns = labelWeights.map((weight) => `${weight}fr`).join(' ');
 
   return (
     <div className="mt-3.5">
@@ -53,8 +54,7 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         <div
           aria-hidden="true"
           data-slot="order-stepper-track"
-          className="pointer-events-none absolute top-2.5 h-0.5 -translate-y-1/2"
-          style={{ left: `${railInset}%`, right: `${railInset}%` }}
+          className="pointer-events-none absolute top-2.5 right-0 left-0 h-0.5 -translate-y-1/2"
         >
           <span className="absolute inset-0 rounded-full bg-stone/35" />
           <span
@@ -68,20 +68,26 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
         </div>
         <ol
           aria-label={tDetails('progressLabel')}
-          className="relative m-0 grid list-none gap-1 p-0"
-          style={{ gridTemplateColumns: `repeat(${slotCount}, minmax(0, 1fr))` }}
+          className="relative m-0 grid list-none p-0"
+          style={{ gridTemplateColumns: labelColumns }}
         >
-          {ordered.map((slot) => {
+          {ordered.map((slot, index) => {
             const tone = ORDER_STATUS_PRESENTATION[slot.status].tone;
             const isCurrent = slot.state === 'current' || slot.state === 'cancelled';
+            const isFirst = index === 0;
+            const isLast = index === slotCount - 1;
+            const position = slotCount > 1 ? (index / (slotCount - 1)) * 100 : 0;
 
             return (
               <li
                 key={slot.column}
-                className="flex min-w-0 flex-col items-center gap-2"
+                className="flex min-w-0 flex-col pt-5 sm:pt-7"
                 aria-current={isCurrent ? 'step' : undefined}
               >
-                <span className="relative flex h-5 w-full items-center justify-center">
+                <span
+                  className="absolute top-0 flex size-5 -translate-x-1/2 items-center justify-center"
+                  style={{ left: `${position}%` }}
+                >
                   {isCurrent ? (
                     <>
                       <span
@@ -116,7 +122,8 @@ export function OrderDetailsStepper({ slots }: { slots: OrderStepperSlot[] }) {
                 </span>
                 <span
                   className={cn(
-                    'hidden w-full truncate text-center text-xs whitespace-nowrap sm:block',
+                    'hidden w-full truncate text-xs whitespace-nowrap sm:block',
+                    isFirst ? 'text-left' : isLast ? 'text-right' : 'text-center',
                     slot.state === 'done' && 'text-foreground/80',
                     slot.state === 'upcoming' && 'text-muted-foreground',
                     slot.state === 'current' && 'font-semibold text-foreground',

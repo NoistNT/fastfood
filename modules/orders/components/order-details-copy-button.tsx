@@ -5,12 +5,14 @@ import { useTranslations } from 'next-intl';
 import { Check, Copy } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
+import { cn } from '@/lib/utils';
 
 interface OrderDetailsCopyButtonProps {
   value: string;
   label: string;
   /** Render the label beside the icon (content-width outline button). */
   showLabel?: boolean;
+  className?: string;
 }
 
 /** Clipboard copy control for order details: icon-only or content-width labeled. */
@@ -18,6 +20,7 @@ export function OrderDetailsCopyButton({
   value,
   label,
   showLabel = false,
+  className,
 }: OrderDetailsCopyButtonProps) {
   const t = useTranslations('Features.dashboard.details');
   const [copied, setCopied] = useState(false);
@@ -51,11 +54,12 @@ export function OrderDetailsCopyButton({
       size={showLabel ? 'sm' : 'icon-compact'}
       onClick={() => void handleCopy()}
       aria-label={copied ? copiedText : label}
-      className={
+      className={cn(
         showLabel
           ? 'w-fit shrink-0 bg-card px-2.5 text-xs [&_svg]:size-3.5'
-          : 'text-muted-foreground hover:text-foreground'
-      }
+          : 'text-muted-foreground hover:text-foreground',
+        className
+      )}
     >
       {copied ? (
         <Check

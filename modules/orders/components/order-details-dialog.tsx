@@ -65,7 +65,7 @@ import {
 } from '@/modules/orders/helpers';
 import { getNextStepBlockers, PREVIOUS_STATUS } from '@/modules/orders/requirements';
 import { buildOrderStepperSlots } from '@/modules/orders/status-presentation';
-import { ORDER_STATUS, ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
+import { ORDER_STATUS, ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
 import { useOrderMutations } from '@/modules/orders/use-order-mutations';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
 
@@ -81,7 +81,6 @@ interface Props {
   initialFocus?: 'fee' | 'driver';
 }
 
-const PAYMENT_METHODS = [PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER] as const;
 const PAYMENT_CHIP_TIMEOUT_MS = 6000;
 
 export function OrderDetailsDialog({
@@ -522,6 +521,10 @@ export function OrderDetailsDialog({
                 className="text-xs"
               />
             </DialogDescription>
+            <div
+              aria-hidden="true"
+              className="-mx-4 mt-3.5 border-t border-border sm:-mx-5"
+            />
             <OrderDetailsStepper slots={stepperSlots} />
           </DialogHeader>
 
@@ -547,6 +550,12 @@ export function OrderDetailsDialog({
                 feePendingActionable={showDeliverySetup}
                 onFeePendingFocus={() => focusDeliveryField(DETAIL_FEE_ID)}
                 items={items}
+                onRecordPayment={
+                  !readOnly && showPaymentBand
+                    ? (method) => setPaymentConfirmMethod(method)
+                    : undefined
+                }
+                paymentDisabled={busy}
               />
               <aside className="flex min-w-0 flex-col gap-3.5 border-t border-border bg-muted/35 px-4 pt-3 pb-3.5 sm:border-t-0 sm:border-l sm:px-4 sm:pt-3.5 sm:pb-4">
                 <div
@@ -624,31 +633,6 @@ export function OrderDetailsDialog({
 
           {!readOnly && (
             <footer className="shrink-0 border-t">
-              {showPaymentBand && (
-                <div className="flex items-center gap-2 border-b border-border/70 px-3.5 py-2 sm:px-5">
-                  <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 min-[560px]:flex-none min-[560px]:justify-start">
-                    {PAYMENT_METHODS.map((method) => (
-                      <Button
-                        key={method}
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="bg-card px-2.5 text-xs"
-                        disabled={busy}
-                        aria-label={t('recordPaymentWithMethod', {
-                          method: tRow(`paymentMethod.${method}`),
-                        })}
-                        onClick={() => setPaymentConfirmMethod(method)}
-                      >
-                        {tRow(`paymentMethod.${method}`)}
-                      </Button>
-                    ))}
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {t('recordPayment')}
-                  </span>
-                </div>
-              )}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3.5 py-2.5 sm:pr-4 sm:pl-5">
                 <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full">
                   {(canCancel(status) || effectivePaymentStatus === PAYMENT_STATUS.PAID) && (

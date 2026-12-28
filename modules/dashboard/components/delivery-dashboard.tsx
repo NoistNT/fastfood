@@ -105,7 +105,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
     confirmAddressValue.trim().length > 0 ? confirmAddressValue : t('noAddress');
   const confirmOrderShort = confirmOrder?.order.id.slice(0, 8).toUpperCase() ?? '';
   const confirmDirections = confirmOrder?.order.deliveryDirections.trim() ?? '';
-  const confirmInstructions = confirmOrder?.order.deliveryNotes.trim() ?? '';
 
   const markDelivered = async (orderId: string): Promise<boolean> => {
     const ok = await runMarkDelivered(orderId, t('markDeliveredFailed'));
@@ -233,16 +232,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                         <dt className="text-xs text-muted-foreground">{t('addressDirections')}</dt>
                         <dd className="flex-1 text-xs text-muted-foreground">
                           {order.deliveryDirections}
-                        </dd>
-                      </div>
-                    )}
-                    {order.deliveryNotes && (
-                      <div className="flex items-start gap-2">
-                        <dt className="text-xs text-muted-foreground">
-                          {t('deliveryInstructions')}
-                        </dt>
-                        <dd className="flex-1 text-xs text-muted-foreground">
-                          {order.deliveryNotes}
                         </dd>
                       </div>
                     )}
@@ -417,12 +406,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
                               {order.deliveryDirections}
                             </p>
                           )}
-                          {order.deliveryNotes && (
-                            <p className="break-words text-xs text-muted-foreground">
-                              <span className="font-medium">{t('deliveryInstructions')}:</span>{' '}
-                              {order.deliveryNotes}
-                            </p>
-                          )}
                           <p className="text-xs text-muted-foreground">
                             {statusLabel(order.status)}
                           </p>
@@ -467,9 +450,6 @@ export function DeliveryDashboard({ orders }: DeliveryDashboardProps) {
             }),
             ...(confirmDirections.length > 0
               ? [t('confirmDeliveredDirections', { directions: confirmDirections })]
-              : []),
-            ...(confirmInstructions.length > 0
-              ? [t('confirmDeliveredInstructions', { instructions: confirmInstructions })]
               : []),
           ].join(' ')}
           onConfirm={() => markDelivered(confirmOrder.order.id)}

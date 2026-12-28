@@ -321,12 +321,12 @@
         "deliveryFeeInvalidShort": "Invalid fee",
         "draftDiscarded": "Draft discarded",
         "undo": "Undo",
-        "customerDirections": "Address directions",
+        "customerDirections": "How to find it",
         "customerDirectionsPlaceholder": "Gate code, landmark, access notes…",
         "deliveryDestination": "Delivery destination",
         "usual": "Usual",
         "anotherAddress": "Another address",
-        "addressDirections": "Address directions",
+        "addressDirections": "How to find it",
         "addressDirectionsPlaceholder": "Gate code, landmark, access notes…",
         "saveAddressToCustomer": "Save this address to {name}'s addresses",
         "saveAddressToCustomerFallback": "Save this address to the customer's addresses",
@@ -340,6 +340,7 @@
         "contact": "Customer",
         "activity": "Activity",
         "deliveryTo": "Delivery to",
+        "contactAndHandoff": "Contact & handoff",
         "deliverySetup": "Delivery setup",
         "saveDeliveryDetails": "Save delivery details",
         "savingDeliveryDetails": "Saving…",
@@ -355,9 +356,9 @@
           "updating": "Updating...",
           "confirm": "Confirm"
         },
-        "phone": "Phone",
+        "phone": "Customer phone",
         "deliveryAddress": "Delivery address",
-        "notes": "Kitchen notes",
+        "notes": "Kitchen's note",
         "unitsCount": "{count, plural, one {# unit} other {# units}}",
         "markUnpaid": "Mark unpaid",
         "errors": {
@@ -383,7 +384,7 @@
         "removeFeeConfirm": "Remove fee",
         "removeFeeCancel": "Keep fee",
         "deliveryInstructions": "Delivery instructions",
-        "deliveryDirections": "Address directions",
+        "deliveryDirections": "How to find it",
         "each": "each",
         "paidBy": "Paid by {method}",
         "copyOrderId": "Copy order ID",
@@ -425,7 +426,7 @@
         "newPerson": "New customer",
         "pageInfo": "Page {page} of {totalPages}. {total, plural, one {# customer} other {# customers}}",
         "search": {
-          "placeholder": "Search name, phone, address, or directions...",
+          "placeholder": "Search name, phone, address, or how to find it...",
           "clear": "Clear search"
         },
         "actionsMenu": "Actions for {name}",
@@ -434,7 +435,7 @@
             "name": "Name",
             "phone": "Phone",
             "usualAddress": "Usual address",
-            "directions": "Address directions",
+            "directions": "How to find it",
             "actions": "Actions"
           }
         },
@@ -494,10 +495,10 @@
           "phoneTooLong": "Phone must be 40 characters or less",
           "addressTooLong": "Address must be 500 characters or less",
           "mergeFromForm": "Merge duplicate",
-          "directions": "Directions",
+          "directions": "How to find it",
           "directionsPlaceholder": "Gate code, landmark, access notes…",
           "addressRequired": "Address is required",
-          "directionsTooLong": "Directions must be 500 characters or less",
+          "directionsTooLong": "How to find it must be 500 characters or less",
           "savedAddresses": "Saved addresses",
           "savedAddressesDescription": "Delivery places for this customer. Mark one as usual to preselect it.",
           "noSavedAddresses": "No saved addresses yet.",
@@ -878,8 +879,8 @@
         "noAddress": "No address",
         "deliveryInstructions": "Delivery instructions",
         "confirmDeliveredInstructions": "Delivery instructions: {instructions}",
-        "addressDirections": "Address directions",
-        "confirmDeliveredDirections": "Address directions: {directions}"
+        "addressDirections": "How to find it",
+        "confirmDeliveredDirections": "How to find it: {directions}"
       },
       "orderHistory": {
         "title": "Order history",
@@ -1220,7 +1221,7 @@
     "savedAddresses": "Saved addresses",
     "noSavedAddresses": "No saved addresses yet.",
     "usual": "Usual",
-    "directions": "Address directions"
+    "directions": "How to find it"
   },
   "ComponentsTest": {
     "title": "Component Visual Test Page",

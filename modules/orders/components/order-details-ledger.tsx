@@ -1,15 +1,18 @@
 'use client';
 
-import type { OrderDetailsData } from '@/modules/orders/types';
+import type { OrderDetailsData, PaymentMethod } from '@/modules/orders/types';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Pencil } from 'lucide-react';
+import { Pencil, ShoppingBag } from 'lucide-react';
 
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { Button } from '@/modules/core/ui/button';
 import { DETAIL_SECTION_HEADING_CLASS } from '@/modules/orders/components/order-details-handoff';
 import { isDeliveryFeePending } from '@/modules/orders/helpers';
-import { ORDER_TYPE, PAYMENT_STATUS } from '@/modules/orders/types';
+import { ORDER_TYPE, PAYMENT_METHOD, PAYMENT_STATUS } from '@/modules/orders/types';
+
+const PAYMENT_METHODS = [PAYMENT_METHOD.CASH, PAYMENT_METHOD.TRANSFER] as const;
 
 interface OrderItemLine {
   id: number;
@@ -24,6 +27,8 @@ interface OrderDetailsLedgerProps {
   feePendingActionable: boolean;
   onFeePendingFocus?: () => void;
   items: OrderItemLine[];
+  onRecordPayment?: (method: PaymentMethod) => void;
+  paymentDisabled?: boolean;
 }
 
 /** Receipt surface: item rows, kitchen notes, dashed divider, Food/Delivery/Total math, and the dot payment line. */
@@ -32,6 +37,8 @@ export function OrderDetailsLedger({
   feePendingActionable,
   onFeePendingFocus,
   items,
+  onRecordPayment,
+  paymentDisabled = false,
 }: OrderDetailsLedgerProps) {
   const t = useTranslations('Features.dashboard.details');
   const tRow = useTranslations('Features.dashboard.table.row');
@@ -63,19 +70,25 @@ export function OrderDetailsLedger({
   return (
     <section
       aria-label={t('items')}
-      className="min-w-0 px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-4"
+      className="flex min-w-0 flex-col px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-4"
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className={DETAIL_SECTION_HEADING_CLASS}>{t('items')}</h3>
+        <h3 className={DETAIL_SECTION_HEADING_CLASS}>
+          <ShoppingBag
+            className="size-3.5"
+            aria-hidden="true"
+          />
+          {t('items')}
+        </h3>
         <span className="font-mono text-xs font-semibold tracking-normal text-muted-foreground">
           {t('unitsCount', { count: unitCount })}
         </span>
       </div>
-      <ul className="mt-2">
+      <ul className="mt-2 flex flex-col gap-1">
         {items.map(({ id, name, quantity, unitPrice, subtotal }) => (
           <li
             key={id}
-            className="flex min-w-0 items-start justify-between gap-2.5 py-1.5 text-xs"
+            className="flex min-w-0 items-start justify-between gap-2.5 rounded-md bg-muted/50 px-2 py-1.5 text-xs"
           >
             <div className="min-w-0">
               <p className="flex min-w-0 items-baseline gap-2">
@@ -94,15 +107,15 @@ export function OrderDetailsLedger({
       </ul>
 
       {order.notes && (
-        <div className="mt-2 rounded-sm border-l-[3px] border-warm-gray bg-muted px-3 py-2">
-          <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+        <div className="mt-2 rounded-r-sm border-l-[3px] border-warm-gray bg-muted px-2 py-1.5">
+          <p className="flex items-center gap-1.5 text-xs leading-[1.45] font-semibold text-foreground">
             <Pencil
               className="size-3 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
             {t('notes')}
           </p>
-          <p className="text-xs leading-snug break-words text-foreground">{order.notes}</p>
+          <p className="mt-0.5 text-xs leading-[1.45] break-words text-foreground">{order.notes}</p>
         </div>
       )}
 
@@ -157,6 +170,31 @@ export function OrderDetailsLedger({
           )}
         </div>
       </div>
+      {paymentStatus === PAYMENT_STATUS.UNPAID && onRecordPayment && (
+        <div className="mt-auto pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/75 pt-3">
+            <span className="text-xs text-muted-foreground">{t('recordPayment')}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PAYMENT_METHODS.map((method) => (
+                <Button
+                  key={method}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 bg-card px-2.5 text-xs"
+                  disabled={paymentDisabled}
+                  aria-label={t('recordPaymentWithMethod', {
+                    method: tRow(`paymentMethod.${method}`),
+                  })}
+                  onClick={() => onRecordPayment(method)}
+                >
+                  {tRow(`paymentMethod.${method}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
