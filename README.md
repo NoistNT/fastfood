@@ -114,13 +114,13 @@ live in the customer directory and cannot sign in.
 
 ### Database
 
-| Command                  | What it does                                              |
-| ------------------------ | --------------------------------------------------------- |
-| `pnpm db:push`           | Push the Drizzle schema to the database                   |
-| `pnpm db:studio`         | Drizzle Kit Studio                                        |
-| `pnpm db:reset`          | Reset + showcase seed local dev DB (minimal + showcase)   |
-| `pnpm db:reset:minimal`  | Reset + minimal seed (tests/CI/E2E/visual)                |
-| `pnpm db:reset:visual`   | Reset minimal seed shifted to the fixed visual-test clock |
+| Command                 | What it does                                              |
+| ----------------------- | --------------------------------------------------------- |
+| `pnpm db:push`          | Push the Drizzle schema to the database                   |
+| `pnpm db:studio`        | Drizzle Kit Studio                                        |
+| `pnpm db:reset`         | Reset + showcase seed local dev DB (minimal + showcase)   |
+| `pnpm db:reset:minimal` | Reset + minimal seed (tests/CI/E2E/visual)                |
+| `pnpm db:reset:visual`  | Reset minimal seed shifted to the fixed visual-test clock |
 
 No migration files are tracked; change `db/schema.ts` and
 `scripts/sql/dev-reset.sql` together and use `pnpm db:push`. Migrations return
@@ -232,10 +232,15 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
 
 ### Catalog, inventory, customers, and staff
 
-- **Customers, Staff, Products, and Inventory** share one directory grammar:
+- **Customers, Staff, and Inventory** share one directory grammar:
   page header + toolbar card (search, CSV export, column visibility, primary
   CTA), responsive table/card rows, sorting, pagination, and a three-dot row
-  action menu. Full behavior contract: [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
+  action menu. **Products** keeps that desktop table at `xl+` and swaps below
+  `xl` (including tablet 768) to a mobile scan-card catalog with sticky
+  search/status tabs, a bottom actions sheet (CSV export; Columns stays
+  desktop), available/unavailable sections, optimistic availability with Undo,
+  and bottom-sheet add/edit and ingredient-picker flows. Full behavior contract:
+  [`docs/UI-REVIEW.md`](docs/UI-REVIEW.md).
 - CSV exports derive localized, user-facing headers and values from the column
   definitions (never raw IDs or timestamps).
 - **Customers** search name/phone/saved addresses/How to find it and keep a saved
@@ -258,7 +263,10 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
 - **Products** are read-only for staff (add/edit/archive hidden; catalog API is
   operational-read and admin-write). Catalog reads and writes live in
   `modules/products/catalog.ts`; read outages propagate instead of showing an
-  empty catalog.
+  empty catalog. The mobile catalog manages the full filtered catalog with
+  availability toggles (optimistic PATCH + Undo), refresh on save, archive
+  confirmation sheets with restore, and a searchable A–Z ingredient picker that
+  commits only on Done.
 - **Inventory** lets admins add/edit/delete ingredients while staff adjust
   stock. Order intake deducts linked ingredients atomically; manual adjustments
   accept non-zero whole numbers within ±1,000,000 and write a stock ledger.

@@ -115,6 +115,9 @@ test.describe('Dashboard Visual Regression', () => {
     await gotoVisualRoute(page, visualRoutes.orders);
     await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orders, 'tablet'));
 
+    await gotoVisualRoute(page, visualRoutes.products);
+    await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.products, 'tablet'));
+
     await gotoVisualRoute(page, visualRoutes.dashboard);
     await page.setViewportSize({ width: 375, height: 667 });
     await waitForRouteReady(page, visualRoutes.dashboard);
@@ -144,6 +147,29 @@ test.describe('Dashboard Visual Regression', () => {
 
     await gotoVisualRoute(page, visualRoutes.orderHistory);
     await expect(appFrame(page)).toHaveScreenshot(baselineFor(visualRoutes.orderHistory, 'mobile'));
+  });
+
+  test('products mobile catalog and sheets match baselines', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoVisualRoute(page, visualRoutes.products);
+
+    const firstCard = page.getByRole('article').first();
+    await firstCard.getByRole('button', { expanded: false }).click();
+    await expect(appFrame(page)).toHaveScreenshot('products-mobile-expanded.png');
+
+    await firstCard
+      .getByRole('button', { name: msg('Features.dashboard.products.editProduct') })
+      .click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveScreenshot('products-mobile-edit-sheet.png');
+
+    await sheet
+      .getByRole('button', { name: msg('Features.dashboard.products.form.editIngredients') })
+      .click();
+    const pickerSheet = page.getByRole('dialog');
+    await expect(pickerSheet).toBeVisible();
+    await expect(pickerSheet).toHaveScreenshot('products-mobile-ingredients-picker.png');
   });
 });
 

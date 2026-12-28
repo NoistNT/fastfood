@@ -181,7 +181,7 @@ Every PR follows the gate in `AGENTS.md`:
   `closeOnSuccess: false` when a parent callback owns the hand-off) — never
   re-thread local `isLoading` or hand-written busy guards in callers (async
   dialog lifecycle seam; no originating issue)
-- Overlay focus restoration is shared (`modules/core/hooks/use-focus-restoration.ts` used by `DialogContent`/`SheetContent`): capture the opener only while open content mounts, restore on close (nested overlays return to nested trigger/parent dialog), and keep focus inside every open dialog when a focused control is disabled/removed; pending actions pass `DialogContent busy` to lock Escape/outside/close with `aria-busy`. Radix `triggerRef` is absent for state-driven dialogs — never let close auto-focus fall to `<body>`; `FormControl` must preserve the child control's `data-slot` and only reference a `FormDescription` id when one is registered (shared a11y foundation; no originating issue).
+- Overlay focus restoration is shared (`modules/core/hooks/use-focus-restoration.ts` used by `DialogContent`/`SheetContent`): capture the opener only while open content mounts, restore on close (nested overlays return to nested trigger/parent dialog), and keep focus inside every open dialog/sheet when a focused control is disabled/removed; pending actions pass `DialogContent busy` or `SheetContent busy` to lock Escape/outside/close with `aria-busy` and a disabled X. Radix `triggerRef` is absent for state-driven dialogs — never let close auto-focus fall to `<body>`; `FormControl` must preserve the child control's `data-slot` and only reference a `FormDescription` id when one is registered (shared a11y foundation; no originating issue).
 - Auth pages: `method="post"` prevents credentials in URLs pre-hydration/without JS; map API failures through `classifyAuthError` to localized inline login alerts and forgot/reset toasts (never raw server messages), disable/inert fields and controls while pending, focus forgot-success headings, and keep back links as `next/link`. Submission pending/single-flight state, toast mapping, `aria-busy` form props, and the form-scoped Ctrl/Cmd+Enter shortcut live in `useAuthSubmission` (`modules/core/hooks/use-auth-submission.ts`) — never a document-wide form lookup or local pending copies; password visibility state and reveal button live in `modules/core/ui/password-reveal.tsx` and are consumed by login/reset instead of duplicated markup (shared a11y foundation; no originating issue).
 - Keyboard shortcuts never navigate as a fallback: Ctrl/Cmd+K only focuses a visible search input (otherwise no-op) so dirty forms are not discarded; Escape/Tab remain owned by Radix overlays (shared a11y foundation; no originating issue).
 - Submit gates cover all invalid states, not just the obvious ones?
@@ -384,8 +384,8 @@ it`), divided `Contact & handoff` (formatted Customer phone + copy icon,
   are skipped), and TanStack wiring/registered `sortFns`,
   toolbar/search/export, pagination, accessible `aria-sort`/captions, dashed
   empty states, and the shared row-action kebab (icons, destructive last) live
-  in the shared hook/chrome — Customers, Staff, Products, and Inventory consume
-  it instead of re-implementing table state or CSV mappings per screen. Desktop
+  in the shared hook/chrome — Customers, Staff, and Inventory consume it
+  instead of re-implementing table state or CSV mappings per screen. Desktop
   tables start at `xl` with
   compact card rows below `xl` so 768–1024px never clip actions; action columns
   set `enableHiding: false` with an sr-only header. Products derives `canManage`
@@ -394,6 +394,23 @@ it`), divided `Contact & handoff` (formatted Customer phone + copy icon,
   while staff adjust stock; directory forms trim names client+server and
   localize max-length messages; the product form keeps Save pinned in a
   scrolling dialog body.
+- Products keeps the shared table only at `xl+` and composes its approved mobile
+  catalog below `xl` (`products-mobile-catalog.tsx` + `product-mobile-card.tsx`
+  - `product-form-sheet.tsx` + `product-ingredients-picker.tsx`): the mobile
+    list renders the full search/status-filtered catalog without pagination while
+    desktop keeps 10 rows/page, and both surfaces remain in the DOM (CSS-hidden)
+    so tests scope via `products-desktop`/`products-mobile` hooks. Availability
+    toggles optimistically PATCH `/api/products/[id]` partial `{ available }`,
+    move cards between sections, and show an Undo action that PATCHes the previous
+    value; failures revert and toast destructively. The archive sheet uses the
+    existing DELETE then restores via PATCH `{ available: true }` Undo; mobile
+    export maps the current filtered view (desktop export stays search-filtered,
+    mapped through the shared column projections). Mobile product forms share
+    `product-form-schema.ts` with the desktop dialog; the ingredient picker is a
+    second view in the same `SheetContent` with a separate draft (`Done` commits
+    to RHF, Cancel/X/backdrop/Escape discards and returns to the form untouched),
+    full A–Z filtered catalog rows, and pinned removable selected chips; archive,
+    catalog-actions, and form sheets pass `SheetContent busy` while pending.
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays

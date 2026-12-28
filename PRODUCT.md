@@ -68,6 +68,11 @@ through every role.
   history; order contact snapshots preserve order-time details.
 - Inventory tracks stock, thresholds, and movement history; products link to
   ingredients and hidden/unavailable products are withheld from order intake.
+  Products keeps the desktop directory table at `xl+` and uses a single-column
+  mobile scan-card catalog below `xl`: available/unavailable sections, live
+  search/status filters, optimistic availability with Undo, an unpaginated
+  filtered list on mobile, bottom-sheet add/edit form and ingredient picker, and
+  admin-only mutations (read-only staff keep the notice and export).
 - Reports cover revenue trend, status breakdown, and a forecast from the last two
   real 30-day periods with an explicit "no baseline" state instead of an assumed
   growth rate.

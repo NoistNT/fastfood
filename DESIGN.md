@@ -181,7 +181,7 @@ North Star: "The Open Counter Ticket"
 Rules:
 
 - The Restraint Rule. `primary` (ember) is reserved for filled CTAs, active states, focus rings, dirty-field borders, and key highlights.
-- (+12 more)
+- (+13 more)
   Elevation:
 - Shell hairline: 0 1px 2px rgba(0, 0, 0, 0.04)
 - (+3 more)
@@ -197,7 +197,7 @@ Rules:
 - Don't make chips look like buttons or buttons look like chips; only the `advance-blocker` variant uses a transparent outline with the link color (pencil, no arrow).
 - Don't put payment status into a tinted chip inside the order-details header or ledger, give Unpaid a chip background, or merge the delivery address, `How to find it`, and kitchen notes into one line (only the transient post-payment footer success chip is allowed).
 - Don't allow nested interactive elements (for example a button inside a link); compose with `asChild` slots.
-- (+2 more)
+- (+3 more)
   Components (15): Primary Button, Secondary Button, Outline Button, Advance Blocker Button, Destructive Soft Button, Status Chip (Pending), Status Chip (Ready), Status Chip (Preparing), Status Chip (Completed), Status Chip (Cancelled), Custom Select, Text Input, Card, Order Card, Kitchen Note
   Map: app/globals.css
   Map: .impeccable/design.json

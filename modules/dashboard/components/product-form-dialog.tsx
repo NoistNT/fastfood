@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { z } from 'zod';
 import { Loader2, Search } from 'lucide-react';
 
 import {
@@ -30,7 +29,11 @@ import {
   FormLabel,
   FormMessage,
 } from '@/modules/core/ui/form';
-import { isValidPositiveMoney } from '@/lib/money';
+import {
+  createProductFormSchema,
+  getProductFormDefaults,
+  type ProductFormValues,
+} from '@/modules/dashboard/components/product-form-schema';
 import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
@@ -56,28 +59,11 @@ export function ProductFormDialog({
   const { isPending: isSaving, run, handleOpenChange } = useDialogAction(onOpenChange);
   const [ingredientSearch, setIngredientSearch] = useState('');
 
-  const formSchema = z.object({
-    name: z.string().trim().min(1, t('nameRequired')).max(120, t('nameTooLong')),
-    price: z
-      .string()
-      .min(1, t('priceInvalid'))
-      .refine((val) => isValidPositiveMoney(val), { message: t('priceInvalid') }),
-    description: z.string().optional(),
-    available: z.boolean(),
-    ingredientIds: z.array(z.number()),
-  });
+  const formSchema = createProductFormSchema(t);
 
-  type FormValues = z.infer<typeof formSchema>;
-
-  const form = useForm<FormValues>({
+  const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: product?.name ?? '',
-      price: product?.price ?? '',
-      description: product?.description ?? '',
-      available: product?.available ?? true,
-      ingredientIds: product?.ingredientIds ?? [],
-    },
+    defaultValues: getProductFormDefaults(product),
   });
 
   const toggleIngredient = (id: number, checked: boolean) => {
@@ -89,7 +75,7 @@ export function ProductFormDialog({
     );
   };
 
-  const handleSubmit = form.handleSubmit(async (values: FormValues) => {
+  const handleSubmit = form.handleSubmit(async (values: ProductFormValues) => {
     await run(async () => {
       try {
         const url = product ? `/api/products/${product.id}` : '/api/products';
