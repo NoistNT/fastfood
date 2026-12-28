@@ -147,7 +147,7 @@ describe('OrderDetailsDialog', () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
-  it('shows snapshotted address directions, delivery instructions, and kitchen notes distinctly', () => {
+  it('shows the snapshotted delivery address, how to find it, and kitchen notes distinctly', () => {
     render(
       <OrderDetailsDialog
         open
@@ -180,12 +180,12 @@ describe('OrderDetailsDialog', () => {
     ).toBeInTheDocument();
     expect(within(handoff).getByText('Portón verde, timbre 3')).toBeInTheDocument();
     expect(
-      within(handoff).getByText('Features.dashboard.details.deliveryInstructions')
-    ).toBeInTheDocument();
-    expect(within(handoff).getByText('Call on arrival')).toBeInTheDocument();
+      screen.queryByText('Features.dashboard.details.deliveryInstructions')
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
   });
 
-  it('does not show address directions for a one-off delivery without a snapshot', () => {
+  it('does not show how to find it for a one-off delivery without a snapshot', () => {
     render(
       <OrderDetailsDialog
         open
@@ -204,7 +204,7 @@ describe('OrderDetailsDialog', () => {
     expect(
       screen.queryByText('Features.dashboard.details.deliveryDirections')
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Leave at door')).toBeInTheDocument();
+    expect(screen.queryByText('Leave at door')).not.toBeInTheDocument();
   });
 
   it('shows attention hints early while keeping the next step enabled', () => {
@@ -801,7 +801,7 @@ describe('OrderDetailsDialog', () => {
       />
     );
 
-    const phoneLink = screen.getByRole('link', { name: '5491133333333' });
+    const phoneLink = screen.getByRole('link', { name: '+54 9 11 3333-3333' });
     expect(phoneLink).toHaveAttribute('href', 'tel:5491133333333');
     expect(phoneLink).not.toHaveClass('min-h-11');
     expect(screen.queryByText('Features.dashboard.table.row.deliveryFee')).not.toBeInTheDocument();
@@ -1340,9 +1340,16 @@ describe('OrderDetailsDialog', () => {
     ).toHaveLength(2);
     const dayHeadings = screen.getAllByRole('heading', { level: 4 });
     expect(dayHeadings).toHaveLength(2);
+    expect(dayHeadings[0].querySelector('time')).toHaveAttribute('datetime', '2026-12-16');
+    expect(dayHeadings[1].querySelector('time')).toHaveAttribute('datetime', '2026-12-15');
     for (const heading of dayHeadings) {
-      expect(heading).toHaveClass('uppercase');
+      expect(heading).not.toHaveClass('uppercase');
+      expect(heading.querySelector('span')).toHaveClass('uppercase');
+      expect(heading.querySelector('time')).toHaveAttribute('datetime');
     }
+    expect(
+      screen.getByText('Features.dashboard.details.activityCount:{"count":2}')
+    ).toBeInTheDocument();
 
     rerender(
       <OrderDetailsDialog
@@ -1354,8 +1361,95 @@ describe('OrderDetailsDialog', () => {
     );
     expect(screen.getByText('Features.dashboard.details.activityEmpty')).toBeInTheDocument();
     expect(
+      screen.queryByText(/Features\.dashboard\.details\.activityCount/)
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('list', { name: 'Features.dashboard.details.activity' })
     ).not.toBeInTheDocument();
+  });
+
+  it('shows a singular activity count and skips the rail for a single-event day', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', {
+          statusHistory: [
+            {
+              id: 'h1',
+              orderId: 'order-12345678',
+              status: 'pending',
+              changedById: 'u1',
+              createdAt: new Date('2026-12-16T10:00:00Z'),
+              updatedAt: new Date('2026-12-16T10:00:00Z'),
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+          ],
+          paymentHistory: [],
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('Features.dashboard.details.activityCount:{"count":1}')
+    ).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Features.dashboard.details.activity' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0].querySelector('.w-px')).toBeNull();
+    const decorative = [...items[0].querySelectorAll('span[aria-hidden="true"]')];
+    expect(decorative.some((span) => span.className.includes('bg-pending/20'))).toBe(true);
+  });
+
+  it('draws a per-day rail and only halos the newest event', () => {
+    render(
+      <OrderDetailsDialog
+        open
+        mode="readOnly"
+        view={makeView('completed', {
+          statusHistory: [
+            {
+              id: 'h1',
+              orderId: 'order-12345678',
+              status: 'pending',
+              changedById: 'u1',
+              createdAt: new Date('2026-12-16T10:00:00Z'),
+              updatedAt: new Date('2026-12-16T10:00:00Z'),
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+            {
+              id: 'h2',
+              orderId: 'order-12345678',
+              status: 'preparing',
+              changedById: 'u1',
+              createdAt: new Date('2026-12-16T10:10:00Z'),
+              updatedAt: new Date('2026-12-16T10:10:00Z'),
+              changedBy: { id: 'u1', name: 'Bob Brown' },
+            },
+          ],
+          paymentHistory: [],
+        })}
+        onUpdated={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('Features.dashboard.details.activityCount:{"count":2}')
+    ).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: 'Features.dashboard.details.activity' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Features.dashboard.table.row.status.preparing');
+    expect(items[1]).toHaveTextContent('Features.dashboard.table.row.status.pending');
+
+    expect(items[0].querySelector('.w-px')).not.toBeNull();
+    expect(items[1].querySelector('.w-px')).not.toBeNull();
+
+    const newestDecorative = [...items[0].querySelectorAll('span[aria-hidden="true"]')];
+    const olderDecorative = [...items[1].querySelectorAll('span[aria-hidden="true"]')];
+    expect(newestDecorative.some((span) => span.className.includes('bg-info/20'))).toBe(true);
+    expect(olderDecorative.some((span) => span.className.includes('/20'))).toBe(false);
   });
 
   it('shows the compact stepper summary and description', () => {
@@ -1398,7 +1492,7 @@ describe('OrderDetailsDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('copies the order id, phone, and address with content-width copy actions', async () => {
+  it('copies the order id, phone, and address with compact copy actions', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -1418,8 +1512,8 @@ describe('OrderDetailsDialog', () => {
     const addressButton = screen.getByRole('button', {
       name: 'Features.dashboard.details.copyAddress',
     });
-    expect(addressButton).toHaveTextContent('Features.dashboard.details.copyAddress');
-    expect(addressButton).toHaveClass('w-fit');
+    expect(addressButton).toHaveClass('size-11');
+    expect(addressButton).not.toHaveTextContent('Features.dashboard.details.copyAddress');
     await user.click(addressButton);
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('Calle 1'));
 
@@ -1448,28 +1542,28 @@ describe('OrderDetailsDialog', () => {
     );
 
     const handoff = screen.getByRole('region', {
-      name: 'Features.dashboard.details.deliveryTo',
+      name: 'Features.dashboard.details.contactAndHandoff',
     });
     expect(within(handoff).getByText('Dana Driver')).toBeInTheDocument();
   });
 
-  it('shows the assigned driver fact only when set, independent of status or mode', () => {
+  it('shows the assigned or unassigned driver fact independent of status or mode', () => {
     const expectDriverFact = (name?: string) => {
       const handoff = screen.getByRole('region', {
-        name: 'Features.dashboard.details.deliveryTo',
+        name: 'Features.dashboard.details.contactAndHandoff',
       });
+      expect(
+        within(handoff).getByText(/Features\.dashboard\.details\.deliveryDriver/)
+      ).toBeInTheDocument();
       if (name) {
-        expect(
-          within(handoff).getByText(/Features\.dashboard\.details\.deliveryDriver/)
-        ).toBeInTheDocument();
         expect(within(handoff).getByText(name)).toBeInTheDocument();
-      } else {
         expect(
           within(handoff).queryByText('Features.dashboard.details.unassignedDriver')
         ).not.toBeInTheDocument();
+      } else {
         expect(
-          within(handoff).queryByText(/Features\.dashboard\.details\.deliveryDriver/)
-        ).not.toBeInTheDocument();
+          within(handoff).getByText('Features.dashboard.details.unassignedDriver')
+        ).toBeInTheDocument();
       }
     };
     const { rerender } = render(

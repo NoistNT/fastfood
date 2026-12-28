@@ -202,7 +202,7 @@ describe('DeliveryDashboard', () => {
     ]);
   });
 
-  it('identifies the customer, short order ID, address, directions, and instructions in the delivery confirmation', async () => {
+  it('identifies the customer, short order ID, address, and directions in the delivery confirmation', async () => {
     const user = userEvent.setup();
     render(
       <DeliveryDashboard
@@ -225,10 +225,10 @@ describe('DeliveryDashboard', () => {
     expect(dialog).toHaveTextContent('"address":"Calle 1"');
     expect(dialog).toHaveTextContent('Features.dashboard.delivery.confirmDeliveredDirections');
     expect(dialog).toHaveTextContent('"directions":"Portón verde"');
-    expect(dialog).toHaveTextContent('"instructions":"Call on arrival"');
+    expect(dialog).not.toHaveTextContent('"instructions"');
   });
 
-  it('shows address directions and delivery instructions distinctly on driver cards', () => {
+  it('shows address directions distinctly on driver cards', () => {
     render(
       <DeliveryDashboard
         orders={[
@@ -251,11 +251,11 @@ describe('DeliveryDashboard', () => {
     expect(screen.getAllByText(/Features\.dashboard\.delivery\.addressDirections/).length).toBe(2);
     expect(screen.getByText('Portón verde')).toBeInTheDocument();
     expect(screen.getByText('Timbre 2')).toBeInTheDocument();
-    expect(screen.getAllByText(/Features\.dashboard\.delivery\.deliveryInstructions/).length).toBe(
-      2
-    );
-    expect(screen.getByText('Call on arrival')).toBeInTheDocument();
-    expect(screen.getByText('Leave at door')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Features\.dashboard\.delivery\.deliveryInstructions/)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
+    expect(screen.queryByText('Leave at door')).not.toBeInTheDocument();
     expect(screen.getAllByText('Features.dashboard.delivery.notes').length).toBeGreaterThanOrEqual(
       1
     );

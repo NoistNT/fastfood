@@ -339,6 +339,7 @@
         "items": "Items",
         "contact": "Customer",
         "activity": "Activity",
+        "activityCount": "{count, plural, one {# event} other {# events}}",
         "deliveryTo": "Delivery to",
         "contactAndHandoff": "Contact & handoff",
         "deliverySetup": "Delivery setup",

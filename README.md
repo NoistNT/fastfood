@@ -180,33 +180,37 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   a mobile Filters sheet; board search survives day navigation. `?order=<id>`
   deep-links details.
 - Order intake presents one centered ticket sheet with pinned total/submit
-  footer, searchable product quick-add, deliverable-address instructions separate
-  from kitchen notes, a conditional payment method (only once paid), per-user
+  footer, searchable product quick-add, deliverable-address details and
+  How to find it separate from kitchen notes, a conditional payment method
+  (only once paid), per-user
   drafts with undo discard, linked error summaries, and duplicate-phone recovery.
   Delivery lists the selected customer's saved addresses usual-first (marked
   `Usual`) plus `Another address`; saved destinations show their snapshotted
-  directions read-only with optional order delivery instructions, and one-off
-  destinations accept address + directions without inheriting usual-address
-  directions. `Another address` and first-time delivery customers offer a
+  directions read-only, and one-off destinations accept address + How to find it
+  without inheriting usual-address directions. `Another address` and first-time delivery customers offer a
   default-checked `Save this address to [Name]'s addresses` checkbox: saving
   writes the address atomically with the order (first saved address becomes
   usual, additional addresses leave the usual one unchanged, exact normalized
   duplicates reuse the saved row), while unchecking keeps a one-off snapshot;
   similar addresses prompt `Use saved address` / `Save as separate`. Orders
-  snapshot address, directions, and delivery instructions
-  separately.
+  snapshot the address and How to find it together.
   Order details opens as a wide `bg-card` dialog (full-screen on small
   screens) with a stale-age badge, copyable ID, a four-step node rail
-  (compact mobile summary), an open ledger with item unit prices, rail kitchen
-  note, Food/Delivery/Total math and a dot payment line beside a handoff rail
-  (destination with content-width `Copy address`, separate address directions
-  and delivery instructions, phone, assignees, assigned driver, and one
-  dirty-aware delivery save with `Revert` plus a Save & close / Discard guard).
-  Activity is newest-first with day headings, next-step blockers show a
-  full-width alert bar above the footer, payment recording asks for
-  confirmation with Undo, the footer keeps payment methods and status actions
-  with a transient paid chip, and read-only history shows an archived banner
-  plus `Back to history`. Entrance/menu motion is disabled on this dialog;
+  (compact mobile summary) above a hairline, an open ledger with a ShoppingBag
+  `Items` heading, tinted item rows with unit prices, a split `Kitchen's note`
+  title/body in a full-height warm-gray bar, Food/Delivery/Total math, a dot
+  payment line and — when unpaid — a bottom `Record payment` row with
+  `Cash`/`Transfer` outline buttons sized like `Save delivery details`, beside a
+  handoff rail (`Delivery to` with a semibold address + copy icon and
+  `How to find it`; divided `Contact & handoff` with formatted customer phone +
+  copy, `Taken by`, and delivery driver or `Unassigned`; and one dirty-aware
+  delivery save with `Revert` plus a Save & close / Discard guard).
+  Activity is a newest-first day ledger with a date gutter, event count and
+  hairline rail, next-step blockers show a full-width alert bar above the
+  footer, payment recording asks for confirmation with Undo, the status-only
+  footer keeps the overflow menu, `Move back`, transient paid chip and primary
+  next step, and read-only history shows an archived banner plus
+  `Back to history`. Entrance/menu motion is disabled on this dialog;
   initial focus goes to the title (or the blocked fee/driver field from a card
   action).
 
@@ -215,10 +219,9 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
 - Delivery orders track a separate delivery fee (required before `ready` /
   `completed`, editable until terminal) and an assigned active driver (required
   before `completed`). Order details, delivery board cards, confirmation, and
-  read-only order history show the snapshotted destination address, address
-  directions and order delivery instructions distinctly; order cards keep
-  kitchen notes only and one-off deliveries never show usual-address
-  directions.
+  read-only order history show the snapshotted destination address and How to
+  find it distinctly; order cards keep kitchen notes only and one-off
+  deliveries never show a usual-address direction.
 - Drivers mark their own ready orders delivered after confirmation.
 - Status and payment changes keep actor-attributed history; cancellations,
   terminal card completion, staff role/status changes, and delivery completion
@@ -278,7 +281,7 @@ delivery`), a concise paid/unpaid line, a solid arrow transition or an
   server-side search/date/status/source/payment/driver filters, draft + Apply
   chips, URL-persisted non-PII filters/page, card rows below `xl`, pagination,
   per-driver completed-delivery fee totals, and read-only details with a
-  newest-first day-grouped status/payment activity band and a Back to history footer.
+  newest-first day-ledger status/payment activity with a hairline rail and a Back to history footer.
 
 ---
 
