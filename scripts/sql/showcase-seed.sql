@@ -2,12 +2,13 @@
 -- showcase-seed · FastFood public showcase history, menu & delivery
 -- Requires schemas + data from scripts/sql/dev-reset.sql and
 -- scripts/sql/dev-seed-minimal.sql. Applied only by the showcase
--- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset` / `db:reset:showcase`;
+-- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset`;
 -- CI/E2E/visual keeps the minimal seed (`pnpm db:reset:minimal`).
 --
 -- Adds ~60 days of deterministic order history (Reports/forecast),
--- an expanded menu + inventory with low/out-of-stock alerts, three
--- demo delivery drivers with assigned active and completed orders,
+-- an expanded menu + inventory with low/out-of-stock alerts, extra
+-- customers with saved addresses and How to find it notes, three demo
+-- delivery drivers with assigned active and completed orders,
 -- actor-attributed status/payment histories, and fresh live orders.
 -- ============================================================
 
@@ -23,14 +24,18 @@ INSERT INTO public.customers (id, name, phone_number) VALUES
   ('99999999-9999-4999-8999-999999999992','martín álvarez','5491155550006')
 ON CONFLICT (id) DO NOTHING;
 
--- Extra customers' usual saved addresses + directions (showcase-only).
+-- Extra customers' usual saved addresses + How to find it notes, plus a
+-- second non-usual address for a couple of customers so usual-first selection
+-- has real data to show (showcase-only).
 INSERT INTO public.customer_addresses (id, customer_id, address, normalized_address, directions, is_default) VALUES
-  ('a0000000-0000-4000-8000-000000000003','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Cabildo 2450, Buenos Aires','av cabildo 2450 buenos aires','Entregar en portería',true),
+  ('a0000000-0000-4000-8000-000000000003','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Cabildo 2450, Buenos Aires','av cabildo 2450 buenos aires','Timbre 2, dejar en recepción',true),
   ('a0000000-0000-4000-8000-000000000004','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Sarmiento 1280, Buenos Aires','sarmiento 1280 buenos aires','Tocar timbre 4B',true),
-  ('a0000000-0000-4000-8000-000000000005','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Belgrano 780, Avellaneda','belgrano 780 avellaneda','',true),
-  ('a0000000-0000-4000-8000-000000000006','ffffffff-ffff-4fff-8fff-ffffffffffff','Mitre 512, Lanús','mitre 512 lanus','Cliente frecuente',true),
-  ('a0000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999991','Florida 930, Vicente López','florida 930 vicente lopez','Timbre 1A',true),
-  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','rivadavia 4120 buenos aires','Dejar en conserjería',true)
+  ('a0000000-0000-4000-8000-000000000005','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Belgrano 780, Avellaneda','belgrano 780 avellaneda','Portón azul',true),
+  ('a0000000-0000-4000-8000-000000000006','ffffffff-ffff-4fff-8fff-ffffffffffff','Mitre 512, Lanús','mitre 512 lanus','Casa con rejas verdes, llamar al llegar',true),
+  ('a0000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999991','Florida 930, Vicente López','florida 930 vicente lopez','Timbre 1A, dejar en portería',true),
+  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','rivadavia 4120 buenos aires','Torre B, llamar antes de subir',true),
+  ('a0000000-0000-4000-8000-000000000009','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Santa Fe 1850, Buenos Aires','av santa fe 1850 buenos aires','Piso 4, oficina 2',false),
+  ('a0000000-0000-4000-8000-000000000010','99999999-9999-4999-8999-999999999992','Jujuy 640, Buenos Aires','jujuy 640 buenos aires','Casa con portón negro',false)
 ON CONFLICT (id) DO NOTHING;
 
 -- Demo delivery drivers (password: DeliveryDemo2026).
@@ -56,7 +61,7 @@ INSERT INTO public.ingredients (id, name, unit, price) VALUES
   (6,'Onion','kg','0.50'),
   (7,'Pickles','kg','1.10'),
   (8,'Bacon','kg','2.80'),
-  (9,'Chicken breast','kg','2.40'),
+  (9,'Chicken','kg','2.40'),
   (10,'Flour','kg','0.60'),
   (11,'Tomato sauce','L','1.20'),
   (12,'Mozzarella','kg','1.80'),
@@ -66,13 +71,17 @@ INSERT INTO public.ingredients (id, name, unit, price) VALUES
   (16,'Ice cream','L','2.10'),
   (17,'Coffee beans','kg','4.50'),
   (18,'Cola syrup','L','1.30'),
-  (19,'Paper wrap','pack','0.40');
+  (19,'Paper wrap','pack','0.40'),
+  (20,'Cheddar','kg','2.00'),
+  (21,'Parmesan','kg','2.80'),
+  (22,'Blue cheese','kg','2.60'),
+  (23,'Jalapeños','kg','1.40');
 SELECT setval(pg_get_serial_sequence('ingredients','id'), (SELECT MAX(id) FROM public.ingredients));
 
 -- Expanded menu.
 INSERT INTO public.products (id, name, description, price, available) VALUES
-  (6,'Bacon Burger','Smoky bacon, cheddar and pickles on a toasted bun','11.49',true),
-  (7,'Chicken Burger','Crispy chicken breast with lettuce, tomato and mayo','10.49',true),
+  (6,'Bacon Burger','Smoky bacon, cheese and pickles on a toasted bun','11.49',true),
+  (7,'Chicken Burger','Crispy chicken with lettuce, tomato and mayo','10.49',true),
   (8,'Veggie Burger','Grilled veggie patty with cheese, lettuce and tomato','9.49',true),
   (9,'Double Cheese Burger','Two beef patties with double cheese and pickles','13.49',true),
   (10,'Pepperoni Pizza','Stone-baked pizza with pepperoni and mozzarella','14.99',true),
@@ -92,22 +101,23 @@ SELECT setval(pg_get_serial_sequence('products','id'), (SELECT MAX(id) FROM publ
 INSERT INTO public.product_ingredients (product_id, ingredient_id) VALUES
   (3,14),
   (4,10),(4,11),(4,12),
+  (5,5),
   (6,1),(6,2),(6,3),(6,8),(6,7),
   (7,9),(7,5),(7,4),(7,3),
   (8,3),(8,2),(8,4),(8,5),(8,6),
   (9,1),(9,2),(9,3),(9,7),
   (10,10),(10,11),(10,12),(10,13),
-  (11,10),(11,11),(11,12),(11,2),
-  (12,9),(12,6),(12,2),
+  (11,10),(11,11),(11,12),(11,20),(11,21),(11,22),
+  (12,9),
   (13,6),(13,10),
   (14,14),(14,2),(14,8),
   (15,15),(15,16),
-  (16,17),(16,15),(16,16),
+  (16,17),(16,15),
   (17,18),
   (18,5),(18,4),(18,6),
   (19,9),(19,5),(19,4),
-  (20,1),(20,2),(20,3),(20,14),(20,18),
-  (21,1),(21,2),(21,3),(21,4),(21,6);
+  (20,1),(20,2),(20,3),(20,4),(20,5),(20,6),(20,14),(20,18),
+  (21,1),(21,2),(21,3),(21,4),(21,6),(21,23);
 
 -- Inventory variety (with a few low/out rows for alerts).
 INSERT INTO public.inventory (ingredient_id, quantity, min_threshold, unit) VALUES
@@ -126,7 +136,11 @@ INSERT INTO public.inventory (ingredient_id, quantity, min_threshold, unit) VALU
   (16,6,3,'L'),
   (17,5,2,'kg'),
   (18,3,2,'L'),
-  (19,120,30,'pack');
+  (19,120,30,'pack'),
+  (20,8,3,'kg'),
+  (21,5,2,'kg'),
+  (22,2,3,'kg'),
+  (23,0,2,'kg');
 
 -- Make the minimal delivery order showcase-ready too.
 UPDATE public.orders
@@ -257,7 +271,11 @@ SELECT
   s.status,
   s.order_type,
   s.source,
-  s.payment_method,
+  CASE
+    WHEN s.status = 'cancelled'::order_status OR s.payment_status = 'unpaid'::payment_status
+      THEN NULL
+    ELSE s.payment_method
+  END,
   CASE WHEN s.status = 'cancelled'::order_status THEN 'unpaid'::payment_status ELSE s.payment_status END,
   c.name,
   COALESCE(c.phone_number, ''),
@@ -319,19 +337,21 @@ SELECT id, 'paid'::payment_status, staff_actor_id, created_at + interval '15 min
 FROM showcase_orders_seed
 WHERE status <> 'cancelled'::order_status AND payment_status = 'paid'::payment_status;
 
--- Fresh live orders (today) across kitchen/delivery states.
+-- Fresh recent orders across kitchen/delivery states. `notes` is the kitchen
+-- note only; driver-facing access details are snapshotted from saved-address
+-- directions above (How to find it). Unpaid orders keep payment_method NULL.
 CREATE TEMP TABLE showcase_live_orders ON COMMIT DROP AS
 SELECT * FROM (VALUES
-  (1, 18, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'pending'::order_status, 'delivery'::order_type, 'phone'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Timbre 2, dejar en recepción'),
-  (2, 42, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.00::numeric(10,2), 'Sin cebolla'),
-  (3, 75, 'ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid, 'ready'::order_status, 'delivery'::order_type, 'phone'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Llamar al llegar'),
-  (4, 55, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), 'Portón azul'),
-  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
-  (6, 12, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'pickup'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
-  (7, 240, '99999999-9999-4999-8999-999999999991'::uuid, 'completed'::order_status, 'delivery'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000003'::uuid, 3.00::numeric(10,2), 'Dejar en portería'),
-  (8, 130, '99999999-9999-4999-8999-999999999992'::uuid, 'cancelled'::order_status, 'delivery'::order_type, 'text'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, NULL::numeric(10,2), 'Cliente canceló'),
-  (9, 25, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'preparing'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
-  (10, 6, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'delivery'::order_type, 'phone'::order_source, 'cash'::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), 'Llamar antes de subir')
+  (1, 18, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'pending'::order_status, 'delivery'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Salsa extra aparte'),
+  (2, 42, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.00::numeric(10,2), ''),
+  (3, 75, 'ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid, 'ready'::order_status, 'delivery'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Sin pickles'),
+  (4, 55, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), ''),
+  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), 'Papas sin sal'),
+  (6, 12, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'pickup'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
+  (7, 240, '99999999-9999-4999-8999-999999999991'::uuid, 'completed'::order_status, 'delivery'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000003'::uuid, 3.00::numeric(10,2), ''),
+  (8, 130, '99999999-9999-4999-8999-999999999992'::uuid, 'cancelled'::order_status, 'delivery'::order_type, 'text'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, NULL::numeric(10,2), ''),
+  (9, 25, 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid, 'preparing'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), 'Sin orégano'),
+  (10, 6, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'delivery'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), 'Sin cebolla')
 ) AS v(n, minutes_ago, customer_id, status, order_type, source, payment_method, payment_status, taken_by_email, driver_id, delivery_fee, notes);
 
 CREATE TEMP TABLE showcase_live_order_items ON COMMIT DROP AS
@@ -414,8 +434,6 @@ JOIN public.customers c ON c.id = live.customer_id
 JOIN public.users u ON u.email = live.taken_by_email
 JOIN showcase_live_order_totals t ON t.order_id = md5('showcase-live-order-' || live.n)::uuid;
 
-UPDATE public.orders SET payment_method = NULL WHERE payment_status = 'unpaid';
-
 INSERT INTO public.order_item (order_id, product_id, unit_price, quantity)
 SELECT order_id, product_id, price, quantity
 FROM showcase_live_order_items;
@@ -494,7 +512,8 @@ FROM showcase_live_orders live
 WHERE live.payment_status = 'paid'::payment_status;
 
 -- Showcase stock alerts: Cheese is low, Bread is out; additionally
--- Pickles/Lettuce are low and Pepperoni is out.
+-- Lettuce/Pickles are low, Pepperoni is out, Blue cheese is low and
+-- Jalapeños are out.
 UPDATE public.inventory
 SET quantity = 3, last_updated = now(), updated_at = now()
 WHERE ingredient_id = 2;

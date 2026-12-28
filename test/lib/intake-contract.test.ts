@@ -256,15 +256,6 @@ describe('client and server intake schema parity', () => {
         })
       ).success
     ).toBe(false);
-    expect(
-      intakeOrderSchema.safeParse(
-        serverValues({
-          customerId: null,
-          customer: { name: 'Ana', pendingDirections: 'D'.repeat(INTAKE_LIMITS.longText) },
-          source: ORDER_SOURCE.WALK_IN,
-        })
-      ).success
-    ).toBe(true);
   });
 
   it('shares quantity bounds and the item cap', () => {

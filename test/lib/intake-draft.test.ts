@@ -26,9 +26,8 @@ describe('intake draft storage', () => {
     expect(intakeDraftKey('u2')).not.toBe(intakeDraftKey('u1'));
   });
 
-  it('clears current per-user drafts and legacy unscoped drafts without touching other storage', () => {
+  it('clears per-user drafts without touching other storage', () => {
     const storage = fakeStorage({
-      'fastfood.intake.draft.v1': '{"legacy":true}',
       'fastfood.intake.draft.v1.u1': '{"values":{}}',
       'fastfood.intake.draft.v1.u2': '{"values":{}}',
       'other.key': 'keep',
@@ -36,7 +35,6 @@ describe('intake draft storage', () => {
 
     clearIntakeDrafts(storage);
 
-    expect(storage.has('fastfood.intake.draft.v1')).toBe(false);
     expect(storage.has('fastfood.intake.draft.v1.u1')).toBe(false);
     expect(storage.has('fastfood.intake.draft.v1.u2')).toBe(false);
     expect(storage.has('other.key')).toBe(true);

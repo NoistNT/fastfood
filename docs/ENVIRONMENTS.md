@@ -138,8 +138,7 @@ its own hostname) and are managed in the **Neon dashboard**.
    dataset used by tests/CI/E2E/visual run `pnpm db:reset:minimal` (the
    underlying SQL files remain available for Neon SQL Editor/manual execution,
    but the runner is preferred because it checks invariants before commit).
-   `pnpm db:reset:showcase` remains an alias for `pnpm db:reset`.
-   Showcase live (today) orders are the explicit `showcase_live_orders` VALUES
+   Showcase live recent orders are the explicit `showcase_live_orders` VALUES
    table in `scripts/sql/showcase-seed.sql` (items in
    `showcase_live_order_items`); the long completed/cancelled tail is the
    generated `showcase_orders_seed` series in the same file.
@@ -310,7 +309,7 @@ Local fixed-clock path (requires `.env.development` with a `development`
 - **`scripts/sql/dev-reset.sql` is destructive** — it drops and recreates every
   table. Only run it (plus the seed SQL) on the `development` (local/preview) or
   `ci-e2e` branches. Locally `pnpm db:reset` resets to the showcase dataset
-  (minimal + showcase; `pnpm db:reset:showcase` alias). Use
+  (minimal + showcase). Use
   `pnpm db:reset:minimal` for the minimal seed (tests/CI/E2E/visual),
   `pnpm db:reset:visual` for fixed-clock visual baselines (§5 Visual
   verification), or `pnpm exec tsx scripts/dev-reset-minimal.ts` with `DB_URL`

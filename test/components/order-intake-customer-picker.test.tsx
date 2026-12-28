@@ -146,12 +146,15 @@ describe('OrderIntakeCustomerPicker', () => {
 
     expect(screen.getByLabelText(/^name/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^phone/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^customerAddress/)).toBeInTheDocument();
+    const address = screen.getByLabelText(/^customerAddress/);
+    expect(address).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^customerDirections/)).not.toBeInTheDocument();
+    fireEvent.change(address, { target: { value: 'Av. Santa Fe 1850' } });
     expect(screen.getByLabelText(/^customerDirections/)).toBeInTheDocument();
     expect(screen.getByText('phoneRequiredHint')).toBeInTheDocument();
     expect(screen.getByLabelText(/^name/)).toHaveAttribute('maxlength', '120');
     expect(screen.getByLabelText(/^phone/)).toHaveAttribute('maxlength', '40');
-    expect(screen.getByLabelText(/^customerAddress/).tagName).toBe('TEXTAREA');
+    expect(address.tagName).toBe('TEXTAREA');
     await user.click(screen.getByRole('button', { name: 'backToSearch' }));
     expect(customer.backToSearch).toHaveBeenCalled();
   });

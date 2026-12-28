@@ -24,7 +24,6 @@ export interface CustomerAddressPlan {
   updates: CustomerAddress[];
   deletes: string[];
   final: CustomerAddress[];
-  consumePendingDirections: boolean;
 }
 
 function tokenizeAddress(address: string): string[] {
@@ -114,14 +113,13 @@ function cleanDirections(value: string | null | undefined): string {
 /**
  * Reconciles a customer's current saved addresses against the desired full
  * list: edits rows with matching ids, creates new rows, deletes omitted rows,
- * collapses exact normalized duplicates onto the existing row, enforces one
- * usual address, and consumes legacy pending directions on the first address.
+ * collapses exact normalized duplicates onto the existing row, and enforces
+ * one usual address.
  */
 export function reconcileCustomerAddresses(
   current: readonly CustomerAddress[],
   desired: readonly CustomerAddressInput[],
   options: {
-    pendingDirections?: string | null;
     createId?: () => string;
   } = {}
 ): CustomerAddressPlan {
@@ -192,16 +190,6 @@ export function reconcileCustomerAddresses(
     entriesByNormalized.set(normalized, entry);
   }
 
-  const pendingDirections = cleanDirections(options.pendingDirections);
-  const consumePendingDirections =
-    current.length === 0 && entries.length > 0 && pendingDirections.length > 0;
-  if (consumePendingDirections) {
-    const first = entries[0];
-    if (first && !first.existing && first.directions.length === 0) {
-      first.directions = pendingDirections;
-    }
-  }
-
   let defaultIndex = entries.findIndex((entry) => entry.explicitDefault);
   if (defaultIndex === -1) {
     const currentDefault = current.find((address) => address.isDefault);
@@ -259,5 +247,5 @@ export function reconcileCustomerAddresses(
     .filter((address) => !finalIds.has(address.id))
     .map((address) => address.id);
 
-  return { creates, updates, deletes, final, consumePendingDirections };
+  return { creates, updates, deletes, final };
 }

@@ -57,6 +57,7 @@ export function OrderIntakeCustomerPicker({
     changeCustomer,
   } = customer;
   const nameError = form.formState.errors.personName?.message;
+  const hasPersonAddress = Boolean(form.watch('personAddress')?.trim());
   const queryLength = query.trim().length;
   const showMinChars = mode === 'search' && queryLength === 1;
   const showCreateAction = mode === 'search' && !selectedCustomer && queryLength !== 1;
@@ -280,14 +281,16 @@ export function OrderIntakeCustomerPicker({
                   placeholder={t('addressPlaceholder')}
                   optional
                 />
-                <IntakeCountedTextareaField
-                  control={form.control}
-                  name="personDirections"
-                  id="intake-customer-directions"
-                  label={t('customerDirections')}
-                  placeholder={t('customerDirectionsPlaceholder')}
-                  optional
-                />
+                {hasPersonAddress && (
+                  <IntakeCountedTextareaField
+                    control={form.control}
+                    name="personDirections"
+                    id="intake-customer-directions"
+                    label={t('customerDirections')}
+                    placeholder={t('customerDirectionsPlaceholder')}
+                    optional
+                  />
+                )}
               </>
             )}
           </div>

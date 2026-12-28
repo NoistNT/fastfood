@@ -42,7 +42,6 @@ export interface CustomerInput {
   name?: string | null;
   phoneNumber?: string | null;
   addresses?: CustomerAddressInput[];
-  pendingDirections?: string | null;
 }
 
 export interface CustomerUpdateInput {
@@ -59,7 +58,7 @@ export interface CustomerRowValues {
 
 export interface NewCustomerPrepared {
   customer: CustomerRecord;
-  customerValues: CustomerRowValues & { pendingDirections: string | null };
+  customerValues: CustomerRowValues;
   addressValues: {
     id: string;
     customerId: string;
@@ -72,7 +71,6 @@ export interface NewCustomerPrepared {
 
 export interface CustomerWriteState {
   customer: CustomerRecord;
-  pendingDirections: string | null;
   revision: number;
 }
 
@@ -98,11 +96,6 @@ const addressOrder = [
 export function normalizeCustomerPhone(phone: string | null | undefined): string | null {
   const digits = normalizePhoneNumber(phone);
   return digits.length > 0 ? digits : null;
-}
-
-function cleanOptionalText(value: string | null | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
 /** A live customer already owns this normalized phone number. */
@@ -165,7 +158,6 @@ export async function attachCustomerAddresses<T extends { id: string }>(
 
 interface LiveCustomerInternal {
   customer: CustomerRecord;
-  pendingDirections: string | null;
   addressesRevision: number;
 }
 
@@ -175,7 +167,6 @@ async function findLiveCustomerInternal(
   const [row] = await db
     .select({
       ...customerColumns,
-      pendingDirections: customers.pendingDirections,
       addressesRevision: customers.addressesRevision,
     })
     .from(customers)
@@ -191,7 +182,6 @@ async function findLiveCustomerInternal(
       phoneNumber: row.phoneNumber,
       addresses: addressMap.get(row.id) ?? [],
     },
-    pendingDirections: row.pendingDirections,
     addressesRevision: row.addressesRevision ?? 0,
   };
 }
@@ -218,7 +208,7 @@ export async function findCustomerByPhone(
 
 /**
  * Live customer snapshot for writes that mutate saved addresses: includes the
- * optimistic revision and pending legacy directions checked under the lock.
+ * optimistic revision checked under the lock.
  */
 export async function findCustomerForWrite(id: string): Promise<CustomerWriteState | null> {
   const found = await findLiveCustomerInternal(
@@ -227,7 +217,6 @@ export async function findCustomerForWrite(id: string): Promise<CustomerWriteSta
   if (!found) return null;
   return {
     customer: found.customer,
-    pendingDirections: found.pendingDirections,
     revision: found.addressesRevision,
   };
 }
@@ -271,11 +260,7 @@ export async function prepareNewCustomer(
     if (existing) throw new DuplicateCustomerPhoneError(existing);
   }
 
-  const pendingDirections = cleanOptionalText(input.pendingDirections);
-  const plan = reconcileCustomerAddresses([], input.addresses ?? [], {
-    pendingDirections,
-  });
-  const consumedDirections = plan.consumePendingDirections ? null : pendingDirections;
+  const plan = reconcileCustomerAddresses([], input.addresses ?? []);
   const customer: CustomerRecord = {
     id,
     name,
@@ -288,7 +273,6 @@ export async function prepareNewCustomer(
       id,
       name,
       phoneNumber,
-      pendingDirections: consumedDirections,
     },
     addressValues: plan.creates.map((address) => ({
       id: address.id,
@@ -371,7 +355,6 @@ export async function updateCustomer(
   const scalarPatch: {
     name?: string;
     phoneNumber?: string | null;
-    pendingDirections?: string | null;
     updatedAt?: Date;
   } = {
     ...(normalizedName !== undefined ? { name: normalizedName } : {}),
@@ -412,9 +395,7 @@ export async function updateCustomer(
     const snapshot = attempt === 0 ? existing : await findCustomerForWrite(id);
     if (!snapshot) return null;
 
-    const plan = reconcileCustomerAddresses(snapshot.customer.addresses, input.addresses, {
-      pendingDirections: snapshot.pendingDirections,
-    });
+    const plan = reconcileCustomerAddresses(snapshot.customer.addresses, input.addresses);
 
     const previousDefaultId =
       snapshot.customer.addresses.find((address) => address.isDefault)?.id ?? null;
@@ -423,7 +404,6 @@ export async function updateCustomer(
       plan.creates.length > 0 ||
       plan.updates.length > 0 ||
       plan.deletes.length > 0 ||
-      plan.consumePendingDirections ||
       previousDefaultId !== nextDefaultId;
 
     if (!hasScalars && !addressesChanged) {
@@ -432,9 +412,7 @@ export async function updateCustomer(
 
     const nextRevision = snapshot.revision + 1;
     const winnerLive = addressWriteGuard(id, nextRevision);
-    const setFragments = revisionBumpSetFragments({
-      clearPendingDirections: plan.consumePendingDirections,
-    });
+    const setFragments = revisionBumpSetFragments();
     if (normalizedName !== undefined) {
       setFragments.push(sql`name = ${normalizedName}`);
     }

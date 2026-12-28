@@ -10,11 +10,12 @@ recruiters and curious visitors can click through a working product.
 - **Database**: an isolated Neon branch containing only demo seed data.
   Nothing real ever lives there. The showcase reseed applies the minimal seed
   plus `scripts/sql/showcase-seed.sql`: ~60 days of order history (Reports
-  charts/forecast), an expanded 21-product/19-ingredient menu and inventory
-  with low/out-of-stock alerts, extra customers, three delivery drivers,
-  live assigned deliveries, completed delivery earnings, and actor-attributed
-  status/payment histories. Locally reproduce it with `pnpm db:reset` (the
-  default showcase dataset; `pnpm db:reset:showcase` is an alias). The minimal
+  charts/forecast), an expanded 21-product/23-ingredient menu and inventory
+  with low/out-of-stock alerts, extra customers with saved addresses (some
+  with a second non-usual address) and How to find it notes, three delivery
+  drivers, live assigned deliveries, completed delivery earnings, and
+  actor-attributed status/payment histories. Locally reproduce it with
+  `pnpm db:reset` (the default showcase dataset). The minimal
   seed used by tests/CI/E2E/visual stays stable via `pnpm db:reset:minimal`.
 - **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
   every 6 hours, and can be triggered manually from the Actions tab when the

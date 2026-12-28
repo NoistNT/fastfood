@@ -1,8 +1,8 @@
 -- ============================================================
--- dev-reset · FastFood R1 schema baseline
+-- dev-reset · FastFood schema baseline
 -- Nuke → recreate. Mirrors db/schema.ts exactly (single source
 -- of truth for types lives there; CI applies this file on every
--- PR run against the ci-e2e branch as a drift canary).
+-- database-backed run against the ci-e2e branch as a drift canary).
 --
 -- DESTRUCTIVE: dev/CI branches only — never run against prod.
 -- Prefer `pnpm db:reset` (showcase) or `pnpm db:reset:minimal` (minimal):
@@ -70,8 +70,6 @@ CREATE TABLE public.customers (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" text NOT NULL,
   "phone_number" text,
-  -- Legacy customer notes kept until the first saved address consumes them as directions.
-  "pending_directions" text,
   -- Optimistic-concurrency token bumped by every customer/address write.
   "addresses_revision" integer NOT NULL DEFAULT 0,
   "deleted_at" timestamp,
@@ -207,7 +205,7 @@ CREATE INDEX inventory_quantity_idx      ON public.inventory (quantity);
 CREATE TABLE public.inventory_movements (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "inventory_id" uuid NOT NULL REFERENCES public.inventory(id) ON DELETE CASCADE,
-  "type" text NOT NULL CHECK ("type" IN ('in','out','adjustment','order')),
+  "type" text NOT NULL,
   "quantity" integer NOT NULL,
   "reason" text,
   "reference_id" text,

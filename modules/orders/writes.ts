@@ -295,29 +295,12 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
       !newCustomer &&
       shouldSaveEnteredAddress &&
       findExactSavedAddress(customer.addresses, enteredDeliveryAddress) === undefined;
-    let existingAddressDirections = enteredDeliveryDirections;
-    let clearPendingDirections = false;
-    if (
-      savingExistingCustomerAddress &&
-      customer.addresses.length === 0 &&
-      writeState &&
-      writeState.pendingDirections !== null
-    ) {
-      clearPendingDirections = true;
-      const cleanedPending = writeState.pendingDirections.trim();
-      if (existingAddressDirections.length === 0 && cleanedPending.length > 0) {
-        existingAddressDirections = cleanedPending;
-        if (deliveryDirections.length === 0) deliveryDirections = cleanedPending;
-      }
-    }
 
     const existingCustomerSavedAddresses = savingExistingCustomerAddress
       ? (() => {
           const expectedRevision = writeState?.revision ?? 0;
           const nextRevision = expectedRevision + 1;
-          const setFragments = revisionBumpSetFragments({
-            clearPendingDirections,
-          });
+          const setFragments = revisionBumpSetFragments();
           return [
             db.execute(guardedRevisionUpdateSql(customer.id, expectedRevision, setFragments)),
             db.execute(
@@ -327,7 +310,7 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
                   {
                     id: crypto.randomUUID(),
                     address: enteredDeliveryAddress,
-                    directions: existingAddressDirections,
+                    directions: enteredDeliveryDirections,
                     isDefault: customer.addresses.length === 0,
                   },
                 ],

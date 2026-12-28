@@ -574,9 +574,6 @@ export default function OrderIntakeForm({ products }: OrderIntakeFormProps) {
               addresses: newCustomerAddress
                 ? [{ address: newCustomerAddress, directions: newCustomerDirections ?? '' }]
                 : [],
-              ...(!newCustomerAddress && newCustomerDirections
-                ? { pendingDirections: newCustomerDirections }
-                : {}),
             },
           };
       const savedAddressId = isDelivery ? optionalText(values.savedAddressId) : null;

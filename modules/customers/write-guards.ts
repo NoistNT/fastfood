@@ -18,12 +18,8 @@ export function addressWriteGuard(customerId: string, revision: number): SQL {
   )`;
 }
 
-export function revisionBumpSetFragments(
-  options: { clearPendingDirections?: boolean } = {}
-): SQL[] {
-  const fragments = [sql`updated_at = now()`, sql`addresses_revision = addresses_revision + 1`];
-  if (options.clearPendingDirections) fragments.push(sql`pending_directions = NULL`);
-  return fragments;
+export function revisionBumpSetFragments(): SQL[] {
+  return [sql`updated_at = now()`, sql`addresses_revision = addresses_revision + 1`];
 }
 
 function abortUnlessVerifiedCount(expectedCount: number): SQL {

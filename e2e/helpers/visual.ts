@@ -94,7 +94,14 @@ export const visualRoutes = {
   },
   products: {
     path: '/dashboard/products',
-    ready: [{ kind: 'main' }],
+    ready: [
+      { kind: 'main' },
+      {
+        kind: 'role',
+        role: 'searchbox',
+        messageKey: 'Features.dashboard.products.search.placeholder',
+      },
+    ],
     baselines: {
       desktop: { en: 'products-page.png' },
       mobile: { en: 'products-mobile.png' },
@@ -102,7 +109,14 @@ export const visualRoutes = {
   },
   customers: {
     path: '/dashboard/customers',
-    ready: [{ kind: 'main' }],
+    ready: [
+      { kind: 'main' },
+      {
+        kind: 'role',
+        role: 'searchbox',
+        messageKey: 'Features.dashboard.customers.search.placeholder',
+      },
+    ],
     baselines: {
       desktop: { en: 'customers-page.png' },
       mobile: { en: 'customers-mobile.png' },
@@ -110,7 +124,14 @@ export const visualRoutes = {
   },
   staff: {
     path: '/dashboard/staff',
-    ready: [{ kind: 'main' }],
+    ready: [
+      { kind: 'main' },
+      {
+        kind: 'role',
+        role: 'searchbox',
+        messageKey: 'Features.dashboard.staff.search.placeholder',
+      },
+    ],
     baselines: {
       desktop: { en: 'staff-page.png' },
       mobile: { en: 'staff-mobile.png' },
