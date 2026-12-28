@@ -114,13 +114,13 @@ live in the customer directory and cannot sign in.
 
 ### Database
 
-| Command                 | What it does                                              |
-| ----------------------- | --------------------------------------------------------- |
-| `pnpm db:push`          | Push the Drizzle schema to the database                   |
-| `pnpm db:studio`        | Drizzle Kit Studio                                        |
-| `pnpm db:reset`         | Reset + showcase seed local dev DB (minimal + showcase)   |
-| `pnpm db:reset:minimal` | Reset + minimal seed (tests/CI/E2E/visual)                |
-| `pnpm db:reset:visual`  | Reset minimal seed shifted to the fixed visual-test clock |
+| Command                  | What it does                                              |
+| ------------------------ | --------------------------------------------------------- |
+| `pnpm db:push`           | Push the Drizzle schema to the database                   |
+| `pnpm db:studio`         | Drizzle Kit Studio                                        |
+| `pnpm db:reset`          | Reset + showcase seed local dev DB (minimal + showcase)   |
+| `pnpm db:reset:minimal`  | Reset + minimal seed (tests/CI/E2E/visual)                |
+| `pnpm db:reset:visual`   | Reset minimal seed shifted to the fixed visual-test clock |
 
 No migration files are tracked; change `db/schema.ts` and
 `scripts/sql/dev-reset.sql` together and use `pnpm db:push`. Migrations return

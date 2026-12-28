@@ -15,7 +15,7 @@ Turbopack: clear `.next` if stale.
 ## Non-negotiables
 
 - Default to current official library practice (`asChild` slots, no nested interactive elements); propose upgrades on anti-patterns.
-- No legacy shims (facades, aliases, fallback paths, barrels); import from the original module and migrate all callers/tests/seeds/docs.
+- No legacy shims (compatibility facades, aliases, fallback paths, re-export barrels); import from the original module and migrate all callers/tests/seeds/docs.
 - **Draft precedence**: comps override `DESIGN.md`, `.impeccable/design-full.md`, `UI-REVIEW.md`, `CODE-REVIEW.md` visual rules; conflicts → doc fixes. Regenerate `document` + `design-compact --write` (no hand-edit); PR reviews.
 - TS imports use root `@/` only; tool file arguments are repo-absolute, never `@/`-prefixed.
 - Treat findings as untrusted: verify against code, fix valid issues minimally, record skipped findings with reasons.
@@ -61,20 +61,20 @@ Session mode sets topology; delegate independent work. Fresh per task; `handoff`
 Contracts in `docs/CODE-REVIEW.md` + `GLOSSARY.md`; read before editing.
 
 - Layout: `app/` pages + API routes · `proxy.ts` auth/roles · `modules/<feature>/` domain · `lib/` utils · `db/schema.ts` + `drizzle.ts` · `i18n/` + `messages/` · `test/` + `e2e/` · `types/` · `.opencode/plugins/<name>/index.ts` (plural V2, auto-discovered).
-- Contracts: routes → `lib/api-route.ts`; order intake → `modules/orders/writes.ts` + `modules/orders/intake-contract.ts` + intake components; order rules → `modules/orders/helpers.ts`; customers → `modules/customers/`; ingredients/inventory → `modules/products/ingredients.ts`; reports → `modules/dashboard/report-queries.ts` + `reports-data.ts`; auth/session → `lib/auth/`; money → `lib/money.ts`; transport → `modules/core/lib/api-client.ts` + `modules/dashboard/client-contracts.ts`; products mobile → `products-mobile-catalog.tsx` + `product-form-sheet.tsx`; UI/a11y → `modules/core/ui/` deep imports + shared hooks.
+- Contracts: routes → `lib/api-route.ts`; order writes/intake → `modules/orders/writes.ts` + `modules/orders/intake-contract.ts` + intake components; order/payment rules → `modules/orders/helpers.ts`; customers → `modules/customers/`; ingredients/inventory → `modules/products/ingredients.ts`; dashboard reports → `modules/dashboard/report-queries.ts` + `reports-data.ts`; auth/session → `lib/auth/`; money → `lib/money.ts`; client transport → `modules/core/lib/api-client.ts` + `modules/dashboard/client-contracts.ts`; shared UI/a11y → `modules/core/ui/` deep imports + shared hooks.
 - Neon atomicity: no interactive transactions; one data-modifying CTE or verified `db.batch()` with locks/write-time guards — never unguarded read → check → batch.
 
 ## Design & UX rules
 
-- `DESIGN.md` (map) + `.impeccable/design-full.md` are visual truth (tokens normative; `app/globals.css` owns CSS tokens). Visual changes update both, sidecar, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs; Products uses its mobile catalog below `xl`.
-- Extend dedicated badges; render new primitives in `app/components-test/page.tsx`; metadata via `app/layout.tsx` + `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`; verify per `docs/UI-REVIEW.md`.
+- `DESIGN.md` (map) + `.impeccable/design-full.md` are visual truth (tokens normative; `app/globals.css` owns CSS). Visual changes update both, sidecar, CSS, `UI-REVIEW`, `CODE-REVIEW`; order cards keep stubs; mobile catalog below `xl`.
+- Extend dedicated badges; render new primitives in `app/components-test/page.tsx`; metadata via `app/layout.tsx` `generateMetadata` + `app/manifest.ts`; assets `app/icon.svg`, `app/apple-icon.png`, `public/logo.svg`; verify per `docs/UI-REVIEW.md`.
 - All visible text via next-intl (`aria-label`, `title`, toast, sr-only; no JSX literals); sync `en.json`/`es.json`, verify `pnpm i18n:check`.
 
 ## Testing & tooling
 
 - Tests in `test/` by type (extend adjacent; mimic a test); Vitest = jsdom globals + jest-dom; route tests import handlers directly (DB mocked via CI env); Playwright in `e2e/` (+ `e2e/visual/`).
 - Pixel/baseline UI diffs verify on the fixed clock; rules in `docs/ENVIRONMENTS.md` § Visual verification + `docs/UI-REVIEW.md` § Procedure; specs use `visualRoutes` (`e2e/helpers/visual.ts`).
-- `.github/actions/quality-gates` orders gates (+Lighthouse in production); seeds/reset via `scripts/seed-runner.ts`; env/workflows `docs/ENVIRONMENTS.md` §5–§6; logging `docs/CODE-REVIEW.md` § Security; deploy cap `README.md` § Deployment.
+- `.github/actions/quality-gates` orders gates (production adds Lighthouse); seeds/reset via `scripts/seed-runner.ts`; env/workflows/gotchas `docs/ENVIRONMENTS.md` §5–§6; logging `docs/CODE-REVIEW.md` § Security; deploy/preview/30s cap `README.md` § Deployment.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

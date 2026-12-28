@@ -4,13 +4,14 @@ import type { ProductCatalogItem } from '@/modules/products/types';
 
 import { useRef, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Ellipsis, Lock, PackageOpen, Search, SearchX } from 'lucide-react';
+import { Ellipsis, PackageOpen, SearchX } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { DirectoryTableEmptyState } from '@/modules/core/components/data-table';
 import { Button } from '@/modules/core/ui/button';
-import { Input } from '@/modules/core/ui/input';
 import { ProductMobileCard } from '@/modules/dashboard/components/product-mobile-card';
+import { ProductReadOnlyNotice } from '@/modules/dashboard/components/product-read-only-notice';
+import { ProductSearchInput } from '@/modules/dashboard/components/product-search-input';
 
 export type ProductStatusFilter = 'all' | 'available' | 'unavailable';
 
@@ -18,7 +19,7 @@ interface ProductsMobileCatalogProps {
   catalogSize: number;
   search: string;
   onSearchChange: (value: string) => void;
-  searchMatches: ProductCatalogItem[];
+  searchFilteredProducts: ProductCatalogItem[];
   visibleProducts: ProductCatalogItem[];
   statusFilter: ProductStatusFilter;
   onStatusFilterChange: (filter: ProductStatusFilter) => void;
@@ -42,7 +43,7 @@ export function ProductsMobileCatalog({
   catalogSize,
   search,
   onSearchChange,
-  searchMatches,
+  searchFilteredProducts,
   visibleProducts,
   statusFilter,
   onStatusFilterChange,
@@ -94,6 +95,46 @@ export function ProductsMobileCatalog({
   const availableProducts = visibleProducts.filter((product) => product.available);
   const unavailableProducts = visibleProducts.filter((product) => !product.available);
 
+  const renderSection = (available: boolean, products: ProductCatalogItem[]) => (
+    <section
+      key={available ? 'available' : 'unavailable'}
+      className="space-y-3"
+    >
+      <div className={available ? 'flex items-center gap-2' : 'space-y-1'}>
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn('size-2 rounded-full', available ? 'bg-success' : 'bg-destructive')}
+          />
+          <h2 className="text-sm font-semibold">
+            {tCommon(available ? 'status.products.available' : 'status.products.unavailable')}
+          </h2>
+          <span className="font-mono text-xs text-muted-foreground">{products.length}</span>
+        </div>
+        {!available && (
+          <p className="text-xs text-muted-foreground">{t('mobile.sections.hiddenHint')}</p>
+        )}
+      </div>
+      <ul className="space-y-3">
+        {products.map((product) => (
+          <li key={product.id}>
+            <ProductMobileCard
+              product={product}
+              locale={locale}
+              canManage={canManage}
+              expanded={expandedIds.has(product.id)}
+              pending={pendingAvailabilityIds.has(product.id)}
+              onToggleExpanded={onToggleExpanded}
+              onEdit={onEdit}
+              onArchive={onArchive}
+              onAvailabilityChange={onAvailabilityChange}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
   const renderProducts = () => {
     if (catalogSize === 0) {
       return (
@@ -109,7 +150,7 @@ export function ProductsMobileCatalog({
       );
     }
 
-    if (hasSearch && searchMatches.length === 0) {
+    if (hasSearch && searchFilteredProducts.length === 0) {
       return (
         <DirectoryTableEmptyState
           icon={
@@ -165,72 +206,8 @@ export function ProductsMobileCatalog({
 
     return (
       <div className="space-y-6">
-        {availableProducts.length > 0 && (
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-2 rounded-full bg-success"
-              />
-              <h2 className="text-sm font-semibold">{tCommon('status.products.available')}</h2>
-              <span className="font-mono text-xs text-muted-foreground">
-                {availableProducts.length}
-              </span>
-            </div>
-            <ul className="space-y-3">
-              {availableProducts.map((product) => (
-                <li key={product.id}>
-                  <ProductMobileCard
-                    product={product}
-                    locale={locale}
-                    canManage={canManage}
-                    expanded={expandedIds.has(product.id)}
-                    pending={pendingAvailabilityIds.has(product.id)}
-                    onToggleExpanded={onToggleExpanded}
-                    onEdit={onEdit}
-                    onArchive={onArchive}
-                    onAvailabilityChange={onAvailabilityChange}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {unavailableProducts.length > 0 && (
-          <section className="space-y-3">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-2 rounded-full bg-destructive"
-                />
-                <h2 className="text-sm font-semibold">{tCommon('status.products.unavailable')}</h2>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {unavailableProducts.length}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">{t('mobile.sections.hiddenHint')}</p>
-            </div>
-            <ul className="space-y-3">
-              {unavailableProducts.map((product) => (
-                <li key={product.id}>
-                  <ProductMobileCard
-                    product={product}
-                    locale={locale}
-                    canManage={canManage}
-                    expanded={expandedIds.has(product.id)}
-                    pending={pendingAvailabilityIds.has(product.id)}
-                    onToggleExpanded={onToggleExpanded}
-                    onEdit={onEdit}
-                    onArchive={onArchive}
-                    onAvailabilityChange={onAvailabilityChange}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {availableProducts.length > 0 && renderSection(true, availableProducts)}
+        {unavailableProducts.length > 0 && renderSection(false, unavailableProducts)}
       </div>
     );
   };
@@ -243,18 +220,12 @@ export function ProductsMobileCatalog({
         className="sticky -top-4 z-20 border-b bg-card px-4 py-3 sm:-top-6 sm:px-6"
       >
         <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="search"
+          <div className="min-w-0 flex-1">
+            <ProductSearchInput
               value={search}
-              onChange={(event) => onSearchChange(event.target.value)}
+              onChange={onSearchChange}
               placeholder={t('search.shortPlaceholder')}
-              aria-label={t('search.label')}
-              className="min-h-11 pl-9"
+              ariaLabel={t('search.label')}
             />
           </div>
           <Button
@@ -312,18 +283,10 @@ export function ProductsMobileCatalog({
         aria-labelledby={`product-filter-tab-${statusFilter}`}
         className="space-y-4 px-4 pt-4 pb-6 sm:px-6"
       >
-        {!canManage && (
-          <div className="flex items-center gap-2 rounded-md border bg-card px-4 py-3 text-sm text-muted-foreground">
-            <Lock
-              className="size-4 shrink-0"
-              aria-hidden="true"
-            />
-            <p role="status">{t('readOnlyNotice')}</p>
-          </div>
-        )}
+        {!canManage && <ProductReadOnlyNotice className="rounded-md" />}
         <div
           key={statusFilter}
-          className="animate-in duration-200 fade-in-0"
+          className="animate-in duration-[220ms] fade-in-0"
         >
           {renderProducts()}
         </div>

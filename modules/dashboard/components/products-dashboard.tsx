@@ -4,7 +4,7 @@ import type { IngredientOption, ProductCatalogItem } from '@/modules/products/ty
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Lock, PackageOpen, Plus, SearchX } from 'lucide-react';
+import { PackageOpen, Plus, SearchX } from 'lucide-react';
 
 import {
   DirectoryPageHeader,
@@ -21,6 +21,7 @@ import { ProductArchiveSheet } from '@/modules/dashboard/components/product-arch
 import { ProductCatalogActionsSheet } from '@/modules/dashboard/components/product-catalog-actions-sheet';
 import { ProductFormDialog } from '@/modules/dashboard/components/product-form-dialog';
 import { ProductFormSheet } from '@/modules/dashboard/components/product-form-sheet';
+import { ProductReadOnlyNotice } from '@/modules/dashboard/components/product-read-only-notice';
 import {
   type ProductStatusFilter,
   ProductsMobileCatalog,
@@ -38,6 +39,30 @@ interface ProductsDashboardProps {
 }
 
 type MobileFormState = { mode: 'create' } | { mode: 'edit'; product: ProductCatalogItem } | null;
+
+interface AvailabilityMutationRequest {
+  product: ProductCatalogItem;
+  nextAvailable: boolean;
+  rollbackAvailable: boolean;
+  failureTitle: string;
+  failureDescription?: string;
+  request: () => Promise<unknown>;
+}
+
+interface UndoAvailabilityRequest {
+  product: ProductCatalogItem;
+  restoreAvailable: boolean;
+  rollbackAvailable: boolean;
+  failureTitle: string;
+}
+
+function patchProductAvailability(productId: number, available: boolean, failureTitle: string) {
+  return mutateJson(`/api/products/${productId}`, {
+    method: 'PATCH',
+    json: { available },
+    fallbackErrorMessage: failureTitle,
+  });
+}
 
 export function ProductsDashboard({
   initialProducts,
@@ -145,117 +170,25 @@ export function ProductsDashboard({
     });
   }, []);
 
-  const undoAvailability = useCallback(
-    async (
-      product: ProductCatalogItem,
-      target: boolean,
-      failedState: boolean,
-      failureTitle: string
-    ) => {
+  const runAvailabilityMutation = useCallback(
+    async ({
+      product,
+      nextAvailable,
+      rollbackAvailable,
+      failureTitle,
+      failureDescription,
+      request,
+    }: AvailabilityMutationRequest) => {
       setAvailabilityPending(product.id, true);
-      setAvailability(product.id, target);
+      setAvailability(product.id, nextAvailable);
       try {
-        await mutateJson(`/api/products/${product.id}`, {
-          method: 'PATCH',
-          json: { available: target },
-          fallbackErrorMessage: failureTitle,
-        });
-        toast({
-          title: target
-            ? t('availability.markedAvailable', { name: product.name })
-            : t('availability.markedUnavailable', { name: product.name }),
-        });
-      } catch (error) {
-        setAvailability(product.id, failedState);
-        toast({
-          title: failureTitle,
-          description: error instanceof Error ? error.message : undefined,
-          variant: 'destructive',
-        });
-      } finally {
-        setAvailabilityPending(product.id, false);
-      }
-    },
-    [setAvailability, setAvailabilityPending, t]
-  );
-
-  const handleAvailabilityChange = useCallback(
-    (product: ProductCatalogItem, available: boolean) => {
-      if (product.available === available) return;
-      const previous = product.available;
-      setAvailabilityPending(product.id, true);
-      setAvailability(product.id, available);
-      void (async () => {
-        try {
-          await mutateJson(`/api/products/${product.id}`, {
-            method: 'PATCH',
-            json: { available },
-            fallbackErrorMessage: t('availability.updateFailed'),
-          });
-          toast({
-            title: available
-              ? t('availability.markedAvailable', { name: product.name })
-              : t('availability.markedUnavailable', { name: product.name }),
-            action: (
-              <ToastAction
-                altText={t('undo')}
-                className="border-transparent text-link hover:bg-link/10 hover:text-link"
-                onClick={() => {
-                  void undoAvailability(
-                    product,
-                    previous,
-                    available,
-                    t('availability.updateFailed')
-                  );
-                }}
-              >
-                {t('undo')}
-              </ToastAction>
-            ),
-          });
-        } catch (error) {
-          setAvailability(product.id, previous);
-          toast({
-            title: t('availability.updateFailed'),
-            description: error instanceof Error ? error.message : undefined,
-            variant: 'destructive',
-          });
-        } finally {
-          setAvailabilityPending(product.id, false);
-        }
-      })();
-    },
-    [setAvailability, setAvailabilityPending, t, undoAvailability]
-  );
-
-  const handleMobileArchive = useCallback(
-    async (product: ProductCatalogItem) => {
-      setAvailabilityPending(product.id, true);
-      try {
-        await mutateJson(`/api/products/${product.id}/delete`, {
-          method: 'DELETE',
-          fallbackErrorMessage: t('archive.failed'),
-        });
-        setAvailability(product.id, false);
-        toast({
-          title: t('archive.success'),
-          action: (
-            <ToastAction
-              altText={t('undo')}
-              className="border-transparent text-link hover:bg-link/10 hover:text-link"
-              onClick={() => {
-                void undoAvailability(product, true, false, t('archive.failed'));
-              }}
-            >
-              {t('undo')}
-            </ToastAction>
-          ),
-        });
+        await request();
         return true;
       } catch (error) {
+        setAvailability(product.id, rollbackAvailable);
         toast({
-          title: t('archive.failed'),
-          description: error instanceof Error ? error.message : t('archive.failed'),
+          title: failureTitle,
+          description: error instanceof Error ? error.message : failureDescription,
           variant: 'destructive',
         });
         return false;
@@ -263,7 +196,112 @@ export function ProductsDashboard({
         setAvailabilityPending(product.id, false);
       }
     },
-    [setAvailability, setAvailabilityPending, t, undoAvailability]
+    [setAvailability, setAvailabilityPending]
+  );
+
+  const availabilityTitle = useCallback(
+    (product: ProductCatalogItem, available: boolean) =>
+      t(available ? 'availability.markedAvailable' : 'availability.markedUnavailable', {
+        name: product.name,
+      }),
+    [t]
+  );
+
+  const undoAvailability = useCallback(
+    async ({
+      product,
+      restoreAvailable,
+      rollbackAvailable,
+      failureTitle,
+    }: UndoAvailabilityRequest) => {
+      const ok = await runAvailabilityMutation({
+        product,
+        nextAvailable: restoreAvailable,
+        rollbackAvailable,
+        failureTitle,
+        request: () => patchProductAvailability(product.id, restoreAvailable, failureTitle),
+      });
+      if (ok) toast({ title: availabilityTitle(product, restoreAvailable) });
+    },
+    [availabilityTitle, runAvailabilityMutation]
+  );
+
+  const handleAvailabilityChange = useCallback(
+    (product: ProductCatalogItem, available: boolean) => {
+      if (product.available === available) return;
+      const previous = product.available;
+      const failureTitle = t('availability.updateFailed');
+      void (async () => {
+        const ok = await runAvailabilityMutation({
+          product,
+          nextAvailable: available,
+          rollbackAvailable: previous,
+          failureTitle,
+          request: () => patchProductAvailability(product.id, available, failureTitle),
+        });
+        if (!ok) return;
+        toast({
+          title: availabilityTitle(product, available),
+          action: (
+            <ToastAction
+              altText={t('undo')}
+              className="border-transparent text-link hover:bg-link/10 hover:text-link"
+              onClick={() => {
+                void undoAvailability({
+                  product,
+                  restoreAvailable: previous,
+                  rollbackAvailable: available,
+                  failureTitle,
+                });
+              }}
+            >
+              {t('undo')}
+            </ToastAction>
+          ),
+        });
+      })();
+    },
+    [availabilityTitle, runAvailabilityMutation, t, undoAvailability]
+  );
+
+  const handleMobileArchive = useCallback(
+    async (product: ProductCatalogItem) => {
+      const failureTitle = t('archive.failed');
+      const ok = await runAvailabilityMutation({
+        product,
+        nextAvailable: false,
+        rollbackAvailable: product.available,
+        failureTitle,
+        failureDescription: failureTitle,
+        request: () =>
+          mutateJson(`/api/products/${product.id}/delete`, {
+            method: 'DELETE',
+            fallbackErrorMessage: failureTitle,
+          }),
+      });
+      if (!ok) return false;
+      toast({
+        title: t('archive.success'),
+        action: (
+          <ToastAction
+            altText={t('undo')}
+            className="border-transparent text-link hover:bg-link/10 hover:text-link"
+            onClick={() => {
+              void undoAvailability({
+                product,
+                restoreAvailable: true,
+                rollbackAvailable: false,
+                failureTitle,
+              });
+            }}
+          >
+            {t('undo')}
+          </ToastAction>
+        ),
+      });
+      return true;
+    },
+    [runAvailabilityMutation, t, undoAvailability]
   );
 
   const filteredProducts = useMemo(() => {
@@ -307,21 +345,16 @@ export function ProductsDashboard({
   );
   const table = useDirectoryTable({ columns, data: filteredProducts });
 
-  const handleExportProductsCSV = () => {
-    exportDirectoryCSV({
-      rows: filteredProducts,
-      filename: 'products.csv',
-      columns,
-    });
-  };
-
-  const handleExportMobileCSV = () => {
-    exportDirectoryCSV({
-      rows: mobileVisibleProducts,
-      filename: 'products.csv',
-      columns,
-    });
-  };
+  const exportProductsCSV = useCallback(
+    (rows: ProductCatalogItem[]) => {
+      exportDirectoryCSV({
+        rows,
+        filename: 'products.csv',
+        columns,
+      });
+    },
+    [columns]
+  );
 
   const clearSearch = () => {
     setSearch('');
@@ -352,16 +385,6 @@ export function ProductsDashboard({
       />
       {t('addProduct')}
     </Button>
-  );
-
-  const readOnlyNotice = (
-    <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-      <Lock
-        className="size-4 shrink-0"
-        aria-hidden="true"
-      />
-      <p role="status">{t('readOnlyNotice')}</p>
-    </div>
   );
 
   const desktopEmptyState =
@@ -412,7 +435,7 @@ export function ProductsDashboard({
           description={t('description')}
         />
 
-        {!canManage && readOnlyNotice}
+        {!canManage && <ProductReadOnlyNotice />}
 
         <DirectoryTableToolbar
           table={table}
@@ -422,7 +445,7 @@ export function ProductsDashboard({
             placeholder: t('search.placeholder'),
             label: t('search.label'),
           }}
-          onExportCSV={handleExportProductsCSV}
+          onExportCSV={() => exportProductsCSV(filteredProducts)}
           actions={canManage ? addProductButton() : undefined}
         />
 
@@ -456,7 +479,7 @@ export function ProductsDashboard({
           catalogSize={products.length}
           search={search}
           onSearchChange={setSearch}
-          searchMatches={filteredProducts}
+          searchFilteredProducts={filteredProducts}
           visibleProducts={mobileVisibleProducts}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
@@ -496,7 +519,7 @@ export function ProductsDashboard({
         open={actionsSheetOpen}
         onOpenChange={setActionsSheetOpen}
         count={mobileVisibleProducts.length}
-        onExport={handleExportMobileCSV}
+        onExport={() => exportProductsCSV(mobileVisibleProducts)}
       />
 
       {canManage && (

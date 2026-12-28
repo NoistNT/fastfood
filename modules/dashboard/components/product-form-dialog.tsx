@@ -34,9 +34,9 @@ import {
   getProductFormDefaults,
   type ProductFormValues,
 } from '@/modules/dashboard/components/product-form-schema';
-import { mutateJson } from '@/modules/core/lib/api-client';
 import { toast } from '@/modules/core/hooks/use-toast';
 import { useDialogAction } from '@/modules/core/hooks/use-dialog-action';
+import { submitProductForm } from '@/modules/dashboard/components/product-form-submit';
 
 interface ProductFormDialogProps {
   open: boolean;
@@ -77,34 +77,24 @@ export function ProductFormDialog({
 
   const handleSubmit = form.handleSubmit(async (values: ProductFormValues) => {
     await run(async () => {
-      try {
-        const url = product ? `/api/products/${product.id}` : '/api/products';
-        const method = product ? 'PATCH' : 'POST';
-
-        await mutateJson(url, {
-          method,
-          json: {
-            name: values.name,
-            description: values.description,
-            price: values.price,
-            available: values.available,
-            ingredientIds: values.ingredientIds,
-          },
-          fallbackErrorMessage: t('saveFailed'),
-        });
-
-        toast({ title: product ? tToast('updated') : tToast('created') });
-
-        onSuccess();
-        return true;
-      } catch (error) {
+      const result = await submitProductForm({
+        values,
+        product,
+        fallbackErrorMessage: t('saveFailed'),
+      });
+      if (!result.ok) {
         toast({
           title: t('saveFailed'),
-          description: error instanceof Error ? error.message : undefined,
+          description: result.description,
           variant: 'destructive',
         });
         return false;
       }
+
+      toast({ title: product ? tToast('updated') : tToast('created') });
+
+      onSuccess();
+      return true;
     });
   });
 

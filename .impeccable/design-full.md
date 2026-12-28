@@ -330,7 +330,7 @@ Borders are consistently hairline (1px) at rest. Dashed borders mark empty state
 
 **The Disabled Token Rule.** Disabled primary buttons use explicit `disabled` fill and `disabled-foreground` text tokens; never fade primary CTAs with `opacity` to signal disabled.
 
-**The Mobile Catalog Rule.** Below `xl`, Products uses a single-column paper scan-card catalog on the content surface with hairline `rounded-md` cards, no shadows, a rail-bordered mono price tag, a description that stays above the meta row and un-clamps in place without duplicating in the tray, a success/destructive tinted availability switch with optimistic Undo, Available/Unavailable sections below a dotted `line2` perforation, sticky paper search/filter bar and add dock, and bottom sheets (`rounded-t-xl`, ~340ms slide) for product forms and the two-row-scrolling ingredient picker; read-only staff keep the notice and lose mutation controls.
+**The Mobile Catalog Rule.** Below `xl`, Products uses a single-column paper scan-card catalog on the content surface with hairline `rounded-md` cards, no shadows, a rail-bordered mono price tag, a description that stays above the meta row and un-clamps in place without duplicating in the tray, a success/destructive tinted availability switch with optimistic Undo, Available/Unavailable sections below a dotted `line2` perforation with ~220ms tab-swap fade, sticky paper search/filter bar and add dock, and bottom sheets (`rounded-t-xl`, ~340ms slide) for product forms and the two-row-scrolling ingredient picker; read-only staff keep the notice and lose mutation controls.
 
 ## Do's and Don'ts
 

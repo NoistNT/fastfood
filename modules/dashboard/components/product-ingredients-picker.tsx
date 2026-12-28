@@ -2,35 +2,32 @@
 
 import type { IngredientOption } from '@/modules/products/types';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 import { Button } from '@/modules/core/ui/button';
 import { Checkbox } from '@/modules/core/ui/checkbox';
-import { Input } from '@/modules/core/ui/input';
 import { SheetDescription, SheetHeader, SheetTitle } from '@/modules/core/ui/sheet';
+import { ProductSearchInput } from '@/modules/dashboard/components/product-search-input';
 
 interface ProductIngredientsPickerProps {
   ingredients: IngredientOption[];
-  selectedIds: number[];
-  search: string;
-  onSearchChange: (value: string) => void;
-  onToggle: (ingredientId: number, checked: boolean) => void;
-  onDone: () => void;
+  initialSelectedIds: number[];
+  onDone: (selectedIds: number[]) => void;
   onCancel: () => void;
 }
 
 export function ProductIngredientsPicker({
   ingredients,
-  selectedIds,
-  search,
-  onSearchChange,
-  onToggle,
+  initialSelectedIds,
   onDone,
   onCancel,
 }: ProductIngredientsPickerProps) {
   const t = useTranslations('Features.dashboard.products.form');
   const tProducts = useTranslations('Features.dashboard.products');
+  const [selectedIds, setSelectedIds] = useState<number[]>(initialSelectedIds);
+  const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const orderedIngredients = [...ingredients].sort((a, b) => a.name.localeCompare(b.name));
   const visibleIngredients = orderedIngredients.filter(
@@ -39,6 +36,14 @@ export function ProductIngredientsPicker({
   const selectedIngredients = orderedIngredients.filter((ingredient) =>
     selectedIds.includes(ingredient.id)
   );
+
+  const toggleIngredient = (ingredientId: number, checked: boolean) => {
+    setSelectedIds((current) =>
+      checked
+        ? Array.from(new Set([...current, ingredientId]))
+        : current.filter((id) => id !== ingredientId)
+    );
+  };
 
   return (
     <>
@@ -55,7 +60,7 @@ export function ProductIngredientsPicker({
                 key={ingredient.id}
                 type="button"
                 aria-label={tProducts('picker.remove', { name: ingredient.name })}
-                onClick={() => onToggle(ingredient.id, false)}
+                onClick={() => toggleIngredient(ingredient.id, false)}
                 className="inline-flex min-h-11 items-center gap-1 rounded-full border bg-secondary px-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
               >
                 {ingredient.name}
@@ -70,20 +75,12 @@ export function ProductIngredientsPicker({
       )}
 
       <div className="shrink-0 px-4 py-3">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={t('ingredientsSearch')}
-            aria-label={t('ingredientsSearch')}
-            className="min-h-11 pl-9"
-          />
-        </div>
+        <ProductSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('ingredientsSearch')}
+          ariaLabel={t('ingredientsSearch')}
+        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
@@ -104,7 +101,7 @@ export function ProductIngredientsPicker({
                   <Checkbox
                     id={checkboxId}
                     checked={selectedIds.includes(ingredient.id)}
-                    onCheckedChange={(checked) => onToggle(ingredient.id, checked === true)}
+                    onCheckedChange={(checked) => toggleIngredient(ingredient.id, checked === true)}
                   />
                   <span className="min-w-0 flex-1 truncate">{ingredient.name}</span>
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
@@ -135,7 +132,7 @@ export function ProductIngredientsPicker({
           </Button>
           <Button
             type="button"
-            onClick={onDone}
+            onClick={() => onDone(selectedIds)}
           >
             {tProducts('picker.done')}
           </Button>

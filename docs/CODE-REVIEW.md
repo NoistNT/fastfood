@@ -406,11 +406,13 @@ it`), divided `Contact & handoff` (formatted Customer phone + copy icon,
     existing DELETE then restores via PATCH `{ available: true }` Undo; mobile
     export maps the current filtered view (desktop export stays search-filtered,
     mapped through the shared column projections). Mobile product forms share
-    `product-form-schema.ts` with the desktop dialog; the ingredient picker is a
-    second view in the same `SheetContent` with a separate draft (`Done` commits
-    to RHF, Cancel/X/backdrop/Escape discards and returns to the form untouched),
-    full A–Z filtered catalog rows, and pinned removable selected chips; archive,
-    catalog-actions, and form sheets pass `SheetContent busy` while pending.
+    `product-form-schema.ts` and `product-form-submit.ts` with the desktop dialog;
+    the ingredient picker is a second view in the same `ProductBottomSheet`
+    surface with its own draft state (`Done` commits to RHF,
+    Cancel/X/backdrop/Escape discards and returns to the form untouched), full
+    A–Z filtered catalog rows, and pinned removable selected chips; the product
+    form and archive sheets pass `ProductBottomSheet busy` while pending
+    (catalog-actions export is synchronous).
 - E2E specs derive translated accessible names/labels from `messages/en.json`
   (or `es.json` for Spanish visuals) via `e2e/helpers/i18n.ts` (`msg`/`msgRegex`),
   share `signIn` via `e2e/helpers/auth.ts`, and dismiss Radix overlays
