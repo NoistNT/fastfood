@@ -19,7 +19,6 @@
     "db:normalize-customers": "dotenv -e .env.development -- tsx scripts/normalize-customer-names.ts",
     "db:push": "drizzle-kit push",
     "db:reset": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
-    "db:reset:showcase": "dotenv -e .env.development -- tsx scripts/dev-reset.ts",
     "db:reset:minimal": "dotenv -e .env.development -- tsx scripts/dev-reset-minimal.ts",
     "i18n:check": "tsx ./scripts/i18n-check.ts",
     "test": "dotenv -e .env.test -- vitest",

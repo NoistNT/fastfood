@@ -15,8 +15,7 @@ recruiters and curious visitors can click through a working product.
   with a second non-usual address) and How to find it notes, three delivery
   drivers, live assigned deliveries, completed delivery earnings, and
   actor-attributed status/payment histories. Locally reproduce it with
-  `pnpm db:reset` (the default showcase dataset; `pnpm db:reset:showcase` is
-  an alias). The minimal
+  `pnpm db:reset` (the default showcase dataset). The minimal
   seed used by tests/CI/E2E/visual stays stable via `pnpm db:reset:minimal`.
 - **Every 6 hours reseed**: `.github/workflows/demo-reseed.yml` resets + reseeds
   every 6 hours, and can be triggered manually from the Actions tab when the

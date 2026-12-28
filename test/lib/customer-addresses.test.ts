@@ -207,33 +207,4 @@ describe('reconcileCustomerAddresses', () => {
       )
     ).toThrow(CustomerAddressNotFoundError);
   });
-
-  it('consumes pending directions on the first saved address without overriding explicit directions', () => {
-    const first = reconcileCustomerAddresses([], [{ address: 'Calle 1', directions: '' }], {
-      pendingDirections: 'Tocar timbre 3',
-    });
-    expect(first.consumePendingDirections).toBe(true);
-    expect(first.final[0].directions).toBe('Tocar timbre 3');
-
-    const explicit = reconcileCustomerAddresses(
-      [],
-      [{ address: 'Calle 1', directions: 'Entregar en portería' }],
-      { pendingDirections: 'Tocar timbre 3' }
-    );
-    expect(explicit.consumePendingDirections).toBe(true);
-    expect(explicit.final[0].directions).toBe('Entregar en portería');
-
-    const noAddress = reconcileCustomerAddresses([], [], {
-      pendingDirections: 'Tocar timbre 3',
-    });
-    expect(noAddress.consumePendingDirections).toBe(false);
-  });
-
-  it('does not consume pending directions when no new first address is saved', () => {
-    const plan = reconcileCustomerAddresses([currentDefault], [currentDefault], {
-      pendingDirections: 'Tocar timbre 3',
-    });
-    expect(plan.consumePendingDirections).toBe(false);
-    expect(plan.final).toEqual([currentDefault]);
-  });
 });

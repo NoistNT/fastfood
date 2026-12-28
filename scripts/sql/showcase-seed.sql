@@ -2,7 +2,7 @@
 -- showcase-seed · FastFood public showcase history, menu & delivery
 -- Requires schemas + data from scripts/sql/dev-reset.sql and
 -- scripts/sql/dev-seed-minimal.sql. Applied only by the showcase
--- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset` / `db:reset:showcase`;
+-- reseed (scripts/demo-reseed.ts) and local `pnpm db:reset`;
 -- CI/E2E/visual keeps the minimal seed (`pnpm db:reset:minimal`).
 --
 -- Adds ~60 days of deterministic order history (Reports/forecast),
@@ -24,19 +24,16 @@ INSERT INTO public.customers (id, name, phone_number) VALUES
   ('99999999-9999-4999-8999-999999999992','martín álvarez','5491155550006')
 ON CONFLICT (id) DO NOTHING;
 
--- Extra customers' usual saved addresses + How to find it notes (showcase-only).
+-- Extra customers' usual saved addresses + How to find it notes, plus a
+-- second non-usual address for a couple of customers so usual-first selection
+-- has real data to show (showcase-only).
 INSERT INTO public.customer_addresses (id, customer_id, address, normalized_address, directions, is_default) VALUES
   ('a0000000-0000-4000-8000-000000000003','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Cabildo 2450, Buenos Aires','av cabildo 2450 buenos aires','Timbre 2, dejar en recepción',true),
   ('a0000000-0000-4000-8000-000000000004','dddddddd-dddd-4ddd-8ddd-dddddddddddd','Sarmiento 1280, Buenos Aires','sarmiento 1280 buenos aires','Tocar timbre 4B',true),
   ('a0000000-0000-4000-8000-000000000005','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Belgrano 780, Avellaneda','belgrano 780 avellaneda','Portón azul',true),
   ('a0000000-0000-4000-8000-000000000006','ffffffff-ffff-4fff-8fff-ffffffffffff','Mitre 512, Lanús','mitre 512 lanus','Casa con rejas verdes, llamar al llegar',true),
   ('a0000000-0000-4000-8000-000000000007','99999999-9999-4999-8999-999999999991','Florida 930, Vicente López','florida 930 vicente lopez','Timbre 1A, dejar en portería',true),
-  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','rivadavia 4120 buenos aires','Torre B, llamar antes de subir',true)
-ON CONFLICT (id) DO NOTHING;
-
--- A couple of customers keep a second non-usual saved address (showcase-only),
--- so usual-first saved-address selection has real data to show.
-INSERT INTO public.customer_addresses (id, customer_id, address, normalized_address, directions, is_default) VALUES
+  ('a0000000-0000-4000-8000-000000000008','99999999-9999-4999-8999-999999999992','Rivadavia 4120, Buenos Aires','rivadavia 4120 buenos aires','Torre B, llamar antes de subir',true),
   ('a0000000-0000-4000-8000-000000000009','cccccccc-cccc-4ccc-8ccc-cccccccccccc','Av. Santa Fe 1850, Buenos Aires','av santa fe 1850 buenos aires','Piso 4, oficina 2',false),
   ('a0000000-0000-4000-8000-000000000010','99999999-9999-4999-8999-999999999992','Jujuy 640, Buenos Aires','jujuy 640 buenos aires','Casa con portón negro',false)
 ON CONFLICT (id) DO NOTHING;
@@ -349,7 +346,7 @@ SELECT * FROM (VALUES
   (2, 42, 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.00::numeric(10,2), ''),
   (3, 75, 'ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid, 'ready'::order_status, 'delivery'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000001'::uuid, 3.50::numeric(10,2), 'Sin pickles'),
   (4, 55, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid, 'preparing'::order_status, 'delivery'::order_type, 'text'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', 'd0000000-0000-4000-8000-000000000002'::uuid, 2.50::numeric(10,2), ''),
-  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), 'Para llevar'),
+  (5, 35, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'ready'::order_status, 'pickup'::order_type, 'walk_in'::order_source, 'cash'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', NULL::uuid, 0.00::numeric(10,2), 'Papas sin sal'),
   (6, 12, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'::uuid, 'pending'::order_status, 'pickup'::order_type, 'phone'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, 0.00::numeric(10,2), ''),
   (7, 240, '99999999-9999-4999-8999-999999999991'::uuid, 'completed'::order_status, 'delivery'::order_type, 'phone'::order_source, 'transfer'::payment_method, 'paid'::payment_status, 'bob.brown@example.com', 'd0000000-0000-4000-8000-000000000003'::uuid, 3.00::numeric(10,2), ''),
   (8, 130, '99999999-9999-4999-8999-999999999992'::uuid, 'cancelled'::order_status, 'delivery'::order_type, 'text'::order_source, NULL::payment_method, 'unpaid'::payment_status, 'john.doe@example.com', NULL::uuid, NULL::numeric(10,2), ''),

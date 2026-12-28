@@ -94,14 +94,12 @@ const baseWinner = {
   id: WINNER_ID,
   name: 'Ana Real',
   phoneNumber: null,
-  pendingDirections: null,
   addressesRevision: 0,
 };
 const baseLoser = {
   id: LOSER_ID,
   name: 'Ana Dupe',
   phoneNumber: '54911',
-  pendingDirections: null,
   addressesRevision: 0,
 };
 

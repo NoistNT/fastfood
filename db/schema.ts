@@ -118,8 +118,6 @@ export const customers = pgTable(
     // Normalized digits-only phone; optional on the contact, required for
     // phone/text and delivery orders. Unique among live customers.
     phoneNumber: text('phone_number'),
-    // Legacy customer notes kept until the first saved address consumes them as directions.
-    pendingDirections: text('pending_directions'),
     // Optimistic-concurrency token bumped by every customer/address write so
     // saved-address plans are re-validated under the row lock before applying.
     addressesRevision: integer('addresses_revision').notNull().default(0),

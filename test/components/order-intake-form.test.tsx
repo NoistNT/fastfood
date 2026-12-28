@@ -745,6 +745,7 @@ describe('OrderIntakeForm', () => {
     const user = await renderReadyForm();
     await createNewCustomer(user, 'Carla', '5491123456789');
     expect(screen.queryByText(/characterCount/)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^customerAddress/), 'Av. Santa Fe 1850');
     const notes = screen.getByLabelText(/^customerDirections/);
     fireEvent.change(notes, { target: { value: 'x'.repeat(401) } });
     expect(screen.getByText(/characterCount/)).toBeInTheDocument();

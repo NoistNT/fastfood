@@ -70,8 +70,6 @@ CREATE TABLE public.customers (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   "name" text NOT NULL,
   "phone_number" text,
-  -- Legacy customer notes kept until the first saved address consumes them as directions.
-  "pending_directions" text,
   -- Optimistic-concurrency token bumped by every customer/address write.
   "addresses_revision" integer NOT NULL DEFAULT 0,
   "deleted_at" timestamp,

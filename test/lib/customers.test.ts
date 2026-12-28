@@ -120,7 +120,6 @@ const existing = {
   id: 'c1',
   name: 'Ana',
   phoneNumber: '5491111111111',
-  pendingDirections: null,
   addressesRevision: 0,
 };
 const existingRecord = {
@@ -217,7 +216,6 @@ describe('customers service', () => {
     expect(insertCalls[0].values).toMatchObject({
       name: 'beto',
       phoneNumber: '5491122222222',
-      pendingDirections: null,
     });
     expect(insertCalls[0].values).toMatchObject({ id: customer.id });
     expect(insertCalls[1]).toMatchObject({ table: customerAddresses });
@@ -256,21 +254,6 @@ describe('customers service', () => {
 
     expect(updated?.name).toBe("ana o'connor");
     expect(updateCalls[0].values).toMatchObject({ name: "ana o'connor" });
-  });
-
-  it('preserves pending directions for a new customer without addresses', async () => {
-    selectQueues.push([]);
-    batchResults = [[{ id: 'c2', name: 'Beto', phoneNumber: null }]];
-
-    const customer = await createCustomer({
-      name: 'Beto',
-      pendingDirections: '  Tocar timbre 2  ',
-      addresses: [],
-    });
-
-    expect(customer.addresses).toEqual([]);
-    expect(insertCalls[0].values).toMatchObject({ pendingDirections: 'Tocar timbre 2' });
-    expect(batchCalls[0]).toHaveLength(1);
   });
 
   it('recovers a concurrent insert race on the customer phone index', async () => {
@@ -400,27 +383,6 @@ describe('customers service', () => {
     expect(batchCalls).toHaveLength(0);
     expect(insertCalls).toHaveLength(0);
     expect(updateCalls).toHaveLength(0);
-  });
-
-  it('consumes pending directions when saving the first address', async () => {
-    queueCustomer({ ...existing, pendingDirections: 'Tocar timbre 3' }, []);
-    batchResults = [[], [existing]];
-
-    const updated = await updateCustomer('c1', {
-      addresses: [{ address: 'Calle 1', directions: '' }],
-    });
-
-    expect(updated?.addresses).toEqual([
-      expect.objectContaining({
-        address: 'Calle 1',
-        directions: 'Tocar timbre 3',
-        isDefault: true,
-      }),
-    ]);
-    const revisionGuard = sqlWalk(executeCalls[0]);
-    expect(revisionGuard.text).toContain('pending_directions = NULL');
-    expect(revisionGuard.text).toContain('addresses_revision');
-    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 0]));
   });
 
   it('replans saved addresses from fresh state after a concurrent revision conflict', async () => {

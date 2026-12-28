@@ -64,14 +64,9 @@ const customer = {
   addresses: [{ id: 'a1', address: 'Calle 1', directions: 'Portón verde', isDefault: true }],
 };
 
-function mockCustomerState(
-  customerOverrides: Partial<CustomerRecord> = {},
-  pendingDirections: string | null = null,
-  revision = 0
-) {
+function mockCustomerState(customerOverrides: Partial<CustomerRecord> = {}, revision = 0) {
   findCustomerForWriteMock.mockResolvedValue({
     customer: { ...customer, ...customerOverrides },
-    pendingDirections,
     revision,
   });
 }
@@ -187,16 +182,12 @@ describe('createIntakeOrder', () => {
         directions: address.directions?.trim() ?? '',
         isDefault: index === 0,
       }));
-      const pendingDirections = input.pendingDirections?.trim() ?? null;
-      const normalizedPendingDirections =
-        pendingDirections && pendingDirections.length > 0 ? pendingDirections : null;
       return {
         customer: { id: 'c1', name, phoneNumber, addresses },
         customerValues: {
           id: 'c1',
           name,
           phoneNumber,
-          pendingDirections: addresses.length === 0 ? normalizedPendingDirections : null,
         },
         addressValues: addresses.map((address) => ({
           id: address.id,
@@ -252,7 +243,6 @@ describe('createIntakeOrder', () => {
         id: 'c1',
         name: 'Beto',
         phoneNumber: '5491122222222',
-        pendingDirections: null,
       },
     ]);
     expect(addressValues).toEqual([
@@ -633,38 +623,12 @@ describe('createIntakeOrder', () => {
     );
   });
 
-  it('consumes pending legacy directions when saving the first existing-customer address', async () => {
-    const { executeQueries, ordersValues } = mockAtomicWrites();
-    mockCatalog([{ id: 1, price: '10.00', available: true }]);
-    mockCustomerState({ addresses: [] }, 'Timbre 5', 2);
-
-    await createIntakeOrder(
-      intakeInput({
-        items: [{ productId: 1, quantity: 1 }],
-        orderType: 'delivery',
-        source: 'walk_in',
-        deliveryAddress: 'Calle 9',
-        saveAddress: true,
-      })
-    );
-
-    const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
-    expect(revisionGuard.text).toContain('pending_directions = NULL');
-    expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 2]));
-    expect(addressInsert.values).toEqual(
-      expect.arrayContaining(['c1', 'Calle 9', 'Timbre 5', true, 3])
-    );
-    expect(ordersValues[0].deliveryDirections).toBe('Timbre 5');
-  });
-
   it('retries a concurrent first-address save and re-plans the usual flag from fresh state', async () => {
     const { batches, executeQueries, ordersValues } = mockAtomicWrites();
     mockCatalog([{ id: 1, price: '10.00', available: true }]);
-    mockCustomerState({ addresses: [] }, 'Timbre 5', 0);
     findCustomerForWriteMock
       .mockResolvedValueOnce({
         customer: { ...customer, addresses: [] },
-        pendingDirections: 'Timbre 5',
         revision: 0,
       })
       .mockResolvedValueOnce({
@@ -679,7 +643,6 @@ describe('createIntakeOrder', () => {
             },
           ],
         },
-        pendingDirections: null,
         revision: 1,
       });
     dbMock.batch.mockRejectedValueOnce(
@@ -701,10 +664,7 @@ describe('createIntakeOrder', () => {
     expect(findCustomerForWriteMock).toHaveBeenCalledTimes(2);
     const [revisionGuard, addressInsert] = walkedQueries(executeQueries);
     expect(revisionGuard.values).toEqual(expect.arrayContaining(['c1', 1]));
-    // The concurrent first address already consumed pending directions, so the
-    // retry must not clear pending_directions or promote a second usual row.
     expect(revisionGuard.text).toContain('addresses_revision');
-    expect(revisionGuard.text).not.toContain('pending_directions = NULL');
     expect(addressInsert.values).toEqual(
       expect.arrayContaining(['c1', 'Calle nueva 7', 'calle nueva 7', 'Timbre 7', false, 2])
     );

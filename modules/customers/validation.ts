@@ -7,12 +7,6 @@ import { CustomerAddressNotFoundError } from '@/modules/customers/addresses';
 import { DuplicateCustomerPhoneError } from '@/modules/customers/customers';
 import { INTAKE_LIMITS } from '@/modules/orders/intake-contract';
 
-/** Optional free-text customer field: blank input clears the column (null). */
-export const optionalCustomerText = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
-  z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable()
-);
-
 export const optionalCustomerPhone = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
   z.string().trim().max(INTAKE_LIMITS.customerPhone).optional().nullable()
@@ -76,7 +70,6 @@ export const newCustomerSchema = z.object({
   name: z.string().trim().min(1).max(INTAKE_LIMITS.customerName),
   phoneNumber: optionalCustomerPhone,
   addresses: newCustomerAddressListSchema.optional(),
-  pendingDirections: optionalCustomerText,
 });
 
 export const editCustomerSchema = z
