@@ -1,9 +1,10 @@
 -- ============================================================
 -- dev-seed-minimal · FastFood minimal representative seed
--- Requires the R1 schema (scripts/sql/dev-reset.sql).
--- Covers: admin/staff roles · staff accounts · customer contacts with phone and
--- saved addresses (directions) · pickup/delivery × phone/text/walk-in ×
--- cash/transfer × paid/unpaid · contact/delivery snapshots · status history.
+-- Requires the schema (scripts/sql/dev-reset.sql).
+-- Covers: admin/staff/delivery roles · staff accounts · customer contacts with
+-- phone and saved addresses (How to find it notes) · pickup/delivery ×
+-- phone/text/walk-in × cash/transfer × paid/unpaid · contact/delivery
+-- snapshots · kitchen notes · status and payment histories.
 --
 -- Dev/CI only. Public showcase runs scripts/sql/showcase-seed.sql after this.
 -- Applied by both `pnpm db:reset` (showcase) and `pnpm db:reset:minimal`
@@ -30,7 +31,10 @@ INSERT INTO public.products (name, description, price) VALUES
   ('Caesar Salad','Fresh salad with chicken and caesar dressing','6.99');
 
 INSERT INTO public.product_ingredients VALUES
-  (1,1),(1,2),(2,2),(4,2),(5,1),(5,3);
+  (1,1),(1,2),(1,3),
+  (2,1),(2,2),(2,3),
+  (4,2),(4,3),
+  (5,1),(5,2),(5,3);
 SELECT setval(pg_get_serial_sequence('products','id'),    (SELECT MAX(id) FROM public.products));
 SELECT setval(pg_get_serial_sequence('ingredients','id'), (SELECT MAX(id) FROM public.ingredients));
 
