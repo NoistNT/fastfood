@@ -399,11 +399,11 @@ it`), divided `Contact & handoff` (formatted Customer phone + copy icon,
   - `product-form-sheet.tsx` + `product-ingredients-picker.tsx`): the mobile
     list renders the full search/status-filtered catalog without pagination while
     desktop keeps 10 rows/page, and both surfaces remain in the DOM (CSS-hidden)
-    so tests scope via `products-desktop`/`products-mobile` hooks. Availability
-    toggles optimistically PATCH `/api/products/[id]` partial `{ available }`,
-    move cards between sections, and show an Undo action that PATCHes the previous
-    value; failures revert and toast destructively. The archive sheet uses the
-    existing DELETE then restores via PATCH `{ available: true }` Undo; mobile
+    so tests scope via `products-desktop`/`products-mobile` hooks.
+    `use-product-availability.tsx` owns optimistic availability PATCH
+    `/api/products/[id]` partial `{ available }` updates, section moves, Undo
+    action PATCHing the previous value, archive DELETE + PATCH `{ available: true }`
+    restore, pending locks, and rollback + destructive toast on failures. Mobile
     export maps the current filtered view (desktop export stays search-filtered,
     mapped through the shared column projections). Mobile product forms share
     `product-form-schema.ts` and `product-form-submit.ts` with the desktop dialog;
