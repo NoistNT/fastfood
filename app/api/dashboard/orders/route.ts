@@ -54,7 +54,6 @@ export const intakeOrderSchema = z
     saveAddress: z.boolean().optional(),
     deliveryAddress: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryDirections: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
-    deliveryNotes: z.string().trim().max(INTAKE_LIMITS.longText).optional().nullable(),
     deliveryFee: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
       z

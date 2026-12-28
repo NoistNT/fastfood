@@ -131,7 +131,6 @@ const INVARIANT_COUNTS_SELECT = `
           AND (
             ord.delivery_address <> ''
             OR ord.delivery_directions <> ''
-            OR ord.delivery_notes <> ''
           )
         )
         OR (

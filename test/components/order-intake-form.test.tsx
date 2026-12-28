@@ -346,7 +346,7 @@ describe('OrderIntakeForm', () => {
     });
   });
 
-  it('lists each saved address usual-first and shows the selected address directions read-only', async () => {
+  it('lists each saved address usual-first and shows the selected How to find it read-only', async () => {
     const user = await renderReadyForm();
     searchCustomers = [
       {

@@ -473,7 +473,6 @@ function isDashboardOrderView(value: unknown): value is OrderHistoryResult['orde
     typeof order.contactPhone === 'string' &&
     typeof order.deliveryAddress === 'string' &&
     typeof order.deliveryDirections === 'string' &&
-    typeof order.deliveryNotes === 'string' &&
     typeof order.notes === 'string' &&
     isDateLike(order.createdAt) &&
     isDateLike(order.updatedAt) &&

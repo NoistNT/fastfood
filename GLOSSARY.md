@@ -41,7 +41,6 @@ Canonical domain vocabulary for this repo. Use these terms in code, UI copy, tes
 - **Order history** — admin-only `/dashboard/orders/history` view: server-side filters/pagination over all orders, per-driver completed delivery earnings totals, and read-only details with the combined activity timeline.
 - **Delivery destination** — where a delivery order goes: a selected **saved address** or a one-off address (with optional saving as a new saved address, checked by default). The order snapshots the address and its **How to find it**.
 - **Delivery address** — the order-specific destination snapshot; selecting a saved address copies its address, or staff enter a one-off address, without changing the customer's saved addresses.
-- **Legacy delivery notes** — `orders.delivery_notes` remains on stored orders for historical data; the intake, order-details, and delivery UI no longer collect or display order-level delivery instructions. Delivery access details live in **How to find it**.
 - **Kitchen notes** — optional order-specific food/preparation note (`orders.notes`), separate from **How to find it**.
 - **Phone requirement** — phone is required for `phone`/`text` orders and all `delivery` orders; optional for a walk-in pickup; enforced from one shared predicate across intake UI, schema, order action, and route.
 - **Dashboard today counts** — today's non-cancelled orders (`pending + preparing + ready + completed`); cancelled orders are reported separately so the overview counters reconcile with the orders board.

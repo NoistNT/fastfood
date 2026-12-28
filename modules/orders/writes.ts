@@ -112,7 +112,6 @@ export interface IntakeOrderInput {
   saveAddress?: boolean;
   deliveryAddress?: string | null;
   deliveryDirections?: string | null;
-  deliveryNotes?: string | null;
   deliveryFee?: string | null;
   notes?: string | null;
   /** Staff account transcribing the order; set server-side from the session. */
@@ -265,7 +264,6 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         }
       : input.customer;
 
-  const deliveryNotes = isDelivery ? (input.deliveryNotes?.trim() ?? '') : '';
   // neon-http has no interactive transactions; db.batch() is the atomic
   // unit — all statements succeed together or none do. The order id
   // is pre-generated so dependents can be built in the same batch.
@@ -356,7 +354,6 @@ export async function createIntakeOrder(input: IntakeOrderInput): Promise<Intake
         contactPhone: customer.phoneNumber ?? '',
         deliveryAddress,
         deliveryDirections,
-        deliveryNotes,
         notes: input.notes?.trim() ?? '',
       }),
       db.insert(orderStatusHistory).values({

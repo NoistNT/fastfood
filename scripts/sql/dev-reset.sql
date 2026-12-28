@@ -148,7 +148,6 @@ CREATE TABLE public.orders (
   "contact_phone" text NOT NULL DEFAULT '',
   "delivery_address" text NOT NULL DEFAULT '',
   "delivery_directions" text NOT NULL DEFAULT '',
-  "delivery_notes" text NOT NULL DEFAULT '',
   "notes" text NOT NULL DEFAULT '',
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()

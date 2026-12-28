@@ -95,7 +95,6 @@ const orderHistoryResult = {
         contactPhone: '5491100000000',
         deliveryAddress: '',
         deliveryDirections: '',
-        deliveryNotes: '',
         notes: '',
         createdAt: '2026-01-15T10:00:00.000Z',
         updatedAt: '2026-01-15T10:00:00.000Z',
@@ -188,7 +187,7 @@ describe('client contracts', () => {
         orders: [
           {
             ...orderHistoryResult.orders[0],
-            order: { ...orderHistoryResult.orders[0].order, deliveryNotes: null },
+            order: { ...orderHistoryResult.orders[0].order, notes: null },
           },
         ],
       })

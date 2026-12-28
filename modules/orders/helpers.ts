@@ -153,7 +153,6 @@ export function toOrderDetailsData(view: DashboardOrderView): OrderDetailsData {
     contactPhone: order.contactPhone,
     deliveryAddress: order.deliveryAddress,
     deliveryDirections: order.deliveryDirections,
-    deliveryNotes: order.deliveryNotes,
     notes: order.notes,
     createdAt: order.createdAt,
     takenBy: order.takenBy,

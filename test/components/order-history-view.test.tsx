@@ -47,7 +47,6 @@ function makeOrderView(id: string): DashboardOrderView {
       contactPhone: '',
       deliveryAddress: '',
       deliveryDirections: '',
-      deliveryNotes: '',
       notes: '',
       createdAt: timestamp,
       updatedAt: timestamp,

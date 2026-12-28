@@ -102,7 +102,6 @@ function makeView(
       contactPhone: '5491133333333',
       deliveryAddress: '',
       deliveryDirections: '',
-      deliveryNotes: '',
       notes: '',
       createdAt,
       updatedAt: createdAt,
@@ -385,7 +384,6 @@ describe('OrderCard', () => {
             total: '23.50',
             deliveryAddress: 'Calle 1',
             deliveryDirections: '',
-            deliveryNotes: '',
             deliveredBy: { id: 'd1', name: 'Dana Driver' },
           })}
           onUpdated={vi.fn()}
@@ -407,7 +405,6 @@ describe('OrderCard', () => {
             total: '20.00',
             deliveryAddress: 'Calle 1',
             deliveryDirections: '',
-            deliveryNotes: '',
           })}
           onUpdated={vi.fn()}
         />
@@ -549,7 +546,6 @@ describe('OrderCard', () => {
           orderType: 'delivery',
           deliveryAddress: 'Calle 1',
           deliveryDirections: '',
-          deliveryNotes: '',
           deliveryFee: '3.50',
         })}
         onUpdated={vi.fn()}
@@ -784,13 +780,12 @@ describe('OrderCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps order cards showing kitchen notes only, never delivery destination directions or instructions', () => {
+  it('keeps order cards showing kitchen notes only, never delivery destination directions', () => {
     render(
       <OrderCard
         view={makeView('pending', {
           deliveryAddress: 'Calle 1',
           deliveryDirections: 'Portón verde',
-          deliveryNotes: 'Call on arrival',
           notes: 'No onions',
         })}
         onUpdated={vi.fn()}
@@ -801,7 +796,6 @@ describe('OrderCard', () => {
 
     expect(screen.getByText('No onions')).toBeInTheDocument();
     expect(screen.queryByText('Portón verde')).not.toBeInTheDocument();
-    expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
   });
 });
 

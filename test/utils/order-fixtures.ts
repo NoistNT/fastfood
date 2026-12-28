@@ -16,7 +16,6 @@ export const orderFixture = {
   contactPhone: '5491111111111',
   deliveryAddress: 'Calle 1',
   deliveryDirections: '',
-  deliveryNotes: '',
   notes: '',
   createdAt: new Date(),
   updatedAt: new Date(),

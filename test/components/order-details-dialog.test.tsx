@@ -71,7 +71,6 @@ function makeView(
       contactPhone: '5491133333333',
       deliveryAddress: 'Calle 1',
       deliveryDirections: '',
-      deliveryNotes: '',
       notes: 'Ring bell',
       createdAt,
       updatedAt: createdAt,
@@ -155,7 +154,6 @@ describe('OrderDetailsDialog', () => {
         view={makeView('preparing', {
           deliveryAddress: 'Calle 1',
           deliveryDirections: 'Portón verde, timbre 3',
-          deliveryNotes: 'Call on arrival',
           notes: 'No onions',
         })}
         drivers={[]}
@@ -179,10 +177,6 @@ describe('OrderDetailsDialog', () => {
       within(handoff).getByText('Features.dashboard.details.deliveryDirections')
     ).toBeInTheDocument();
     expect(within(handoff).getByText('Portón verde, timbre 3')).toBeInTheDocument();
-    expect(
-      screen.queryByText('Features.dashboard.details.deliveryInstructions')
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('Call on arrival')).not.toBeInTheDocument();
   });
 
   it('does not show how to find it for a one-off delivery without a snapshot', () => {
@@ -193,7 +187,6 @@ describe('OrderDetailsDialog', () => {
         view={makeView('completed', {
           deliveryAddress: 'Otra calle 9',
           deliveryDirections: '',
-          deliveryNotes: 'Leave at door',
           notes: '',
         })}
         onUpdated={vi.fn()}
@@ -204,7 +197,6 @@ describe('OrderDetailsDialog', () => {
     expect(
       screen.queryByText('Features.dashboard.details.deliveryDirections')
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Leave at door')).not.toBeInTheDocument();
   });
 
   it('shows attention hints early while keeping the next step enabled', () => {

@@ -271,10 +271,8 @@ export const orders = pgTable(
     contactName: text('contact_name').notNull().default(''),
     contactPhone: text('contact_phone').notNull().default(''),
     deliveryAddress: text('delivery_address').notNull().default(''),
-    // Snapshot of the chosen destination's address directions. Order-specific
-    // delivery instructions live in deliveryNotes; kitchen notes stay in notes.
+    // Snapshot of the chosen destination's directions (UI: How to find it).
     deliveryDirections: text('delivery_directions').notNull().default(''),
-    deliveryNotes: text('delivery_notes').notNull().default(''),
     notes: text('notes').notNull().default(''),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
