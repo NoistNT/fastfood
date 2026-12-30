@@ -30,7 +30,7 @@ overrides:
   'ws@8': ^8.23.0
   'tar@7.5.7': 7.5.22
   'basic-ftp@5': ^5.3.1
-  'js-yaml@4': ^4.3.2
+  'js-yaml@4': ^4.3.3
   'path-to-regexp@6.1.0': 6.3.0
   'path-to-regexp@8.2.0': 8.4.2
   'path-to-regexp@8.3.0': 8.4.2
@@ -47,6 +47,7 @@ overrides:
   'semver@6': ^6.3.2
   'semver@7': ^7.8.6
   es-toolkit: ^1.53.1
+  'minimatch@11': ^11.0.31
 
 permissions:
   '@tanstack/react-table':
